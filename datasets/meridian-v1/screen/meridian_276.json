@@ -1,0 +1,527 @@
+{
+  "change_url": "https://github.com/jessebrennan/cutest/commit/004427991fd6fd95849b967e623b7e19f1f03ee4",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "test/test_runner.py::RunnerTest.test_prune",
+        "test/test_smoke.py::SmokeTest.test_sample_module",
+        "test/test_smoke.py::SmokeTest.test_sample_suite",
+        "test/test_smoke.py::SmokeTest.test_sample_tests",
+        "test/test_smoke.py::SmokeTest.test_skip"
+      ],
+      "outside_discovery": {
+        "test/sample.py::test_1": "unsupported_filename",
+        "test/sample.py::test_2": "unsupported_filename",
+        "test/sample.py::test_3": "unsupported_filename",
+        "test/sample.py::test_4": "unsupported_filename",
+        "test/sample.py::test_5": "unsupported_filename",
+        "test/sample.py::test_fail": "unsupported_filename"
+      },
+      "test_shaped_definition_count": 11,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "test/test_runner.py::RunnerTest.test_prune",
+        "test/test_smoke.py::SmokeTest.test_sample_module",
+        "test/test_smoke.py::SmokeTest.test_sample_suite",
+        "test/test_smoke.py::SmokeTest.test_sample_tests",
+        "test/test_smoke.py::SmokeTest.test_skip"
+      ],
+      "outside_discovery": {
+        "test/sample.py::test_1": "unsupported_filename",
+        "test/sample.py::test_2": "unsupported_filename",
+        "test/sample.py::test_3": "unsupported_filename",
+        "test/sample.py::test_4": "unsupported_filename",
+        "test/sample.py::test_5": "unsupported_filename",
+        "test/sample.py::test_fail": "unsupported_filename"
+      },
+      "test_shaped_definition_count": 11,
+      "unparseable_files": []
+    }
+  },
+  "id": "meridian_276",
+  "inputs": {
+    "base": {
+      "files": {
+        "release.py": "#!/usr/bin/env python3\nfrom pathlib import Path\nimport re\nimport sys\nimport textwrap\n\n#\n# a basic release automation script\n#\n# This should only be called from the Makefile\n#\n\nVERSION_FILE = Path('src') / 'cutest' / '_version.py'\n\nhelp_message = '\\n'.join(textwrap.wrap(\n    \"The argument must be formatted as either 'major', 'minor', 'patch'\"\n    \" or 'X.X.X'\\nIf one of the first three options is used then that \"\n    \"part of the version will be incremented and all lesser parts of \"\n    \"the version will be reset to 0.\"\n))\n\n\ndef read_version(string=False):\n    with open(VERSION_FILE, 'r') as fp:\n        match = re.match(r\"^version = '(\\d+)\\.(\\d+)\\.(\\d+)'$\", fp.read())\n        if match:\n            version_tup = match.groups()\n            if string:\n                return '.'.join(version_tup)\n            else:\n                return tuple(int(v) for v in version_tup)\n        else:\n            raise ValueError('Version file is improperly formatted')\n\n\ndef write_version(major, minor, patch):\n    with open(VERSION_FILE, 'w') as fp:\n        fp.write(f\"version = '{major}.{minor}.{patch}'\\n\")\n\n\ndef main():\n    # when called from the makefile we expect only 1 arg\n    assert len(sys.argv) == 2\n\n    arg = sys.argv[1]\n\n    major, minor, patch = read_version()\n    print(f'Previous version set to {major}.{minor}.{patch}')\n\n    if arg == 'help':\n        print(help_message, file=sys.stderr)\n        exit(0)\n    elif arg == 'major':\n        major += 1\n        minor = 0\n        patch = 0\n    elif arg == 'minor':\n        minor += 1\n        patch = 0\n    elif arg == 'patch':\n        patch += 1\n    # of form X.X.X\n    elif re.match(r'^\\d*\\.\\d*\\.\\d*$', arg):\n        major, minor, patch = tuple(arg.split('.'))\n    else:\n        print(help_message, file=sys.stderr)\n        exit(1)\n\n    write_version(major, minor, patch)\n    print('\\n'.join(textwrap.wrap(\n        f'New version successfully set to {major}.{minor}.{patch}. To '\n        'finish release, commit changes. Then create a release on '\n        'github with this version number. Travis will automatically '\n        'upload to PyPI'\n    )))\n\n\nif __name__ == '__main__':\n    main()\n",
+        "setup.py": "from setuptools import setup, find_packages\nfrom os import path\n\nfrom release import read_version\n\nhere = path.abspath(path.dirname(__file__))\n\n# Get the long description from the README file\nwith open(path.join(here, 'README.md'), encoding='utf-8') as f:\n    long_description = f.read()\n\n\nsetup(\n    name='cutest',\n    version=read_version(string=True),\n    description='A cute, composable unit test framework for Python',\n    long_description=long_description,\n    long_description_content_type='text/markdown',\n    url='https://github.com/jessebrennan/cutest',\n    author='jessebrennan',\n    author_email='brennan@pacific.net',\n    classifiers=[\n        'Development Status :: 2 - Pre-Alpha',\n        'Intended Audience :: Developers',\n        'Topic :: Software Development :: Testing',\n        'License :: OSI Approved :: MIT License',\n        'Programming Language :: Python :: 3.6',\n        'Programming Language :: Python :: 3.7',\n        'Programming Language :: Python :: 3.8',\n    ],\n    package_dir={'': 'src'},\n    packages=find_packages(where='src'),\n    python_requires='>=3.6, <4',\n    install_requires=[\n        'colorama'\n    ],\n    entry_points={  # Optional\n        'console_scripts': [\n            'cutest=cutest:main',\n        ],\n    },\n)\n",
+        "src/cutest/__init__.py": "import argparse\nimport importlib\nimport inspect\nimport logging\nimport platform\nimport sys\nimport time\nfrom abc import ABC\nfrom concurrent.futures import (\n    Executor,\n    ThreadPoolExecutor,\n    ProcessPoolExecutor,\n)\nfrom contextlib import contextmanager, ExitStack\nfrom copy import copy\nfrom traceback import TracebackException\nfrom typing import (\n    List,\n    Optional,\n    Iterable,\n    Set,\n    Tuple,\n    Mapping,\n    Type,\n    Callable,\n    Union,\n    ContextManager,\n    Any)\n\nfrom cutest import _version\nfrom cutest.stream import ThreadSafeOutputStream\nfrom cutest.util import Stack, td_format\n\n\"\"\"\nOutstanding things:\n\n- Test reporting / logging\n- Skipping tests\n- Calling tests inside of tests?\n- What happens if there is a failure inside of a fixture?\n\"\"\"\n\nlog = logging.getLogger(__name__)\n\n__version__ = _version.version\n\n\nclass Model:\n\n    def __init__(self):\n        # Used to track the suite when building the graph\n        self.current_suite: Optional[Suite] = None\n        self.suites: List[Suite] = []\n\n    def suite(self, func):\n        suite = Suite(self, func)\n        self.suites.append(suite)\n        return suite\n\n    def fixture(self, obj) -> 'FixtureDefinition':\n        \"\"\"\n        Decorate a class context manager or a generator function to\n        make it a test fixture.\n\n        If decorating a generator function, yield once inside of a try\n        block. Any cleanup should happen inside of an attached finally\n        block.\n        \"\"\"\n        if inspect.isclass(obj) and hasattr(obj, '__enter__') and hasattr(obj, '__exit__'):\n            return FixtureDefinition(self, obj)\n        elif inspect.isgeneratorfunction(obj):\n            cm = contextmanager(obj)\n            return FixtureDefinition(self, cm)\n        else:\n            raise CutestError('fixture must decorate a contextmanager or generator')\n\n    def test(self, func: Callable) -> 'TestDefinition':\n        return TestDefinition(self, func)\n\n    def serial(self):\n        return self.runner(SerialRunner)\n\n    def threads(self):\n        return self.runner(ThreadRunner)\n\n    def processes(self):\n        return self.runner(ProcessRunner)\n\n    def runner(self, runner_class: Type['Runner']) -> 'RunnerNode':\n        return RunnerNode(self, runner_class)\n\n    def initialize(self):\n        \"\"\"\n        Build the test model graph\n        \"\"\"\n        for suite in self.suites:\n            suite.initialize()\n\n\nclass Node(ABC):\n    \"\"\"\n    Inherit to be allowed in the Suite graph\n    \"\"\"\n    def __init__(self, model: Model):\n        self.model = model\n        # root is set when a node is added to a Suite\n        self.root: Optional[Suite] = None\n        # parent is set when a node is added to a node\n        self.parent: Optional[Node] = None\n        self.children: List[Node] = []\n\n    @property\n    def data(self):\n        raise NotImplementedError\n\n    @property\n    def name(self):\n        try:\n            return self.data.__name__\n        except AttributeError:\n            return str(self.data)\n\n    @property\n    def type(self):\n        return self.__class__.__name__\n\n    def lineage(self) -> Iterable['Node']:\n        reverse_lineage = []\n        curr = self\n        while curr is not self.root:\n            curr = curr.parent\n            reverse_lineage.append(curr)\n        assert curr.parent is None\n        return reversed(reverse_lineage)\n\n    def lineage_str(self):\n        return '.'.join(n.name for n in self.lineage())\n\n    def print_graph(self, stream_: ThreadSafeOutputStream, depth=0):\n        stream_.writeln('%s%s %s', '  ' * depth, self.type, self.name)\n        for node in self.children:\n            node.print_graph(stream_, depth=depth + 1)\n\n    def prune_children_except(self, nodes: Iterable['Node']) -> bool:\n        \"\"\"\n        Prune children unless they are in nodes or ancestors of nodes.\n\n        Return if this node should be saved\n        \"\"\"\n        save_children = [c for c in self.children if c.prune_children_except(nodes)]\n        self.children = save_children\n        return self in nodes or any(save_children)\n\n    def __eq__(self, other: object) -> bool:\n        if not isinstance(other, Node):\n            return NotImplemented\n        else:\n            return self.data == other.data\n\n    def __hash__(self):\n        return hash(self.data)\n\n    # TODO: evaluate consequences of moving this up\n    def add(self, node):\n        node.parent = self\n        self.children.append(node)\n\n\nclass CallableNode(Node, ABC):\n\n    def __init__(self, model, args, kwargs):\n        super().__init__(model)\n        self.args = args\n        self.kwargs = kwargs\n\n    def _replace_args(self, fixtures) -> Tuple[Iterable, Mapping]:\n        \"\"\"\n        If any of the args are Fixtures, we need to substitute them out\n        before evaluating\n        \"\"\"\n        args = []\n        kwargs = {}\n        for arg in self.args:\n            if isinstance(arg, Fixture):\n                assert arg in fixtures\n                args.append(arg.context_manager())\n            else:\n                args.append(arg)\n        for key, val in self.kwargs:\n            if isinstance(val, Fixture):\n                assert val in fixtures\n                kwargs[key] = val.context_manager()\n            else:\n                kwargs[key] = val\n        return args, kwargs\n\n\n@contextmanager\ndef combine(*context_managers: ContextManager):\n    \"\"\"\n    Context manager combinator, used mainly to save indentation\n\n    Context managers are entered in argument-order and exited in the\n    opposite order. The return values of enter are returned as a list\n    from __enter__()\n    \"\"\"\n    with ExitStack() as stack:\n        contexts = []\n        for cm in context_managers:\n            contexts.append(stack.enter_context(cm))\n        yield contexts\n\n\n# FIXME: Should this inherit from Node?\nclass Suite(Node):\n\n    def __init__(self, model: Model, func):\n        super().__init__(model)\n        self._func = func\n        # FIXME: make the type non-leaf Node\n        self.parent_stack: Stack[Union[Fixture, RunnerNode]] = Stack()\n\n    @property\n    def data(self):\n        return self._func\n\n    def initialize(self):\n        # Reset children to make this method idempotent\n        self.children = []\n        assert self.parent_stack.empty()\n        self.root = self\n        self.parent = None\n        self.model.current_suite = self\n        self._func()\n        self.model.current_suite = None\n\n    def add(self, node: Node):\n        node.root = self.root\n        if self.parent_stack.empty():\n            super().add(node)\n        else:\n            self.parent_stack.top().add(node)\n\n\nclass FixtureDefinition:\n\n    def __init__(self, model: Model, cm):\n        self.model = model\n        self.cm = cm\n\n    def __call__(self, *args, **kwargs):\n        return Fixture(self.cm, self.model, args, kwargs)\n\n\nclass Fixture(CallableNode):\n\n    def __init__(self, cm, model: Model, args, kwargs):\n        super().__init__(model, args, kwargs)\n        self.cm = cm\n        self._initialized_cm = None\n\n    def __getattr__(self, item):\n        \"\"\"\n        Fixtures need to be substituted with the underlying context manager\n        before they can be used by the user. This can only happen inside of a\n        test (or while initializing another fixture).\n        \"\"\"\n        raise CutestError('Fixtures can only be used within tests or other fixtures')\n\n    def initialize(self, fixtures: Set['Fixture']):\n        \"\"\"\n        A fixture must be initialized before it's underlying context manager\n        can be used\n        \"\"\"\n        args, kwargs = self._replace_args(fixtures)\n        self._initialized_cm = self.cm(*args, **kwargs)\n\n    def context_manager(self):\n        if self._initialized_cm is None:\n            raise CutestError('Initialize fixture before using context manager')\n        else:\n            return self._initialized_cm\n\n    @property\n    def data(self):\n        return self.cm\n\n    def __enter__(self):\n        self.model.current_suite.add(self)\n        self.model.current_suite.parent_stack.add(self)\n        return self\n\n    def __exit__(self, exc_type, exc_val, exc_tb):\n        fixture_ = self.model.current_suite.parent_stack.pop()\n        assert fixture_ is self\n        return False\n\n\nclass TestDefinition:\n\n    def __init__(self, model: Model, func):\n        self.model = model\n        self._func = func\n        self.calls: List[Test] = []\n\n    def __call__(self, *args, **kwargs):\n        self.args = args\n        self.kwargs = kwargs\n        self.calls.append(Test(self._func, self.model, args, kwargs))\n\n\nclass Test(CallableNode):\n\n    def __init__(self, func, model, args, kwargs):\n        super().__init__(model, args, kwargs)\n        self.func = func\n        if self.model.current_suite is None:\n            raise CutestError(f'Test must be called from within a suite')\n        else:\n            self.model.current_suite.add(self)\n\n    def run(self, fixtures: Set[Fixture]) -> Any:\n        args, kwargs = self._replace_args(fixtures)\n        return self.func(*args, **kwargs)\n\n    @property\n    def data(self):\n        return self.func\n\n    def add(self, node):\n        raise CutestError('Tests should not have child nodes')\n\n\nclass Runner:\n\n    def __init__(self, stream_: ThreadSafeOutputStream, verbosity: int):\n        self.stream: ThreadSafeOutputStream = stream_\n        self.verbosity = verbosity\n        self.visits: List[Test] = []\n        self.passes: List[Test] = []\n        self.fails: List[Tuple[Test, TracebackException]] = []\n        self.start_time: Optional[float]\n        self.__suites_ran: Set[Suite] = set()\n\n    def __enter__(self):\n        self.write_intro()\n        self.start_time = time.time()\n        return self\n\n    def __exit__(self, exc_type, exc_val, exc_tb):\n        self.write_summary()\n        # TODO: Do we clear passes and fails here?\n        return False\n\n    def run_collection(self, collection: 'Collection'):\n        for model in collection.models:\n            self.run_model(model)\n        for suite in collection.suites:\n            self.run_suite(suite)\n        self.run_tests(collection.tests)\n\n    def run_model(self, model: Model):\n        for suite in model.suites:\n            self.run_suite(suite)\n\n    def run_tests(self, tests: Iterable[Test]):\n        tests = set(tests)\n        pruned_suites = self.pruned_suites(tests)\n        for suite in pruned_suites:\n            self.run_suite(suite)\n\n    def pruned_suites(self, tests: Set[Test]):\n        raw_suites: Set[Suite] = set(copy(t.root) for t in tests)\n        assert None not in raw_suites\n        for suite in raw_suites:\n            suite.initialize()\n            if suite.prune_children_except(tests):\n                yield suite\n\n    def run_suite(self, suite: Suite):\n        assert suite.root is suite\n        if suite in self.__suites_ran:\n            log.warning('Suite %s was already run', suite)\n        else:\n            if self.verbosity >= 1:\n                self.write('Running test suite: ')\n                self.writeln('%s', suite.name, bold=True)\n                suite.print_graph(self.stream, depth=1)\n                self.writeln()\n            self.__suites_ran.add(suite)\n            self.run(suite, fixtures=set())\n\n    def run(self, node: Union['RunnerNode', Suite], fixtures: Set[Fixture]):\n        \"\"\"\n        All public run methods must go through this one.\n        \"\"\"\n        assert isinstance(node, Suite) or isinstance(node, RunnerNode)\n        for child in node.children:\n            self._recursive_run(child, fixtures)\n\n    def _recursive_run(self, node: Node, fixtures: Set[Fixture]):\n        if isinstance(node, Test):\n            self._run_test(node, fixtures)\n        elif isinstance(node, Fixture):\n            self._run_fixture(node, fixtures)\n        elif isinstance(node, Suite):\n            self._run_suite(node, fixtures)\n        elif isinstance(node, RunnerNode):\n            self._run_runner_node(node, fixtures)\n        else:\n            assert False\n\n    def _run_test(self, node: Test, fixtures: Set[Fixture]):\n        self.visits.append(node)\n        if self.verbosity >= 1:\n            self.write('Running test %s (%s) ... ', node.name, node.lineage_str())\n        try:\n            result = node.run(fixtures)\n        except Exception:\n            traceback = TracebackException(*sys.exc_info())\n            self.fails.append((node, traceback))\n            if self.verbosity == 0:\n                self.write('F', color='red')\n            elif self.verbosity >= 1:\n                self.writeln('FAILED', color='red')\n            else:\n                assert False\n        else:\n            assert result is None, 'Tests should not return anything'\n            self.passes.append(node)\n            if self.verbosity == 0:\n                self.write('.')\n            elif self.verbosity >= 1:\n                self.writeln('PASSED', color='green')\n            else:\n                assert False\n        assert len(node.children) == 0\n\n    def _run_fixture(self, node: Fixture, fixtures: Set[Fixture]):\n        node.initialize(fixtures)\n        fixtures.add(node)\n        with node.context_manager():\n            for child in node.children:\n                self._recursive_run(child, fixtures)\n        fixtures.remove(node)\n\n    def _run_suite(self, node: Suite, fixtures: Set[Fixture]):\n        raise CutestError(\"Suites can only be root of graph\")\n\n    def _run_runner_node(self, node: 'RunnerNode', fixtures: Set[Fixture]):\n        runner = node.runner_class(self.stream, verbosity=self.verbosity)\n        runner.run(node, fixtures)\n        self.visits += runner.visits\n        self.passes += runner.passes\n        self.fails += runner.fails\n\n    def write(self, *args, **kwargs):\n        self.stream.write(*args, **kwargs)\n\n    def writeln(self, *args, **kwargs):\n        self.stream.writeln(*args, **kwargs)\n\n    def write_intro(self):\n        if self.verbosity >= 1:\n            self.writeln('=' * 80, bold=True)\n            self.writeln('platform %s -- Python %s, cutest-%s', sys.platform, platform.python_version(), __version__)\n\n    def write_summary(self):\n        total_seconds = time.time() - self.start_time\n        for test, traceback in self.fails:\n            self.writeln()\n            self.writeln('=' * 80, color='red')\n            self.writeln('FAILED: %s (%s)', test.name, test.lineage_str(), color='red', bold=True)\n            self.writeln('-' * 80, color='red')\n            for line in traceback.format():\n                self.write(line)\n        self.writeln()\n        self.writeln('-' * 80)\n        self.writeln('Ran %s tests in %s', len(self.visits), td_format(total_seconds), bold=True)\n        self.writeln()\n        if self.fails:\n            self.write('Failed: %i', len(self.fails), color='red', bold=True)\n        if self.passes:\n            if self.fails:\n                self.write(', ')\n            self.write('Passed: %i', len(self.passes), color='green', bold=not self.fails)\n        if not self.passes and not self.fails:\n            self.write('No tests ran', color='yellow')\n        self.writeln()\n\n\nclass SerialRunner(Runner):\n    pass\n\n\nclass ExecutorRunner(Runner):\n\n    def __init__(self, executor_class: Type[Executor], *args, **kwargs):\n        super().__init__(*args, **kwargs)\n        self.executor: Executor = executor_class()\n        # We can't share executors between runners since executors are\n        # not re-entrant\n\n    def run(self, node: Union['RunnerNode', Suite], fixtures: Set[Fixture]):\n        with self.executor:\n            super().run(node, fixtures)\n\n    def _run_test(self, node: Test, fixtures: Set[Fixture]):\n        self.executor.submit(super()._run_test, node, fixtures)\n\n    def _run_fixture(self, node: Fixture, fixtures: Set[Fixture]):\n        self.executor.submit(super()._run_fixture, node, fixtures)\n\n\nclass ThreadRunner(ExecutorRunner):\n    def __init__(self, *args, **kwargs):\n        super().__init__(ThreadPoolExecutor, *args, **kwargs)\n\n\nclass ProcessRunner(ExecutorRunner):\n    def __init__(self, *args, **kwargs):\n        super().__init__(ProcessPoolExecutor, *args, **kwargs)\n\n\nclass RunnerNode(Node):\n\n    def __init__(self, model: Model, runner_class: Type[Runner]):\n        super().__init__(model)\n        self.runner_class = runner_class\n\n    # TODO: Extract next 2? methods into non-leaf Node class\n    def __enter__(self):\n        self.model.current_suite.add(self)\n        self.model.current_suite.parent_stack.add(self)\n        return self\n\n    def __exit__(self, exc_type, exc_val, exc_tb):\n        node = self.model.current_suite.parent_stack.pop()\n        assert node is self\n        return False\n\n    @property\n    def data(self):\n        return self.runner_class\n\n\nclass Collection:\n\n    def __init__(self):\n        self.models: List[Model] = []\n        self.suites: List[Suite] = []\n        self.tests: List[Test] = []\n\n    def add_tests(self, test_ids: List[str]):\n        for test_id in test_ids:\n            parts = test_id.split('.')\n            module = importlib.import_module(parts[0])\n            mod_index = 1\n            for i in range(1, len(parts)):\n                mod_name = '.'.join(parts[1:i])\n                try:\n                    module = importlib.import_module(mod_name)\n                except (ModuleNotFoundError, ValueError):\n                    mod_index = i\n                    break\n            rest = parts[mod_index:]\n            if rest:\n                obj, *attrs = rest\n                obj = getattr(module, obj)\n                if isinstance(obj, Model):\n                    assert len(attrs) == 0, f\"Specifying tests beneath a Model {obj} is not supported, {test_id}\"\n                    obj.initialize()\n                    self.models.append(obj)\n                elif isinstance(obj, Suite):\n                    obj.model.initialize()\n                    if len(attrs):\n                        raise CutestError(f\"Specifying tests beneath a Suite {obj} is not YET supported, {test_id}\")\n                    else:\n                        self.suites.append(obj)\n                elif isinstance(obj, TestDefinition):\n                    obj.model.initialize()\n                    self.tests += obj.calls\n            else:\n                models: List[Model] = [obj for obj in vars(module).values() if isinstance(obj, Model)]\n                for model in models:\n                    model.initialize()\n                    self.models.append(model)\n\n\nclass CutestError(Exception):\n    pass\n\n\ndef default_output_stream():\n    return ThreadSafeOutputStream(sys.stderr)\n\n\ndef main(argv=None):\n    if argv is not None:\n        # If called programmatically (i.e. tests), we don't want to override logging info\n        logging.basicConfig(level=logging.INFO)\n        argv = sys.argv[1:]\n\n    parser = argparse.ArgumentParser(description='Run unit tests with cutest')\n    parser.add_argument('--verbose', '-v', action='count', default=0)\n    parser.add_argument('tests', nargs='*',\n                        help='a list of any number of test modules, suites, and test methods')\n    options = parser.parse_args(argv)\n    collection = Collection()\n    collection.add_tests(options.tests)\n    with SerialRunner(default_output_stream(), verbosity=options.verbose) as runner:\n        runner.run_collection(collection)\n    if runner.fails:\n        exit(1)\n",
+        "src/cutest/__main__.py": "import sys\n\nfrom cutest import main\n\n\nif __name__ == '__main__':\n    main(sys.argv[1:])\n",
+        "src/cutest/_version.py": "version = '0.0.2'\n",
+        "src/cutest/stream.py": "import sys\nimport threading\n\nfrom colorama import (\n    init,\n    Fore,\n    Style,\n)\n\ninit()\n\n\nclass ThreadSafeOutputStream:\n\n    def __init__(self, stream=sys.stderr):\n        self.stream = stream\n        self.lock = threading.Lock()\n\n    def write(self, string, *args, color: str = None, bold: bool = False):\n        reset_style = False\n        if color is not None:\n            code = getattr(Fore, color.upper())\n            string = code + string\n            reset_style = True\n        if bold:\n            string = Style.BRIGHT + string\n            reset_style = True\n        if reset_style:\n            string = string + Style.RESET_ALL\n        formatted_string = string % args\n        with self.lock:\n            self.stream.write(formatted_string)\n            self.stream.flush()\n\n    def writeln(self, *args, **kwargs):\n        if args:\n            string, *args = args\n        else:\n            string = ''\n        self.write(string + '\\n', *args, **kwargs)\n",
+        "src/cutest/util.py": "\n\nclass Stack(list):\n\n    def top(self):\n        return self[-1]\n\n    def empty(self) -> bool:\n        return len(self) == 0\n\n    def add(self, item):\n        return self.append(item)\n\n\ndef td_format(seconds: float):\n    \"\"\"\n    >>> td_format(66666666.6666)\n    '2y 41d 14h 31m 6.667s'\n\n    >>> td_format(666666.6666)\n    '7d 17h 11m 6.667s'\n\n    >>> td_format(666)\n    '11m 6.000s'\n    \"\"\"\n    periods = (\n        ('y', 60 * 60 * 24 * 365),\n        ('d', 60 * 60 * 24),\n        ('h', 60 * 60),\n        ('m', 60),\n    )\n    strings = []\n    for period, period_seconds in periods:\n        if seconds >= period_seconds:\n            num, seconds = divmod(seconds, period_seconds)\n            strings.append('%i%s' % (num, period))\n    strings.append('%.3fs' % seconds)\n    return ' '.join(strings)\n",
+        "test/__init__.py": "",
+        "test/sample.py": "import time\n\nfrom cutest import Model\n\ncu = Model()\n\n\n@cu.suite\ndef my_suite():\n    test_1()\n    with fix_1():\n        test_2()\n        with fix_2() as f2:\n            test_3(f2)\n            with cu.threads():\n                test_4()\n                test_1()\n        test_5()\n\n\n@cu.suite\ndef mixed_suite():\n    test_1()\n    with fix_1():\n        test_2()\n        test_fail()\n        with fix_2() as f2:\n            test_3(f2)\n            with cu.threads():\n                test_4()\n                test_1()\n                test_fail()\n        test_fail()\n        test_5()\n\n\n@cu.test\ndef test_1():\n    print('test 1')\n\n\n@cu.test\ndef test_2():\n    print('test 2')\n\n\n@cu.test\ndef test_3(f2):\n    print('test 3 start')\n    f2.fix_method()\n    print('test 3 end')\n\n\n@cu.test\ndef test_4():\n    print('test 4 start')\n    time.sleep(.1)\n    print('test 4 end')\n\n\n@cu.test\ndef test_5():\n    print('test 5')\n\n\n@cu.test\ndef test_fail():\n    print('asserting false')\n    assert False\n\n\n@cu.fixture\ndef fix_1():\n    print('enter fix_1')\n    yield\n    print('exit fix_1')\n\n\n@cu.fixture\nclass fix_2:\n\n    def __enter__(self):\n        print('enter fix_2')\n        return self\n\n    def __exit__(self, exc_type, exc_val, exc_tb):\n        print('exit fix_2')\n        return False\n\n    def fix_method(self):\n        print('fix_2 method')\n",
+        "test/test_runner.py": "import unittest\n\nimport cutest\nfrom test import sample\n\n\nclass RunnerTest(unittest.TestCase):\n\n    def test_prune(self):\n        test_output = cutest.default_output_stream()\n        runner = cutest.SerialRunner(test_output, verbosity=1)\n        sample.my_suite.initialize()\n        pruned = list(runner.pruned_suites(sample.test_1.calls))\n        self.assertEqual(len(pruned), 1)\n",
+        "test/test_smoke.py": "import logging\nimport unittest\n\nimport cutest\n\nlogging.basicConfig(\n    format=\"%(asctime)s %(levelname)-7s %(threadName)s: %(message)s\",\n    level=logging.INFO\n)\n\n\nclass SmokeTest(unittest.TestCase):\n\n    def test_sample_module(self):\n        from test import sample\n        test_output = cutest.default_output_stream()\n        runner = cutest.SerialRunner(test_output, verbosity=1)\n        sample.cu.initialize()\n        runner.run_model(sample.cu)\n\n    def test_sample_suite(self):\n        from test import sample\n        test_output = cutest.default_output_stream()\n        runner = cutest.SerialRunner(test_output, verbosity=1)\n        sample.my_suite.initialize()\n        runner.run_suite(sample.my_suite)\n\n    def test_sample_tests(self):\n        from test import sample\n        test_output = cutest.default_output_stream()\n        runner = cutest.SerialRunner(test_output, verbosity=1)\n        runner.run_tests(sample.test_1.calls)\n\n    @unittest.skip\n    def test_skip(self):\n        pass\n"
+      }
+    },
+    "head": {
+      "files": {
+        "release.py": "#!/usr/bin/env python3\nfrom pathlib import Path\nimport re\nimport sys\nimport textwrap\n\n#\n# a basic release automation script\n#\n# This should only be called from the Makefile\n#\n\nVERSION_FILE = Path('src') / 'cutest' / '_version.py'\n\nhelp_message = '\\n'.join(textwrap.wrap(\n    \"The argument must be formatted as either 'major', 'minor', 'patch'\"\n    \" or 'X.X.X'\\nIf one of the first three options is used then that \"\n    \"part of the version will be incremented and all lesser parts of \"\n    \"the version will be reset to 0.\"\n))\n\n\ndef read_version(string=False):\n    with open(VERSION_FILE, 'r') as fp:\n        match = re.match(r\"^version = '(\\d+)\\.(\\d+)\\.(\\d+)'$\", fp.read())\n        if match:\n            version_tup = match.groups()\n            if string:\n                return '.'.join(version_tup)\n            else:\n                return tuple(int(v) for v in version_tup)\n        else:\n            raise ValueError('Version file is improperly formatted')\n\n\ndef write_version(major, minor, patch):\n    with open(VERSION_FILE, 'w') as fp:\n        fp.write(f\"version = '{major}.{minor}.{patch}'\\n\")\n\n\ndef main():\n    # when called from the makefile we expect only 1 arg\n    assert len(sys.argv) == 2\n\n    arg = sys.argv[1]\n\n    major, minor, patch = read_version()\n    print(f'Previous version set to {major}.{minor}.{patch}')\n\n    if arg == 'help':\n        print(help_message, file=sys.stderr)\n        exit(0)\n    elif arg == 'major':\n        major += 1\n        minor = 0\n        patch = 0\n    elif arg == 'minor':\n        minor += 1\n        patch = 0\n    elif arg == 'patch':\n        patch += 1\n    # of form X.X.X\n    elif re.match(r'^\\d*\\.\\d*\\.\\d*$', arg):\n        major, minor, patch = tuple(arg.split('.'))\n    else:\n        print(help_message, file=sys.stderr)\n        exit(1)\n\n    write_version(major, minor, patch)\n    print('\\n'.join(textwrap.wrap(\n        f'New version successfully set to {major}.{minor}.{patch}. To '\n        'finish release, commit changes. Then create a release on '\n        'github with this version number. Travis will automatically '\n        'upload to PyPI'\n    )))\n\n\nif __name__ == '__main__':\n    main()\n",
+        "setup.py": "from setuptools import setup, find_packages\nfrom os import path\n\nfrom release import read_version\n\nhere = path.abspath(path.dirname(__file__))\n\n# Get the long description from the README file\nwith open(path.join(here, 'README.md'), encoding='utf-8') as f:\n    long_description = f.read()\n\n\nsetup(\n    name='cutest',\n    version=read_version(string=True),\n    description='A cute, composable unit test framework for Python',\n    long_description=long_description,\n    long_description_content_type='text/markdown',\n    url='https://github.com/jessebrennan/cutest',\n    author='jessebrennan',\n    author_email='brennan@pacific.net',\n    classifiers=[\n        'Development Status :: 2 - Pre-Alpha',\n        'Intended Audience :: Developers',\n        'Topic :: Software Development :: Testing',\n        'License :: OSI Approved :: MIT License',\n        'Programming Language :: Python :: 3.6',\n        'Programming Language :: Python :: 3.7',\n        'Programming Language :: Python :: 3.8',\n    ],\n    package_dir={'': 'src'},\n    packages=find_packages(where='src'),\n    python_requires='>=3.6, <4',\n    install_requires=[\n        'colorama'\n    ],\n    entry_points={  # Optional\n        'console_scripts': [\n            'cutest=cutest:main',\n        ],\n    },\n)\n",
+        "src/cutest/__init__.py": "import argparse\nimport importlib\nimport inspect\nimport logging\nimport platform\nimport sys\nimport time\nfrom abc import ABC\nfrom concurrent.futures import (\n    Executor,\n    ThreadPoolExecutor,\n    ProcessPoolExecutor,\n)\nfrom contextlib import contextmanager, ExitStack\nfrom copy import copy\nfrom traceback import TracebackException\nfrom typing import (\n    List,\n    Optional,\n    Iterable,\n    Set,\n    Tuple,\n    Mapping,\n    Type,\n    Callable,\n    Union,\n    ContextManager,\n    Any)\n\nfrom cutest import _version\nfrom cutest.stream import ThreadSafeOutputStream\nfrom cutest.util import Stack, td_format\n\n\"\"\"\nOutstanding things:\n\n- Test reporting / logging\n- Skipping tests\n- Calling tests inside of tests?\n- What happens if there is a failure inside of a fixture?\n\"\"\"\n\nlog = logging.getLogger(__name__)\n\n__version__ = _version.version\n\n\nclass Model:\n\n    def __init__(self):\n        # Used to track the suite when building the graph\n        self.current_suite: Optional[Suite] = None\n        self.suites: List[Suite] = []\n\n    def suite(self, func):\n        suite = Suite(self, func)\n        self.suites.append(suite)\n        return suite\n\n    def fixture(self, obj) -> 'FixtureDefinition':\n        \"\"\"\n        Decorate a class context manager or a generator function to\n        make it a test fixture.\n\n        If decorating a generator function, yield once inside of a try\n        block. Any cleanup should happen inside of an attached finally\n        block.\n        \"\"\"\n        if inspect.isclass(obj) and hasattr(obj, '__enter__') and hasattr(obj, '__exit__'):\n            return FixtureDefinition(self, obj)\n        elif inspect.isgeneratorfunction(obj):\n            cm = contextmanager(obj)\n            return FixtureDefinition(self, cm)\n        else:\n            raise CutestError('fixture must decorate a contextmanager or generator')\n\n    def test(self, func: Callable) -> 'TestDefinition':\n        return TestDefinition(self, func)\n\n    def serial(self):\n        return self.runner(SerialRunner)\n\n    def threads(self):\n        return self.runner(ThreadRunner)\n\n    def processes(self):\n        return self.runner(ProcessRunner)\n\n    def runner(self, runner_class: Type['Runner']) -> 'RunnerNode':\n        return RunnerNode(self, runner_class)\n\n    def initialize(self):\n        \"\"\"\n        Build the test model graph\n        \"\"\"\n        for suite in self.suites:\n            suite.initialize()\n\n\nclass Node(ABC):\n    \"\"\"\n    Inherit to be allowed in the Suite graph\n    \"\"\"\n    def __init__(self, model: Model):\n        self.model = model\n        # root is set when a node is added to a Suite\n        self.root: Optional[Suite] = None\n        # parent is set when a node is added to a node\n        self.parent: Optional[Node] = None\n        self.children: List[Node] = []\n\n    @property\n    def data(self):\n        raise NotImplementedError\n\n    @property\n    def name(self):\n        try:\n            return self.data.__name__\n        except AttributeError:\n            return str(self.data)\n\n    @property\n    def type(self):\n        return self.__class__.__name__\n\n    def lineage(self) -> Iterable['Node']:\n        reverse_lineage = []\n        curr = self\n        while curr is not self.root:\n            curr = curr.parent\n            reverse_lineage.append(curr)\n        assert curr.parent is None\n        return reversed(reverse_lineage)\n\n    def lineage_str(self):\n        return '.'.join(n.name for n in self.lineage())\n\n    def print_graph(self, stream_: ThreadSafeOutputStream, depth=0):\n        stream_.writeln('%s%s %s', '  ' * depth, self.type, self.name)\n        for node in self.children:\n            node.print_graph(stream_, depth=depth + 1)\n\n    def prune_children_except(self, nodes: Iterable['Node']) -> bool:\n        \"\"\"\n        Prune children unless they are in nodes or ancestors of nodes.\n\n        Return if this node should be saved\n        \"\"\"\n        save_children = [c for c in self.children if c.prune_children_except(nodes)]\n        self.children = save_children\n        return self in nodes or any(save_children)\n\n    def __eq__(self, other: object) -> bool:\n        if not isinstance(other, Node):\n            return NotImplemented\n        else:\n            return self.data == other.data\n\n    def __hash__(self):\n        return hash(self.data)\n\n    # TODO: evaluate consequences of moving this up\n    def add(self, node):\n        node.parent = self\n        self.children.append(node)\n\n\nclass CallableNode(Node, ABC):\n\n    def __init__(self, model, args, kwargs):\n        super().__init__(model)\n        self.args = args\n        self.kwargs = kwargs\n\n    def _replace_args(self, fixtures) -> Tuple[Iterable, Mapping]:\n        \"\"\"\n        If any of the args are Fixtures, we need to substitute them out\n        before evaluating\n        \"\"\"\n        args = []\n        kwargs = {}\n        for arg in self.args:\n            if isinstance(arg, Fixture):\n                assert arg in fixtures\n                args.append(arg.context_manager())\n            else:\n                args.append(arg)\n        for key, val in self.kwargs:\n            if isinstance(val, Fixture):\n                assert val in fixtures\n                kwargs[key] = val.context_manager()\n            else:\n                kwargs[key] = val\n        return args, kwargs\n\n\n@contextmanager\ndef combine(*context_managers: ContextManager):\n    \"\"\"\n    Context manager combinator, used mainly to save indentation\n\n    Context managers are entered in argument-order and exited in the\n    opposite order. The return values of enter are returned as a list\n    from __enter__()\n    \"\"\"\n    with ExitStack() as stack:\n        contexts = []\n        for cm in context_managers:\n            contexts.append(stack.enter_context(cm))\n        yield contexts\n\n\n# FIXME: Should this inherit from Node?\nclass Suite(Node):\n\n    def __init__(self, model: Model, func):\n        super().__init__(model)\n        self._func = func\n        # FIXME: make the type non-leaf Node\n        self.parent_stack: Stack[Union[Fixture, RunnerNode]] = Stack()\n\n    @property\n    def data(self):\n        return self._func\n\n    def initialize(self):\n        # Reset children to make this method idempotent\n        self.children = []\n        assert self.parent_stack.empty()\n        self.root = self\n        self.parent = None\n        self.model.current_suite = self\n        self._func()\n        self.model.current_suite = None\n\n    def add(self, node: Node):\n        node.root = self.root\n        if self.parent_stack.empty():\n            super().add(node)\n        else:\n            self.parent_stack.top().add(node)\n\n\nclass FixtureDefinition:\n\n    def __init__(self, model: Model, cm):\n        self.model = model\n        self.cm = cm\n\n    def __call__(self, *args, **kwargs):\n        return Fixture(self.cm, self.model, args, kwargs)\n\n\nclass Fixture(CallableNode):\n\n    def __init__(self, cm, model: Model, args, kwargs):\n        super().__init__(model, args, kwargs)\n        self.cm = cm\n        self._initialized_cm = None\n\n    def __getattr__(self, item):\n        \"\"\"\n        Fixtures need to be substituted with the underlying context manager\n        before they can be used by the user. This can only happen inside of a\n        test (or while initializing another fixture).\n        \"\"\"\n        raise CutestError('Fixtures can only be used within tests or other fixtures')\n\n    def initialize(self, fixtures: Set['Fixture']):\n        \"\"\"\n        A fixture must be initialized before it's underlying context manager\n        can be used\n        \"\"\"\n        args, kwargs = self._replace_args(fixtures)\n        self._initialized_cm = self.cm(*args, **kwargs)\n\n    def context_manager(self):\n        if self._initialized_cm is None:\n            raise CutestError('Initialize fixture before using context manager')\n        else:\n            return self._initialized_cm\n\n    @property\n    def data(self):\n        return self.cm\n\n    def __enter__(self):\n        self.model.current_suite.add(self)\n        self.model.current_suite.parent_stack.add(self)\n        return self\n\n    def __exit__(self, exc_type, exc_val, exc_tb):\n        fixture_ = self.model.current_suite.parent_stack.pop()\n        assert fixture_ is self\n        return False\n\n\nclass TestDefinition:\n\n    def __init__(self, model: Model, func):\n        self.model = model\n        self._func = func\n        self.calls: List[Test] = []\n\n    def __call__(self, *args, **kwargs):\n        self.args = args\n        self.kwargs = kwargs\n        self.calls.append(Test(self._func, self.model, args, kwargs))\n\n\nclass Test(CallableNode):\n\n    def __init__(self, func, model, args, kwargs):\n        super().__init__(model, args, kwargs)\n        self.func = func\n        if self.model.current_suite is None:\n            raise CutestError(f'Test must be called from within a suite')\n        else:\n            self.model.current_suite.add(self)\n\n    def run(self, fixtures: Set[Fixture]) -> Any:\n        args, kwargs = self._replace_args(fixtures)\n        return self.func(*args, **kwargs)\n\n    @property\n    def data(self):\n        return self.func\n\n    def add(self, node):\n        raise CutestError('Tests should not have child nodes')\n\n\nclass Runner:\n\n    def __init__(self, stream_: ThreadSafeOutputStream, verbosity: int):\n        self.stream: ThreadSafeOutputStream = stream_\n        self.verbosity = verbosity\n        self.visits: List[Test] = []\n        self.passes: List[Test] = []\n        self.fails: List[Tuple[Test, TracebackException]] = []\n        self.start_time: Optional[float]\n        self.__suites_ran: Set[Suite] = set()\n\n    def __enter__(self):\n        self.write_intro()\n        self.start_time = time.time()\n        return self\n\n    def __exit__(self, exc_type, exc_val, exc_tb):\n        self.write_summary()\n        # TODO: Do we clear passes and fails here?\n        return False\n\n    def run_collection(self, collection: 'Collection'):\n        for model in collection.models:\n            self.run_model(model)\n        for suite in collection.suites:\n            self.run_suite(suite)\n        self.run_tests(collection.tests)\n\n    def run_model(self, model: Model):\n        for suite in model.suites:\n            self.run_suite(suite)\n\n    def run_tests(self, tests: Iterable[Test]):\n        tests = set(tests)\n        pruned_suites = self.pruned_suites(tests)\n        for suite in pruned_suites:\n            self.run_suite(suite)\n\n    def pruned_suites(self, tests: Set[Test]):\n        raw_suites: Set[Suite] = set(copy(t.root) for t in tests)\n        assert None not in raw_suites\n        for suite in raw_suites:\n            suite.initialize()\n            if suite.prune_children_except(tests):\n                yield suite\n\n    def run_suite(self, suite: Suite):\n        assert suite.root is suite\n        if suite in self.__suites_ran:\n            log.warning('Suite %s was already run', suite)\n        else:\n            if self.verbosity >= 1:\n                self.write('Running test suite: ')\n                self.writeln('%s', suite.name, bold=True)\n                suite.print_graph(self.stream, depth=1)\n                self.writeln()\n            self.__suites_ran.add(suite)\n            self.run(suite, fixtures=set())\n\n    def run(self, node: Union['RunnerNode', Suite], fixtures: Set[Fixture]):\n        \"\"\"\n        All public run methods must go through this one.\n        \"\"\"\n        assert isinstance(node, Suite) or isinstance(node, RunnerNode)\n        for child in node.children:\n            self._recursive_run(child, fixtures)\n\n    def _recursive_run(self, node: Node, fixtures: Set[Fixture]):\n        if isinstance(node, Test):\n            self._run_test(node, fixtures)\n        elif isinstance(node, Fixture):\n            self._run_fixture(node, fixtures)\n        elif isinstance(node, Suite):\n            self._run_suite(node, fixtures)\n        elif isinstance(node, RunnerNode):\n            self._run_runner_node(node, fixtures)\n        else:\n            assert False\n\n    def _run_test(self, node: Test, fixtures: Set[Fixture]):\n        self.visits.append(node)\n        if self.verbosity >= 1:\n            self.write('Running %s (%s) ... ', node.name, node.lineage_str())\n        try:\n            result = node.run(fixtures)\n        except Exception:\n            traceback = TracebackException(*sys.exc_info())\n            self.fails.append((node, traceback))\n            if self.verbosity == 0:\n                self.write('F', color='red')\n            elif self.verbosity >= 1:\n                self.writeln('FAILED', color='red')\n            else:\n                assert False\n        else:\n            assert result is None, 'Tests should not return anything'\n            self.passes.append(node)\n            if self.verbosity == 0:\n                self.write('.')\n            elif self.verbosity >= 1:\n                self.writeln('PASSED', color='green')\n            else:\n                assert False\n        assert len(node.children) == 0\n\n    def _run_fixture(self, node: Fixture, fixtures: Set[Fixture]):\n        node.initialize(fixtures)\n        fixtures.add(node)\n        with node.context_manager():\n            for child in node.children:\n                self._recursive_run(child, fixtures)\n        fixtures.remove(node)\n\n    def _run_suite(self, node: Suite, fixtures: Set[Fixture]):\n        raise CutestError(\"Suites can only be root of graph\")\n\n    def _run_runner_node(self, node: 'RunnerNode', fixtures: Set[Fixture]):\n        runner = node.runner_class(self.stream, verbosity=self.verbosity)\n        runner.run(node, fixtures)\n        self.visits += runner.visits\n        self.passes += runner.passes\n        self.fails += runner.fails\n\n    def write(self, *args, **kwargs):\n        self.stream.write(*args, **kwargs)\n\n    def writeln(self, *args, **kwargs):\n        self.stream.writeln(*args, **kwargs)\n\n    def write_intro(self):\n        if self.verbosity >= 1:\n            self.writeln('=' * 80, bold=True)\n            self.writeln('platform %s -- Python %s, cutest-%s', sys.platform, platform.python_version(), __version__)\n\n    def write_summary(self):\n        total_seconds = time.time() - self.start_time\n        for test, traceback in self.fails:\n            self.writeln()\n            self.writeln('=' * 80, color='red')\n            self.writeln('FAILED: %s (%s)', test.name, test.lineage_str(), color='red', bold=True)\n            self.writeln('-' * 80, color='red')\n            for line in traceback.format():\n                self.write(line)\n        self.writeln()\n        self.writeln('-' * 80)\n        self.writeln('Ran %s tests in %s', len(self.visits), td_format(total_seconds), bold=True)\n        self.writeln()\n        if self.fails:\n            self.write('Failed: %i', len(self.fails), color='red', bold=True)\n        if self.passes:\n            if self.fails:\n                self.write(', ')\n            self.write('Passed: %i', len(self.passes), color='green', bold=not self.fails)\n        if not self.passes and not self.fails:\n            self.write('No tests ran', color='yellow')\n        self.writeln()\n\n\nclass SerialRunner(Runner):\n    pass\n\n\nclass ExecutorRunner(Runner):\n\n    def __init__(self, executor_class: Type[Executor], *args, **kwargs):\n        super().__init__(*args, **kwargs)\n        self.executor: Executor = executor_class()\n        # We can't share executors between runners since executors are\n        # not re-entrant\n\n    def run(self, node: Union['RunnerNode', Suite], fixtures: Set[Fixture]):\n        with self.executor:\n            super().run(node, fixtures)\n\n    def _run_test(self, node: Test, fixtures: Set[Fixture]):\n        self.executor.submit(super()._run_test, node, fixtures)\n\n    def _run_fixture(self, node: Fixture, fixtures: Set[Fixture]):\n        self.executor.submit(super()._run_fixture, node, fixtures)\n\n\nclass ThreadRunner(ExecutorRunner):\n    def __init__(self, *args, **kwargs):\n        super().__init__(ThreadPoolExecutor, *args, **kwargs)\n\n\nclass ProcessRunner(ExecutorRunner):\n    def __init__(self, *args, **kwargs):\n        super().__init__(ProcessPoolExecutor, *args, **kwargs)\n\n\nclass RunnerNode(Node):\n\n    def __init__(self, model: Model, runner_class: Type[Runner]):\n        super().__init__(model)\n        self.runner_class = runner_class\n\n    # TODO: Extract next 2? methods into non-leaf Node class\n    def __enter__(self):\n        self.model.current_suite.add(self)\n        self.model.current_suite.parent_stack.add(self)\n        return self\n\n    def __exit__(self, exc_type, exc_val, exc_tb):\n        node = self.model.current_suite.parent_stack.pop()\n        assert node is self\n        return False\n\n    @property\n    def data(self):\n        return self.runner_class\n\n\nclass Collection:\n\n    def __init__(self):\n        self.models: List[Model] = []\n        self.suites: List[Suite] = []\n        self.tests: List[Test] = []\n\n    def add_tests(self, test_ids: List[str]):\n        for test_id in test_ids:\n            parts = test_id.split('.')\n            module = importlib.import_module(parts[0])\n            mod_index = 1\n            for i in range(1, len(parts)):\n                mod_name = '.'.join(parts[1:i])\n                try:\n                    module = importlib.import_module(mod_name)\n                except (ModuleNotFoundError, ValueError):\n                    mod_index = i\n                    break\n            rest = parts[mod_index:]\n            if rest:\n                obj, *attrs = rest\n                obj = getattr(module, obj)\n                if isinstance(obj, Model):\n                    assert len(attrs) == 0, f\"Specifying tests beneath a Model {obj} is not supported, {test_id}\"\n                    obj.initialize()\n                    self.models.append(obj)\n                elif isinstance(obj, Suite):\n                    obj.model.initialize()\n                    if len(attrs):\n                        raise CutestError(f\"Specifying tests beneath a Suite {obj} is not YET supported, {test_id}\")\n                    else:\n                        self.suites.append(obj)\n                elif isinstance(obj, TestDefinition):\n                    obj.model.initialize()\n                    self.tests += obj.calls\n            else:\n                models: List[Model] = [obj for obj in vars(module).values() if isinstance(obj, Model)]\n                for model in models:\n                    model.initialize()\n                    self.models.append(model)\n\n\nclass CutestError(Exception):\n    pass\n\n\ndef default_output_stream():\n    return ThreadSafeOutputStream(sys.stderr)\n\n\ndef main(argv=None):\n    if argv is not None:\n        # If called programmatically (i.e. tests), we don't want to override logging info\n        logging.basicConfig(level=logging.INFO)\n        argv = sys.argv[1:]\n\n    parser = argparse.ArgumentParser(description='Run unit tests with cutest')\n    parser.add_argument('--verbose', '-v', action='count', default=0)\n    parser.add_argument('tests', nargs='*',\n                        help='a list of any number of test modules, suites, and test methods')\n    options = parser.parse_args(argv)\n    collection = Collection()\n    collection.add_tests(options.tests)\n    with SerialRunner(default_output_stream(), verbosity=options.verbose) as runner:\n        runner.run_collection(collection)\n    if runner.fails:\n        exit(1)\n",
+        "src/cutest/__main__.py": "import sys\n\nfrom cutest import main\n\n\nif __name__ == '__main__':\n    main(sys.argv[1:])\n",
+        "src/cutest/_version.py": "version = '0.0.2'\n",
+        "src/cutest/stream.py": "import sys\nimport threading\n\nfrom colorama import (\n    init,\n    Fore,\n    Style,\n)\n\ninit()\n\n\nclass ThreadSafeOutputStream:\n\n    def __init__(self, stream=sys.stderr):\n        self.stream = stream\n        self.lock = threading.Lock()\n\n    def write(self, string, *args, color: str = None, bold: bool = False):\n        reset_style = False\n        if color is not None:\n            code = getattr(Fore, color.upper())\n            string = code + string\n            reset_style = True\n        if bold:\n            string = Style.BRIGHT + string\n            reset_style = True\n        if reset_style:\n            string = string + Style.RESET_ALL\n        formatted_string = string % args\n        with self.lock:\n            self.stream.write(formatted_string)\n            self.stream.flush()\n\n    def writeln(self, *args, **kwargs):\n        if args:\n            string, *args = args\n        else:\n            string = ''\n        self.write(string + '\\n', *args, **kwargs)\n",
+        "src/cutest/util.py": "\n\nclass Stack(list):\n\n    def top(self):\n        return self[-1]\n\n    def empty(self) -> bool:\n        return len(self) == 0\n\n    def add(self, item):\n        return self.append(item)\n\n\ndef td_format(seconds: float):\n    \"\"\"\n    >>> td_format(66666666.6666)\n    '2y 41d 14h 31m 6.667s'\n\n    >>> td_format(666666.6666)\n    '7d 17h 11m 6.667s'\n\n    >>> td_format(666)\n    '11m 6.000s'\n    \"\"\"\n    periods = (\n        ('y', 60 * 60 * 24 * 365),\n        ('d', 60 * 60 * 24),\n        ('h', 60 * 60),\n        ('m', 60),\n    )\n    strings = []\n    for period, period_seconds in periods:\n        if seconds >= period_seconds:\n            num, seconds = divmod(seconds, period_seconds)\n            strings.append('%i%s' % (num, period))\n    strings.append('%.3fs' % seconds)\n    return ' '.join(strings)\n",
+        "test/__init__.py": "",
+        "test/sample.py": "import time\n\nfrom cutest import Model\n\ncu = Model()\n\n\n@cu.suite\ndef my_suite():\n    test_1()\n    with fix_1():\n        test_2()\n        with fix_2() as f2:\n            test_3(f2)\n            with cu.threads():\n                test_4()\n                test_1()\n        test_5()\n\n\n@cu.suite\ndef mixed_suite():\n    test_1()\n    with fix_1():\n        test_2()\n        test_fail()\n        with fix_2() as f2:\n            test_3(f2)\n            with cu.threads():\n                test_4()\n                test_1()\n                test_fail()\n        test_fail()\n        test_5()\n\n\n@cu.test\ndef test_1():\n    print('test 1')\n\n\n@cu.test\ndef test_2():\n    print('test 2')\n\n\n@cu.test\ndef test_3(f2):\n    print('test 3 start')\n    f2.fix_method()\n    print('test 3 end')\n\n\n@cu.test\ndef test_4():\n    print('test 4 start')\n    time.sleep(.1)\n    print('test 4 end')\n\n\n@cu.test\ndef test_5():\n    print('test 5')\n\n\n@cu.test\ndef test_fail():\n    print('asserting false')\n    assert False\n\n\n@cu.fixture\ndef fix_1():\n    print('enter fix_1')\n    yield\n    print('exit fix_1')\n\n\n@cu.fixture\nclass fix_2:\n\n    def __enter__(self):\n        print('enter fix_2')\n        return self\n\n    def __exit__(self, exc_type, exc_val, exc_tb):\n        print('exit fix_2')\n        return False\n\n    def fix_method(self):\n        print('fix_2 method')\n",
+        "test/test_runner.py": "import unittest\n\nimport cutest\nfrom test import sample\n\n\nclass RunnerTest(unittest.TestCase):\n\n    def test_prune(self):\n        test_output = cutest.default_output_stream()\n        runner = cutest.SerialRunner(test_output, verbosity=1)\n        sample.my_suite.initialize()\n        pruned = list(runner.pruned_suites(sample.test_1.calls))\n        self.assertEqual(len(pruned), 1)\n",
+        "test/test_smoke.py": "import logging\nimport unittest\n\nimport cutest\n\nlogging.basicConfig(\n    format=\"%(asctime)s %(levelname)-7s %(threadName)s: %(message)s\",\n    level=logging.INFO\n)\n\n\nclass SmokeTest(unittest.TestCase):\n\n    def test_sample_module(self):\n        from test import sample\n        test_output = cutest.default_output_stream()\n        runner = cutest.SerialRunner(test_output, verbosity=1)\n        sample.cu.initialize()\n        runner.run_model(sample.cu)\n\n    def test_sample_suite(self):\n        from test import sample\n        test_output = cutest.default_output_stream()\n        runner = cutest.SerialRunner(test_output, verbosity=1)\n        sample.my_suite.initialize()\n        runner.run_suite(sample.my_suite)\n\n    def test_sample_tests(self):\n        from test import sample\n        test_output = cutest.default_output_stream()\n        runner = cutest.SerialRunner(test_output, verbosity=1)\n        runner.run_tests(sample.test_1.calls)\n\n    @unittest.skip\n    def test_skip(self):\n        pass\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "jessebrennan/cutest",
+  "repository_url": "https://github.com/jessebrennan/cutest",
+  "review_data": {
+    "base": {
+      "requirements.txt": ".\n"
+    },
+    "head": {
+      "requirements.txt": ".\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBhZmMwZGNiYzZjZDJkNmIyMGIxMWI2OWIwYjQwZGQ3N2FiZjIwYTdlCnBhcmVudCAzYzAwODdmNGJiYTEyZDM3YzhjNmZmMTdjODAyNWRmYjdmOTg4NDk0CmF1dGhvciBqZXNzZSA8YnJlbm5hbkBwYWNpZmljLm5ldD4gMTYxMjQxNzM4MCAtMDgwMApjb21taXR0ZXIgamVzc2UgPGJyZW5uYW5AcGFjaWZpYy5uZXQ+IDE2MTI0MTczODAgLTA4MDAKCk1ha2UgUnVubmVyIG5vdCBsb25nZXIgYWJzdHJhY3QKCmFuZCByZW1vdmUgcmVsYXRlZCBGSVhNRQo=",
+      "receipt": {
+        "commit": {
+          "message": "Make Runner not longer abstract\n\nand remove related FIXME\n",
+          "parents": [
+            {
+              "sha": "3c0087f4bba12d37c8c6ff17c8025dfb7f988494"
+            }
+          ],
+          "sha": "dc246e14822a7f083825205f28d793ae16962c5f",
+          "tree": {
+            "sha": "afc0dcbc6cd2d6b20b11b69b0b40dd77abf20a7e"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "f2f81dde5cb8aa2d13f7df7c47bd615fb6af8a416ba6e91db52db144f871b6d1",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2020 jessebrennan\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "release.py": "aab0ce4843edc11ee94693f75078c4c8f2b314ec30ae51f93495cc87d30b2dad",
+          "setup.py": "6baaba010d34d6174d91d4fda09c6b5d5be2319097748072eecede34c0cb2b9b",
+          "src/cutest/__init__.py": "60fcab146cade3106ae08166fb5cab43d753c65a4ca1c1859b169d4b4e4c94aa",
+          "src/cutest/__main__.py": "4a5c730aa3ef89e5c2ae19b93fa213c4107debd073584a3362eefa9203ef35e1",
+          "src/cutest/_version.py": "56db037c54f9ebd178febe73581917928199cae510c5a9dc7bacbfcc96aeef1b",
+          "src/cutest/stream.py": "efcf8bb326eb390e2b04f6011a62e54137ac864905f6ef88d93dfd0b7136b157",
+          "src/cutest/util.py": "b14a207f490020c3f686bb28e1b5f2d2143cc98cbadb705e991ea785ca4782b2",
+          "test/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "test/sample.py": "5e0a61e3412180d1638b33ce05cebc132643315b527e2d9465e0ecb57db94f58",
+          "test/test_runner.py": "a645931b320e05e1ca300e088900d14d3c96be042a44ffb05e209a1ee49ec85f",
+          "test/test_smoke.py": "1dfbeecc74d8ea96e96bd84424a2e1a5ca45b61ed9899a55a10bc510fcf1f89b"
+        },
+        "tree": {
+          "sha": "afc0dcbc6cd2d6b20b11b69b0b40dd77abf20a7e",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".flake8",
+              "sha": "bcfb666daf3a12c1285a74874e5332b7bd0f3b8e",
+              "size": 83,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "b6e47617de110dea7ca47e087ff1347cc2646eda",
+              "size": 1799,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "dc18cac0db374a63ced3579bf500535f9bc96302",
+              "size": 887,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "edf7e20f843cae4813dd82a9abc07284a4966b28",
+              "size": 1069,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "a9bce26a58f4f716132e7e5ee37cc947d515408c",
+              "size": 72,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "c2c8f9169580b72981dd039b602100f0f41d6fa6",
+              "size": 582,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "c5879028647d9ee55a5f1906aaa8eed36ee9f3f0",
+              "size": 558,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "attic",
+              "sha": "f6a92965db9d203874e4e9ae468b7a050ac6999e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "attic/test.ipynb",
+              "sha": "c2dad1ddbb8d25f88452205c4be36080135d93b7",
+              "size": 3739,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "release.py",
+              "sha": "91ae50044f4f467282b1039e0d0bf912b235ee58",
+              "size": 2146,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.dev.txt",
+              "sha": "1fc1247a7b522d55fdff86970f78bed9a9b38ac6",
+              "size": 24,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "9c558e357c41674e39880abb6c3209e539de42e2",
+              "size": 2,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "b2535e543d087a27279f10592bdb4aa0ddb19649",
+              "size": 1261,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "a846ad6679e1a05d38e4b0007beaec88652bbc62",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/cutest",
+              "sha": "581600353a2dd56eb351bfc1acafa3748861ff2f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/cutest/__init__.py",
+              "sha": "325343af350743ce9d7dbdd73a7a334de357f9dc",
+              "size": 19268,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/cutest/__main__.py",
+              "sha": "a0d13239389591a2015cb76d5396e12f8f74fd46",
+              "size": 88,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/cutest/_version.py",
+              "sha": "889c3ab7b00eadc38ddec99ef843040b1b402fe4",
+              "size": 18,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/cutest/stream.py",
+              "sha": "585b58e34b06afd2f9a046dee34590dc5cc645f2",
+              "size": 969,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/cutest/util.py",
+              "sha": "4db295f9dd46010532872a7c109bab7410c6309b",
+              "size": 795,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "test",
+              "sha": "07d07ba8539fbad1dbf362e5760f7fe700b311bb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "test/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test/sample.py",
+              "sha": "5e45e94e0cc473d82e0bee08d39bdbc5da2b08fe",
+              "size": 1319,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test/test_runner.py",
+              "sha": "b396b2e1e99c941739e1ea786dac7c772e1a896d",
+              "size": 380,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test/test_smoke.py",
+              "sha": "bf71dcf13cda815d6d858322a5e335eef32a502c",
+              "size": 998,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBkZjZjNzcwYTEyMGU1MmZmYWE2MGU2OTY1MjdmZDQ5MTRmZmRkODdlCnBhcmVudCBkYzI0NmUxNDgyMmE3ZjA4MzgyNTIwNWYyOGQ3OTNhZTE2OTYyYzVmCmF1dGhvciBqZXNzZSA8YnJlbm5hbkBwYWNpZmljLm5ldD4gMTYxMjQxNzYyOCAtMDgwMApjb21taXR0ZXIgamVzc2UgPGJyZW5uYW5AcGFjaWZpYy5uZXQ+IDE2MTI0MTc2MjggLTA4MDAKClJlbW92ZSAidGVzdCIgZnJvbSB0ZXN0IHJ1bm5pbmcgbG9nIG1lc3NhZ2UK",
+      "receipt": {
+        "commit": {
+          "message": "Remove \"test\" from test running log message\n",
+          "parents": [
+            {
+              "sha": "dc246e14822a7f083825205f28d793ae16962c5f"
+            }
+          ],
+          "sha": "004427991fd6fd95849b967e623b7e19f1f03ee4",
+          "tree": {
+            "sha": "df6c770a120e52ffaa60e696527fd4914ffdd87e"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "f2f81dde5cb8aa2d13f7df7c47bd615fb6af8a416ba6e91db52db144f871b6d1",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2020 jessebrennan\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "release.py": "aab0ce4843edc11ee94693f75078c4c8f2b314ec30ae51f93495cc87d30b2dad",
+          "setup.py": "6baaba010d34d6174d91d4fda09c6b5d5be2319097748072eecede34c0cb2b9b",
+          "src/cutest/__init__.py": "08ac5c1f0ce38e596a304f36a46b65db1356ccfe06de1227f886f2f04dd9847e",
+          "src/cutest/__main__.py": "4a5c730aa3ef89e5c2ae19b93fa213c4107debd073584a3362eefa9203ef35e1",
+          "src/cutest/_version.py": "56db037c54f9ebd178febe73581917928199cae510c5a9dc7bacbfcc96aeef1b",
+          "src/cutest/stream.py": "efcf8bb326eb390e2b04f6011a62e54137ac864905f6ef88d93dfd0b7136b157",
+          "src/cutest/util.py": "b14a207f490020c3f686bb28e1b5f2d2143cc98cbadb705e991ea785ca4782b2",
+          "test/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "test/sample.py": "5e0a61e3412180d1638b33ce05cebc132643315b527e2d9465e0ecb57db94f58",
+          "test/test_runner.py": "a645931b320e05e1ca300e088900d14d3c96be042a44ffb05e209a1ee49ec85f",
+          "test/test_smoke.py": "1dfbeecc74d8ea96e96bd84424a2e1a5ca45b61ed9899a55a10bc510fcf1f89b"
+        },
+        "tree": {
+          "sha": "df6c770a120e52ffaa60e696527fd4914ffdd87e",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".flake8",
+              "sha": "bcfb666daf3a12c1285a74874e5332b7bd0f3b8e",
+              "size": 83,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "b6e47617de110dea7ca47e087ff1347cc2646eda",
+              "size": 1799,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "dc18cac0db374a63ced3579bf500535f9bc96302",
+              "size": 887,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "edf7e20f843cae4813dd82a9abc07284a4966b28",
+              "size": 1069,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "a9bce26a58f4f716132e7e5ee37cc947d515408c",
+              "size": 72,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "c2c8f9169580b72981dd039b602100f0f41d6fa6",
+              "size": 582,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "c5879028647d9ee55a5f1906aaa8eed36ee9f3f0",
+              "size": 558,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "attic",
+              "sha": "f6a92965db9d203874e4e9ae468b7a050ac6999e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "attic/test.ipynb",
+              "sha": "c2dad1ddbb8d25f88452205c4be36080135d93b7",
+              "size": 3739,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "release.py",
+              "sha": "91ae50044f4f467282b1039e0d0bf912b235ee58",
+              "size": 2146,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.dev.txt",
+              "sha": "1fc1247a7b522d55fdff86970f78bed9a9b38ac6",
+              "size": 24,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "9c558e357c41674e39880abb6c3209e539de42e2",
+              "size": 2,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "b2535e543d087a27279f10592bdb4aa0ddb19649",
+              "size": 1261,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "d91ecc76107721202378ca6e86c340ed4b6bdb7a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/cutest",
+              "sha": "c44ce49476f8a52876ed49d160b995eebbbd195c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/cutest/__init__.py",
+              "sha": "43ca5eb596b7bb069f3365fd98863171dad044ea",
+              "size": 19263,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/cutest/__main__.py",
+              "sha": "a0d13239389591a2015cb76d5396e12f8f74fd46",
+              "size": 88,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/cutest/_version.py",
+              "sha": "889c3ab7b00eadc38ddec99ef843040b1b402fe4",
+              "size": 18,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/cutest/stream.py",
+              "sha": "585b58e34b06afd2f9a046dee34590dc5cc645f2",
+              "size": 969,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/cutest/util.py",
+              "sha": "4db295f9dd46010532872a7c109bab7410c6309b",
+              "size": 795,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "test",
+              "sha": "07d07ba8539fbad1dbf362e5760f7fe700b311bb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "test/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test/sample.py",
+              "sha": "5e45e94e0cc473d82e0bee08d39bdbc5da2b08fe",
+              "size": 1319,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test/test_runner.py",
+              "sha": "b396b2e1e99c941739e1ea786dac7c772e1a896d",
+              "size": 380,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test/test_smoke.py",
+              "sha": "bf71dcf13cda815d6d858322a5e335eef32a502c",
+              "size": 998,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

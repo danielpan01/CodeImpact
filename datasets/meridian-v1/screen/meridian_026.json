@@ -1,0 +1,809 @@
+{
+  "change_url": "https://github.com/datakortet/dkjason/commit/b39fb0641baba3a8ccf74401a677023bbcc5656f",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_dkjason_import.py::test_import_dkjason",
+        "tests/test_jason.py::test_class_dumps",
+        "tests/test_jason.py::test_dictviews",
+        "tests/test_jason.py::test_django_queryset_dumps",
+        "tests/test_jason.py::test_dumps",
+        "tests/test_jason.py::test_generator",
+        "tests/test_jason.py::test_jason_eval",
+        "tests/test_jason.py::test_jasonval",
+        "tests/test_jason.py::test_jsonname",
+        "tests/test_jason.py::test_jsonp",
+        "tests/test_jason.py::test_loads",
+        "tests/test_jason.py::test_mapping",
+        "tests/test_jason.py::test_response",
+        "tests/test_jason.py::test_set_dumps"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 14,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_dkjason_import.py::test_import_dkjason",
+        "tests/test_jason.py::test_class_dumps",
+        "tests/test_jason.py::test_dictviews",
+        "tests/test_jason.py::test_django_queryset_dumps",
+        "tests/test_jason.py::test_dumps",
+        "tests/test_jason.py::test_generator",
+        "tests/test_jason.py::test_jason_eval",
+        "tests/test_jason.py::test_jasonval",
+        "tests/test_jason.py::test_jsonname",
+        "tests/test_jason.py::test_jsonp",
+        "tests/test_jason.py::test_loads",
+        "tests/test_jason.py::test_mapping",
+        "tests/test_jason.py::test_response",
+        "tests/test_jason.py::test_set_dumps"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 14,
+      "unparseable_files": []
+    }
+  },
+  "id": "meridian_026",
+  "inputs": {
+    "base": {
+      "files": {
+        "dkjason/__init__.py": "\"\"\"\nThis module knows how to serialize general object, objects specialized\nwith a ``__json__()`` method, Django QuerySets, and ``ttcal`` objects.\n\"\"\"\n__version__ = '3.0.6'\n",
+        "dkjason/jason.py": "# -*- coding: utf-8 -*-\n\"\"\"\nHelper module to send json encoded data from Python.\n(the misspelling is intentional ;-)\n\"\"\"\n# pylint:disable=E0202\nimport collections\nimport datetime\nimport decimal\nimport json\nimport re\n\nimport six\nfrom django import http\nfrom django.db.models.query import QuerySet\nimport ttcal\nimport numpy\n\n\nDJANGO = True\nTTCAL = True\n\n# Call JSON.parse() if dk.jason.parse() is not available\n# (the re.sub() call removes all spaces, which is currently safe).\nCLIENT_PARSE_FN = re.sub(r'\\s+', \"\", \"\"\"\n    function (val) {\n        return (dk && dk.jason && dk.jason.parse) ?\n            dk.jason.parse(val) : JSON.parse(val)\n    }\n\"\"\")\n\n\n# Are we sending a simple value, i.e. values that don't need the double parse\n# required when sending '@type:__' encoded values?\n# Currently this only checks the top level of the value.\ndef _is_simpleval(val):\n    if isinstance(val, (decimal.Decimal, six.integer_types)):\n        return True\n    if isinstance(val, six.string_types) and not val.startswith('@'):\n        return True\n    return False\n\n\nclass DkJSONEncoder(json.JSONEncoder):\n    \"\"\"Handle special cases, like Decimal...\n    \"\"\"\n\n    def default(self, o):  # pylint:disable=too-many-branches,too-many-return-statements\n\n        if isinstance(o, decimal.Decimal):\n            return float(o)\n        if hasattr(o, '__json__'):\n            return o.__json__()\n        if isinstance(o, set):\n            return list(o)\n\n        if isinstance(o, ttcal.Year):\n            return dict(year=o.year, kind='YEAR')\n        if isinstance(o, ttcal.Duration):\n            return '@duration:%d' % o.toint()\n\n        if isinstance(o, datetime.datetime):\n            return '@datetime:%s' % o.isoformat()\n        if isinstance(o, datetime.date):\n            return '@date:%s' % o.isoformat()\n        if isinstance(o, datetime.time):\n            return dict(hour=o.hour,\n                        minute=o.minute,\n                        second=o.second,\n                        microsecond=o.microsecond,\n                        kind=\"TIME\")\n\n        if isinstance(o, QuerySet):\n            return list(o)\n\n        if hasattr(o, '__dict__'):\n            return dict((k, v) for k, v in o.__dict__.items()\n                        if not k.startswith('_'))\n\n        if isinstance(o, collections.abc.Mapping):\n            return dict(o)\n\n        if isinstance(o, bytes):  # pragma: no branch\n            return o.decode('u8')\n\n        if isinstance(o, collections.abc.Iterable):\n            return list(o)\n\n        if isinstance(o, numpy.int64):\n            return float(o)\n\n        return super().default(o)\n\n\ndef dumps(val, indent=4, sort_keys=True, cls=DkJSONEncoder):\n    \"\"\"Dump json value, using our special encoder class.\n    \"\"\"\n    return json.dumps(val, indent=indent, sort_keys=sort_keys, cls=cls)\n\n\ndef dump2(val, **kw):\n    \"\"\"Dump using a compact dump format.\n    \"\"\"\n    kw['indent'] = kw.get('indent', None)\n    kw['cls'] = kw.get('cls', DkJSONEncoder)\n    kw['separators'] = kw.get('separators', (',', ':'))\n    return json.dumps(val, **kw)\n\n\nDATETIME_RE = re.compile(r'''\n    @datetime:\n        (?P<year>\\d{4})\n        -(?P<mnth>\\d\\d?)\n        -(?P<day>\\d\\d?)\n        T(?P<hr>\\d\\d?)\n        :(?P<min>\\d\\d?)\n        :(?P<sec>\\d\\d?)\n        (?:\\.(?P<ms>\\d+)Z?)?\n''', re.VERBOSE)\n\n\ndef obj_decoder(pairs):\n    \"\"\"Reverses values created by DkJSONEncoder.\n    \"\"\"\n\n    def _get_tag(value):\n        \"\"\"Return the tag part of val, if it exists.\n           Ie. @datetime:2021-11-15T12:15:47.1234 returns @datetime:\n        \"\"\"\n        if isinstance(value, six.text_type) and value.startswith('@'):\n            try:\n                value = str(value)\n            except UnicodeEncodeError:  # pragma: nocover\n                return None\n            else:\n                if ':' not in value:\n                    return None\n                tag, _val = value.split(':', 1)\n                return tag + ':'\n        else:\n            return None\n\n    res = collections.OrderedDict()\n    for key, val in pairs:\n        tag = _get_tag(val)\n        if tag and tag == '@datetime:':\n            val = str(val)\n            m = DATETIME_RE.match(val)  # pylint:disable=invalid-name\n            g = m.groupdict()           # pylint:disable=invalid-name\n            val = datetime.datetime(\n                int(g['year']),\n                int(g['mnth']),\n                int(g['day']),\n                int(g['hr']),\n                int(g['min']),\n                int(g['sec']),\n                int(g.get('ms', '0') or 0)\n            )\n            # val = datetime.datetime.strptime(val[len('@datetime:'):],\n            #                                  '%Y-%m-%dT%H:%M:%S.%f')\n        elif tag and tag == '@date:':\n            val = datetime.date(\n                *[int(part, 10)\n                  for part in val[len('@date:'):].split('-')])\n        res[key] = val\n    return res\n\n\ndef loads(txt, **kw):\n    \"\"\"Load json data from txt.\n    \"\"\"\n    if 'cls' not in kw:\n        kw['object_pairs_hook'] = kw.get('object_pairs_hook', obj_decoder)\n    if isinstance(txt, bytes):\n        txt = txt.decode('u8')\n    return json.loads(txt, **kw)\n\n\ndef json_eval(txt):\n    \"\"\"Un-serialize json value.\n    \"\"\"\n    return loads(txt)\n\n\ndef jsonname(val):\n    \"\"\"Convert the string in val to a valid json field name.\n    \"\"\"\n    return val.replace('.', '_')\n\n\ndef response(request, val, **kw):\n    \"\"\"Return a json or jsonp response.\n    \"\"\"\n    if request.GET.get('callback'):\n        return jsonp(request.GET['callback'], val, **kw)\n    return jsonval(val, **kw)\n\n\ndef jsonval(val, **kw):\n    \"\"\"Serialize val to a json HTTP response.\n    \"\"\"\n    data = dumps(val, **kw)\n    resp = http.HttpResponse(data, content_type='application/json')\n    resp['Content-Type'] = 'application/json; charset=UTF-8'\n    return resp\n\n\ndef jsonp(callback, val, **kw):\n    \"\"\"Serialization with json callback.\n    \"\"\"\n    if _is_simpleval(val):\n        data = callback + '(%s)' % dump2(val, **kw)\n    else:\n        data = callback + '(%s(%s))' % (\n            CLIENT_PARSE_FN,\n            dump2(dump2(val, **kw)))\n\n    return http.HttpResponse(\n        data,\n        content_type='application/javascript; charset=utf-8'\n    )\n",
+        "docs/conf.py": "# -*- coding: utf-8 -*-\n#\n# dkjason documentation build configuration file.\n#\n# This file is execfile()d with the current directory set to its containing dir.\n#\n# Note that not all possible configuration values are present in this\n# autogenerated file.\n#\n# All configuration values have a default; values that are commented out\n# serve to show the default.\n\nimport sys, os\n\n# If extensions (or modules to document with autodoc) are in another directory,\n# add these directories to sys.path here. If the directory is relative to the\n# documentation root, use os.path.abspath to make it absolute, like shown here.\n#sys.path.insert(0, os.path.abspath('.'))\n\n# -- General configuration -----------------------------------------------------\n\n# If your documentation needs a minimal Sphinx version, state it here.\n#needs_sphinx = '1.0'\n\n# Add any Sphinx extension module names here, as strings. They can be extensions\n# coming with Sphinx (named 'sphinx.ext.*') or your custom ones.\nextensions = [\n    'sphinx.ext.autodoc', \n    'sphinx.ext.intersphinx', \n    'sphinx.ext.todo', \n    'sphinx.ext.coverage', \n    'sphinx.ext.viewcode'\n]\n\n# Add any paths that contain templates here, relative to this directory.\ntemplates_path = ['_templates']\n\n# The suffix of source filenames.\nsource_suffix = '.rst'\n\n# The encoding of source files.\n#source_encoding = 'utf-8-sig'\n\n# The master toctree document.\nmaster_doc = 'index'\n\n# General information about the project.\nproject = u'dkjason'\ncopyright = u'2014 Bjorn Pettersen'\n\n# The version info for the project you're documenting, acts as replacement for\n# |version| and |release|, also used in various other places throughout the\n# built documents.\n#\n# The short X.Y version.\nversion = '3.0.6'\n# The full version, including alpha/beta/rc tags.\nrelease = '3.0.6'\n\n# The language for content autogenerated by Sphinx. Refer to documentation\n# for a list of supported languages.\n#language = None\n\n# There are two options for replacing |today|: either, you set today to some\n# non-false value, then it is used:\n#today = ''\n# Else, today_fmt is used as the format for a strftime call.\n#today_fmt = '%B %d, %Y'\n\n# List of patterns, relative to source directory, that match files and\n# directories to ignore when looking for source files.\nexclude_patterns = ['_build']\n\n# The reST default role (used for this markup: `text`) to use for all documents.\n#default_role = None\n\n# If true, '()' will be appended to :func: etc. cross-reference text.\n#add_function_parentheses = True\n\n# If true, the current module name will be prepended to all description\n# unit titles (such as .. function::).\n#add_module_names = True\n\n# If true, sectionauthor and moduleauthor directives will be shown in the\n# output. They are ignored by default.\n#show_authors = False\n\n# The name of the Pygments (syntax highlighting) style to use.\npygments_style = 'sphinx'\n\n# A list of ignored prefixes for module index sorting.\n#modindex_common_prefix = []\n\n# If true, keep warnings as \"system message\" paragraphs in the built documents.\nkeep_warnings = False\n\n\n# -- Options for HTML output ---------------------------------------------------\n\n# The theme to use for HTML and HTML Help pages.  See the documentation for\n# a list of builtin themes.\nhtml_theme = 'default'\n\n# Theme options are theme-specific and customize the look and feel of a theme\n# further.  For a list of options available for each theme, see the\n# documentation.\n#html_theme_options = {}\n\n# Add any paths that contain custom themes here, relative to this directory.\n#html_theme_path = []\n\n# The name for this set of Sphinx documents.  If None, it defaults to\n# \"<project> v<release> documentation\".\n#html_title = None\n\n# A shorter title for the navigation bar.  Default is the same as html_title.\n#html_short_title = None\n\n# The name of an image file (relative to this directory) to place at the top\n# of the sidebar.\n#html_logo = None\n\n# The name of an image file (within the static path) to use as favicon of the\n# docs.  This file should be a Windows icon file (.ico) being 16x16 or 32x32\n# pixels large.\n#html_favicon = None\n\n# Add any paths that contain custom static files (such as style sheets) here,\n# relative to this directory. They are copied after the builtin static files,\n# so a file named \"default.css\" will overwrite the builtin \"default.css\".\nhtml_static_path = ['_static']\n\n# If not '', a 'Last updated on:' timestamp is inserted at every page bottom,\n# using the given strftime format.\n#html_last_updated_fmt = '%b %d, %Y'\n\n# If true, SmartyPants will be used to convert quotes and dashes to\n# typographically correct entities.\n#html_use_smartypants = True\n\n# Custom sidebar templates, maps document names to template names.\n#html_sidebars = {}\n\n# Additional templates that should be rendered to pages, maps page names to\n# template names.\n#html_additional_pages = {}\n\n# If false, no module index is generated.\n#html_domain_indices = True\n\n# If false, no index is generated.\n#html_use_index = True\n\n# If true, the index is split into individual pages for each letter.\n#html_split_index = False\n\n# If true, links to the reST sources are added to the pages.\n#html_show_sourcelink = True\n\n# If true, \"Created using Sphinx\" is shown in the HTML footer. Default is True.\n#html_show_sphinx = True\n\n# If true, \"(C) Copyright ...\" is shown in the HTML footer. Default is True.\n#html_show_copyright = True\n\n# If true, an OpenSearch description file will be output, and all pages will\n# contain a <link> tag referring to it.  The value of this option must be the\n# base URL from which the finished HTML is served.\n#html_use_opensearch = ''\n\n# This is the file name suffix for HTML files (e.g. \".xhtml\").\n#html_file_suffix = None\n\n# Output file base name for HTML help builder.\nhtmlhelp_basename = 'dkjasondoc'\n\n\n# -- Options for LaTeX output --------------------------------------------------\n\nlatex_elements = {\n# The paper size ('letterpaper' or 'a4paper').\n#'papersize': 'letterpaper',\n\n# The font size ('10pt', '11pt' or '12pt').\n#'pointsize': '10pt',\n\n# Additional stuff for the LaTeX preamble.\n#'preamble': '',\n}\n\n# Grouping the document tree into LaTeX files. List of tuples\n# (source start file, target name, title, author, documentclass [howto/manual]).\nlatex_documents = [\n  ('index', 'dkjason.tex', u'dkjason Documentation',\n   u'', 'manual'),\n]\n\n# The name of an image file (relative to this directory) to place at the top of\n# the title page.\n#latex_logo = None\n\n# For \"manual\" documents, if this is true, then toplevel headings are parts,\n# not chapters.\n#latex_use_parts = False\n\n# If true, show page references after internal links.\n#latex_show_pagerefs = False\n\n# If true, show URL addresses after external links.\n#latex_show_urls = False\n\n# Documents to append as an appendix to all manuals.\n#latex_appendices = []\n\n# If false, no module index is generated.\n#latex_domain_indices = True\n\n\n# -- Options for manual page output --------------------------------------------\n\n# One entry per manual page. List of tuples\n# (source start file, name, description, authors, manual section).\nman_pages = [\n    ('index', 'dkjason', u'dkjason Documentation',\n     [u''], 1)\n]\n\n# If true, show URL addresses after external links.\n#man_show_urls = False\n\n\n# -- Options for Texinfo output ------------------------------------------------\n\n# Grouping the document tree into Texinfo files. List of tuples\n# (source start file, target name, title, author,\n#  dir menu entry, description, category)\ntexinfo_documents = [\n  ('index', 'dkjason', u'dkjason Documentation',\n   u'', 'dkjason', 'Helper module to send json encoded data from Python',\n   'Miscellaneous'),\n]\n\n# Documents to append as an appendix to all manuals.\n#texinfo_appendices = []\n\n# If false, no module index is generated.\n#texinfo_domain_indices = True\n\n# How to display URL addresses: 'footnote', 'no', or 'inline'.\n#texinfo_show_urls = 'footnote'\n\n# If true, do not generate a @detailmenu in the \"Top\" node's menu.\n#texinfo_no_detailmenu = False\n\n\n# Example configuration for intersphinx: refer to the Python standard library.\nintersphinx_mapping = {'https://docs.python.org/2/': None}\n",
+        "settings.py": "# -*- coding: utf-8 -*-\n# For PyCharm to recognize libraries in {% load foo %} there needs to be\n# a settings file defined that includes the apps containing the template tags.\n\nINSTALLED_APPS = [\n    # 'dkforms',\n    # 'dkdj',\n    # 'dkdjango',\n    # 'sekizai',\n    'django.contrib.staticfiles',\n    \n    'dkjason',\n]\n\n",
+        "setup.py": "#!/usr/bin/env python\n# -*- coding: utf-8 -*-\n\n\"\"\"dkjason - Helper module to send json encoded data from Python\n\"\"\"\n\nclassifiers = \"\"\"\\\nDevelopment Status :: 5 - Production/Stable\nIntended Audience :: Developers\nProgramming Language :: Python\nProgramming Language :: Python :: 3\nTopic :: Software Development :: Libraries\n\"\"\"\n\nimport setuptools\n\nversion = '3.0.6'\n\n\nsetuptools.setup(\n    name='dkjason',\n    version=version,\n    install_requires=[\n        \"Django\",\n        \"ttcal\",\n    ],\n    description=__doc__.strip(),\n    classifiers=[line for line in classifiers.split('\\n') if line],\n    long_description=open('README.rst').read(),\n    packages=setuptools.find_packages(exclude=[\"tests\"]),\n    zip_safe=False,\n)\n",
+        "tasks.py": "# -*- coding: utf-8 -*-\n\"\"\"\nBase version of package/tasks.py, created by version 3.0.3 of\n\n    package/root/dir> dk-tasklib install\n\n(it should reside in the root directory of your package)\n\nThis file defines tasks for the Invoke tool: http://www.pyinvoke.org\n\nBasic usage::\n\n    inv -l               # list all available tasks\n    inv build -f         # build everything, forcefully\n    inv build --docs     # only build the docs\n\ndk-tasklib is a library of basic tasks that tries to automate common tasks.\ndk-tasklib will attempt to install any tools/libraries/etc. that are required,\ne.g. when running the task to compile x.less to x.css, it will check that\nthe lessc compiler is installed (and if not it will attempt to install it).\n\nThis file is an initial skeleton, you are supposed to edit and add to it so it\nwill fit your use case.\n\n\n\"\"\"\n# pragma: nocover\nfrom __future__ import print_function\nimport os\nimport warnings\n\nfrom dkfileutils.changed import changed\nfrom dkfileutils.path import Path\nfrom dktasklib.wintask import task\nfrom invoke import Collection\n\n# from dktasklib import docs as doctools\n# from dktasklib import jstools\n# from dktasklib import lessc\n# from dktasklib import version, upversion\n# from dktasklib.manage import collectstatic\nfrom dktasklib.package import Package #, package\n# from dktasklib.watch import Watcher\nfrom dktasklib.publish import publish\n\n#: where tasks.py is located (root of package)\nDIRNAME = Path(os.path.dirname(__file__))\n\n# # collectstatic\n# # --------------\n# # Specify which settings file should be used when running\n# # `python manage.py collectstatic` (must be on the path or package root\n# # directory).\n# DJANGO_SETTINGS_MODULE = ''\n\n# # .less\n# # ------\n# # there should be a mypkg/mypkg/less/mypkg.less file that imports any other\n# # needed sources\n\n# # .jsx (es6 source)\n# # ------------------\n# # list any .jsx files here. Only filename.jsx (don't include the path).\n# # The files should reside in mypkg/mypkg/js/ directory.\n# JSX_FILENAMES = []\n\n# # ============================================================================\n# # autodoc is in a separate process, so can't use settings.configure().\n# HAVE_SETTINGS = bool(DJANGO_SETTINGS_MODULE)\n# if not HAVE_SETTINGS and (DIRNAME / 'settings.py').exists():\n#     # look for a dummy settings.py module in the root of the package.\n#     DJANGO_SETTINGS_MODULE = 'settings'\n# if DJANGO_SETTINGS_MODULE:\n#     os.environ['DJANGO_SETTINGS_MODULE'] = DJANGO_SETTINGS_MODULE\n# WARN_ABOUT_SETTINGS = not bool(DJANGO_SETTINGS_MODULE)\n\n\n# @task\n# def build_js(ctx, force=False):\n#     \"\"\"Build all javascript files.\n#     \"\"\"\n#     for fname in JSX_FILENAMES:\n#         jstools.babel(\n#             ctx,\n#             '{pkg.source_js}/' + fname,\n#             '{pkg.django_static}/{pkg.name}/js/' + fname + '.js',\n#             force=force\n#         )\n\n\n# @task\n# def build(ctx, less=False, docs=False, js=False, force=False):\n#     \"\"\"Build everything and collectstatic.\n#     \"\"\"\n#     specified = any([less, docs, js])\n#     buildall = not specified\n\n#     if buildall or less:\n#         less_fname = ctx.pkg.source_less / ctx.pkg.name + '.less'\n#         if less_fname.exists():\n#             lessc.LessRule(\n#                 ctx,\n#                 src='{pkg.source_less}/{pkg.name}.less',\n#                 dst='{pkg.django_static}/{pkg.name}/css/{pkg.name}-{version}.min.css',\n#                 force=force\n#             )\n#         elif less:\n#             warnings.warn(\n#                 \"WARNING: build --less specified, but no file at: \" + less_fname\n#             )\n\n#     if buildall or docs:\n#         if WARN_ABOUT_SETTINGS:\n#             warnings.warn(\n#                 \"autodoc might need a dummy settings file in the root of \"\n#                 \"your package. Since it runs in a separate process you cannot\"\n#                 \"use settings.configure()\"\n#             )\n#         doctools.build(ctx, force=force)\n\n#     if buildall or js:\n#         build_js(ctx, force)\n\n#     if HAVE_SETTINGS and (force or changed(ctx.pkg.django_static)):\n#         collectstatic(ctx, DJANGO_SETTINGS_MODULE, force=force)\n\n\n# @task\n# def watch(ctx):\n#     \"\"\"Automatically run build whenever a relevant file changes.\n#     \"\"\"\n#     watcher = Watcher(ctx)\n#     watcher.watch_directory(\n#         path='{pkg.source_less}', ext='.less',\n#         action=lambda e: build(ctx, less=True)\n#     )\n#     watcher.watch_directory(\n#         path='{pkg.source_js}', ext='.jsx',\n#         action=lambda e: build(ctx, js=True)\n#     )\n#     watcher.watch_directory(\n#         path='{pkg.docs}', ext='.rst',\n#         action=lambda e: build(ctx, docs=True)\n#     )\n#     watcher.start()\n\n\n# individual tasks that can be run from this project\nns = Collection(\n    # build,\n    # watch,\n    # build_js,\n    # lessc,\n    # doctools,\n    # version, upversion,\n    # package,\n    # collectstatic,\n    publish,\n)\nns.configure({\n    'pkg': Package(),\n    'run': {\n        'echo': True\n    }\n})\n",
+        "tests/__init__.py": "",
+        "tests/conftest.py": "# -*- coding: utf-8 -*-\nimport os\n\nDIRNAME = os.path.dirname(__file__)\n\n\ndef pytest_configure():\n    import django\n    from django.conf import settings\n    settings.configure(\n        DEBUG=True,\n        TESTING=True,\n        PRODUCTION=False,\n        ROOT_URLCONF='urls',\n        APPNAME='dkjason',\n        CACHES={\n            'default': {\n                'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',\n                'LOCATION': os.path.join(DIRNAME, 'cache'),\n                'TIMEOUT': 60 * 60,\n                'OPTIONS': {\n                    'MAX_ENTRIES': 5000\n                }\n            }\n        },\n        DATABASES={\n            'default': {\n                'ENGINE': 'django.db.backends.sqlite3',\n                'NAME': os.path.join(DIRNAME, 'testing.db'),\n                # The following settings are not used with sqlite3:\n                'USER': '',\n                'PASSWORD': '',\n                'HOST': '',\n                'PORT': '',\n            }\n        },\n        INSTALLED_APPS=(\n            'django.contrib.auth',\n            'django.contrib.contenttypes',\n        ),\n        AUTH_USER_MODEL='auth.User'\n    )\n    django.setup()\n",
+        "tests/test_dkjason_import.py": "# -*- coding: utf-8 -*-\n\n\"\"\"Test that all modules are importable.\n\"\"\"\n\nimport dkjason\nimport dkjason.jason\n\n\ndef test_import_dkjason():\n    \"\"\"Test that all modules are importable.\n    \"\"\"\n    \n    assert dkjason\n    assert dkjason.jason\n",
+        "tests/test_jason.py": "# -*- coding: utf-8 -*-\nfrom __future__ import print_function\n\nimport collections\nimport sys\n\nfrom dkjason.jason import jsonname, response\n\n\"core.jason\"\n\n# pylint:disable=R0904, W0232, C0111, R0201, C0301\n# R0904: Too many public methods\n# W0232: [Class C. method __json__] Class has not __init__ method\n# C0111: [Class C. method __json__] Missing docstring\n# R0201: [Class C. method __json__] Method could be a function\n# C0301: Line is too long\n\nimport pytest\nimport datetime\nimport decimal\nimport ttcal\nfrom dkjason import jason\n\n\ndef roundtrip(v):\n    \"Convenience function to thest the roundtrip (dump/eval).\"\n    return jason.json_eval(jason.dumps(v)) == v\n\n\ndef test_jason_eval():\n    \"Test the jason_eval function using the roundtrip convenience function.\"\n    assert roundtrip([])\n    assert roundtrip(['hello world'])\n    assert roundtrip(['hello world'.split()])\n    assert roundtrip({})\n\n\ndef test_dumps():\n    \"Test the dumps function.\"\n    assert jason.dumps(datetime.datetime(2012, 4, 2, 6, 12), indent=None) == '\"@datetime:2012-04-02T06:12:00\"'\n    assert jason.dumps(decimal.Decimal('3.14159263')) == repr(float('3.14159263'))\n    assert jason.dumps({}.keys()) == '[]'\n    assert jason.dumps({}.values()) == '[]'\n    assert jason.dumps(range(0)) == '[]'\n    assert jason.dumps(u'hello'.encode('u8')) == '\"hello\"'\n\n\n@pytest.mark.skipif(sys.version_info.major == 2,\n                    reason=\"collections.abc requires python 3\")\ndef test_generator():\n    assert jason.dumps((i for i in range(0))) == '[]'\n\n\ndef test_jasonval():\n    \"Test the jasonval method.\"\n    resp = jason.jsonval(['Hei', 'Verden', '2012'])\n    print('response:', resp)\n    r = str(resp.content)\n    # print(\"CONTENT:\", response.content)\n    # print(dir(response))\n    assert r.count('Hei') == 1\n    assert r.count('Verden') == 1\n    assert r.count('2012') == 1\n\n\ndef test_dictviews():\n    a42 = dict(a=42)\n    assert jason.json_eval(jason.dumps(a42.keys())) == ['a']\n    assert jason.json_eval(jason.dumps(a42.values())) == [42]\n\n\ndef test_class_dumps():\n    \"\"\"Test the dump of the jason value of a class by using\n       the __jason__ method.\n    \"\"\"\n    class C:\n        def __json__(self):\n            return 42\n\n    assert jason.dumps(C()) == '42'\n\n    class D(object):\n        def __init__(self):\n            self.a = 42\n\n    assert jason.json_eval(jason.dumps(D())) == {\"a\": 42}\n\n\ndef test_set_dumps():\n    assert jason.json_eval(jason.dumps(1)) == 1\n    assert jason.json_eval(jason.dumps(set())) == []\n    assert jason.json_eval(jason.dumps({1, 2})) == [1, 2]\n    assert jason.json_eval(jason.dumps(ttcal.Year(2017))) == {'year': 2017, 'kind': 'YEAR'}\n    assert jason.dumps(ttcal.Duration.parse('1:10:01')) == '\"@duration:4201\"'\n    assert jason.dumps(datetime.date(2019, 3, 15)) == '\"@date:2019-03-15\"'\n    assert jason.json_eval(jason.dumps(datetime.time(hour=1, minute=10, second=1))) == {\n        'hour': 1,\n        'minute': 10,\n        'second': 1,\n        'microsecond': 0,\n        'kind': 'TIME'\n    }\n    \n    class Foo(object):\n        __slots__ = ['a', 'b']\n    \n    with pytest.raises(TypeError):\n        jason.dumps(Foo())  # not JSON serializable\n\n\n@pytest.mark.skipif(sys.version_info.major == 2,\n                    reason=\"collections.abc requires python 3\")\ndef test_mapping():\n    class Bar(collections.abc.Mapping):\n        __slots__ = ['a']\n\n        def __getitem__(self, item):  # pragma: nocover\n            pass\n\n        def __iter__(self):\n            return iter([])\n\n        def __len__(self):  # pragma: nocover\n            return 0\n\n    assert isinstance(Bar(), collections.abc.Mapping)\n    assert jason.dumps(Bar()) == \"{}\"\n\n    \ndef test_django_queryset_dumps():\n    from django.contrib.auth.models import User\n    assert jason.dumps(User.objects.none()) == '[]'\n\n\ndef test_loads():\n    val = '{\"k\":\"@datetime:1970-05-02T06:10:00\"}'\n    jval = jason.loads(val)\n    assert jval['k'] == datetime.datetime(1970, 5, 2, 6, 10)\n\n    val = '{\"k\":\"@date:1970-05-02\"}'\n    jval = jason.loads(val)\n    assert jval['k'] == datetime.date(1970, 5, 2)\n\n    val = u'{\"k\":\"@døte:1970-05-02\"}'\n    jval = jason.loads(val)\n    assert not isinstance(jval['k'], datetime.date)\n\n    val = u'{\"k\":\"@date1970-05-02\"}'\n    jval = jason.loads(val)\n    assert not isinstance(jval['k'], datetime.date)\n\n    val = u'{\"k\":42}'\n    jval = jason.loads(val)\n    assert jval['k'] == 42\n\n    val = b'{\"k\":42}'\n    jval = jason.loads(val)\n    assert jval['k'] == 42\n\n    import json\n    val = b'{\"k\":42}'\n    jval = jason.loads(val, cls=json.JSONDecoder)\n    assert jval['k'] == 42\n    \n    \ndef test_jsonname():\n    assert jsonname(\"hello.world\") == \"hello_world\"\n    \n\ndef test_response(rf):\n    request = rf.get('/')\n    r = response(request, 42)\n    assert r.status_code == 200\n    assert r.content == b'42'\n    \n    request = rf.get('/?callback=cb')\n    r = response(request, 42)\n    assert r.status_code == 200\n    assert r.content == b'cb(42)'\n    \n\ndef test_jsonp():\n    print(\"CONTENT:\", jason.jsonp('cb', {'x':42}).content)\n    # assert r'JSON.parse(val)}(\"{\\\"x\\\":42}\")' in str(jason.jsonp('cb', {'x':42}).content)\n    # assert 'cb(42)' in str(jason.jsonp('cb', 42).content)\n    \n    assert jason.jsonp('cb', {'x':42}).content.startswith(b'cb(function(val){return(dk&&dk.jason&&dk.jason.parse)?dk.jason.parse(val):JSON.parse(val)}')\n    assert jason.jsonp('cb', 42).content == b'cb(42)'\n    assert jason.jsonp('cb', 'hello').content == b'cb(\"hello\")'\n  \n"
+      }
+    },
+    "head": {
+      "files": {
+        "dkjason/__init__.py": "\"\"\"\nThis module knows how to serialize general object, objects specialized\nwith a ``__json__()`` method, Django QuerySets, and ``ttcal`` objects.\n\"\"\"\n__version__ = '3.0.6'\n",
+        "dkjason/jason.py": "# -*- coding: utf-8 -*-\n\"\"\"\nHelper module to send json encoded data from Python.\n(the misspelling is intentional ;-)\n\"\"\"\n# pylint:disable=E0202\nimport collections\nimport datetime\nimport decimal\nimport json\nimport re\n\nimport six\nfrom django import http\nfrom django.db.models.query import QuerySet\nimport ttcal\nimport numpy\n\n\nDJANGO = True\nTTCAL = True\n\n# Call JSON.parse() if dk.jason.parse() is not available\n# (the re.sub() call removes all spaces, which is currently safe).\nCLIENT_PARSE_FN = re.sub(r'\\s+', \"\", \"\"\"\n    function (val) {\n        return (dk && dk.jason && dk.jason.parse) ?\n            dk.jason.parse(val) : JSON.parse(val)\n    }\n\"\"\")\n\n\n# Are we sending a simple value, i.e. values that don't need the double parse\n# required when sending '@type:__' encoded values?\n# Currently this only checks the top level of the value.\ndef _is_simpleval(val):\n    if isinstance(val, (decimal.Decimal, six.integer_types)):\n        return True\n    if isinstance(val, six.string_types) and not val.startswith('@'):\n        return True\n    return False\n\n\nclass DkJSONEncoder(json.JSONEncoder):\n    \"\"\"Handle special cases, like Decimal...\n    \"\"\"\n\n    def default(self, o):  # pylint:disable=too-many-branches,too-many-return-statements\n\n        if isinstance(o, decimal.Decimal):\n            return float(o)\n        if hasattr(o, '__json__'):\n            return o.__json__()\n        if isinstance(o, set):\n            return list(o)\n\n        if isinstance(o, ttcal.Year):\n            return dict(year=o.year, kind='YEAR')\n        if isinstance(o, ttcal.Duration):\n            return '@duration:%d' % o.toint()\n\n        if isinstance(o, datetime.datetime):\n            return f'@datetime:{o.isoformat()}'\n        if isinstance(o, datetime.date):\n            return f'@date:{o.isoformat()}'\n        if isinstance(o, datetime.time):\n            return dict(hour=o.hour,\n                        minute=o.minute,\n                        second=o.second,\n                        microsecond=o.microsecond,\n                        kind=\"TIME\")\n\n        if isinstance(o, QuerySet):\n            return list(o)\n\n        if hasattr(o, '__dict__'):\n            return dict((k, v) for k, v in o.__dict__.items()\n                        if not k.startswith('_'))\n\n        if isinstance(o, collections.abc.Mapping):\n            return dict(o)\n\n        if isinstance(o, bytes):  # pragma: no branch\n            return o.decode('u8')\n\n        if isinstance(o, collections.abc.Iterable):\n            return list(o)\n\n        if isinstance(o, numpy.int64):\n            return float(o)\n\n        return super().default(o)\n\n\ndef dumps(val, indent=4, sort_keys=True, cls=DkJSONEncoder):\n    \"\"\"Dump json value, using our special encoder class.\n    \"\"\"\n    return json.dumps(val, indent=indent, sort_keys=sort_keys, cls=cls)\n\n\ndef dump2(val, **kw):\n    \"\"\"Dump using a compact dump format.\n    \"\"\"\n    kw['indent'] = kw.get('indent', None)\n    kw['cls'] = kw.get('cls', DkJSONEncoder)\n    kw['separators'] = kw.get('separators', (',', ':'))\n    return json.dumps(val, **kw)\n\n\nDATETIME_RE = re.compile(r'''\n    @datetime:\n        (?P<year>\\d{4})\n        -(?P<mnth>\\d\\d?)\n        -(?P<day>\\d\\d?)\n        T(?P<hr>\\d\\d?)\n        :(?P<min>\\d\\d?)\n        :(?P<sec>\\d\\d?)\n        (?:\\.(?P<ms>\\d+)Z?)?\n''', re.VERBOSE)\n\n\ndef obj_decoder(pairs):\n    \"\"\"Reverses values created by DkJSONEncoder.\n    \"\"\"\n\n    def _get_tag(value):\n        \"\"\"Return the tag part of val, if it exists.\n           Ie. @datetime:2021-11-15T12:15:47.1234 returns @datetime:\n        \"\"\"\n        if isinstance(value, six.text_type) and value.startswith('@'):\n            try:\n                value = str(value)\n            except UnicodeEncodeError:  # pragma: nocover\n                return None\n            else:\n                if ':' not in value:\n                    return None\n                tag, _val = value.split(':', 1)\n                return tag + ':'\n        else:\n            return None\n\n    res = collections.OrderedDict()\n    for key, val in pairs:\n        tag = _get_tag(val)\n        if tag and tag == '@datetime:':\n            val = str(val)\n            m = DATETIME_RE.match(val)  # pylint:disable=invalid-name\n            g = m.groupdict()           # pylint:disable=invalid-name\n            val = datetime.datetime(\n                int(g['year']),\n                int(g['mnth']),\n                int(g['day']),\n                int(g['hr']),\n                int(g['min']),\n                int(g['sec']),\n                int(g.get('ms', '0') or 0)\n            )\n            # val = datetime.datetime.strptime(val[len('@datetime:'):],\n            #                                  '%Y-%m-%dT%H:%M:%S.%f')\n        elif tag and tag == '@date:':\n            val = datetime.date(\n                *[int(part, 10)\n                  for part in val[len('@date:'):].split('-')])\n        res[key] = val\n    return res\n\n\ndef loads(txt, **kw):\n    \"\"\"Load json data from txt.\n    \"\"\"\n    if 'cls' not in kw:\n        kw['object_pairs_hook'] = kw.get('object_pairs_hook', obj_decoder)\n    if isinstance(txt, bytes):\n        txt = txt.decode('u8')\n    return json.loads(txt, **kw)\n\n\ndef json_eval(txt):\n    \"\"\"Un-serialize json value.\n    \"\"\"\n    return loads(txt)\n\n\ndef jsonname(val):\n    \"\"\"Convert the string in val to a valid json field name.\n    \"\"\"\n    return val.replace('.', '_')\n\n\ndef response(request, val, **kw):\n    \"\"\"Return a json or jsonp response.\n    \"\"\"\n    if request.GET.get('callback'):\n        return jsonp(request.GET['callback'], val, **kw)\n    return jsonval(val, **kw)\n\n\ndef jsonval(val, **kw):\n    \"\"\"Serialize val to a json HTTP response.\n    \"\"\"\n    data = dumps(val, **kw)\n    resp = http.HttpResponse(data, content_type='application/json')\n    resp['Content-Type'] = 'application/json; charset=UTF-8'\n    return resp\n\n\ndef jsonp(callback, val, **kw):\n    \"\"\"Serialization with json callback.\n    \"\"\"\n    if _is_simpleval(val):\n        data = callback + f'({dump2(val, **kw)})'\n    else:\n        data = callback + f'({CLIENT_PARSE_FN}({dump2(dump2(val, **kw))}))'\n\n    return http.HttpResponse(\n        data,\n        content_type='application/javascript; charset=utf-8'\n    )\n",
+        "docs/conf.py": "# -*- coding: utf-8 -*-\n#\n# dkjason documentation build configuration file.\n#\n# This file is execfile()d with the current directory set to its containing dir.\n#\n# Note that not all possible configuration values are present in this\n# autogenerated file.\n#\n# All configuration values have a default; values that are commented out\n# serve to show the default.\n\nimport sys, os\n\n# If extensions (or modules to document with autodoc) are in another directory,\n# add these directories to sys.path here. If the directory is relative to the\n# documentation root, use os.path.abspath to make it absolute, like shown here.\n#sys.path.insert(0, os.path.abspath('.'))\n\n# -- General configuration -----------------------------------------------------\n\n# If your documentation needs a minimal Sphinx version, state it here.\n#needs_sphinx = '1.0'\n\n# Add any Sphinx extension module names here, as strings. They can be extensions\n# coming with Sphinx (named 'sphinx.ext.*') or your custom ones.\nextensions = [\n    'sphinx.ext.autodoc', \n    'sphinx.ext.intersphinx', \n    'sphinx.ext.todo', \n    'sphinx.ext.coverage', \n    'sphinx.ext.viewcode'\n]\n\n# Add any paths that contain templates here, relative to this directory.\ntemplates_path = ['_templates']\n\n# The suffix of source filenames.\nsource_suffix = '.rst'\n\n# The encoding of source files.\n#source_encoding = 'utf-8-sig'\n\n# The master toctree document.\nmaster_doc = 'index'\n\n# General information about the project.\nproject = u'dkjason'\ncopyright = u'2014 Bjorn Pettersen'\n\n# The version info for the project you're documenting, acts as replacement for\n# |version| and |release|, also used in various other places throughout the\n# built documents.\n#\n# The short X.Y version.\nversion = '3.0.6'\n# The full version, including alpha/beta/rc tags.\nrelease = '3.0.6'\n\n# The language for content autogenerated by Sphinx. Refer to documentation\n# for a list of supported languages.\n#language = None\n\n# There are two options for replacing |today|: either, you set today to some\n# non-false value, then it is used:\n#today = ''\n# Else, today_fmt is used as the format for a strftime call.\n#today_fmt = '%B %d, %Y'\n\n# List of patterns, relative to source directory, that match files and\n# directories to ignore when looking for source files.\nexclude_patterns = ['_build']\n\n# The reST default role (used for this markup: `text`) to use for all documents.\n#default_role = None\n\n# If true, '()' will be appended to :func: etc. cross-reference text.\n#add_function_parentheses = True\n\n# If true, the current module name will be prepended to all description\n# unit titles (such as .. function::).\n#add_module_names = True\n\n# If true, sectionauthor and moduleauthor directives will be shown in the\n# output. They are ignored by default.\n#show_authors = False\n\n# The name of the Pygments (syntax highlighting) style to use.\npygments_style = 'sphinx'\n\n# A list of ignored prefixes for module index sorting.\n#modindex_common_prefix = []\n\n# If true, keep warnings as \"system message\" paragraphs in the built documents.\nkeep_warnings = False\n\n\n# -- Options for HTML output ---------------------------------------------------\n\n# The theme to use for HTML and HTML Help pages.  See the documentation for\n# a list of builtin themes.\nhtml_theme = 'default'\n\n# Theme options are theme-specific and customize the look and feel of a theme\n# further.  For a list of options available for each theme, see the\n# documentation.\n#html_theme_options = {}\n\n# Add any paths that contain custom themes here, relative to this directory.\n#html_theme_path = []\n\n# The name for this set of Sphinx documents.  If None, it defaults to\n# \"<project> v<release> documentation\".\n#html_title = None\n\n# A shorter title for the navigation bar.  Default is the same as html_title.\n#html_short_title = None\n\n# The name of an image file (relative to this directory) to place at the top\n# of the sidebar.\n#html_logo = None\n\n# The name of an image file (within the static path) to use as favicon of the\n# docs.  This file should be a Windows icon file (.ico) being 16x16 or 32x32\n# pixels large.\n#html_favicon = None\n\n# Add any paths that contain custom static files (such as style sheets) here,\n# relative to this directory. They are copied after the builtin static files,\n# so a file named \"default.css\" will overwrite the builtin \"default.css\".\nhtml_static_path = ['_static']\n\n# If not '', a 'Last updated on:' timestamp is inserted at every page bottom,\n# using the given strftime format.\n#html_last_updated_fmt = '%b %d, %Y'\n\n# If true, SmartyPants will be used to convert quotes and dashes to\n# typographically correct entities.\n#html_use_smartypants = True\n\n# Custom sidebar templates, maps document names to template names.\n#html_sidebars = {}\n\n# Additional templates that should be rendered to pages, maps page names to\n# template names.\n#html_additional_pages = {}\n\n# If false, no module index is generated.\n#html_domain_indices = True\n\n# If false, no index is generated.\n#html_use_index = True\n\n# If true, the index is split into individual pages for each letter.\n#html_split_index = False\n\n# If true, links to the reST sources are added to the pages.\n#html_show_sourcelink = True\n\n# If true, \"Created using Sphinx\" is shown in the HTML footer. Default is True.\n#html_show_sphinx = True\n\n# If true, \"(C) Copyright ...\" is shown in the HTML footer. Default is True.\n#html_show_copyright = True\n\n# If true, an OpenSearch description file will be output, and all pages will\n# contain a <link> tag referring to it.  The value of this option must be the\n# base URL from which the finished HTML is served.\n#html_use_opensearch = ''\n\n# This is the file name suffix for HTML files (e.g. \".xhtml\").\n#html_file_suffix = None\n\n# Output file base name for HTML help builder.\nhtmlhelp_basename = 'dkjasondoc'\n\n\n# -- Options for LaTeX output --------------------------------------------------\n\nlatex_elements = {\n# The paper size ('letterpaper' or 'a4paper').\n#'papersize': 'letterpaper',\n\n# The font size ('10pt', '11pt' or '12pt').\n#'pointsize': '10pt',\n\n# Additional stuff for the LaTeX preamble.\n#'preamble': '',\n}\n\n# Grouping the document tree into LaTeX files. List of tuples\n# (source start file, target name, title, author, documentclass [howto/manual]).\nlatex_documents = [\n  ('index', 'dkjason.tex', u'dkjason Documentation',\n   u'', 'manual'),\n]\n\n# The name of an image file (relative to this directory) to place at the top of\n# the title page.\n#latex_logo = None\n\n# For \"manual\" documents, if this is true, then toplevel headings are parts,\n# not chapters.\n#latex_use_parts = False\n\n# If true, show page references after internal links.\n#latex_show_pagerefs = False\n\n# If true, show URL addresses after external links.\n#latex_show_urls = False\n\n# Documents to append as an appendix to all manuals.\n#latex_appendices = []\n\n# If false, no module index is generated.\n#latex_domain_indices = True\n\n\n# -- Options for manual page output --------------------------------------------\n\n# One entry per manual page. List of tuples\n# (source start file, name, description, authors, manual section).\nman_pages = [\n    ('index', 'dkjason', u'dkjason Documentation',\n     [u''], 1)\n]\n\n# If true, show URL addresses after external links.\n#man_show_urls = False\n\n\n# -- Options for Texinfo output ------------------------------------------------\n\n# Grouping the document tree into Texinfo files. List of tuples\n# (source start file, target name, title, author,\n#  dir menu entry, description, category)\ntexinfo_documents = [\n  ('index', 'dkjason', u'dkjason Documentation',\n   u'', 'dkjason', 'Helper module to send json encoded data from Python',\n   'Miscellaneous'),\n]\n\n# Documents to append as an appendix to all manuals.\n#texinfo_appendices = []\n\n# If false, no module index is generated.\n#texinfo_domain_indices = True\n\n# How to display URL addresses: 'footnote', 'no', or 'inline'.\n#texinfo_show_urls = 'footnote'\n\n# If true, do not generate a @detailmenu in the \"Top\" node's menu.\n#texinfo_no_detailmenu = False\n\n\n# Example configuration for intersphinx: refer to the Python standard library.\nintersphinx_mapping = {'https://docs.python.org/2/': None}\n",
+        "settings.py": "# -*- coding: utf-8 -*-\n# For PyCharm to recognize libraries in {% load foo %} there needs to be\n# a settings file defined that includes the apps containing the template tags.\n\nINSTALLED_APPS = [\n    # 'dkforms',\n    # 'dkdj',\n    # 'dkdjango',\n    # 'sekizai',\n    'django.contrib.staticfiles',\n    \n    'dkjason',\n]\n\n",
+        "setup.py": "#!/usr/bin/env python\n# -*- coding: utf-8 -*-\n\n\"\"\"dkjason - Helper module to send json encoded data from Python\n\"\"\"\n\nclassifiers = \"\"\"\\\nDevelopment Status :: 5 - Production/Stable\nIntended Audience :: Developers\nProgramming Language :: Python\nProgramming Language :: Python :: 3\nTopic :: Software Development :: Libraries\n\"\"\"\n\nimport setuptools\n\nversion = '3.0.6'\n\n\nsetuptools.setup(\n    name='dkjason',\n    version=version,\n    install_requires=[\n        \"Django\",\n        \"ttcal\",\n    ],\n    description=__doc__.strip(),\n    classifiers=[line for line in classifiers.split('\\n') if line],\n    long_description=open('README.rst').read(),\n    packages=setuptools.find_packages(exclude=[\"tests\"]),\n    zip_safe=False,\n)\n",
+        "tasks.py": "# -*- coding: utf-8 -*-\n\"\"\"\nBase version of package/tasks.py, created by version 3.0.3 of\n\n    package/root/dir> dk-tasklib install\n\n(it should reside in the root directory of your package)\n\nThis file defines tasks for the Invoke tool: http://www.pyinvoke.org\n\nBasic usage::\n\n    inv -l               # list all available tasks\n    inv build -f         # build everything, forcefully\n    inv build --docs     # only build the docs\n\ndk-tasklib is a library of basic tasks that tries to automate common tasks.\ndk-tasklib will attempt to install any tools/libraries/etc. that are required,\ne.g. when running the task to compile x.less to x.css, it will check that\nthe lessc compiler is installed (and if not it will attempt to install it).\n\nThis file is an initial skeleton, you are supposed to edit and add to it so it\nwill fit your use case.\n\n\n\"\"\"\n# pragma: nocover\nfrom __future__ import print_function\nimport os\nimport warnings\n\nfrom dkfileutils.changed import changed\nfrom dkfileutils.path import Path\nfrom dktasklib.wintask import task\nfrom invoke import Collection\n\n# from dktasklib import docs as doctools\n# from dktasklib import jstools\n# from dktasklib import lessc\n# from dktasklib import version, upversion\n# from dktasklib.manage import collectstatic\nfrom dktasklib.package import Package #, package\n# from dktasklib.watch import Watcher\nfrom dktasklib.publish import publish\n\n#: where tasks.py is located (root of package)\nDIRNAME = Path(os.path.dirname(__file__))\n\n# # collectstatic\n# # --------------\n# # Specify which settings file should be used when running\n# # `python manage.py collectstatic` (must be on the path or package root\n# # directory).\n# DJANGO_SETTINGS_MODULE = ''\n\n# # .less\n# # ------\n# # there should be a mypkg/mypkg/less/mypkg.less file that imports any other\n# # needed sources\n\n# # .jsx (es6 source)\n# # ------------------\n# # list any .jsx files here. Only filename.jsx (don't include the path).\n# # The files should reside in mypkg/mypkg/js/ directory.\n# JSX_FILENAMES = []\n\n# # ============================================================================\n# # autodoc is in a separate process, so can't use settings.configure().\n# HAVE_SETTINGS = bool(DJANGO_SETTINGS_MODULE)\n# if not HAVE_SETTINGS and (DIRNAME / 'settings.py').exists():\n#     # look for a dummy settings.py module in the root of the package.\n#     DJANGO_SETTINGS_MODULE = 'settings'\n# if DJANGO_SETTINGS_MODULE:\n#     os.environ['DJANGO_SETTINGS_MODULE'] = DJANGO_SETTINGS_MODULE\n# WARN_ABOUT_SETTINGS = not bool(DJANGO_SETTINGS_MODULE)\n\n\n# @task\n# def build_js(ctx, force=False):\n#     \"\"\"Build all javascript files.\n#     \"\"\"\n#     for fname in JSX_FILENAMES:\n#         jstools.babel(\n#             ctx,\n#             '{pkg.source_js}/' + fname,\n#             '{pkg.django_static}/{pkg.name}/js/' + fname + '.js',\n#             force=force\n#         )\n\n\n# @task\n# def build(ctx, less=False, docs=False, js=False, force=False):\n#     \"\"\"Build everything and collectstatic.\n#     \"\"\"\n#     specified = any([less, docs, js])\n#     buildall = not specified\n\n#     if buildall or less:\n#         less_fname = ctx.pkg.source_less / ctx.pkg.name + '.less'\n#         if less_fname.exists():\n#             lessc.LessRule(\n#                 ctx,\n#                 src='{pkg.source_less}/{pkg.name}.less',\n#                 dst='{pkg.django_static}/{pkg.name}/css/{pkg.name}-{version}.min.css',\n#                 force=force\n#             )\n#         elif less:\n#             warnings.warn(\n#                 \"WARNING: build --less specified, but no file at: \" + less_fname\n#             )\n\n#     if buildall or docs:\n#         if WARN_ABOUT_SETTINGS:\n#             warnings.warn(\n#                 \"autodoc might need a dummy settings file in the root of \"\n#                 \"your package. Since it runs in a separate process you cannot\"\n#                 \"use settings.configure()\"\n#             )\n#         doctools.build(ctx, force=force)\n\n#     if buildall or js:\n#         build_js(ctx, force)\n\n#     if HAVE_SETTINGS and (force or changed(ctx.pkg.django_static)):\n#         collectstatic(ctx, DJANGO_SETTINGS_MODULE, force=force)\n\n\n# @task\n# def watch(ctx):\n#     \"\"\"Automatically run build whenever a relevant file changes.\n#     \"\"\"\n#     watcher = Watcher(ctx)\n#     watcher.watch_directory(\n#         path='{pkg.source_less}', ext='.less',\n#         action=lambda e: build(ctx, less=True)\n#     )\n#     watcher.watch_directory(\n#         path='{pkg.source_js}', ext='.jsx',\n#         action=lambda e: build(ctx, js=True)\n#     )\n#     watcher.watch_directory(\n#         path='{pkg.docs}', ext='.rst',\n#         action=lambda e: build(ctx, docs=True)\n#     )\n#     watcher.start()\n\n\n# individual tasks that can be run from this project\nns = Collection(\n    # build,\n    # watch,\n    # build_js,\n    # lessc,\n    # doctools,\n    # version, upversion,\n    # package,\n    # collectstatic,\n    publish,\n)\nns.configure({\n    'pkg': Package(),\n    'run': {\n        'echo': True\n    }\n})\n",
+        "tests/__init__.py": "",
+        "tests/conftest.py": "# -*- coding: utf-8 -*-\nimport os\n\nDIRNAME = os.path.dirname(__file__)\n\n\ndef pytest_configure():\n    import django\n    from django.conf import settings\n    settings.configure(\n        DEBUG=True,\n        TESTING=True,\n        PRODUCTION=False,\n        ROOT_URLCONF='urls',\n        APPNAME='dkjason',\n        CACHES={\n            'default': {\n                'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',\n                'LOCATION': os.path.join(DIRNAME, 'cache'),\n                'TIMEOUT': 60 * 60,\n                'OPTIONS': {\n                    'MAX_ENTRIES': 5000\n                }\n            }\n        },\n        DATABASES={\n            'default': {\n                'ENGINE': 'django.db.backends.sqlite3',\n                'NAME': os.path.join(DIRNAME, 'testing.db'),\n                # The following settings are not used with sqlite3:\n                'USER': '',\n                'PASSWORD': '',\n                'HOST': '',\n                'PORT': '',\n            }\n        },\n        INSTALLED_APPS=(\n            'django.contrib.auth',\n            'django.contrib.contenttypes',\n        ),\n        AUTH_USER_MODEL='auth.User'\n    )\n    django.setup()\n",
+        "tests/test_dkjason_import.py": "# -*- coding: utf-8 -*-\n\n\"\"\"Test that all modules are importable.\n\"\"\"\n\nimport dkjason\nimport dkjason.jason\n\n\ndef test_import_dkjason():\n    \"\"\"Test that all modules are importable.\n    \"\"\"\n    \n    assert dkjason\n    assert dkjason.jason\n",
+        "tests/test_jason.py": "# -*- coding: utf-8 -*-\nfrom __future__ import print_function\n\nimport collections\nimport sys\n\nfrom dkjason.jason import jsonname, response\n\n\"core.jason\"\n\n# pylint:disable=R0904, W0232, C0111, R0201, C0301\n# R0904: Too many public methods\n# W0232: [Class C. method __json__] Class has not __init__ method\n# C0111: [Class C. method __json__] Missing docstring\n# R0201: [Class C. method __json__] Method could be a function\n# C0301: Line is too long\n\nimport pytest\nimport datetime\nimport decimal\nimport ttcal\nfrom dkjason import jason\n\n\ndef roundtrip(v):\n    \"Convenience function to thest the roundtrip (dump/eval).\"\n    return jason.json_eval(jason.dumps(v)) == v\n\n\ndef test_jason_eval():\n    \"Test the jason_eval function using the roundtrip convenience function.\"\n    assert roundtrip([])\n    assert roundtrip(['hello world'])\n    assert roundtrip(['hello world'.split()])\n    assert roundtrip({})\n\n\ndef test_dumps():\n    \"Test the dumps function.\"\n    assert jason.dumps(datetime.datetime(2012, 4, 2, 6, 12), indent=None) == '\"@datetime:2012-04-02T06:12:00\"'\n    assert jason.dumps(decimal.Decimal('3.14159263')) == repr(float('3.14159263'))\n    assert jason.dumps({}.keys()) == '[]'\n    assert jason.dumps({}.values()) == '[]'\n    assert jason.dumps(range(0)) == '[]'\n    assert jason.dumps(u'hello'.encode('u8')) == '\"hello\"'\n\n\n@pytest.mark.skipif(sys.version_info.major == 2,\n                    reason=\"collections.abc requires python 3\")\ndef test_generator():\n    assert jason.dumps((i for i in range(0))) == '[]'\n\n\ndef test_jasonval():\n    \"Test the jasonval method.\"\n    resp = jason.jsonval(['Hei', 'Verden', '2012'])\n    print('response:', resp)\n    r = str(resp.content)\n    # print(\"CONTENT:\", response.content)\n    # print(dir(response))\n    assert r.count('Hei') == 1\n    assert r.count('Verden') == 1\n    assert r.count('2012') == 1\n\n\ndef test_dictviews():\n    a42 = dict(a=42)\n    assert jason.json_eval(jason.dumps(a42.keys())) == ['a']\n    assert jason.json_eval(jason.dumps(a42.values())) == [42]\n\n\ndef test_class_dumps():\n    \"\"\"Test the dump of the jason value of a class by using\n       the __jason__ method.\n    \"\"\"\n    class C:\n        def __json__(self):\n            return 42\n\n    assert jason.dumps(C()) == '42'\n\n    class D(object):\n        def __init__(self):\n            self.a = 42\n\n    assert jason.json_eval(jason.dumps(D())) == {\"a\": 42}\n\n\ndef test_set_dumps():\n    assert jason.json_eval(jason.dumps(1)) == 1\n    assert jason.json_eval(jason.dumps(set())) == []\n    assert jason.json_eval(jason.dumps({1, 2})) == [1, 2]\n    assert jason.json_eval(jason.dumps(ttcal.Year(2017))) == {'year': 2017, 'kind': 'YEAR'}\n    assert jason.dumps(ttcal.Duration.parse('1:10:01')) == '\"@duration:4201\"'\n    assert jason.dumps(datetime.date(2019, 3, 15)) == '\"@date:2019-03-15\"'\n    assert jason.json_eval(jason.dumps(datetime.time(hour=1, minute=10, second=1))) == {\n        'hour': 1,\n        'minute': 10,\n        'second': 1,\n        'microsecond': 0,\n        'kind': 'TIME'\n    }\n    \n    class Foo(object):\n        __slots__ = ['a', 'b']\n    \n    with pytest.raises(TypeError):\n        jason.dumps(Foo())  # not JSON serializable\n\n\n@pytest.mark.skipif(sys.version_info.major == 2,\n                    reason=\"collections.abc requires python 3\")\ndef test_mapping():\n    class Bar(collections.abc.Mapping):\n        __slots__ = ['a']\n\n        def __getitem__(self, item):  # pragma: nocover\n            pass\n\n        def __iter__(self):\n            return iter([])\n\n        def __len__(self):  # pragma: nocover\n            return 0\n\n    assert isinstance(Bar(), collections.abc.Mapping)\n    assert jason.dumps(Bar()) == \"{}\"\n\n    \ndef test_django_queryset_dumps():\n    from django.contrib.auth.models import User\n    assert jason.dumps(User.objects.none()) == '[]'\n\n\ndef test_loads():\n    val = '{\"k\":\"@datetime:1970-05-02T06:10:00\"}'\n    jval = jason.loads(val)\n    assert jval['k'] == datetime.datetime(1970, 5, 2, 6, 10)\n\n    val = '{\"k\":\"@date:1970-05-02\"}'\n    jval = jason.loads(val)\n    assert jval['k'] == datetime.date(1970, 5, 2)\n\n    val = u'{\"k\":\"@døte:1970-05-02\"}'\n    jval = jason.loads(val)\n    assert not isinstance(jval['k'], datetime.date)\n\n    val = u'{\"k\":\"@date1970-05-02\"}'\n    jval = jason.loads(val)\n    assert not isinstance(jval['k'], datetime.date)\n\n    val = u'{\"k\":42}'\n    jval = jason.loads(val)\n    assert jval['k'] == 42\n\n    val = b'{\"k\":42}'\n    jval = jason.loads(val)\n    assert jval['k'] == 42\n\n    import json\n    val = b'{\"k\":42}'\n    jval = jason.loads(val, cls=json.JSONDecoder)\n    assert jval['k'] == 42\n    \n    \ndef test_jsonname():\n    assert jsonname(\"hello.world\") == \"hello_world\"\n    \n\ndef test_response(rf):\n    request = rf.get('/')\n    r = response(request, 42)\n    assert r.status_code == 200\n    assert r.content == b'42'\n    \n    request = rf.get('/?callback=cb')\n    r = response(request, 42)\n    assert r.status_code == 200\n    assert r.content == b'cb(42)'\n    \n\ndef test_jsonp():\n    print(\"CONTENT:\", jason.jsonp('cb', {'x':42}).content)\n    # assert r'JSON.parse(val)}(\"{\\\"x\\\":42}\")' in str(jason.jsonp('cb', {'x':42}).content)\n    # assert 'cb(42)' in str(jason.jsonp('cb', 42).content)\n    \n    assert jason.jsonp('cb', {'x':42}).content.startswith(b'cb(function(val){return(dk&&dk.jason&&dk.jason.parse)?dk.jason.parse(val):JSON.parse(val)}')\n    assert jason.jsonp('cb', 42).content == b'cb(42)'\n    assert jason.jsonp('cb', 'hello').content == b'cb(\"hello\")'\n  \n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "datakortet/dkjason",
+  "repository_url": "https://github.com/datakortet/dkjason",
+  "review_data": {
+    "base": {
+      "requirements.txt": "ttcal>=1.0.5       \ndjango==1.8.19           ; python_version <= '3.5'\ndjango==1.9.13           ; python_version == '3.6'\ndjango==1.10.8           ; python_version == '3.7'\ndjango==1.11.29          ; python_version > '3.7'\n\ncoverage==5.5\npytest>=4.6\npytest-cov>=2.12.1\npytest-django==3.10.0\n",
+      "setup.cfg": "[wheel]\nuniversal = 1\n"
+    },
+    "head": {
+      "requirements.txt": "ttcal>=1.0.5       \ndjango==1.8.19           ; python_version <= '3.5'\ndjango==1.9.13           ; python_version == '3.6'\ndjango==1.10.8           ; python_version == '3.7'\ndjango==1.11.29          ; python_version > '3.7'\n\ncoverage==5.5\npytest>=4.6\npytest-cov>=2.12.1\npytest-django==3.10.0\n",
+      "setup.cfg": "[wheel]\nuniversal = 1\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA0ZWViN2Y4ZGY3ZTRjZDc4MWQ3NTdjMjg5ZGNmYmE1M2NmMjU0YjllCnBhcmVudCBmYWE0NjYyYmNlN2ZjODljOTA5ZGNkMGM1NmVlYTA5ZDE5YjhmZmUxCmF1dGhvciBTaXcgQW5uaWUgPHNha0Bub3Jza3Rlc3Qubm8+IDE2NzE1Mjg1OTcgKzAxMDAKY29tbWl0dGVyIFNpdyBBbm5pZSA8c2FrQG5vcnNrdGVzdC5ubz4gMTY3MTUyODU5NyArMDEwMAoKSGFuZGxlIG51bXB5IGludCBkYXRhdHlwZSwgZm9yIHVzZSBpbiBka2Nzdi4K",
+      "receipt": {
+        "commit": {
+          "message": "Handle numpy int datatype, for use in dkcsv.\n",
+          "parents": [
+            {
+              "sha": "faa4662bce7fc89c909dcd0c56eea09d19b8ffe1"
+            }
+          ],
+          "sha": "570070c9e9e77fcb871a614c69a5358291b06432",
+          "tree": {
+            "sha": "4eeb7f8df7e4cd781d757c289dcfba53cf254b9e"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "24c7e0482de2c5be107ce04fe30e2eed4e3a9d23a7879703c295aac4e60001ce",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2008 Bjorn\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "dkjason/__init__.py": "8c35eb3124686fb3392e89d2bb99f11e9a5dc5aa13f84d97bfa00b40f51e0251",
+          "dkjason/jason.py": "902e28ed77fe0f2a696085c90252622022719ded6ad8fb2f98a793c443dd8fd9",
+          "docs/conf.py": "f51b24c9d162d2efd89be7abef9fa9f674ee7dbd19981410119c74c780731cc2",
+          "settings.py": "d40df9febea7500bd527bcb02124da5932e5485cd8deb2177f32350c285b42a1",
+          "setup.py": "bc3ed955b8b74630d89bc10d0946a558b47a5258ffc5216e33968cf267ff8cb9",
+          "tasks.py": "a8a86b4f5de805b8d62db5e351f39af806dd79e2fc8f2477aac8742cdb7a1755",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/conftest.py": "60d89fd6e19ae134df9de4f27578f8d45e74afbb14d3bb0fd7e7b91b86db6df6",
+          "tests/test_dkjason_import.py": "8547f1558f76fb361b12180bc2f389d1d1aace123e88c21a0232be7146732344",
+          "tests/test_jason.py": "868af2c6ebbfa26191b2a3cc1c819cc36b66ec7ce23aba93d4dea56498b0bb70"
+        },
+        "tree": {
+          "sha": "4eeb7f8df7e4cd781d757c289dcfba53cf254b9e",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".coveragerc",
+              "sha": "ab6f3ccd9f572f293424a4b7ae1698e806a8a5d7",
+              "size": 670,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".dk",
+              "sha": "9967dd9a63693fc5498e91ed48ba9d93c2ec1777",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".dk/requirements.yml",
+              "sha": "a2724632079bbdba7a0027c64dd432039e568d41",
+              "size": 136,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".editorconfig",
+              "sha": "3d805c95d5a540d3f573f0a54b954b7655eae9cf",
+              "size": 337,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitattributes",
+              "sha": "1f3070438623f37eafe38117f45c28d6521cb274",
+              "size": 68,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "5233bf38b20d680067941bf3792360599fef522f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "e736445ce0e7195c395a0ba7916e4a69b1f5d243",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/codeql-analysis.yml",
+              "sha": "0e815be8afdc5ed895c65a9186f1670586fa6b0e",
+              "size": 2361,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-package.yml",
+              "sha": "94d730527e5533631e98f8941b68a3df624addeb",
+              "size": 1309,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-publish.yml",
+              "sha": "4e1ef42d2b7c2a905e0f8ca522e6e62ff27a9416",
+              "size": 865,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "57dee12c441c81af76c45c547c7c3897e19d11ff",
+              "size": 6671,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitlab-ci.yml",
+              "sha": "15ab141fb11aedcf907e65cb5bddb4037c95571d",
+              "size": 82,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".idea",
+              "sha": "c72dbd82884b4214d0d151d5e7d328a6231300da",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".idea/dkjason.iml",
+              "sha": "d5db47f4ce3b6e35112c61efc27cb971dd2092aa",
+              "size": 597,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".idea/inspectionProfiles",
+              "sha": "3e4fdce815ab90be422562e6f86f13fc2f08c02a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".idea/inspectionProfiles/Project_Default.xml",
+              "sha": "4b96edb04394bd2572d5495a56227df35faf2e44",
+              "size": 2188,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".idea/inspectionProfiles/profiles_settings.xml",
+              "sha": "105ce2da2d6447d11dfe32bfb846c3d5b199fc99",
+              "size": 174,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".idea/modules.xml",
+              "sha": "f21c169e533c46d1fc6044fbeea5ebdc473cba68",
+              "size": 266,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".idea/vcs.xml",
+              "sha": "94a25f7f4cb416c083d265558da75d457237d671",
+              "size": 180,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "77adf59c93e9e3bac2e225f379343b4fb9682162",
+              "size": 322,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "83b3c8fabfc1503258b6763424977b6fde742938",
+              "size": 1062,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "5d59b941e8cd3cb42efe550f532868b99fa8b04e",
+              "size": 744,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dkbuild.yml",
+              "sha": "ba49f574835f13eedeb29fef17d4ba934ac71627",
+              "size": 276,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "dkjason",
+              "sha": "4b573e5576563521617be6bef31b45c61991f7a4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "dkjason/__init__.py",
+              "sha": "78de94585cbda5641c061f8c1ff05fe4f3838d41",
+              "size": 172,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dkjason/jason.py",
+              "sha": "8c8618ef22a24f2027c0dc1fca80def378c40668",
+              "size": 6191,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "3ab384cf8977a735e6cb4dfd02f7f2fea4809d55",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "docs/_static",
+              "sha": "8587ba4a7693908d943b984905a82913b686e0d6",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/_static/.git-empty-dir",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/conf.py",
+              "sha": "29722f2ba4a9740fc8cf30523874d03b307c9be5",
+              "size": 8130,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/dkjason.rst",
+              "sha": "59aa6532807a26cf16243569d9a8b1d3d02f9348",
+              "size": 302,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/index.rst",
+              "sha": "3a13d125c087352fcf9de1aaf50b77897df7b141",
+              "size": 405,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/modules.rst",
+              "sha": "34cca624fdf3a123d43826ec9bb6b65389449322",
+              "size": 58,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "public",
+              "sha": "8587ba4a7693908d943b984905a82913b686e0d6",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "public/.git-empty-dir",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "1b909e68db43de8ec4c63c4c216bcd224844a2cc",
+              "size": 291,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "settings.py",
+              "sha": "79cafd270cba1675774f9db30190ac6f223d54e4",
+              "size": 319,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "5e4090017a9bec5de60a745d17007a9e95f31a43",
+              "size": 22,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "fde1319aa4bb70dc2e1c0ebcd19c8a2fbbba224f",
+              "size": 719,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tasks.py",
+              "sha": "14270cc3cd076f991e0de9a847eacae380849572",
+              "size": 4990,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "b029fa7f44f0643e6f87d48da5547cc1bb0e28ee",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "72fd80be9600acc38919056af53fbc3c5863eabb",
+              "size": 1178,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_dkjason_import.py",
+              "sha": "1cc04ea2d5d95981b215e5a6a0cc62f87e814880",
+              "size": 238,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_jason.py",
+              "sha": "94c968f1394c5044af65fb4c5bff1c20b0300db7",
+              "size": 5458,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA0ZWJhZDE4YWQwYTg2MjdmM2ZmODA3MTRhMDViYTNkODEyZDBmMmVlCnBhcmVudCA1NzAwNzBjOWU5ZTc3ZmNiODcxYTYxNGM2OWE1MzU4MjkxYjA2NDMyCmF1dGhvciBCam9ybiBQZXR0ZXJzZW4gPGJwQG5vcnNrdGVzdC5ubz4gMTY3MTgyNDYyNyArMDEwMApjb21taXR0ZXIgQmpvcm4gUGV0dGVyc2VuIDxicEBub3Jza3Rlc3Qubm8+IDE2NzE4MjQ2MjcgKzAxMDAKCmRrIGZseW50Cg==",
+      "receipt": {
+        "commit": {
+          "message": "dk flynt\n",
+          "parents": [
+            {
+              "sha": "570070c9e9e77fcb871a614c69a5358291b06432"
+            }
+          ],
+          "sha": "b39fb0641baba3a8ccf74401a677023bbcc5656f",
+          "tree": {
+            "sha": "4ebad18ad0a8627f3ff80714a05ba3d812d0f2ee"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "24c7e0482de2c5be107ce04fe30e2eed4e3a9d23a7879703c295aac4e60001ce",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2008 Bjorn\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "dkjason/__init__.py": "8c35eb3124686fb3392e89d2bb99f11e9a5dc5aa13f84d97bfa00b40f51e0251",
+          "dkjason/jason.py": "8be3a2cfc0e6433a805a66876e63fa0797471a84e066075ada170186eebb7063",
+          "docs/conf.py": "f51b24c9d162d2efd89be7abef9fa9f674ee7dbd19981410119c74c780731cc2",
+          "settings.py": "d40df9febea7500bd527bcb02124da5932e5485cd8deb2177f32350c285b42a1",
+          "setup.py": "bc3ed955b8b74630d89bc10d0946a558b47a5258ffc5216e33968cf267ff8cb9",
+          "tasks.py": "a8a86b4f5de805b8d62db5e351f39af806dd79e2fc8f2477aac8742cdb7a1755",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/conftest.py": "60d89fd6e19ae134df9de4f27578f8d45e74afbb14d3bb0fd7e7b91b86db6df6",
+          "tests/test_dkjason_import.py": "8547f1558f76fb361b12180bc2f389d1d1aace123e88c21a0232be7146732344",
+          "tests/test_jason.py": "868af2c6ebbfa26191b2a3cc1c819cc36b66ec7ce23aba93d4dea56498b0bb70"
+        },
+        "tree": {
+          "sha": "4ebad18ad0a8627f3ff80714a05ba3d812d0f2ee",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".coveragerc",
+              "sha": "ab6f3ccd9f572f293424a4b7ae1698e806a8a5d7",
+              "size": 670,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".dk",
+              "sha": "9967dd9a63693fc5498e91ed48ba9d93c2ec1777",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".dk/requirements.yml",
+              "sha": "a2724632079bbdba7a0027c64dd432039e568d41",
+              "size": 136,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".editorconfig",
+              "sha": "3d805c95d5a540d3f573f0a54b954b7655eae9cf",
+              "size": 337,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitattributes",
+              "sha": "1f3070438623f37eafe38117f45c28d6521cb274",
+              "size": 68,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "5233bf38b20d680067941bf3792360599fef522f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "e736445ce0e7195c395a0ba7916e4a69b1f5d243",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/codeql-analysis.yml",
+              "sha": "0e815be8afdc5ed895c65a9186f1670586fa6b0e",
+              "size": 2361,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-package.yml",
+              "sha": "94d730527e5533631e98f8941b68a3df624addeb",
+              "size": 1309,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-publish.yml",
+              "sha": "4e1ef42d2b7c2a905e0f8ca522e6e62ff27a9416",
+              "size": 865,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "57dee12c441c81af76c45c547c7c3897e19d11ff",
+              "size": 6671,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitlab-ci.yml",
+              "sha": "15ab141fb11aedcf907e65cb5bddb4037c95571d",
+              "size": 82,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".idea",
+              "sha": "c72dbd82884b4214d0d151d5e7d328a6231300da",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".idea/dkjason.iml",
+              "sha": "d5db47f4ce3b6e35112c61efc27cb971dd2092aa",
+              "size": 597,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".idea/inspectionProfiles",
+              "sha": "3e4fdce815ab90be422562e6f86f13fc2f08c02a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".idea/inspectionProfiles/Project_Default.xml",
+              "sha": "4b96edb04394bd2572d5495a56227df35faf2e44",
+              "size": 2188,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".idea/inspectionProfiles/profiles_settings.xml",
+              "sha": "105ce2da2d6447d11dfe32bfb846c3d5b199fc99",
+              "size": 174,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".idea/modules.xml",
+              "sha": "f21c169e533c46d1fc6044fbeea5ebdc473cba68",
+              "size": 266,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".idea/vcs.xml",
+              "sha": "94a25f7f4cb416c083d265558da75d457237d671",
+              "size": 180,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "77adf59c93e9e3bac2e225f379343b4fb9682162",
+              "size": 322,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "83b3c8fabfc1503258b6763424977b6fde742938",
+              "size": 1062,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "5d59b941e8cd3cb42efe550f532868b99fa8b04e",
+              "size": 744,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dkbuild.yml",
+              "sha": "ba49f574835f13eedeb29fef17d4ba934ac71627",
+              "size": 276,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "dkjason",
+              "sha": "9a4d89e364b3dc7cc8869c6bc8eea58275a65b8d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "dkjason/__init__.py",
+              "sha": "78de94585cbda5641c061f8c1ff05fe4f3838d41",
+              "size": 172,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dkjason/jason.py",
+              "sha": "26c9fe98baa0881ad660c9bf8d38755598e0842e",
+              "size": 6154,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "3ab384cf8977a735e6cb4dfd02f7f2fea4809d55",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "docs/_static",
+              "sha": "8587ba4a7693908d943b984905a82913b686e0d6",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/_static/.git-empty-dir",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/conf.py",
+              "sha": "29722f2ba4a9740fc8cf30523874d03b307c9be5",
+              "size": 8130,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/dkjason.rst",
+              "sha": "59aa6532807a26cf16243569d9a8b1d3d02f9348",
+              "size": 302,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/index.rst",
+              "sha": "3a13d125c087352fcf9de1aaf50b77897df7b141",
+              "size": 405,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/modules.rst",
+              "sha": "34cca624fdf3a123d43826ec9bb6b65389449322",
+              "size": 58,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "public",
+              "sha": "8587ba4a7693908d943b984905a82913b686e0d6",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "public/.git-empty-dir",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "1b909e68db43de8ec4c63c4c216bcd224844a2cc",
+              "size": 291,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "settings.py",
+              "sha": "79cafd270cba1675774f9db30190ac6f223d54e4",
+              "size": 319,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "5e4090017a9bec5de60a745d17007a9e95f31a43",
+              "size": 22,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "fde1319aa4bb70dc2e1c0ebcd19c8a2fbbba224f",
+              "size": 719,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tasks.py",
+              "sha": "14270cc3cd076f991e0de9a847eacae380849572",
+              "size": 4990,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "b029fa7f44f0643e6f87d48da5547cc1bb0e28ee",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "72fd80be9600acc38919056af53fbc3c5863eabb",
+              "size": 1178,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_dkjason_import.py",
+              "sha": "1cc04ea2d5d95981b215e5a6a0cc62f87e814880",
+              "size": 238,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_jason.py",
+              "sha": "94c968f1394c5044af65fb4c5bff1c20b0300db7",
+              "size": 5458,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

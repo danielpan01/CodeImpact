@@ -1,5 +1,40 @@
 # Reviewing recommended tests and comparing offline experiments
 
+## Meridian comparisons
+
+Start at [Compare experiments](http://127.0.0.1:5173/?compare).
+The **Prism to Meridian** examples are read-only projections of two
+earlier development changes. Their source judgments are drafts.
+
+1. Choose **Trace socket call**, **Recovered** and **Top 1**. Prism
+   has no unchanged recommendation. The new path requires local socket
+   setup. No connection success is assumed. Switch between **Base** and
+   **Head** and open the terminal operation. Escape returns to the step.
+2. On small screens use **Back to tests**. Choose **All ranks** and
+   **Clear filters**, then inspect the negative-run control and read
+   its unresolved prerequisite. An empty iteration cannot supply a
+   first probe. Use **Compare engine records** to inspect what Prism
+   originally reported.
+3. Go to **All examples** and choose **Check default argument**.
+   Filter to **Removed**. The wrapper can call the provider, but the
+   default argument prevents the changed branch. Compare the guard and
+   bypass in both revisions, then expand the original resolved path.
+4. Open **Why a claim was rejected** on the examples page. Switch
+   between the cached path, companion binding, descriptor, instance
+   field and local module. The first two restore a fallback. The other
+   three decline a claim. These five authored controls never enter metrics.
+
+The [exporter](../scripts/export_meridian_comparison.py) and
+[reader](../web/src/meridian-comparison.ts) implement
+`meridian-comparison-v1`. Both verify the study identity against installed
+pins. Each import keeps the whole-head orders and prior evidence intact.
+Population filtering precedes budget cuts. A rejected import preserves
+the current review. On a retained recommendation, an unresolved
+prerequisite can concern a proposed withdrawal. The prior evidence
+remains available. Only offline reconstruction checks upstream source
+and ownership independently. For larger investigations and binding
+history use the [research CLI](USAGE.md#inspect-a-meridian-decision).
+
 ## Prism comparisons
 
 Open the [local comparison workspace](http://127.0.0.1:5173/?compare).

@@ -1,0 +1,548 @@
+{
+  "version": "meridian-comparison-v1",
+  "study": {
+    "candidate": "combined",
+    "prior": {
+      "candidate": "combined",
+      "prior": {
+        "candidate": "combined",
+        "atlas": {
+          "case": "prism_277",
+          "repository": "amhsirak/jsonwiz",
+          "population": "prism-enriched",
+          "review": "draft",
+          "reference": "safe_runner",
+          "candidate": "combined",
+          "provenance": {
+            "inputs_sha256": "2d75bc169c0494144d84098a77c6d19033927b13c543e2197e8d327355469a0e",
+            "files": {
+              "jsoncli/__init__.py": {
+                "base": 141,
+                "head": 148
+              },
+              "setup.py": {
+                "base": 47,
+                "head": 47
+              },
+              "tests/test_jsoncli.py": {
+                "base": 93,
+                "head": 93
+              }
+            },
+            "base": "653b71487ae7492d8aa52a845094bf21537983938d0e6462c0016396313256e8",
+            "head": "da94661b7aab4b204114ee5b2340f3f7a66737620cec714db5d83d658dc79961"
+          },
+          "targets": {
+            "jsoncli/__init__.py::convert_to_data_type": {
+              "base": [81, 95],
+              "head": [81, 102]
+            }
+          },
+          "definitions": {
+            "tests/test_jsoncli.py::test_delete_value": {
+              "head": [70, 84]
+            },
+            "tests/test_jsoncli.py::test_get_value": {
+              "head": [28, 37]
+            },
+            "tests/test_jsoncli.py::test_set_value": {
+              "head": [39, 53],
+              "base": [39, 53]
+            },
+            "tests/test_jsoncli.py::test_set_value_with_data_type": {
+              "head": [55, 68],
+              "base": [55, 68]
+            },
+            "tests/test_jsoncli.py::test_validate_json": {
+              "head": [86, 90]
+            },
+            "jsoncli/__init__.py::set_value": {
+              "base": [19, 44],
+              "head": [19, 44]
+            },
+            "jsoncli/__init__.py::convert_to_data_type": {
+              "base": [81, 95],
+              "head": [81, 102]
+            }
+          },
+          "graph": {
+            "source": "safe-runner-v1",
+            "edges": {
+              "8bd992164a180527d7f376030f438c32413f11589422910960fb2611ad66cae1": [
+                "tests/test_jsoncli.py::test_set_value",
+                "call",
+                "jsoncli/__init__.py::set_value",
+                [
+                  [42, 42, 19, 44],
+                  [45, 45, 19, 44],
+                  [48, 48, 19, 44],
+                  [52, 52, 19, 44]
+                ],
+                [
+                  [42, 42, 19, 44],
+                  [45, 45, 19, 44],
+                  [48, 48, 19, 44],
+                  [52, 52, 19, 44]
+                ]
+              ],
+              "c07a9508ef381a97f1d5069b72fe2f304d16f3c8a5f553ea141d72c24b9a3c39": [
+                "jsoncli/__init__.py::set_value",
+                "call",
+                "jsoncli/__init__.py::convert_to_data_type",
+                [
+                  [42, 42, 81, 95],
+                  [44, 44, 81, 95]
+                ],
+                [
+                  [42, 42, 81, 102],
+                  [44, 44, 81, 102]
+                ]
+              ],
+              "faa9ae4724a65f41402c3820c58c5805384bc069cc409ef71dea8170db71ed9e": [
+                "tests/test_jsoncli.py::test_set_value_with_data_type",
+                "call",
+                "jsoncli/__init__.py::set_value",
+                [
+                  [58, 58, 19, 44],
+                  [61, 61, 19, 44],
+                  [64, 64, 19, 44],
+                  [67, 67, 19, 44]
+                ],
+                [
+                  [58, 58, 19, 44],
+                  [61, 61, 19, 44],
+                  [64, 64, 19, 44],
+                  [67, 67, 19, 44]
+                ]
+              ]
+            }
+          },
+          "rows": [
+            {
+              "test": "tests/test_jsoncli.py::test_delete_value",
+              "direct": false,
+              "label": "unaffected",
+              "rationale": "Delete, get and JSON validation do not call boolean conversion.",
+              "reference": {
+                "rank": null,
+                "witness": null,
+                "withheld": null,
+                "decision": null
+              },
+              "rank": null,
+              "previous": null,
+              "inherited": null,
+              "proof": null
+            },
+            {
+              "test": "tests/test_jsoncli.py::test_get_value",
+              "direct": false,
+              "label": "unaffected",
+              "rationale": "Delete, get and JSON validation do not call boolean conversion.",
+              "reference": {
+                "rank": null,
+                "witness": null,
+                "withheld": null,
+                "decision": null
+              },
+              "rank": null,
+              "previous": null,
+              "inherited": null,
+              "proof": null
+            },
+            {
+              "test": "tests/test_jsoncli.py::test_set_value",
+              "direct": false,
+              "label": "unaffected",
+              "rationale": "Untyped setters leave data_type at None and bypass the boolean arm.",
+              "reference": {
+                "rank": 1,
+                "witness": {
+                  "distance": 2,
+                  "evidence_edges": [
+                    "8bd992164a180527d7f376030f438c32413f11589422910960fb2611ad66cae1",
+                    "c07a9508ef381a97f1d5069b72fe2f304d16f3c8a5f553ea141d72c24b9a3c39"
+                  ],
+                  "evidence_path": [
+                    "tests/test_jsoncli.py::test_set_value",
+                    "jsoncli/__init__.py::set_value",
+                    "jsoncli/__init__.py::convert_to_data_type"
+                  ],
+                  "kind": "resolved",
+                  "path_revision": "both",
+                  "reason": "Resolved call path",
+                  "score": 71,
+                  "symbol": "tests/test_jsoncli.py::test_set_value"
+                },
+                "withheld": null,
+                "decision": null
+              },
+              "rank": 1,
+              "previous": null,
+              "inherited": null,
+              "proof": null
+            },
+            {
+              "test": "tests/test_jsoncli.py::test_set_value_with_data_type",
+              "direct": false,
+              "label": "affected",
+              "rationale": "The explicitly typed boolean write supplies a nonempty string after successful string and integer writes.",
+              "reference": {
+                "rank": 2,
+                "witness": {
+                  "distance": 2,
+                  "evidence_edges": [
+                    "faa9ae4724a65f41402c3820c58c5805384bc069cc409ef71dea8170db71ed9e",
+                    "c07a9508ef381a97f1d5069b72fe2f304d16f3c8a5f553ea141d72c24b9a3c39"
+                  ],
+                  "evidence_path": [
+                    "tests/test_jsoncli.py::test_set_value_with_data_type",
+                    "jsoncli/__init__.py::set_value",
+                    "jsoncli/__init__.py::convert_to_data_type"
+                  ],
+                  "kind": "resolved",
+                  "path_revision": "both",
+                  "reason": "Resolved call path",
+                  "score": 71,
+                  "symbol": "tests/test_jsoncli.py::test_set_value_with_data_type"
+                },
+                "withheld": null,
+                "decision": null
+              },
+              "rank": 2,
+              "previous": null,
+              "inherited": null,
+              "proof": null
+            },
+            {
+              "test": "tests/test_jsoncli.py::test_validate_json",
+              "direct": false,
+              "label": "unaffected",
+              "rationale": "Delete, get and JSON validation do not call boolean conversion.",
+              "reference": {
+                "rank": null,
+                "witness": null,
+                "withheld": null,
+                "decision": null
+              },
+              "rank": null,
+              "previous": null,
+              "inherited": null,
+              "proof": null
+            }
+          ],
+          "counts": [5, 2, 2]
+        },
+        "scenario": null,
+        "order": [
+          "tests/test_jsoncli.py::test_set_value",
+          "tests/test_jsoncli.py::test_set_value_with_data_type"
+        ],
+        "proofs": {},
+        "diagnostics": {},
+        "questions": [],
+        "coverage": "Selections available.",
+        "definitions": {},
+        "targets": {}
+      },
+      "proofs": {},
+      "order": [
+        "tests/test_jsoncli.py::test_set_value",
+        "tests/test_jsoncli.py::test_set_value_with_data_type"
+      ],
+      "definitions": {},
+      "targets": {}
+    },
+    "proofs": {
+      "tests/test_jsoncli.py::test_set_value": {
+        "kind": "guard-dominance",
+        "reason": "Every call binds the same discriminator. A rejecting guard or an unselected branch precedes the only production edit. Startup and collection have no independent observation in the isolated runner.",
+        "action": "exclude",
+        "assumptions": [],
+        "base": [
+          {
+            "phase": "test",
+            "symbol": "tests/test_jsoncli.py::test_set_value",
+            "site": [39, 0, 53, 51],
+            "snippet": "def test_set_value():",
+            "detail": "Unchanged isolated test."
+          },
+          {
+            "phase": "import",
+            "symbol": "tests/test_jsoncli.py::<module>",
+            "site": [3, 0, 3, 20],
+            "snippet": "import jsoncli as jc",
+            "detail": "One unshadowed provider, with no active runner hooks."
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tests/test_jsoncli.py::test_set_value",
+            "site": [42, 4, 42, 51],
+            "snippet": "    jc.set_value(data_copy, \"person.name\", \"Alice\")",
+            "detail": "Possible call to jsoncli/__init__.py::set_value."
+          },
+          {
+            "phase": "argument",
+            "symbol": "jsoncli/__init__.py::set_value",
+            "site": [19, 46, 19, 50],
+            "snippet": "def set_value(obj, key_path, value, data_type=None):",
+            "detail": "data_type receives None."
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tests/test_jsoncli.py::test_set_value",
+            "site": [45, 4, 45, 45],
+            "snippet": "    jc.set_value(data_copy, \"person.age\", 25)",
+            "detail": "Possible call to jsoncli/__init__.py::set_value."
+          },
+          {
+            "phase": "argument",
+            "symbol": "jsoncli/__init__.py::set_value",
+            "site": [19, 46, 19, 50],
+            "snippet": "def set_value(obj, key_path, value, data_type=None):",
+            "detail": "data_type receives None."
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tests/test_jsoncli.py::test_set_value",
+            "site": [48, 4, 48, 67],
+            "snippet": "    jc.set_value(data_copy, \"person.address.city\", \"San Francisco\")",
+            "detail": "Possible call to jsoncli/__init__.py::set_value."
+          },
+          {
+            "phase": "argument",
+            "symbol": "jsoncli/__init__.py::set_value",
+            "site": [19, 46, 19, 50],
+            "snippet": "def set_value(obj, key_path, value, data_type=None):",
+            "detail": "data_type receives None."
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tests/test_jsoncli.py::test_set_value",
+            "site": [52, 4, 52, 52],
+            "snippet": "    jc.set_value(data_copy, \"items.0.name\", \"itemX\")",
+            "detail": "Possible call to jsoncli/__init__.py::set_value."
+          },
+          {
+            "phase": "argument",
+            "symbol": "jsoncli/__init__.py::set_value",
+            "site": [19, 46, 19, 50],
+            "snippet": "def set_value(obj, key_path, value, data_type=None):",
+            "detail": "data_type receives None."
+          },
+          {
+            "phase": "invocation",
+            "symbol": "jsoncli/__init__.py::set_value",
+            "site": [42, 28, 42, 66],
+            "snippet": "        current[last_key] = convert_to_data_type(value, data_type)",
+            "detail": "Possible call to jsoncli/__init__.py::convert_to_data_type."
+          },
+          {
+            "phase": "argument",
+            "symbol": "jsoncli/__init__.py::set_value",
+            "site": [42, 56, 42, 65],
+            "snippet": "        current[last_key] = convert_to_data_type(value, data_type)",
+            "detail": "data_type receives None."
+          },
+          {
+            "phase": "invocation",
+            "symbol": "jsoncli/__init__.py::set_value",
+            "site": [44, 28, 44, 66],
+            "snippet": "        current[last_key] = convert_to_data_type(value, data_type)",
+            "detail": "Possible call to jsoncli/__init__.py::convert_to_data_type."
+          },
+          {
+            "phase": "argument",
+            "symbol": "jsoncli/__init__.py::set_value",
+            "site": [44, 56, 44, 65],
+            "snippet": "        current[last_key] = convert_to_data_type(value, data_type)",
+            "detail": "data_type receives None."
+          },
+          {
+            "phase": "guard",
+            "symbol": "jsoncli/__init__.py::convert_to_data_type",
+            "site": [88, 9, 88, 31],
+            "snippet": "    elif data_type == \"boolean\":",
+            "detail": "Discriminator at comparison is None."
+          },
+          {
+            "phase": "bypass",
+            "symbol": "jsoncli/__init__.py::convert_to_data_type",
+            "site": [88, 9, 88, 31],
+            "snippet": "    elif data_type == \"boolean\":",
+            "detail": "The literal comparison is false. The edited suite cannot run."
+          },
+          {
+            "phase": "operation",
+            "symbol": "jsoncli/__init__.py::convert_to_data_type",
+            "site": [89, 8, 89, 26],
+            "snippet": "        return bool(value)",
+            "detail": "The excluded edit."
+          }
+        ],
+        "head": [
+          {
+            "phase": "test",
+            "symbol": "tests/test_jsoncli.py::test_set_value",
+            "site": [39, 0, 53, 51],
+            "snippet": "def test_set_value():",
+            "detail": "Unchanged isolated test."
+          },
+          {
+            "phase": "import",
+            "symbol": "tests/test_jsoncli.py::<module>",
+            "site": [3, 0, 3, 20],
+            "snippet": "import jsoncli as jc",
+            "detail": "One unshadowed provider, with no active runner hooks."
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tests/test_jsoncli.py::test_set_value",
+            "site": [42, 4, 42, 51],
+            "snippet": "    jc.set_value(data_copy, \"person.name\", \"Alice\")",
+            "detail": "Possible call to jsoncli/__init__.py::set_value."
+          },
+          {
+            "phase": "argument",
+            "symbol": "jsoncli/__init__.py::set_value",
+            "site": [19, 46, 19, 50],
+            "snippet": "def set_value(obj, key_path, value, data_type=None):",
+            "detail": "data_type receives None."
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tests/test_jsoncli.py::test_set_value",
+            "site": [45, 4, 45, 45],
+            "snippet": "    jc.set_value(data_copy, \"person.age\", 25)",
+            "detail": "Possible call to jsoncli/__init__.py::set_value."
+          },
+          {
+            "phase": "argument",
+            "symbol": "jsoncli/__init__.py::set_value",
+            "site": [19, 46, 19, 50],
+            "snippet": "def set_value(obj, key_path, value, data_type=None):",
+            "detail": "data_type receives None."
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tests/test_jsoncli.py::test_set_value",
+            "site": [48, 4, 48, 67],
+            "snippet": "    jc.set_value(data_copy, \"person.address.city\", \"San Francisco\")",
+            "detail": "Possible call to jsoncli/__init__.py::set_value."
+          },
+          {
+            "phase": "argument",
+            "symbol": "jsoncli/__init__.py::set_value",
+            "site": [19, 46, 19, 50],
+            "snippet": "def set_value(obj, key_path, value, data_type=None):",
+            "detail": "data_type receives None."
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tests/test_jsoncli.py::test_set_value",
+            "site": [52, 4, 52, 52],
+            "snippet": "    jc.set_value(data_copy, \"items.0.name\", \"itemX\")",
+            "detail": "Possible call to jsoncli/__init__.py::set_value."
+          },
+          {
+            "phase": "argument",
+            "symbol": "jsoncli/__init__.py::set_value",
+            "site": [19, 46, 19, 50],
+            "snippet": "def set_value(obj, key_path, value, data_type=None):",
+            "detail": "data_type receives None."
+          },
+          {
+            "phase": "invocation",
+            "symbol": "jsoncli/__init__.py::set_value",
+            "site": [42, 28, 42, 66],
+            "snippet": "        current[last_key] = convert_to_data_type(value, data_type)",
+            "detail": "Possible call to jsoncli/__init__.py::convert_to_data_type."
+          },
+          {
+            "phase": "argument",
+            "symbol": "jsoncli/__init__.py::set_value",
+            "site": [42, 56, 42, 65],
+            "snippet": "        current[last_key] = convert_to_data_type(value, data_type)",
+            "detail": "data_type receives None."
+          },
+          {
+            "phase": "invocation",
+            "symbol": "jsoncli/__init__.py::set_value",
+            "site": [44, 28, 44, 66],
+            "snippet": "        current[last_key] = convert_to_data_type(value, data_type)",
+            "detail": "Possible call to jsoncli/__init__.py::convert_to_data_type."
+          },
+          {
+            "phase": "argument",
+            "symbol": "jsoncli/__init__.py::set_value",
+            "site": [44, 56, 44, 65],
+            "snippet": "        current[last_key] = convert_to_data_type(value, data_type)",
+            "detail": "data_type receives None."
+          },
+          {
+            "phase": "guard",
+            "symbol": "jsoncli/__init__.py::convert_to_data_type",
+            "site": [88, 9, 88, 31],
+            "snippet": "    elif data_type == \"boolean\":",
+            "detail": "Discriminator at comparison is None."
+          },
+          {
+            "phase": "bypass",
+            "symbol": "jsoncli/__init__.py::convert_to_data_type",
+            "site": [88, 9, 88, 31],
+            "snippet": "    elif data_type == \"boolean\":",
+            "detail": "The literal comparison is false. The edited suite cannot run."
+          },
+          {
+            "phase": "operation",
+            "symbol": "jsoncli/__init__.py::convert_to_data_type",
+            "site": [89, 12, 96, 67],
+            "snippet": "            if isinstance(value, bool):",
+            "detail": "The excluded edit."
+          }
+        ]
+      }
+    },
+    "order": ["tests/test_jsoncli.py::test_set_value_with_data_type"],
+    "definitions": {
+      "tests/test_jsoncli.py::test_set_value": {
+        "base": [39, 53],
+        "head": [39, 53]
+      },
+      "tests/test_jsoncli.py::<module>": {
+        "base": [1, 93],
+        "head": [1, 93]
+      },
+      "jsoncli/__init__.py::set_value": {
+        "base": [19, 44],
+        "head": [19, 44]
+      },
+      "jsoncli/__init__.py::convert_to_data_type": {
+        "base": [81, 95],
+        "head": [81, 102]
+      }
+    },
+    "targets": {
+      "jsoncli/__init__.py::convert_to_data_type": {
+        "base": [81, 95],
+        "head": [81, 102]
+      }
+    },
+    "stops": {
+      "tests/test_jsoncli.py::test_delete_value": "No supported bilateral operation prefix",
+      "tests/test_jsoncli.py::test_get_value": "No supported bilateral operation prefix",
+      "tests/test_jsoncli.py::test_set_value_with_data_type": "Missing or competing binding",
+      "tests/test_jsoncli.py::test_validate_json": "No supported bilateral operation prefix"
+    },
+    "prior_stops": {
+      "tests/test_jsoncli.py::test_delete_value": "No bilateral statement prefix or supported process launch",
+      "tests/test_jsoncli.py::test_get_value": "No bilateral statement prefix or supported process launch",
+      "tests/test_jsoncli.py::test_set_value": "Outside the verified provider and companion edit grammar",
+      "tests/test_jsoncli.py::test_set_value_with_data_type": "Outside the verified provider and companion edit grammar",
+      "tests/test_jsoncli.py::test_validate_json": "No bilateral statement prefix or supported process launch"
+    }
+  },
+  "pool": "unchanged",
+  "budget": "all",
+  "checksum": "c68920340a91c743e3d714de728260db628bb6ab69df49ad406e4bc207386b59"
+}

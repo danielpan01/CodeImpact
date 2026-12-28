@@ -1,0 +1,351 @@
+{
+  "change_url": "https://github.com/ahojukka5/Dijkstra/commit/632b344a8f2cabdcc0a9d8fc466f63c32e99a5f1",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_dijkstra.py::test_abstract_dijkstra_spf",
+        "tests/test_dijkstra.py::test_dijkstra",
+        "tests/test_graph.py::test_graph",
+        "tests/test_graph.py::test_random_graph"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 4,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_dijkstra.py::test_abstract_dijkstra_spf",
+        "tests/test_dijkstra.py::test_dijkstra",
+        "tests/test_graph.py::test_graph",
+        "tests/test_graph.py::test_random_graph"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 4,
+      "unparseable_files": []
+    }
+  },
+  "id": "meridian_162",
+  "inputs": {
+    "base": {
+      "files": {
+        "dijkstra/__init__.py": "#!/usr/bin/env python\n# -*- coding: utf-8 -*-\n\nfrom .graph import Graph, generate_random_graph\nfrom .dijkstra import DijkstraSPF\n\n__version__ = \"0.1.0\"\n__author__ = \"Jukka Aho <ahojukka5@gmail.com>\"\n__all__ = [Graph, DijkstraSPF, generate_random_graph]\n",
+        "dijkstra/dijkstra.py": "#!/usr/bin/env python\n# -*- coding: utf-8 -*-\n\nimport math\n\n\nclass AbstractDijkstraSPF(object):\n\n    \"\"\" Dijkstra's shortest path algorithm, abstract class. \"\"\"\n\n    def __init__(self, G, s):\n        \"\"\" Calculate shortest path from s to other nodes in G. \"\"\"\n        self.__dist = dist = dict()\n        self.__prev = prev = dict()\n        self.__visited = visited = set()\n        self.__queue = queue = set()\n\n        self.__dist[s] = 0\n        self.__prev[s] = s\n        self.__queue.add(s)\n\n        while queue:\n            u = min(queue, key=dist.get)\n            for v in self.get_adjacent_nodes(G, u):\n                if v in visited:\n                    continue\n                alt = self.get_distance(u) + self.get_edge_weight(G, u, v)\n                if alt < self.get_distance(v):\n                    dist[v] = alt\n                    prev[v] = u\n                    queue.add(v)\n            queue.remove(u)\n            visited.add(u)\n\n    @staticmethod\n    def get_adjacent_nodes(G, u):\n        raise NotImplementedError()\n\n    @staticmethod\n    def get_edge_weight(G, u, v):\n        raise NotImplementedError()\n\n    def get_distance(self, u):\n        \"\"\" Return the length of shortest path from s to u. \"\"\"\n        return self.__dist.get(u, math.inf)\n\n    def get_path(self, v):\n        \"\"\" Return the shortest path to v. \"\"\"\n        path = [v]\n        while self.__prev[v] != v:\n            v = self.__prev[v]\n            path.append(v)\n        return path[::-1]\n\n\nclass DijkstraSPF(AbstractDijkstraSPF):\n\n    @staticmethod\n    def get_adjacent_nodes(G, u):\n        return G.get_adjacent_nodes(u)\n\n    @staticmethod\n    def get_edge_weight(G, u, v):\n        return G.get_edge_weight(u, v)\n",
+        "dijkstra/graph.py": "#!/usr/bin/env python\n# -*- coding: utf-8 -*-\n\nimport random\nfrom io import StringIO\n\n\nclass Graph(object):\n\n    \"\"\" Directed, acyclic graph with edge weights. \"\"\"\n\n    def __init__(self):\n        self.__adjacency_list = dict()\n        self.__edge_weights = dict()\n\n    def add_edge(self, u, v, w):\n        \"\"\" Add a new edge u -> v to graph with edge weight w. \"\"\"\n        self.__edge_weights[u, v] = w\n        if u not in self.__adjacency_list:\n            self.__adjacency_list[u] = set()\n        self.__adjacency_list[u].add(v)\n\n    def get_edge_weight(self, u, v):\n        \"\"\" Get edge weight of edge between u and v. \"\"\"\n        return self.__edge_weights[u, v]\n\n    def get_adjacent_nodes(self, u):\n        \"\"\" Get nodes adjacent to u. \"\"\"\n        return self.__adjacency_list.get(u, set())\n\n    def get_number_of_nodes(self):\n        \"\"\" Return the total number of nodes in graph. \"\"\"\n        return len(self.__adjacency_list)\n\n    def get_nodes(self):\n        \"\"\" Return all nodes in this graph. \"\"\"\n        return self.__adjacency_list.keys()\n\n    def __str__(self):\n        io = StringIO()\n        N = self.get_number_of_nodes()\n        print(\"Directed, acyclic graph with %d nodes\" % N, file=io)\n        for u in self.get_nodes():\n            adj = self.get_adjacent_nodes(u)\n            print(\"Node %s: connected to %d nodes\" % (u, len(adj)), file=io)\n        return io.getvalue()\n\n\ndef generate_random_graph(nvertices, edge_density, min_weight, max_weight):\n    \"\"\" Generate random graph with `nvertices`. \"\"\"\n    G = Graph()\n    for u in range(nvertices):\n        nadj = int(nvertices * edge_density)\n        while len(G.get_adjacent_nodes(u)) < nadj:\n            v = random.randrange(nvertices)\n            if u == v:\n                continue\n            w = random.randint(min_weight, max_weight)\n            G.add_edge(u, v, w)\n    return G\n",
+        "setup.py": "import setuptools\n\n# https://packaging.python.org/guides/single-sourcing-package-version/\n\nimport codecs\nimport os.path\n\n\ndef read(rel_path):\n    here = os.path.abspath(os.path.dirname(__file__))\n    with codecs.open(os.path.join(here, rel_path), 'r') as fp:\n        return fp.read()\n\n\ndef get_version(rel_path):\n    for line in read(rel_path).splitlines():\n        if line.startswith('__version__'):\n            delim = '\"' if '\"' in line else \"'\"\n            return line.split(delim)[1]\n    else:\n        raise RuntimeError(\"Unable to find version string.\")\n\n\nwith open(\"README.md\", \"r\") as fh:\n    long_description = fh.read()\n\ntest_deps = [\n    'pytest',\n    'pytest-cov',\n    'pytest-pycodestyle',\n    'pytest-pep8',\n    'pytest-flake8',\n]\n\nextras = {\n    'test': test_deps,\n}\n\ndescription = \"\"\"\ndijkstra is a native Python implementation of Dijkstra's shortest path algorithm.\n\"\"\"\n\nsetuptools.setup(\n    name=\"dijkstra\",\n    version=get_version(\"dijkstra/__init__.py\"),\n    author=\"Jukka Aho\",\n    author_email=\"ahojukka5@gmail.com\",\n    description=\" \".join(description.strip().splitlines()),\n    long_description=long_description,\n    long_description_content_type=\"text/markdown\",\n    url=\"https://github.com/ahojukka5/dijkstra\",\n    packages=setuptools.find_packages(),\n    classifiers=[\n        \"Programming Language :: Python :: 3\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Operating System :: OS Independent\",\n    ],\n    tests_require=test_deps,\n    extras_require=extras,\n)\n",
+        "tests/test_dijkstra.py": "#!/usr/bin/env python\n# -*- coding: utf-8 -*-\n\nimport pytest\n\nfrom dijkstra import Graph, DijkstraSPF\nfrom dijkstra.dijkstra import AbstractDijkstraSPF\n\n\ndef test_dijkstra():\n    nodes = (\"S\", \"T\", \"A\", \"B\", \"C\", \"D\", \"E\", \"F\", \"G\")\n    S, T, A, B, C, D, E, F, G = nodes\n\n    graph = Graph()\n    graph.add_edge(S, A, 4)\n    graph.add_edge(S, A, 4)\n    graph.add_edge(S, B, 3)\n    graph.add_edge(S, D, 7)\n    graph.add_edge(A, C, 1)\n    graph.add_edge(B, S, 3)\n    graph.add_edge(B, D, 4)\n    graph.add_edge(C, E, 1)\n    graph.add_edge(C, D, 3)\n    graph.add_edge(D, E, 1)\n    graph.add_edge(D, T, 3)\n    graph.add_edge(D, F, 5)\n    graph.add_edge(E, G, 2)\n    graph.add_edge(G, E, 2)\n    graph.add_edge(G, T, 3)\n    graph.add_edge(T, F, 5)\n\n    dijkstra = DijkstraSPF(graph, S)\n\n    for v in nodes:\n        print(\"%3s %3s\" % (v, dijkstra.get_distance(v)))\n\n    assert dijkstra.get_distance(T) == 10\n    assert dijkstra.get_path(T) == [\"S\", \"D\", \"T\"]\n\n\ndef test_abstract_dijkstra_spf():\n    graph = Graph()\n\n    with pytest.raises(NotImplementedError):\n        AbstractDijkstraSPF.get_adjacent_nodes(graph, 0)\n\n    with pytest.raises(NotImplementedError):\n        AbstractDijkstraSPF.get_edge_weight(graph, 0, 1)\n",
+        "tests/test_graph.py": "#!/usr/bin/env python\n# -*- coding: utf-8 -*-\n\nimport random\nfrom dijkstra import Graph, generate_random_graph\n\n\ndef test_graph():\n    G = Graph()\n    G.add_edge(1, 2, 3)\n    G.add_edge(1, 3, 2)\n    assert G.get_edge_weight(1, 2) == 3\n    assert G.get_edge_weight(1, 3) == 2\n    assert G.get_adjacent_nodes(1) == {2, 3}\n\n\ndef test_random_graph():\n    random.seed(1)\n    G = generate_random_graph(10, 0.5, 1, 10)\n    assert G.get_adjacent_nodes(0) == {1, 2, 6, 7, 9}\n    assert G.__str__().startswith(\"Directed, acyclic graph with 10 nodes\")\n"
+      }
+    },
+    "head": {
+      "files": {
+        "dijkstra/__init__.py": "#!/usr/bin/env python\n# -*- coding: utf-8 -*-\n\nfrom .graph import Graph, generate_random_graph\nfrom .dijkstra import DijkstraSPF\n\n__version__ = \"0.1.0\"\n__author__ = \"Jukka Aho <ahojukka5@gmail.com>\"\n__all__ = [Graph, DijkstraSPF, generate_random_graph]\n",
+        "dijkstra/dijkstra.py": "#!/usr/bin/env python\n# -*- coding: utf-8 -*-\n\nimport math\n\n\nclass AbstractDijkstraSPF(object):\n\n    \"\"\" Dijkstra's shortest path algorithm, abstract class. \"\"\"\n\n    def __init__(self, G, s):\n        \"\"\" Calculate shortest path from s to other nodes in G. \"\"\"\n        self.__dist = dist = dict()\n        self.__prev = prev = dict()\n        visited = set()\n        queue = set()\n\n        dist[s] = 0\n        prev[s] = s\n        queue.add(s)\n\n        while queue:\n            u = min(queue, key=dist.get)\n            for v in self.get_adjacent_nodes(G, u):\n                if v in visited:\n                    continue\n                alt = self.get_distance(u) + self.get_edge_weight(G, u, v)\n                if alt < self.get_distance(v):\n                    dist[v] = alt\n                    prev[v] = u\n                    queue.add(v)\n            queue.remove(u)\n            visited.add(u)\n\n    @staticmethod\n    def get_adjacent_nodes(G, u):\n        raise NotImplementedError()\n\n    @staticmethod\n    def get_edge_weight(G, u, v):\n        raise NotImplementedError()\n\n    def get_distance(self, u):\n        \"\"\" Return the length of shortest path from s to u. \"\"\"\n        return self.__dist.get(u, math.inf)\n\n    def get_path(self, v):\n        \"\"\" Return the shortest path to v. \"\"\"\n        path = [v]\n        while self.__prev[v] != v:\n            v = self.__prev[v]\n            path.append(v)\n        return path[::-1]\n\n\nclass DijkstraSPF(AbstractDijkstraSPF):\n\n    @staticmethod\n    def get_adjacent_nodes(G, u):\n        return G.get_adjacent_nodes(u)\n\n    @staticmethod\n    def get_edge_weight(G, u, v):\n        return G.get_edge_weight(u, v)\n",
+        "dijkstra/graph.py": "#!/usr/bin/env python\n# -*- coding: utf-8 -*-\n\nimport random\nfrom io import StringIO\n\n\nclass Graph(object):\n\n    \"\"\" Directed, acyclic graph with edge weights. \"\"\"\n\n    def __init__(self):\n        self.__adjacency_list = dict()\n        self.__edge_weights = dict()\n\n    def add_edge(self, u, v, w):\n        \"\"\" Add a new edge u -> v to graph with edge weight w. \"\"\"\n        self.__edge_weights[u, v] = w\n        if u not in self.__adjacency_list:\n            self.__adjacency_list[u] = set()\n        self.__adjacency_list[u].add(v)\n\n    def get_edge_weight(self, u, v):\n        \"\"\" Get edge weight of edge between u and v. \"\"\"\n        return self.__edge_weights[u, v]\n\n    def get_adjacent_nodes(self, u):\n        \"\"\" Get nodes adjacent to u. \"\"\"\n        return self.__adjacency_list.get(u, set())\n\n    def get_number_of_nodes(self):\n        \"\"\" Return the total number of nodes in graph. \"\"\"\n        return len(self.__adjacency_list)\n\n    def get_nodes(self):\n        \"\"\" Return all nodes in this graph. \"\"\"\n        return self.__adjacency_list.keys()\n\n    def __str__(self):\n        io = StringIO()\n        N = self.get_number_of_nodes()\n        print(\"Directed, acyclic graph with %d nodes\" % N, file=io)\n        for u in self.get_nodes():\n            adj = self.get_adjacent_nodes(u)\n            print(\"Node %s: connected to %d nodes\" % (u, len(adj)), file=io)\n        return io.getvalue()\n\n\ndef generate_random_graph(nvertices, edge_density, min_weight, max_weight):\n    \"\"\" Generate random graph with `nvertices`. \"\"\"\n    G = Graph()\n    for u in range(nvertices):\n        nadj = int(nvertices * edge_density)\n        while len(G.get_adjacent_nodes(u)) < nadj:\n            v = random.randrange(nvertices)\n            if u == v:\n                continue\n            w = random.randint(min_weight, max_weight)\n            G.add_edge(u, v, w)\n    return G\n",
+        "setup.py": "import setuptools\n\n# https://packaging.python.org/guides/single-sourcing-package-version/\n\nimport codecs\nimport os.path\n\n\ndef read(rel_path):\n    here = os.path.abspath(os.path.dirname(__file__))\n    with codecs.open(os.path.join(here, rel_path), 'r') as fp:\n        return fp.read()\n\n\ndef get_version(rel_path):\n    for line in read(rel_path).splitlines():\n        if line.startswith('__version__'):\n            delim = '\"' if '\"' in line else \"'\"\n            return line.split(delim)[1]\n    else:\n        raise RuntimeError(\"Unable to find version string.\")\n\n\nwith open(\"README.md\", \"r\") as fh:\n    long_description = fh.read()\n\ntest_deps = [\n    'pytest',\n    'pytest-cov',\n    'pytest-pycodestyle',\n    'pytest-pep8',\n    'pytest-flake8',\n]\n\nextras = {\n    'test': test_deps,\n}\n\ndescription = \"\"\"\ndijkstra is a native Python implementation of Dijkstra's shortest path algorithm.\n\"\"\"\n\nsetuptools.setup(\n    name=\"dijkstra\",\n    version=get_version(\"dijkstra/__init__.py\"),\n    author=\"Jukka Aho\",\n    author_email=\"ahojukka5@gmail.com\",\n    description=\" \".join(description.strip().splitlines()),\n    long_description=long_description,\n    long_description_content_type=\"text/markdown\",\n    url=\"https://github.com/ahojukka5/dijkstra\",\n    packages=setuptools.find_packages(),\n    classifiers=[\n        \"Programming Language :: Python :: 3\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Operating System :: OS Independent\",\n    ],\n    tests_require=test_deps,\n    extras_require=extras,\n)\n",
+        "tests/test_dijkstra.py": "#!/usr/bin/env python\n# -*- coding: utf-8 -*-\n\nimport pytest\n\nfrom dijkstra import Graph, DijkstraSPF\nfrom dijkstra.dijkstra import AbstractDijkstraSPF\n\n\ndef test_dijkstra():\n    nodes = (\"S\", \"T\", \"A\", \"B\", \"C\", \"D\", \"E\", \"F\", \"G\")\n    S, T, A, B, C, D, E, F, G = nodes\n\n    graph = Graph()\n    graph.add_edge(S, A, 4)\n    graph.add_edge(S, A, 4)\n    graph.add_edge(S, B, 3)\n    graph.add_edge(S, D, 7)\n    graph.add_edge(A, C, 1)\n    graph.add_edge(B, S, 3)\n    graph.add_edge(B, D, 4)\n    graph.add_edge(C, E, 1)\n    graph.add_edge(C, D, 3)\n    graph.add_edge(D, E, 1)\n    graph.add_edge(D, T, 3)\n    graph.add_edge(D, F, 5)\n    graph.add_edge(E, G, 2)\n    graph.add_edge(G, E, 2)\n    graph.add_edge(G, T, 3)\n    graph.add_edge(T, F, 5)\n\n    dijkstra = DijkstraSPF(graph, S)\n\n    for v in nodes:\n        print(\"%3s %3s\" % (v, dijkstra.get_distance(v)))\n\n    assert dijkstra.get_distance(T) == 10\n    assert dijkstra.get_path(T) == [\"S\", \"D\", \"T\"]\n\n\ndef test_abstract_dijkstra_spf():\n    graph = Graph()\n\n    with pytest.raises(NotImplementedError):\n        AbstractDijkstraSPF.get_adjacent_nodes(graph, 0)\n\n    with pytest.raises(NotImplementedError):\n        AbstractDijkstraSPF.get_edge_weight(graph, 0, 1)\n",
+        "tests/test_graph.py": "#!/usr/bin/env python\n# -*- coding: utf-8 -*-\n\nimport random\nfrom dijkstra import Graph, generate_random_graph\n\n\ndef test_graph():\n    G = Graph()\n    G.add_edge(1, 2, 3)\n    G.add_edge(1, 3, 2)\n    assert G.get_edge_weight(1, 2) == 3\n    assert G.get_edge_weight(1, 3) == 2\n    assert G.get_adjacent_nodes(1) == {2, 3}\n\n\ndef test_random_graph():\n    random.seed(1)\n    G = generate_random_graph(10, 0.5, 1, 10)\n    assert G.get_adjacent_nodes(0) == {1, 2, 6, 7, 9}\n    assert G.__str__().startswith(\"Directed, acyclic graph with 10 nodes\")\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "ahojukka5/Dijkstra",
+  "repository_url": "https://github.com/ahojukka5/Dijkstra",
+  "review_data": {
+    "base": {
+      "setup.cfg": "[tool:pytest]\naddopts=--cov=dijkstra tests/ --pep8 dijkstra --flake8 -v --cov-report=term-missing\n"
+    },
+    "head": {
+      "setup.cfg": "[tool:pytest]\naddopts=--cov=dijkstra tests/ --pep8 dijkstra --flake8 -v --cov-report=term-missing\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSAwYmFkMWE1ZjgxMzk4M2NlNjVjYWZiNmQ5MDczNWYxOTMyNTRlMGExCnBhcmVudCBmYjdlOGJiOGE3MGRlY2U3MjU5MjgwNWYzODYwYjcwOTViNzFhZTRlCmF1dGhvciBKdWtrYSBBaG8gPGFob2p1a2thNUBnbWFpbC5jb20+IDE1ODk3MDEyNjAgKzA3MDAKY29tbWl0dGVyIEp1a2thIEFobyA8YWhvanVra2E1QGdtYWlsLmNvbT4gMTU4OTcwMTI2MCArMDcwMAoKQ2hhbmdlIEdyYXBoLl9fc3RyX18KCk5vdyBpdCB3aWxsIHdvcmsgZXZlbiBpZiBub2RlcyBhcmUgZ2l2ZW4gYXMgc3RyaW5nIG9yIG90aGVyIG5vbi1udW1lcmljLgo=",
+      "receipt": {
+        "commit": {
+          "message": "Change Graph.__str__\n\nNow it will work even if nodes are given as string or other non-numeric.\n",
+          "parents": [
+            {
+              "sha": "fb7e8bb8a70dece72592805f3860b7095b71ae4e"
+            }
+          ],
+          "sha": "4429400135bdf71a603cdc81e56086b978027bde",
+          "tree": {
+            "sha": "0bad1a5f813983ce65cafb6d90735f193254e0a1"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "697655a7abd978b1619e43c4eb6af6b5c05edb677afeea86bf1749c0d0aafa4b",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2020 Jukka Aho\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "dijkstra/__init__.py": "d37e7b16f3e1f74c88618b9fde2d7cf21d53b4d7a1f5f6dae1d18de277dd2602",
+          "dijkstra/dijkstra.py": "3d4441ddc4d9f5e1942fd4fdf21394b62feacc4ccdb3b56e405f160dabe9a069",
+          "dijkstra/graph.py": "f879b01a103064396774e482dee502ca94d9a7821617711ffca5756db0206679",
+          "setup.py": "064d96272bfaffa1218eb0d23366be01dc8e49986ce35503583ec56dc1511a62",
+          "tests/test_dijkstra.py": "beec194645dd2c49552f97dc1ca8e9ab7d7d5a05f65d8144f5075d08da72ae54",
+          "tests/test_graph.py": "eabe993c09ca6ce444c2e2a72ec54d14f88d2b5ca1a925226b9d07dd72df6f63"
+        },
+        "tree": {
+          "sha": "0bad1a5f813983ce65cafb6d90735f193254e0a1",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "ca4f520422ca8cb85cc2ebb2de05035184922b0c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "26943fa853d0d9b0363d6b1c423f6210af41479d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-publish.yml",
+              "sha": "b543c8eba72a98029427db87c05ba40674af388b",
+              "size": 626,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python.yml",
+              "sha": "cbb5ea29b7f1aca7c60b23e330f44fe2972b3054",
+              "size": 550,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "160d2f03f84e962ecc37439c8dd8d4f997e58a1e",
+              "size": 1066,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "3fc4028c11b59a2c0f56c61d20d55398fa4e0d7e",
+              "size": 830,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "dijkstra",
+              "sha": "5c67fb6df0b79e3e947cbce4e5d48c7d655a3ca3",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "dijkstra/__init__.py",
+              "sha": "0be4771644341497beb42ec38a85a4cadfc0ffc4",
+              "size": 253,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dijkstra/dijkstra.py",
+              "sha": "8efeeb7fd29ad39e4f6dac36a79d4eb2db1b8c5e",
+              "size": 1703,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dijkstra/graph.py",
+              "sha": "76c7f862a8158389b3c0dddd4de6155dd928cc56",
+              "size": 1859,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "67b7afd477fb8a18764cb3645a09ad0b223ceff7",
+              "size": 98,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "5832e3ec542ceccfd691004601293fecb69cc116",
+              "size": 1506,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "84511d81e9d70a777afdd168beb88e0ec26495df",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_dijkstra.py",
+              "sha": "2a2801ab1b4dfa871dcac89199ac218dc9c2ec58",
+              "size": 1212,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_graph.py",
+              "sha": "c1a9f51da496c802965607335f4090f5f0a7ca52",
+              "size": 541,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSAxYTAxZTczOWMzOWQ4ZjY3ZWJlNmI2NDVmYTAxZGQwZDIxYmJiNmUxCnBhcmVudCA0NDI5NDAwMTM1YmRmNzFhNjAzY2RjODFlNTYwODZiOTc4MDI3YmRlCmF1dGhvciBKdWtrYSBBaG8gPGFob2p1a2thNUBnbWFpbC5jb20+IDE1ODk3MDEzMDYgKzA3MDAKY29tbWl0dGVyIEp1a2thIEFobyA8YWhvanVra2E1QGdtYWlsLmNvbT4gMTU4OTcwMTMwNiArMDcwMAoKRG8gbm90IHN0b3JlIHF1ZXVlIGFuZCB2aXNpdGVkIGluIERpamtzdHJhIGNsYXNzCg==",
+      "receipt": {
+        "commit": {
+          "message": "Do not store queue and visited in Dijkstra class\n",
+          "parents": [
+            {
+              "sha": "4429400135bdf71a603cdc81e56086b978027bde"
+            }
+          ],
+          "sha": "632b344a8f2cabdcc0a9d8fc466f63c32e99a5f1",
+          "tree": {
+            "sha": "1a01e739c39d8f67ebe6b645fa01dd0d21bbb6e1"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "697655a7abd978b1619e43c4eb6af6b5c05edb677afeea86bf1749c0d0aafa4b",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2020 Jukka Aho\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "dijkstra/__init__.py": "d37e7b16f3e1f74c88618b9fde2d7cf21d53b4d7a1f5f6dae1d18de277dd2602",
+          "dijkstra/dijkstra.py": "8e1e3aafb7405866264c5b109471cb131081337b9dbfa8645f54cc69b2ea8eff",
+          "dijkstra/graph.py": "f879b01a103064396774e482dee502ca94d9a7821617711ffca5756db0206679",
+          "setup.py": "064d96272bfaffa1218eb0d23366be01dc8e49986ce35503583ec56dc1511a62",
+          "tests/test_dijkstra.py": "beec194645dd2c49552f97dc1ca8e9ab7d7d5a05f65d8144f5075d08da72ae54",
+          "tests/test_graph.py": "eabe993c09ca6ce444c2e2a72ec54d14f88d2b5ca1a925226b9d07dd72df6f63"
+        },
+        "tree": {
+          "sha": "1a01e739c39d8f67ebe6b645fa01dd0d21bbb6e1",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "ca4f520422ca8cb85cc2ebb2de05035184922b0c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "26943fa853d0d9b0363d6b1c423f6210af41479d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-publish.yml",
+              "sha": "b543c8eba72a98029427db87c05ba40674af388b",
+              "size": 626,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python.yml",
+              "sha": "cbb5ea29b7f1aca7c60b23e330f44fe2972b3054",
+              "size": 550,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "160d2f03f84e962ecc37439c8dd8d4f997e58a1e",
+              "size": 1066,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "3fc4028c11b59a2c0f56c61d20d55398fa4e0d7e",
+              "size": 830,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "dijkstra",
+              "sha": "4462bbace0d89905e32dde833090083d965113b8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "dijkstra/__init__.py",
+              "sha": "0be4771644341497beb42ec38a85a4cadfc0ffc4",
+              "size": 253,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dijkstra/dijkstra.py",
+              "sha": "dac4a1e6d633ae113237d7ec9c63e157656c6e83",
+              "size": 1650,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dijkstra/graph.py",
+              "sha": "76c7f862a8158389b3c0dddd4de6155dd928cc56",
+              "size": 1859,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "67b7afd477fb8a18764cb3645a09ad0b223ceff7",
+              "size": 98,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "5832e3ec542ceccfd691004601293fecb69cc116",
+              "size": 1506,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "84511d81e9d70a777afdd168beb88e0ec26495df",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_dijkstra.py",
+              "sha": "2a2801ab1b4dfa871dcac89199ac218dc9c2ec58",
+              "size": 1212,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_graph.py",
+              "sha": "c1a9f51da496c802965607335f4090f5f0a7ca52",
+              "size": 541,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

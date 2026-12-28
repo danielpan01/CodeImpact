@@ -1,3 +1,4 @@
+import { parseMeridian, verifyMeridian } from "./meridian-comparison";
 import { parsePrism, verifyPrism } from "./prism-comparison";
 import { parseHorizon, verifyHorizon } from "./horizon-comparison";
 import { parseAtlas, verifyAtlas } from "./atlas-comparison";
@@ -93,6 +94,8 @@ function checkScores(
 }
 
 export function parseComparison(input: unknown): Comparison {
+  if (record(input) && input.version === "meridian-comparison-v1")
+    return parseMeridian(input);
   if (record(input) && input.version === "prism-comparison-v1")
     return parsePrism(input);
   if (record(input) && input.version === "horizon-comparison-v1")
@@ -226,7 +229,9 @@ export async function readComparison(file: File) {
   const result = parseComparison(value);
   if (result.experiment?.lifecycle && record(value))
     await verifyLifecycle(value);
-  if (result.experiment?.prism && record(value))
+  if (result.experiment?.meridian && record(value))
+    await verifyMeridian(value, result);
+  else if (result.experiment?.prism && record(value))
     await verifyPrism(value, result);
   else if (result.experiment?.horizon && record(value))
     await verifyHorizon(value, result);

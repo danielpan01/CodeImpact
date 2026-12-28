@@ -37,11 +37,13 @@ const shortcuts = [
 ] as const;
 const pageSize = 40;
 const engines = (view: Comparison) =>
-  view.experiment?.prism
-    ? ["Horizon", "Prism"]
-    : view.experiment?.horizon
-      ? ["Atlas", "Horizon"]
-      : ["Safe Runner", "Atlas"];
+  view.experiment?.meridian
+    ? ["Prism", "Meridian"]
+    : view.experiment?.prism
+      ? ["Horizon", "Prism"]
+      : view.experiment?.horizon
+        ? ["Atlas", "Horizon"]
+        : ["Safe Runner", "Atlas"];
 const rank = (d: ComparisonDetail) => (d.rank ? "#" + d.rank : "—");
 const fallback = (d: ComparisonDetail) =>
   !d.atlas && d.witness?.reason === "Conservative module/import dependency";
@@ -216,7 +218,7 @@ function Investigation({
       {atlas && (
         <AtlasTimeline
           proof={atlas}
-          prism={view.experiment?.prism}
+          prism={view.experiment?.prism || view.experiment?.meridian}
           changed={item.matches.added || item.matches.removed}
         />
       )}
@@ -264,7 +266,7 @@ function Investigation({
               key={side}
               side={side}
               engine={
-                view.experiment?.prism
+                view.experiment?.prism || view.experiment?.meridian
                   ? engines(view)[side === "reference" ? 0 : 1] +
                     " · " +
                     view.candidate
@@ -312,7 +314,14 @@ export function AtlasInvestigation({
   const demo = view.experiment?.population === "illustration";
   const [focus, moveFocus] = useState<"list" | "details" | null>(null);
   useLayoutEffect(() => {
-    heading.current?.focus({ preventScroll: true });
+    // Mobile WebKit can keep the old example list's scroll offset even
+    // when the result title receives keyboard focus. Only on a new view.
+    const title = heading.current;
+    if (!title) return;
+    title.focus({ preventScroll: true });
+    const bounds = title.getBoundingClientRect();
+    if (bounds.top < 0 || bounds.bottom > window.innerHeight)
+      title.scrollIntoView({ block: "center", behavior: "instant" });
   }, []);
   useLayoutEffect(() => {
     if (!focus) return;
@@ -397,6 +406,23 @@ export function AtlasInvestigation({
         </p>
         {fileInfo(budget)}
       </div>
+      {view.experiment?.meridian && (
+        <details className="horizon-boundary">
+          <summary>Meridian v1 · Projection matched · Offline only</summary>
+          <p>
+            Both engines use the {view.candidate} comparison. The browser
+            checked ranks, ranges and the installed study identity. Independent
+            offline verification reconstructs new claims against both snapshots.
+            Run <code>make audit-meridian</code> to replay it.
+          </p>
+          <p>
+            The timeline shows source facts. Conditional paths depend on every
+            listed assumption. An unresolved prerequisite marks the limit of the
+            search. A bypass lists possible calls in source order and keeps the
+            original Prism evidence under Compare engine records.
+          </p>
+        </details>
+      )}
       {view.experiment?.prism && (
         <details className="horizon-boundary">
           <summary>Prism v1 · Projection matched · Offline only</summary>

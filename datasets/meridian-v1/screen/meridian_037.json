@@ -1,0 +1,357 @@
+{
+  "change_url": "https://github.com/danionella/daio/commit/bf76be8f9f8715f4119894677e491e490145bf66",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_all.py::test_hdf5",
+        "tests/test_all.py::test_trivial",
+        "tests/test_all.py::test_trivial2",
+        "tests/test_all.py::test_video"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 4,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_all.py::test_hdf5",
+        "tests/test_all.py::test_trivial",
+        "tests/test_all.py::test_trivial2",
+        "tests/test_all.py::test_video"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 4,
+      "unparseable_files": []
+    }
+  },
+  "id": "meridian_037",
+  "inputs": {
+    "base": {
+      "files": {
+        "src/daio/__init__.py": "\"\"\"\n.. include:: ../../README.md\n\"\"\"",
+        "src/daio/h5.py": "import warnings, os\nfrom os.path import expanduser, isfile, exists\n\nimport json\n\nimport numpy as np\nimport h5py\nimport hdf5plugin\n#TODO: test defaulting to hdf5plugin.Zstd compression for json-serialized strings\n\n\ndef save_to_h5(filename, data, serialize=True, compression=None, json_compression='gzip', verbosity=1, file_mode='w', convert_numpy_to_native=False, h5path='/'):\n    ''' Save a nested dictionary data structure to an HDF5 file. \n\n    Args:\n        filename (string): file name of the HDF5 file\n        data (dict): Nested dictionary whose contents may be dict, ndarray, str, bytes, DataFrame and JSON-serializable objects\n        serialize (boolean): enable JSON serialization\n        compression (string): h5py compression type (e.g. 'gzip', 'lzf', 'zstd' or None)\n        json_compression (string): h5py compression type for serialized JSON (default: 'gzip')\n        file_mode (string): h5py.File access mode. 'w' (default) for create/detete and 'a' for create/append\n        convert_numpy_to_native (boolean): convert numpy types to native python types\n        h5path (string): path within the HDF5 file to save the data\n\n    based on https://github.com/danionella/lib2p/blob/master/lib2putils.py\n    '''\n    if compression == 'zstd':\n        compression = hdf5plugin.Zstd()\n    if json_compression == 'zstd':\n        json_compression = hdf5plugin.Zstd()\n    def recursively_save_contents_to_group(h5file, path, data_item):\n        assert isinstance(data_item, (dict))\n        for key, item in data_item.items():\n            if verbosity > 1:\n                print('saving entry: {} -- {}'.format(path + key, type(item)))\n            if isinstance(item, (np.ndarray, np.int64, np.float64, str, bytes, int, float)) or is_h5py_compatible_array(item):\n                comp = None if np.isscalar(item) else compression\n                try:\n                    h5file[path].create_dataset(key, data=item, compression=comp)\n                except TypeError:\n                    warnings.warn(f'\\n\\nkey: {key} -- Saving data with compression failed. Saving without compression.\\n')\n                    h5file[path].create_dataset(key, data=item, compression=None)\n            elif type(item).__name__ == 'DataFrame':\n                json_bytes = np.frombuffer(item.to_json().encode('utf-8'), dtype='byte')\n                h5file[path].create_dataset(key, data=json_bytes, compression=json_compression)\n                h5file[path + key].attrs['pandas_json_type'] = f'This {type(item)} was JSON serialized and UTF-8 encoded.'\n            elif isinstance(item, dict):\n                h5file[path].create_group(key)\n                recursively_save_contents_to_group(h5file, path + key + '/', item)\n            elif serialize:\n                if verbosity > 0:\n                    print(f'serializing {type(item)} at {path+key}', flush=True)\n                #TODO: test replacing json with orjson\n                encoder_default = lambda o: o.item() if isinstance(o, np.generic) else json.JSONEncoder().default(o)\n                json_bytes = json.dumps(item, default=encoder_default).encode('utf-8')\n                h5file[path].create_dataset(key, data=np.frombuffer(json_bytes, dtype='byte'), compression=json_compression)\n                h5file[path + key].attrs['json_type'] = f'This {type(item)} was JSON serialized and UTF-8 encoded.'\n            else:\n                raise ValueError(f'Cannot save {type(item)} to {path+key}. Consider enabling serialisation.')\n\n    if convert_numpy_to_native:\n        data = convert_numpy_to_native(data)\n\n    filename = expanduser(filename)\n    with h5py.File(filename, file_mode) as h5file:\n        recursively_save_contents_to_group(h5file, h5path, data)\n\n\ndef load_from_h5(filename, h5path='/'):\n    ''' Load an HDF5 file to a dictionary\n    \n    Args:\n        filename (string): file name of the HDF5 file\n        \n    Returns:\n        dict: file contents\n    '''\n\n    def recursively_load_contents_from_group(h5file, path):\n        ans = dict()\n        for key, item in h5file[path].items():\n            if 'pandas_type' in item.attrs.keys():\n                import pandas as pd\n                ans[key] = pd.read_hdf(filename, path + key)\n            elif 'pandas_json_type' in item.attrs.keys():\n                import pandas as pd\n                json_str = item[()].tobytes().decode('utf-8')\n                ans[key] = pd.read_json(json_str)\n            elif 'json_type' in item.attrs.keys():\n                #TODO: test replacing json with orjson\n                ans[key] = json.loads(item[()].tobytes())\n            elif isinstance(item, h5py._hl.dataset.Dataset):\n                if h5py.check_string_dtype(item.dtype) is not None:\n                    item = item.asstr()\n                ans[key] = item[()]\n            elif isinstance(item, h5py._hl.group.Group):\n                ans[key] = recursively_load_contents_from_group(h5file, path + key + '/')\n            else:\n                raise ValueError(f\"I don't know what to do about {path+key}.\")\n        return ans\n\n    filename = expanduser(filename)\n    with h5py.File(filename, 'r') as h5file:\n        return recursively_load_contents_from_group(h5file, h5path)\n    \n\nclass lazyh5:\n    \"\"\" A lazy-loading interface for HDF5 files. \n    \n    This class provides an easy way to access HDF5 file content without fully loading it into \n    memory or keeping the file open. It supports dynamic access to datasets and subgroups.\n\n    Args:\n            filepath (str): Path to the HDF5 file.\n            h5path (str, optional): HDF5 group path. Defaults to '/'.\n            readonly (str, optional): Whether to open the file in read-only mode. Defaults to None (read-only iff file exists).\n            erase_existing (bool, optional): Whether to erase existing file. Defaults to False.\n    \"\"\"\n\n    def __init__(self, filepath, h5path='/', readonly=None, erase_existing=False):\n        self._filepath = filepath\n        self._h5path = h5path\n        if erase_existing and isfile(filepath):\n            os.remove(filepath)\n        if readonly is None:\n            readonly = isfile(filepath)\n        self._readonly = readonly\n\n    def keys(self):\n        \"\"\"Lists the keys of the current HDF5 group.\n\n        Returns:\n            list: List of keys in the current HDF5 group.\n        \"\"\"\n        with h5py.File(self._filepath, 'r') as f:\n            out = list(f[self._h5path].keys())\n        return out\n    \n    def to_dict(self):\n        \"\"\"Reads the HDF5 file or group into a dictionary.\n\n        Returns:\n            dict: A dictionary representation of the HDF5 file.\n        \"\"\"\n        return load_from_h5(self._filepath, h5path=self._h5path+'/')\n    \n    def from_dict(self, data, compression=None, json_compression='gzip', overwrite=False):\n        \"\"\"Writes a dictionary to the HDF5 file or group.\n\n        Args:\n            data (dict): A dictionary to write to the HDF5 file (if readonly is False).\n        \"\"\"\n        if self._readonly:\n            raise ValueError(\"Cannot add data to a read-only lazyh5 object.\")\n        if exists(self._filepath):\n            with h5py.File(self._filepath, 'a') as f:\n                for k, v in data.items():\n                    if (self._h5path+'/'+k in f):\n                        if overwrite:\n                            del f[self._h5path][k]\n                        else:\n                            raise AttributeError(f\"Dataset or group '{k}' already exists!\")\n        save_to_h5(self._filepath, data, h5path=self._h5path, file_mode='a', compression=compression, json_compression=json_compression)\n        return self\n\n    def remove_key(self, key):\n        \"\"\"Removes the HDF5 dataset or group. Note this does not free up space in the file.\n        \n        Args:\n            key (str): The key to remove.\n        \"\"\"\n        if self._readonly:\n            raise ValueError(\"Cannot remove data from a read-only lazyh5 object.\")\n        else:\n            if exists(self._filepath):\n                with h5py.File(self._filepath, 'a') as f:\n                    if key in f[self._h5path]:\n                        del f[self._h5path][key]\n                    else:\n                        raise KeyError(f\"Key '{key}' not found in HDF5 file.\")\n\n    def __getitem__(self, key):\n        \"\"\"Gets an item by key.\"\"\"\n        with h5py.File(self._filepath, 'r') as f:\n            item = f[self._h5path][key]\n            if isinstance(item, h5py.Group):\n                return lazyh5(self._filepath, h5path=f\"{self._h5path}/{key}\".lstrip('/'), readonly=self._readonly)\n            elif isinstance(item, h5py.Dataset):\n                if h5py.check_string_dtype(item.dtype) is not None:\n                    item = item.asstr()\n                return item[()]\n            else:\n                raise KeyError(f\"Unknown item type for key: {key}\")\n            \n    def __setitem__(self, key, value):\n        \"\"\"Sets an item by key.\"\"\"\n        self.from_dict({key: value})\n\n    def __getattr__(self, key):\n        \"\"\"Provides dynamic attribute-style access.\"\"\"\n        try:\n            return self[key]\n        except KeyError:\n            raise AttributeError(key)\n\n    def __setattr__(self, key, value):\n        \"\"\"Sets an attribute or creates a new dataset.\"\"\"\n        if key.startswith('_'):\n            super().__setattr__(key, value)\n            return\n        \n        self.from_dict({key: value})\n\n    def __len__(self):\n        \"\"\"Gets the number of items in the current HDF5 group.\"\"\"\n        return len(self.keys())\n\n    def __repr__(self):\n        \"\"\"Provides a string representation of the object.\"\"\"\n        return f\"<lazyh5 for file '{self._filepath}', HDF5 path '{self._h5path}' with {len(self)} items>\"\n\n    def _ipython_key_completions_(self):\n        \"\"\"Enables key completions in IPython.\"\"\"\n        return self.keys()\n\n    def __dir__(self):\n        \"\"\"Lists all accessible attributes and keys.\"\"\"\n        return self.keys() + dir(super())\n    \n    def inspect_structure(self, group=None, prefix=\"\"):\n        \"\"\"Returns a dictionary with the hierarchical structure of the HDF5 file.\n\n        Args:\n            group (h5py.Group, optional): The HDF5 group to start from. Defaults to the root group.\n            prefix (str, optional): The prefix for the keys representing the hierarchy. Defaults to \"\".\n\n        Returns:\n            dict: A dictionary where keys are paths to datasets or groups, and values are shape/dtype for datasets.\n        \"\"\"\n        with h5py.File(self._filepath, 'r') as f:\n            # Default to the group at the current h5path\n            group = f[self._h5path] if group is None else group\n\n            def _recursive_structure(g):\n                structure = {}\n                for key in g:\n                    item = g[key]\n                    if isinstance(item, h5py.Group):\n                        structure[key] = _recursive_structure(item)\n                    elif isinstance(item, h5py.Dataset):\n                        if h5py.check_string_dtype(item.dtype) is not None:\n                            if item.dtype.itemsize <= 50:\n                                info = item.asstr()[()]\n                            else:\n                                info = f\"<len {item.dtype.itemsize} str>\"\n                        else:\n                            if item.size == 1:\n                                info = item[()]\n                            else:\n                                info = f\"<{item.shape} {item.dtype}>\"\n                        structure[key] = info\n                return structure\n\n            return _recursive_structure(group)\n        \n    def _ipython_display_(self):\n        \"\"\"Displays a summary of the object in IPython.\"\"\"\n        from IPython.display import JSON\n        safe = json.loads(json.dumps(self.inspect_structure(), default=lambda o: o.item() if isinstance(o, np.generic) else str(o)))\n        display(JSON(safe, root=self._filepath))\n\n\ndef is_h5py_compatible_array(obj):\n    if isinstance(obj, (list, tuple)):\n        try:\n            # Ensure it can be converted to a numerical numpy array\n            arr = np.asarray(obj)\n            # Check if it is a numerical or string array (h5py supports these)\n            return np.issubdtype(arr.dtype, np.number) or arr.dtype.char in {'S', 'U'}\n        except (ValueError, TypeError):\n            return False\n    return False\n",
+        "src/daio/video.py": "import warnings\n\nimport numpy as np\nimport av\n\nwarnings.simplefilter(\"once\")\n\nclass VideoReader:\n    ''' A class to read video files quickly, using PyAV. It allows for fast seeking and reading of frames. \n    \n    Args:\n        filename (str): path to the video file\n        format (str): format to read the video in. Default is 'gray'. Other options include 'rgb24', 'yuv420p', etc.\n        threading (bool): enable threading in the decoder. Default is True.\n        thread_count (int): number of threads to use for decoding. Default is 0 (auto).\n        tolerance (float): tolerance for frame time stamp deviations (fraction of frame interval). Default is 0.1.\n    '''\n    def __init__(self, filename, format='gray', threading=True, thread_count=0, tolerance=0.1):\n        self.container = av.open(filename)\n        self.stream = self.container.streams.video[0]\n        self.stream.codec_context.thread_count = thread_count\n        self.stream.codec_context.thread_type = 'AUTO' if threading else 'SLICE' # FRAME/AUTO/SLICE\n        self.framegenerator = self.container.decode(video=0)\n        self.read_format = format\n        self._pts_per_frame = 1 / (self.stream.guessed_rate * self.stream.time_base)\n        self._frame_to_pts = lambda n: round(n * self._pts_per_frame) + self.stream.start_time\n        self.wiggle_pts = tolerance * self._pts_per_frame\n        self.rewind()\n        if self.container.format.variable_fps:\n            warn_transcode(f'Variable frame rate video detected. Seeking will likely be unrealiable. I will warn again if I detect seek gitches')\n        if self.stream.average_rate != self.stream.guessed_rate:\n            warn_transcode(f'Average frame rate ({self.stream.average_rate}) is different from nominal frame rate ({self.stream.guessed_rate}). Seeking may be unrealiable. I will warn again if I detect seek gitches')\n\n    def read(self):\n        ''' Read the next frame in the specified format. '''\n        frame_obj = next(self.framegenerator)\n        self.last_pts = frame_obj.pts\n        im = frame_obj.to_ndarray(format=self.read_format)\n        return im\n\n    def rewind(self):\n        ''' Rewind the video to the beginning. '''\n        self.container.seek(0)\n        self.framegenerator = self.container.decode(video=0)\n        self.last_pts = None\n\n    def read_frame(self, frame_idx):\n        ''' Read the specified frame index. \n        \n        Args:\n            frame_idx (int): index of the frame to read\n        '''\n        if frame_idx == 0:\n            self.rewind()\n            return self.read()\n        if self.last_pts is not None and (np.abs(self.last_pts - self._frame_to_pts(frame_idx-1)) <= self.wiggle_pts):\n            return self.read()\n        target_pts = self._frame_to_pts(frame_idx)\n        self.container.seek(target_pts-self.stream.start_time, backward=True, stream=self.container.streams.video[0])\n        self.framegenerator = self.container.decode(video=0)\n        frame_obj = next(self.framegenerator)\n        if frame_obj.pts > target_pts: #detecting overshoot (may happen due to variable frame rate)\n            n_back = 100\n            warn_transcode(f'Seek overshoot ({frame_obj.pts} > {target_pts}). Backtracking by {n_back} frames...')\n            self.container.seek(self._frame_to_pts(frame_idx-n_back)-self.stream.start_time, backward=True, stream=self.container.streams.video[0])\n            self.framegenerator = self.container.decode(video=0)\n            frame_obj = next(self.framegenerator)\n        while frame_obj.pts < (target_pts - self.wiggle_pts): \n            frame_obj = next(self.framegenerator)\n        # frame_obj.pts should now be equal to target_pts\n        if np.abs(frame_obj.pts - target_pts) > self.wiggle_pts:\n            warn_transcode(f'Seek problem with frame {frame_idx}! pts: {frame_obj.pts}; target: {target_pts}; dts: {frame_obj.dts}; pict_type: {str(frame_obj.pict_type)}')\n        frame = frame_obj.to_ndarray(format=self.read_format)\n        self.last_pts = frame_obj.pts\n        return frame\n    \n    def close(self):\n        self.container.close()\n        \n    def __del__(self):\n        self.close()\n        \n    def __getitem__(self, index):\n        if isinstance(index, (int, np.integer)):  # single frame\n            return self.read_frame(index)\n        elif isinstance(index, slice):\n            frames = [self.__getitem__(i) for i in np.r_[index]]\n            return np.array(frames)\n        elif isinstance(index, tuple):\n            frames = [self.__getitem__(i)[index[1:]] for i in np.r_[index[0]]]\n            if len(frames) == 1:\n                return frames[0]\n            else:\n                return np.array(frames)\n        else:\n            raise NotImplementedError(f\"slicing of {type(index)} : {index} not implemented yet\")\n    \n    def __enter__(self):\n        return self\n    \n    def __exit__(self, exc_type, exc_value, traceback):\n        self.close()\n        return False\n    \n    def __iter__(self):\n        self.rewind()\n        return self\n    \n    def __next__(self):\n        try:\n            return self.read()\n        except:\n            self.rewind()\n            raise StopIteration\n    \n    @property\n    def frame_shape(self):\n        ''' Return the shape of the video frames. '''\n        return self.container.streams.video[0].codec_context.height, self.container.streams.video[0].codec_context.width\n\n    @property\n    def nframes(self):\n        ''' Return the number of frames in the video. '''\n        return self.container.streams.video[0].frames\n\n    @property\n    def dtype(self):\n        return np.uint8\n\n    @property\n    def shape(self):\n        if self.read_format == 'gray':\n            return (self.nframes, *self.frame_shape)\n        elif self.read_format in ['rgb24', 'bgr24', 'yuv420p']:\n            return (self.nframes, *self.frame_shape, 3)\n        else:\n            raise NotImplementedError(f\"shape not implemented for format {self.read_format}\")\n\n    @property\n    def ndim(self):\n        return len(self.shape)\n\n    @property\n    def size(self):\n        return np.product(self.shape)\n    \n    @staticmethod\n    def static_shape(filename):\n        ''' Get the shape of a video (static method). \n        \n        Args:\n            filename (str): path to the video file'''\n        with av.open(filename) as container:\n            stream = container.streams.video[0]\n            shape = np.array([stream.frames, stream.codec_context.height, stream.codec_context.width])\n        return shape\n\n\ndef warn_transcode(msg):\n    warnings.warn(msg, stacklevel=2)\n    warnings.warn('Consider transcoding (ffmpeg -y -i \"input.mp4\" -c:v libx264 -pix_fmt yuv420p -preset superfast -crf 23 \"output.mp4\").', stacklevel=2)\n\n\nclass VideoWriter:\n    ''' A class to write video files, using PyAV.\n    \n    Args:\n        filename (str): path to the output video file\n        codec (str): codec to use. Default is 'libx264'. Other options include 'h264', etc. Check VideoWriter.codecs_available for a list of available codecs.\n        fps (int): frames per second. Default is 25.\n        frame_shape (tuple): shape of the frames. Default is None (to be determined by the first frame written).\n        **kwargs: additional keyword arguments to pass to the codec. Check e.g. `ffmpeg -h encoder=libx264`\n    '''\n\n    def __init__(self, filename, codec='libx264', fps=25, frame_shape=None, pix_fmt='yuv420p', **kwargs):\n        self.container = av.open(filename, mode='w')\n        self.audio_stream = None\n        #define codec defaults:\n        if codec == 'h264':\n            #kwargs = dict(bit_rate=1000000, pix_fmt='yuv420p').update(kwargs)\n            kwargs = {**dict(bit_rate=1000000), **kwargs}\n        elif codec == 'libx264':\n            #kwargs = dict(crf=23, preset='superfast', pix_fmt='yuv420p').update(kwargs)\n            kwargs = {**dict(crf=23, preset='superfast'), **kwargs}\n        #add video stream, if frame_shape is provided (otherwise create when the first frame is written)\n        if frame_shape is not None:\n            self.stream = self.container.add_stream(codec, rate=fps, height=frame_shape[0], width=frame_shape[1], pix_fmt=pix_fmt, options=kwargs)\n        else:\n            self.stream = None\n            self.codec = codec\n            self.fps = fps\n            self.pix_fmt = pix_fmt\n            self.kwargs = kwargs if kwargs is not None else {}\n\n    def write(self, im, pts=None):\n        \"\"\" Write a frame to the video file\n        \n        Args:\n            im (np.ndarray): frame to write\n            pts (int): presentation timestamp of the frame. Default is None (don't use unles you know what you are doing)\n        \"\"\"\n        if im.ndim == 2:\n            format = 'gray'\n        elif im.ndim == 3 and im.shape[2] == 3:\n            format = 'rgb24'\n        else:\n            raise ValueError(f\"Unsupported frame shape: {im.shape}\")\n        if self.stream is None:\n            self.stream = self.container.add_stream(self.codec, rate=self.fps, height=im.shape[0], width=im.shape[1], pix_fmt=self.pix_fmt, options=self.kwargs)\n        out_frame = av.VideoFrame.from_ndarray(im, format=format)\n        if pts is not None:\n            out_frame.pts = pts\n        for packet in self.stream.encode(out_frame):\n            self.container.mux(packet)\n\n    def write_frames(self, frames):\n        for frame in frames:\n            self.write(frame)\n\n    def write_audio(self, audio_chunk, audio_rate, pts=None, stream_args=None):\n        \"\"\" Write an audio chunk to the video file\n\n        Args:\n            audio_chunk (np.ndarray): audio chunk to write\n            audio_rate (int): audio sample rate\n            pts (int): presentation timestamp of the audio chunk. Default is None (auto-increment)\n            stream_args (dict): additional arguments to pass to the audio stream.\n        \"\"\"\n        if stream_args is None:\n            stream_args = dict(codec_name='aac', rate=44100)\n        if self.audio_stream is None:\n            self.audio_stream = self.container.add_stream(**stream_args)\n            self.channel_layout = 'stereo' if (audio_chunk.ndim > 1 and audio_chunk.shape[0] == 2) else 'mono'\n            self.audio_pts = 0\n        audio_frame = av.AudioFrame.from_ndarray(audio_chunk, layout=self.channel_layout)\n        audio_frame.sample_rate = audio_rate\n        audio_frame.pts = self.audio_pts if pts is None else pts\n        self.audio_pts = audio_frame.pts + audio_chunk.shape[1]\n        for packet in self.audio_stream.encode(audio_frame):\n            self.container.mux(packet)\n\n    def close(self):\n        \"\"\" Close the video file. \"\"\"\n        try:\n            for packet in self.stream.encode():\n                self.container.mux(packet)\n        except:\n            pass\n        \n        try: \n            for packet in self.audio_stream.encode():\n                self.container.mux(packet)\n        except:\n            pass\n\n        self.container.close()\n\n    def __del__(self):\n        self.close()\n            \n    def __enter__(self):\n        return self\n    \n    def __exit__(self, exc_type, exc_value, traceback):\n        self.close()\n        return False\n    \n    @property\n    def codecs_available(self):\n        ''' Return a list of available codecs. '''\n        return sorted(av.codec.codecs_available)",
+        "tests/test_all.py": "# Run: pytest tests/test_all.py\n# All functions to be tested should start with test_ prefix\n\nimport numpy as np\n\ndef test_trivial():\n    assert True == True\n\ndef test_trivial2():\n    assert False == False\n\ndef test_video():\n    from daio.video import VideoReader, VideoWriter\n    with VideoWriter('test_video.mp4', fps=25) as writer:\n        for i in range(20):\n            frame = np.random.randint(0,255,size=(720,1280), dtype='uint8')\n            writer.write(frame)\n    \n    with VideoReader('test_video.mp4') as reader:\n        for frame in reader:\n            frame.mean()\n\ndef test_hdf5():\n    from daio.h5 import save_to_h5, load_from_h5\n    data = {\n        'a': 1,\n        'b': 'hello',\n        'c': np.random.rand(3),\n        'd': np.random.rand(3,3),\n        'e': {\n            'f': 2,\n            'g': 'world',\n            'h': np.random.rand(3),\n            'i': np.random.rand(3,3),\n        }\n    }\n    save_to_h5('test.h5', data)\n    data2 = load_from_h5('test.h5')\n\n    assert data['e']['g'] == data2['e']['g']\n\n"
+      }
+    },
+    "head": {
+      "files": {
+        "src/daio/__init__.py": "\"\"\"\n.. include:: ../../README.md\n\"\"\"",
+        "src/daio/h5.py": "import warnings, os\nfrom os.path import expanduser, isfile, exists\n\nimport json\n\nimport numpy as np\nimport h5py\nimport hdf5plugin\n#TODO: test defaulting to hdf5plugin.Zstd compression for json-serialized strings\n\n\ndef save_to_h5(filename, data, serialize=True, compression=None, json_compression='gzip', verbosity=1, file_mode='w', convert_numpy_to_native=False, h5path='/'):\n    ''' Save a nested dictionary data structure to an HDF5 file. \n\n    Args:\n        filename (string): file name of the HDF5 file\n        data (dict): Nested dictionary whose contents may be dict, ndarray, str, bytes, DataFrame and JSON-serializable objects\n        serialize (boolean): enable JSON serialization\n        compression (string): h5py compression type (e.g. 'gzip', 'lzf', 'zstd' or None)\n        json_compression (string): h5py compression type for serialized JSON (default: 'gzip')\n        file_mode (string): h5py.File access mode. 'w' (default) for create/detete and 'a' for create/append\n        convert_numpy_to_native (boolean): convert numpy types to native python types\n        h5path (string): path within the HDF5 file to save the data\n\n    based on https://github.com/danionella/lib2p/blob/master/lib2putils.py\n    '''\n    if compression == 'zstd':\n        compression = hdf5plugin.Zstd()\n    if json_compression == 'zstd':\n        json_compression = hdf5plugin.Zstd()\n    def recursively_save_contents_to_group(h5file, path, data_item):\n        assert isinstance(data_item, (dict))\n        for key, item in data_item.items():\n            if verbosity > 1:\n                print('saving entry: {} -- {}'.format(path + key, type(item)))\n            if isinstance(item, (np.ndarray, np.int64, np.float64, str, bytes, int, float)) or is_h5py_compatible_array(item):\n                comp = None if np.isscalar(item) else compression\n                try:\n                    h5file[path].create_dataset(key, data=item, compression=comp)\n                except TypeError:\n                    warnings.warn(f'\\n\\nkey: {key} -- Saving data with compression failed. Saving without compression.\\n')\n                    h5file[path].create_dataset(key, data=item, compression=None)\n            elif type(item).__name__ == 'DataFrame':\n                json_bytes = np.frombuffer(item.to_json().encode('utf-8'), dtype='byte')\n                h5file[path].create_dataset(key, data=json_bytes, compression=json_compression)\n                h5file[path + key].attrs['pandas_json_type'] = f'This {type(item)} was JSON serialized and UTF-8 encoded.'\n            elif isinstance(item, dict):\n                h5file[path].create_group(key)\n                recursively_save_contents_to_group(h5file, path + key + '/', item)\n            elif serialize:\n                if verbosity > 0:\n                    print(f'serializing {type(item)} at {path+key}', flush=True)\n                #TODO: test replacing json with orjson\n                encoder_default = lambda o: o.item() if isinstance(o, np.generic) else json.JSONEncoder().default(o)\n                json_bytes = json.dumps(item, default=encoder_default).encode('utf-8')\n                h5file[path].create_dataset(key, data=np.frombuffer(json_bytes, dtype='byte'), compression=json_compression)\n                h5file[path + key].attrs['json_type'] = f'This {type(item)} was JSON serialized and UTF-8 encoded.'\n            else:\n                raise ValueError(f'Cannot save {type(item)} to {path+key}. Consider enabling serialisation.')\n\n    if convert_numpy_to_native:\n        data = convert_numpy_to_native(data)\n\n    filename = expanduser(filename)\n    with h5py.File(filename, file_mode) as h5file:\n        recursively_save_contents_to_group(h5file, h5path, data)\n\n\ndef load_from_h5(filename, h5path='/'):\n    ''' Load an HDF5 file to a dictionary\n    \n    Args:\n        filename (string): file name of the HDF5 file\n        \n    Returns:\n        dict: file contents\n    '''\n\n    def recursively_load_contents_from_group(h5file, path):\n        ans = dict()\n        for key, item in h5file[path].items():\n            if 'pandas_type' in item.attrs.keys():\n                import pandas as pd\n                ans[key] = pd.read_hdf(filename, path + key)\n            elif 'pandas_json_type' in item.attrs.keys():\n                import pandas as pd\n                json_str = item[()].tobytes().decode('utf-8')\n                ans[key] = pd.read_json(json_str)\n            elif 'json_type' in item.attrs.keys():\n                #TODO: test replacing json with orjson\n                ans[key] = json.loads(item[()].tobytes())\n            elif isinstance(item, h5py._hl.dataset.Dataset):\n                if h5py.check_string_dtype(item.dtype) is not None:\n                    item = item.asstr()\n                ans[key] = item[()]\n            elif isinstance(item, h5py._hl.group.Group):\n                ans[key] = recursively_load_contents_from_group(h5file, path + key + '/')\n            else:\n                raise ValueError(f\"I don't know what to do about {path+key}.\")\n        return ans\n\n    filename = expanduser(filename)\n    with h5py.File(filename, 'r') as h5file:\n        return recursively_load_contents_from_group(h5file, h5path)\n    \n\nclass lazyh5:\n    \"\"\" A lazy-loading interface for HDF5 files. \n    \n    This class provides an easy way to access HDF5 file content without fully loading it into \n    memory or keeping the file open. It supports dynamic access to datasets and subgroups.\n\n    Args:\n            filepath (str): Path to the HDF5 file.\n            h5path (str, optional): HDF5 group path. Defaults to '/'.\n            readonly (str, optional): Whether to open the file in read-only mode. Defaults to None (read-only iff file exists).\n            erase_existing (bool, optional): Whether to erase existing file. Defaults to False.\n    \"\"\"\n\n    def __init__(self, filepath, h5path='/', readonly=None, erase_existing=False):\n        self._filepath = filepath\n        self._h5path = h5path\n        if erase_existing and isfile(filepath):\n            os.remove(filepath)\n        if readonly is None:\n            readonly = isfile(filepath)\n        self._readonly = readonly\n\n    def keys(self):\n        \"\"\"Lists the keys of the current HDF5 group.\n\n        Returns:\n            list: List of keys in the current HDF5 group.\n        \"\"\"\n        with h5py.File(self._filepath, 'r') as f:\n            out = list(f[self._h5path].keys())\n        return out\n    \n    def to_dict(self):\n        \"\"\"Reads the HDF5 file or group into a dictionary.\n\n        Returns:\n            dict: A dictionary representation of the HDF5 file.\n        \"\"\"\n        return load_from_h5(self._filepath, h5path=self._h5path+'/')\n    \n    def from_dict(self, data, compression=None, json_compression='gzip', overwrite=False):\n        \"\"\"Writes a dictionary to the HDF5 file or group.\n\n        Args:\n            data (dict): A dictionary to write to the HDF5 file (if readonly is False).\n        \"\"\"\n        if self._readonly:\n            raise ValueError(\"Cannot add data to a read-only lazyh5 object.\")\n        if exists(self._filepath):\n            with h5py.File(self._filepath, 'a') as f:\n                for k, v in data.items():\n                    if (self._h5path+'/'+k in f):\n                        if overwrite:\n                            del f[self._h5path][k]\n                        else:\n                            raise AttributeError(f\"Dataset or group '{k}' already exists!\")\n        save_to_h5(self._filepath, data, h5path=self._h5path, file_mode='a', compression=compression, json_compression=json_compression)\n        return self\n\n    def remove_key(self, key):\n        \"\"\"Removes the HDF5 dataset or group. Note this does not free up space in the file.\n        \n        Args:\n            key (str): The key to remove.\n        \"\"\"\n        if self._readonly:\n            raise ValueError(\"Cannot remove data from a read-only lazyh5 object.\")\n        else:\n            if exists(self._filepath):\n                with h5py.File(self._filepath, 'a') as f:\n                    if key in f[self._h5path]:\n                        del f[self._h5path][key]\n                    else:\n                        raise KeyError(f\"Key '{key}' not found in HDF5 file.\")\n\n    def __getitem__(self, key):\n        \"\"\"Gets an item by key.\"\"\"\n        with h5py.File(self._filepath, 'r') as f:\n            item = f[self._h5path][key]\n            if isinstance(item, h5py.Group):\n                return lazyh5(self._filepath, h5path=f\"{self._h5path}/{key}\".lstrip('/'), readonly=self._readonly)\n            elif isinstance(item, h5py.Dataset):\n                if h5py.check_string_dtype(item.dtype) is not None:\n                    item = item.asstr()\n                return item[()]\n            else:\n                raise KeyError(f\"Unknown item type for key: {key}\")\n            \n    def __setitem__(self, key, value):\n        \"\"\"Sets an item by key.\"\"\"\n        self.from_dict({key: value})\n\n    def __getattr__(self, key):\n        \"\"\"Provides dynamic attribute-style access.\"\"\"\n        try:\n            return self[key]\n        except KeyError:\n            raise AttributeError(key)\n\n    def __setattr__(self, key, value):\n        \"\"\"Sets an attribute or creates a new dataset.\"\"\"\n        if key.startswith('_'):\n            super().__setattr__(key, value)\n            return\n        \n        self.from_dict({key: value})\n\n    def __len__(self):\n        \"\"\"Gets the number of items in the current HDF5 group.\"\"\"\n        return len(self.keys())\n\n    def __repr__(self):\n        \"\"\"Provides a string representation of the object.\"\"\"\n        return f\"<lazyh5 for file '{self._filepath}', HDF5 path '{self._h5path}' with {len(self)} items>\"\n\n    def _ipython_key_completions_(self):\n        \"\"\"Enables key completions in IPython.\"\"\"\n        return self.keys()\n\n    def __dir__(self):\n        \"\"\"Lists all accessible attributes and keys.\"\"\"\n        return self.keys() + dir(super())\n    \n    def inspect_structure(self, group=None, prefix=\"\"):\n        \"\"\"Returns a dictionary with the hierarchical structure of the HDF5 file.\n\n        Args:\n            group (h5py.Group, optional): The HDF5 group to start from. Defaults to the root group.\n            prefix (str, optional): The prefix for the keys representing the hierarchy. Defaults to \"\".\n\n        Returns:\n            dict: A dictionary where keys are paths to datasets or groups, and values are shape/dtype for datasets.\n        \"\"\"\n        with h5py.File(self._filepath, 'r') as f:\n            # Default to the group at the current h5path\n            group = f[self._h5path] if group is None else group\n\n            def _recursive_structure(g):\n                structure = {}\n                for key in g:\n                    item = g[key]\n                    if isinstance(item, h5py.Group):\n                        structure[key] = _recursive_structure(item)\n                    elif isinstance(item, h5py.Dataset):\n                        if h5py.check_string_dtype(item.dtype) is not None:\n                            if item.dtype.itemsize <= 50:\n                                info = item.asstr()[()]\n                            else:\n                                info = f\"<len {item.dtype.itemsize} str>\"\n                        else:\n                            if item.size == 1:\n                                info = item[()]\n                            else:\n                                info = f\"<{item.shape} {item.dtype}>\"\n                        structure[key] = info\n                return structure\n\n            return _recursive_structure(group)\n        \n    def _ipython_display_(self):\n        \"\"\"Displays a summary of the object in IPython.\"\"\"\n        from IPython.display import JSON\n        safe = json.loads(json.dumps(self.inspect_structure(), default=lambda o: o.item() if isinstance(o, np.generic) else str(o)))\n        display(JSON(safe, root=self._filepath))\n\n\ndef is_h5py_compatible_array(obj):\n    if isinstance(obj, (list, tuple)):\n        try:\n            # Ensure it can be converted to a numerical numpy array\n            arr = np.asarray(obj)\n            # Check if it is a numerical or string array (h5py supports these)\n            return np.issubdtype(arr.dtype, np.number) or arr.dtype.char in {'S', 'U'}\n        except (ValueError, TypeError):\n            return False\n    return False\n",
+        "src/daio/video.py": "import warnings\n\nimport numpy as np\nimport av\n\nwarnings.simplefilter(\"once\")\n\nclass VideoReader:\n    ''' A class to read video files quickly, using PyAV. It allows for fast seeking and reading of frames. \n    \n    Args:\n        filename (str): path to the video file\n        format (str): format to read the video in. Default is 'gray'. Other options include 'rgb24', 'yuv420p', etc.\n        threading (bool): enable threading in the decoder. Default is True.\n        thread_count (int): number of threads to use for decoding. Default is 0 (auto).\n        tolerance (float): tolerance for frame time stamp deviations (fraction of frame interval). Default is 0.1.\n    '''\n    def __init__(self, filename, format='gray', threading=True, thread_count=0, tolerance=0.1):\n        self.container = av.open(filename)\n        self.stream = self.container.streams.video[0]\n        self.stream.codec_context.thread_count = thread_count\n        self.stream.codec_context.thread_type = 'AUTO' if threading else 'SLICE' # FRAME/AUTO/SLICE\n        self.framegenerator = self.container.decode(video=0)\n        self.read_format = format\n        self._pts_per_frame = 1 / (self.stream.guessed_rate * self.stream.time_base)\n        self._frame_to_pts = lambda n: round(n * self._pts_per_frame) + self.stream.start_time\n        self.wiggle_pts = tolerance * self._pts_per_frame\n        self.rewind()\n        if self.container.format.variable_fps:\n            warn_transcode(f'Variable frame rate video detected. Seeking will likely be unrealiable. I will warn again if I detect seek gitches')\n        if self.stream.average_rate != self.stream.guessed_rate:\n            warn_transcode(f'Average frame rate ({self.stream.average_rate}) is different from nominal frame rate ({self.stream.guessed_rate}). Seeking may be unrealiable. I will warn again if I detect seek gitches')\n\n    def read(self):\n        ''' Read the next frame in the specified format. '''\n        frame_obj = next(self.framegenerator)\n        self.last_pts = frame_obj.pts\n        im = frame_obj.to_ndarray(format=self.read_format)\n        return im\n\n    def rewind(self):\n        ''' Rewind the video to the beginning. '''\n        self.container.seek(0)\n        self.framegenerator = self.container.decode(video=0)\n        self.last_pts = None\n\n    def read_frame(self, frame_idx):\n        ''' Read the specified frame index. \n        \n        Args:\n            frame_idx (int): index of the frame to read\n        '''\n        if frame_idx == 0:\n            self.rewind()\n            return self.read()\n        if self.last_pts is not None and (np.abs(self.last_pts - self._frame_to_pts(frame_idx-1)) <= self.wiggle_pts):\n            return self.read()\n        target_pts = self._frame_to_pts(frame_idx)\n        self.container.seek(target_pts-self.stream.start_time, backward=True, stream=self.container.streams.video[0])\n        self.framegenerator = self.container.decode(video=0)\n        frame_obj = next(self.framegenerator)\n        if frame_obj.pts > target_pts: #detecting overshoot (may happen due to variable frame rate)\n            n_back = 100\n            warn_transcode(f'Seek overshoot ({frame_obj.pts} > {target_pts}). Backtracking by {n_back} frames...')\n            self.container.seek(self._frame_to_pts(frame_idx-n_back)-self.stream.start_time, backward=True, stream=self.container.streams.video[0])\n            self.framegenerator = self.container.decode(video=0)\n            frame_obj = next(self.framegenerator)\n        while frame_obj.pts < (target_pts - self.wiggle_pts): \n            frame_obj = next(self.framegenerator)\n        # frame_obj.pts should now be equal to target_pts\n        if np.abs(frame_obj.pts - target_pts) > self.wiggle_pts:\n            warn_transcode(f'Seek problem with frame {frame_idx}! pts: {frame_obj.pts}; target: {target_pts}; dts: {frame_obj.dts}; pict_type: {str(frame_obj.pict_type)}')\n        frame = frame_obj.to_ndarray(format=self.read_format)\n        self.last_pts = frame_obj.pts\n        return frame\n    \n    def close(self):\n        self.container.close()\n        \n    def __del__(self):\n        self.close()\n        \n    def __getitem__(self, index):\n        if isinstance(index, (int, np.integer)):  # single frame\n            return self.read_frame(index)\n        elif isinstance(index, slice):\n            frames = [self.__getitem__(i) for i in np.r_[index]]\n            return np.array(frames)\n        elif isinstance(index, tuple):\n            frames = [self.__getitem__(i)[index[1:]] for i in np.r_[index[0]]]\n            if len(frames) == 1:\n                return frames[0]\n            else:\n                return np.array(frames)\n        else:\n            raise NotImplementedError(f\"slicing of {type(index)} : {index} not implemented yet\")\n    \n    def __enter__(self):\n        return self\n    \n    def __exit__(self, exc_type, exc_value, traceback):\n        self.close()\n        return False\n    \n    def __iter__(self):\n        self.rewind()\n        return self\n    \n    def __next__(self):\n        try:\n            return self.read()\n        except:\n            self.rewind()\n            raise StopIteration\n    \n    @property\n    def frame_shape(self):\n        ''' Return the shape of the video frames. '''\n        return self.container.streams.video[0].codec_context.height, self.container.streams.video[0].codec_context.width\n\n    @property\n    def nframes(self):\n        ''' Return the number of frames in the video. '''\n        return self.container.streams.video[0].frames\n\n    @property\n    def dtype(self):\n        return np.uint8\n\n    @property\n    def shape(self):\n        if self.read_format == 'gray':\n            return (self.nframes, *self.frame_shape)\n        elif self.read_format in ['rgb24', 'bgr24', 'yuv420p']:\n            return (self.nframes, *self.frame_shape, 3)\n        else:\n            raise NotImplementedError(f\"shape not implemented for format {self.read_format}\")\n\n    @property\n    def ndim(self):\n        return len(self.shape)\n\n    @property\n    def size(self):\n        return np.product(self.shape)\n    \n    @staticmethod\n    def static_shape(filename):\n        ''' Get the shape of a video (static method). \n        \n        Args:\n            filename (str): path to the video file'''\n        with av.open(filename) as container:\n            stream = container.streams.video[0]\n            shape = np.array([stream.frames, stream.codec_context.height, stream.codec_context.width])\n        return shape\n\n\ndef warn_transcode(msg):\n    warnings.warn(msg, stacklevel=2)\n    warnings.warn('Consider transcoding (ffmpeg -y -i \"input.mp4\" -c:v libx264 -pix_fmt yuv420p -preset superfast -crf 23 \"output.mp4\").', stacklevel=2)\n\n\nclass VideoWriter:\n    ''' A class to write video files, using PyAV.\n    \n    Args:\n        filename (str): path to the output video file\n        codec (str): codec to use. Default is 'libx264'. Other options include 'h264', etc. Check VideoWriter.codecs_available for a list of available codecs.\n        fps (int): frames per second. Default is 25.\n        frame_shape (tuple): shape of the frames. Default is None (to be determined by the first frame written).\n        **kwargs: additional keyword arguments to pass to the codec. Check e.g. `ffmpeg -h encoder=libx264`\n    '''\n\n    def __init__(self, filename, codec='libx264', fps=25, frame_shape=None, pix_fmt='yuv420p', **kwargs):\n        self.container = av.open(filename, mode='w')\n        self.audio_stream = None\n        #define codec defaults:\n        if codec == 'h264':\n            #kwargs = dict(bit_rate=1000000, pix_fmt='yuv420p').update(kwargs)\n            kwargs = {**dict(bit_rate='1000000'), **kwargs}\n        elif codec == 'libx264':\n            #kwargs = dict(crf=23, preset='superfast', pix_fmt='yuv420p').update(kwargs)\n            kwargs = {**dict(crf='23', preset='superfast'), **kwargs}\n        #add video stream, if frame_shape is provided (otherwise create when the first frame is written)\n        if frame_shape is not None:\n            self.stream = self.container.add_stream(codec, rate=fps, height=frame_shape[0], width=frame_shape[1], pix_fmt=pix_fmt, options=kwargs)\n        else:\n            self.stream = None\n            self.codec = codec\n            self.fps = fps\n            self.pix_fmt = pix_fmt\n            self.kwargs = kwargs if kwargs is not None else {}\n\n    def write(self, im, pts=None):\n        \"\"\" Write a frame to the video file\n        \n        Args:\n            im (np.ndarray): frame to write\n            pts (int): presentation timestamp of the frame. Default is None (don't use unles you know what you are doing)\n        \"\"\"\n        if im.ndim == 2:\n            format = 'gray'\n        elif im.ndim == 3 and im.shape[2] == 3:\n            format = 'rgb24'\n        else:\n            raise ValueError(f\"Unsupported frame shape: {im.shape}\")\n        if self.stream is None:\n            self.stream = self.container.add_stream(self.codec, rate=self.fps, height=im.shape[0], width=im.shape[1], pix_fmt=self.pix_fmt, options=self.kwargs)\n        out_frame = av.VideoFrame.from_ndarray(im, format=format)\n        if pts is not None:\n            out_frame.pts = pts\n        for packet in self.stream.encode(out_frame):\n            self.container.mux(packet)\n\n    def write_frames(self, frames):\n        for frame in frames:\n            self.write(frame)\n\n    def write_audio(self, audio_chunk, audio_rate, pts=None, stream_args=None):\n        \"\"\" Write an audio chunk to the video file\n\n        Args:\n            audio_chunk (np.ndarray): audio chunk to write\n            audio_rate (int): audio sample rate\n            pts (int): presentation timestamp of the audio chunk. Default is None (auto-increment)\n            stream_args (dict): additional arguments to pass to the audio stream.\n        \"\"\"\n        if stream_args is None:\n            stream_args = dict(codec_name='aac', rate=44100)\n        if self.audio_stream is None:\n            self.audio_stream = self.container.add_stream(**stream_args)\n            self.channel_layout = 'stereo' if (audio_chunk.ndim > 1 and audio_chunk.shape[0] == 2) else 'mono'\n            self.audio_pts = 0\n        audio_frame = av.AudioFrame.from_ndarray(audio_chunk, layout=self.channel_layout)\n        audio_frame.sample_rate = audio_rate\n        audio_frame.pts = self.audio_pts if pts is None else pts\n        self.audio_pts = audio_frame.pts + audio_chunk.shape[1]\n        for packet in self.audio_stream.encode(audio_frame):\n            self.container.mux(packet)\n\n    def close(self):\n        \"\"\" Close the video file. \"\"\"\n        try:\n            for packet in self.stream.encode():\n                self.container.mux(packet)\n        except:\n            pass\n        \n        try: \n            for packet in self.audio_stream.encode():\n                self.container.mux(packet)\n        except:\n            pass\n\n        self.container.close()\n\n    def __del__(self):\n        self.close()\n            \n    def __enter__(self):\n        return self\n    \n    def __exit__(self, exc_type, exc_value, traceback):\n        self.close()\n        return False\n    \n    @property\n    def codecs_available(self):\n        ''' Return a list of available codecs. '''\n        return sorted(av.codec.codecs_available)",
+        "tests/test_all.py": "# Run: pytest tests/test_all.py\n# All functions to be tested should start with test_ prefix\n\nimport numpy as np\n\ndef test_trivial():\n    assert True == True\n\ndef test_trivial2():\n    assert False == False\n\ndef test_video():\n    from daio.video import VideoReader, VideoWriter\n    with VideoWriter('test_video.mp4', fps=25) as writer:\n        for i in range(20):\n            frame = np.random.randint(0,255,size=(720,1280), dtype='uint8')\n            writer.write(frame)\n    \n    with VideoReader('test_video.mp4') as reader:\n        for frame in reader:\n            frame.mean()\n\ndef test_hdf5():\n    from daio.h5 import save_to_h5, load_from_h5\n    data = {\n        'a': 1,\n        'b': 'hello',\n        'c': np.random.rand(3),\n        'd': np.random.rand(3,3),\n        'e': {\n            'f': 2,\n            'g': 'world',\n            'h': np.random.rand(3),\n            'i': np.random.rand(3,3),\n        }\n    }\n    save_to_h5('test.h5', data)\n    data2 = load_from_h5('test.h5')\n\n    assert data['e']['g'] == data2['e']['g']\n\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "danionella/daio",
+  "repository_url": "https://github.com/danionella/daio",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[build-system]\nrequires = [\"setuptools>=42\", \"wheel\"]\nbuild-backend = \"setuptools.build_meta\"\n\n[project]\nname = \"daio\"\nversion = \"0.0.9\"\ndescription = \"video and data IO tools for Python\"\nauthors = [\n    { name = \"jlab.berlin\" },\n]\nlicense = {text = \"MIT\"}\nreadme = \"README.md\"\nkeywords = [\"python\", \"HDF5\", \"data IO\", \"video IO\"]\nrequires-python = \">=3.8\"\ndependencies = [\"numpy\",\"av<14\",\"h5py\",\"hdf5plugin\"]\n\n[project.urls]\nHomepage = \"https://github.com/danionella/daio\"\n\n[tool.setuptools.packages.find]\nwhere = [\"src\"]\ninclude = [\"daio*\"]\n\n[tool.pytest.ini_options]\naddopts = [\n    \"--import-mode=importlib\",\n]"
+    },
+    "head": {
+      "pyproject.toml": "[build-system]\nrequires = [\"setuptools>=42\", \"wheel\"]\nbuild-backend = \"setuptools.build_meta\"\n\n[project]\nname = \"daio\"\nversion = \"0.0.9\"\ndescription = \"video and data IO tools for Python\"\nauthors = [\n    { name = \"jlab.berlin\" },\n]\nlicense = {text = \"MIT\"}\nreadme = \"README.md\"\nkeywords = [\"python\", \"HDF5\", \"data IO\", \"video IO\"]\nrequires-python = \">=3.8\"\ndependencies = [\"numpy\",\"av<14\",\"h5py\",\"hdf5plugin\"]\n\n[project.urls]\nHomepage = \"https://github.com/danionella/daio\"\n\n[tool.setuptools.packages.find]\nwhere = [\"src\"]\ninclude = [\"daio*\"]\n\n[tool.pytest.ini_options]\naddopts = [\n    \"--import-mode=importlib\",\n]"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA4MDZlZDJjMzdiYzAzMTY4MGMwYjI5OWMzZjIwNTZlNTcwY2JiYjIzCnBhcmVudCAyOGY5ZTg2NmE5ZWY3YWVkNjQxMTNiMTc5NDc5MmM5ZDE5NGI0Zjc2CmF1dGhvciBCZW5qYW1pbiA8Ymp1ZGtld2l0ekB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3NDU1OTY2NDggKzAyMDAKY29tbWl0dGVyIEJlbmphbWluIDxianVka2V3aXR6QHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc0NTU5NjY0OCArMDIwMAoKc3RyZWFtIG9wdGlvbnMK",
+      "receipt": {
+        "commit": {
+          "message": "stream options\n",
+          "parents": [
+            {
+              "sha": "28f9e866a9ef7aed64113b1794792c9d194b4f76"
+            }
+          ],
+          "sha": "9ab2ee61da37a3aec83bea3b4f3445a5ad783894",
+          "tree": {
+            "sha": "806ed2c37bc031680c0b299c3f2056e570cbbb23"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "994340c48587e3c148a5c6d015790f656a9db3434b65979d41a563c92a9c09a9",
+          "spdx": "MIT",
+          "text": "\nThe MIT License (MIT)\n\nCopyright (c) jlab.berlin\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "src/daio/__init__.py": "0e91bcf47f8e0a5da12764e372bd802fde29d15932f88e1272d97340e8882d87",
+          "src/daio/h5.py": "39e10a7d882748e7e0c4056bd756b36487363672f4f9933e6828187fc74d7d21",
+          "src/daio/video.py": "f2499e5284d11d676e087016ef985b2f163bc5f06306dea8bf61819e1f23f975",
+          "tests/test_all.py": "49b30461c8ac5b0d73cc4ce0cf8653bc55bb4d730e4f704d521cc8128646b53e"
+        },
+        "tree": {
+          "sha": "806ed2c37bc031680c0b299c3f2056e570cbbb23",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "e5483d789fa37f891f0c6ff6be7fbd41c4db0ff0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "054447d536ad0f4cc68601056692d3362b82b3eb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/create_pdoc.yaml",
+              "sha": "2dd54f0a778934d4319baf35facd71251af136bf",
+              "size": 1462,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/publish_pypi.yml",
+              "sha": "09f408ac20d8f21f80b55f2f891ece66e2d2c4fb",
+              "size": 1109,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/test.yml",
+              "sha": "860a6fe07849062695b48af08f5af62ef7bdf577",
+              "size": 1525,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "73d56d31bcb9893e03c080a080c2403dc02caa95",
+              "size": 992,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "1255271d7004bcfe3e224d361de677f0050b4d8f",
+              "size": 1074,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "65b5b0d21c957bb08657633d6b18febe992ab3cd",
+              "size": 2992,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "4f9fd6643d3b92e0872d120fd1fd76f410332132",
+              "size": 614,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "94355c9dff23d1b1f5d68673a462950ab1bc577a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/daio",
+              "sha": "1c96fb613c6668e37aae0436ec9d3baf587ed2fe",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/daio/__init__.py",
+              "sha": "a0a542cbec1743f6abecad113d80d21ddb2ef246",
+              "size": 36,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/daio/h5.py",
+              "sha": "16c99f3831f326db72b1ca351131f858a73b0486",
+              "size": 12329,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/daio/video.py",
+              "sha": "628524598dadc88783e696c4632512086a844b6e",
+              "size": 11227,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "8d9b88090efb00b964236ad9784cfb35cbd8851f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_all.py",
+              "sha": "b1938cb3d9ba44a674f52a26a0131a22c770ea79",
+              "size": 1029,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA0NTkxN2FhYThkYWMwOWJhZTIwMjkzNGM3YWM3M2E2MzM5NjExOGI2CnBhcmVudCA5YWIyZWU2MWRhMzdhM2FlYzgzYmVhM2I0ZjM0NDVhNWFkNzgzODk0CmF1dGhvciBCZW5qYW1pbiA8Ymp1ZGtld2l0ekB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3NDU1OTY3OTQgKzAyMDAKY29tbWl0dGVyIEJlbmphbWluIDxianVka2V3aXR6QHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc0NTU5Njc5NCArMDIwMAoKc3RyZWFtIG9wdGlvbnMgc3RyCg==",
+      "receipt": {
+        "commit": {
+          "message": "stream options str\n",
+          "parents": [
+            {
+              "sha": "9ab2ee61da37a3aec83bea3b4f3445a5ad783894"
+            }
+          ],
+          "sha": "bf76be8f9f8715f4119894677e491e490145bf66",
+          "tree": {
+            "sha": "45917aaa8dac09bae202934c7ac73a63396118b6"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "994340c48587e3c148a5c6d015790f656a9db3434b65979d41a563c92a9c09a9",
+          "spdx": "MIT",
+          "text": "\nThe MIT License (MIT)\n\nCopyright (c) jlab.berlin\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "src/daio/__init__.py": "0e91bcf47f8e0a5da12764e372bd802fde29d15932f88e1272d97340e8882d87",
+          "src/daio/h5.py": "39e10a7d882748e7e0c4056bd756b36487363672f4f9933e6828187fc74d7d21",
+          "src/daio/video.py": "65101af44039fa89b6970553428dc046425598885d752032752cc88795909da4",
+          "tests/test_all.py": "49b30461c8ac5b0d73cc4ce0cf8653bc55bb4d730e4f704d521cc8128646b53e"
+        },
+        "tree": {
+          "sha": "45917aaa8dac09bae202934c7ac73a63396118b6",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "e5483d789fa37f891f0c6ff6be7fbd41c4db0ff0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "054447d536ad0f4cc68601056692d3362b82b3eb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/create_pdoc.yaml",
+              "sha": "2dd54f0a778934d4319baf35facd71251af136bf",
+              "size": 1462,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/publish_pypi.yml",
+              "sha": "09f408ac20d8f21f80b55f2f891ece66e2d2c4fb",
+              "size": 1109,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/test.yml",
+              "sha": "860a6fe07849062695b48af08f5af62ef7bdf577",
+              "size": 1525,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "73d56d31bcb9893e03c080a080c2403dc02caa95",
+              "size": 992,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "1255271d7004bcfe3e224d361de677f0050b4d8f",
+              "size": 1074,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "65b5b0d21c957bb08657633d6b18febe992ab3cd",
+              "size": 2992,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "4f9fd6643d3b92e0872d120fd1fd76f410332132",
+              "size": 614,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "ed863eeb0249b76d2cb4db8581b9f6730c5defd0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/daio",
+              "sha": "fc9ca0342fd30e878501249858cf67cf41a96663",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/daio/__init__.py",
+              "sha": "a0a542cbec1743f6abecad113d80d21ddb2ef246",
+              "size": 36,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/daio/h5.py",
+              "sha": "16c99f3831f326db72b1ca351131f858a73b0486",
+              "size": 12329,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/daio/video.py",
+              "sha": "718be6af07a21967bffc756f480adf535adf45c7",
+              "size": 11231,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "8d9b88090efb00b964236ad9784cfb35cbd8851f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_all.py",
+              "sha": "b1938cb3d9ba44a674f52a26a0131a22c770ea79",
+              "size": 1029,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

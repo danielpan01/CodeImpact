@@ -1,0 +1,495 @@
+{
+  "change_url": "https://github.com/anarkiwi/vesselasid/commit/7ae0dafe3e38d37315355d63983d0c541e39c6b1",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_asid.py::TestAsid.test_addr",
+        "tests/test_asid.py::TestAsid.test_load",
+        "tests/test_asid.py::TestAsid.test_loaddiffs",
+        "tests/test_asid.py::TestAsid.test_update",
+        "tests/test_asid.py::TestAsidSid.test_asid_sid",
+        "tests/test_asid.py::TestBitOps.test_encodebits",
+        "tests/test_asid.py::TestBitOps.test_lohi",
+        "tests/test_asm.py::TestAsm.test_xa"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 8,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_asid.py::TestAsid.test_addr",
+        "tests/test_asid.py::TestAsid.test_load",
+        "tests/test_asid.py::TestAsid.test_loaddiffs",
+        "tests/test_asid.py::TestAsid.test_update",
+        "tests/test_asid.py::TestAsidSid.test_asid_sid",
+        "tests/test_asid.py::TestBitOps.test_encodebits",
+        "tests/test_asid.py::TestBitOps.test_lohi",
+        "tests/test_asm.py::TestAsm.test_xa"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 8,
+      "unparseable_files": []
+    }
+  },
+  "id": "meridian_025",
+  "inputs": {
+    "base": {
+      "files": {
+        "setup.py": "#!/usr/bin/env python\n\nfrom setuptools import setup\n\nsetup(\n    setup_requires=[\"pbr>=1.9\", \"setuptools>=17.1\"],\n    pbr=True,\n    entry_points={\n        \"console_scripts\": [\"asidrenderer=vesselasid.asidrenderer:main\"],\n    },\n)\n",
+        "tests/test_asid.py": "#!/usr/bin/python\n\nimport unittest\nfrom vesselasid.asid import (\n    Asid,\n    AsidSid,\n    ASID_LOAD,\n    ASID_UPDATE,\n    ASID_ADDR,\n    ELEKTRON_MANID,\n    lohi,\n    encodebits,\n)\n\n\nclass FakePort:\n    def __init__(self):\n        self.last_send = None\n\n    def send(self, data):\n        self.last_send = data\n\n\nclass TestBitOps(unittest.TestCase):\n    def test_lohi(self):\n        for test_x, test_size, test_losize in (\n            (65535, 16, 8),\n            (4095, 12, 8),\n            (2047, 11, 3),\n            (1024, 11, 3),\n        ):\n            lo, hi = lohi(test_x, test_size, test_losize)\n            self.assertEqual(\n                test_x,\n                lo + (hi << test_losize),\n                (lo, hi, test_x, test_size, test_losize),\n            )\n\n    def test_encodebits(self):\n        self.assertEqual(2**4 - 1, encodebits(0, (1, 1, 1, 1), 0))\n        self.assertEqual(2**4 - 1 << 1, encodebits(0, (1, 1, 1, 1), 1))\n        self.assertEqual(2**4 - 1, encodebits(2**2, (1, 1, None, 1), 0))\n        self.assertEqual(2**4 - 1 - 2**2, encodebits(2**2, (1, 1, 0, 1), 0))\n        self.assertEqual(2**4 - 1 << 4, encodebits(255, (0, 0, 0, 0), 0))\n        self.assertEqual(128, encodebits(128, (0, 0, 0, None), 4))\n\n\nclass TestAsidSid(unittest.TestCase):\n    def test_asid_sid(self):\n        sid = AsidSid()\n        sid.set_state(vol=15)\n        self.assertEqual({24: 15}, sid.regs)\n        sid.set_state(fc=2048 - 2**3)\n        self.assertEqual({21: 0, 22: 255, 24: 15}, sid.state())\n        sid.voice[2].set_state(pdc=1024)\n        self.assertEqual({9: 0, 10: 4, 21: 0, 22: 255, 24: 15}, sid.state())\n        sid.set_state(v3off=1)\n        self.assertEqual({9: 0, 10: 4, 21: 0, 22: 255, 24: 15 + 128}, sid.state())\n        sid.set_state(f2=1)\n        self.assertEqual(\n            {9: 0, 10: 4, 21: 0, 22: 255, 23: 2, 24: 15 + 128}, sid.state()\n        )\n        sid.set_state(fr=3)\n        self.assertEqual(\n            {9: 0, 10: 4, 21: 0, 22: 255, 23: 2 + 48, 24: 15 + 128}, sid.state()\n        )\n        sid.set_state(fr=0)\n        self.assertEqual(\n            {9: 0, 10: 4, 21: 0, 22: 255, 23: 2, 24: 15 + 128}, sid.state()\n        )\n        sid.set_state(vol=7)\n        self.assertEqual({9: 0, 10: 4, 21: 0, 22: 255, 23: 2, 24: 7 + 128}, sid.state())\n        sid.voice[2].set_state(s=10, d=10, freq=128)\n        self.assertEqual(\n            {\n                7: 128,\n                8: 0,\n                9: 0,\n                10: 4,\n                12: 10,\n                13: 10 << 4,\n                21: 0,\n                22: 255,\n                23: 2,\n                24: 7 + 128,\n            },\n            sid.state(),\n        )\n\n\nclass TestAsid(unittest.TestCase):\n    def setUp(self):\n        self.port = FakePort()\n        self.asid = Asid(self.port)\n\n    def test_update(self):\n        self.assertEqual({}, self.asid.regs)\n        self.asid.update({24: 15})\n        self.assertEqual(\n            (ELEKTRON_MANID, ASID_UPDATE, 0, 0, 0, 1, 0, 0, 0, 0, 15),\n            tuple(self.port.last_send.data),\n        )\n        self.port.last_send = None\n        self.asid.update({24: 15})\n        self.assertIsNone(self.port.last_send)\n        self.asid.update({24: 255})\n        self.assertEqual(\n            (ELEKTRON_MANID, ASID_UPDATE, 0, 0, 0, 1, 0, 0, 0, 1, 127),\n            tuple(self.port.last_send.data),\n        )\n\n    def test_addr(self):\n        self.asid.addr(65535)\n        self.assertEqual(\n            (ELEKTRON_MANID, ASID_ADDR, 0x03, 0x7F, 0x7F),\n            tuple(self.port.last_send.data),\n        )\n        self.asid.addr(49152)\n        self.assertEqual(\n            (ELEKTRON_MANID, ASID_ADDR, 0x02, 0x00, 0x40),\n            tuple(self.port.last_send.data),\n        )\n\n    def test_loaddiffs(self):\n        a = [1, 2, 3, 4, 5, 6, 7, 8, 9]\n        b = [1, 2, 3, 4, 4, 4, 7, 8, 9]\n        self.asid.loaddiffs(0, a, b)\n        self.assertEqual(\n            (ELEKTRON_MANID, ASID_LOAD, 0, 4, 4), tuple(self.port.last_send.data)\n        )\n\n    def test_load(self):\n        self.asid.load(\n            [\n                255,\n                254,\n                253,\n                252,\n                251,\n                250,\n                249,\n                248,\n                247,\n                246,\n                245,\n                244,\n                243,\n                242,\n                241,\n                240,\n            ]\n        )\n        self.assertEqual(\n            (\n                ELEKTRON_MANID,\n                ASID_LOAD,\n                127,\n                127,\n                126,\n                125,\n                124,\n                123,\n                122,\n                121,\n                127,\n                120,\n                119,\n                118,\n                117,\n                116,\n                115,\n                114,\n                3,\n                113,\n                112,\n            ),\n            tuple(self.port.last_send.data),\n        )\n        self.asid.load([128, 1, 2, 3])\n        self.assertEqual(\n            (ELEKTRON_MANID, ASID_LOAD, 1, 0, 1, 2, 3), tuple(self.port.last_send.data)\n        )\n        self.asid.load([0, 1, 2, 3])\n        self.assertEqual(\n            (ELEKTRON_MANID, ASID_LOAD, 0, 0, 1, 2, 3), tuple(self.port.last_send.data)\n        )\n        self.asid.load([0, 1, 128, 129])\n        self.assertEqual(\n            (ELEKTRON_MANID, ASID_LOAD, 12, 0, 1, 0, 1), tuple(self.port.last_send.data)\n        )\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+        "tests/test_asm.py": "#!/usr/bin/python\n\nimport unittest\nfrom vesselasid.asm import xa\n\n\nclass TestAsm(unittest.TestCase):\n    def test_xa(self):\n        self.assertEqual([234, 234, 234, 96], xa([\"nop\", \"nop\", \"nop\"]))\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+        "vesselasid/asid.py": "import copy\nfrom collections import defaultdict\nimport random\nimport mido\n\nCONTROL_BITS = {\n    b: 2**i\n    for i, b in enumerate(\n        [\"GATE\", \"SYNC\", \"RING\", \"TEST\", \"TRIANGLE\", \"SAWTOOTH\", \"PULSE\", \"NOISE\"]\n    )\n}\nWAVEFORM_BITS = {\"PULSE\", \"SAWTOOTH\", \"TRIANGLE\"}\nMOD_BITS = {\"RING\", \"SYNC\"}\n\n\nID_REG = {\n    0: 0,\n    1: 1,\n    2: 2,\n    3: 3,\n    4: 5,\n    5: 6,\n    6: 7,\n    7: 8,\n    8: 9,\n    9: 10,\n    10: 12,\n    11: 13,\n    12: 14,\n    13: 15,\n    14: 16,\n    15: 17,\n    16: 19,\n    17: 20,\n    18: 21,\n    19: 22,\n    20: 23,\n    21: 24,\n    22: 4,\n    23: 11,\n    24: 18,\n}\n\nELEKTRON_MANID = 0x2D\nASID_START = 0x4C\nASID_STOP = 0x4D\nASID_UPDATE = 0x4E\nASID_UPDATE_BOTH = 0x51\nASID_RUN = 0x52\nASID_LOAD = 0x53\nASID_ADDR = 0x54\nASID_LOAD_RECT = 0x55\nASID_ADDR_RECT = 0x56\nASID_FILL_BUFFER = 0x57\nASID_FILL_RECT_BUFFER = 0x58\nASID_COPY_BUFFER = 0x59\nASID_COPY_RECT_BUFFER = 0x5A\nASID_STASH_REU_BUFFER = 0x5B\nASID_FETCH_REU_BUFFER = 0x5C\nASID_FILL_REU_BUFFER = 0x5D\n\nVOICE_REGS = 7\n\n\ndef lohi(x, size, losize):\n    hisize = size - losize\n    if size > 16 or losize > size or losize > 8 or hisize > 8 or x > 2**size - 1:\n        raise ValueError\n    lomask = 2**losize - 1\n    lo = x & lomask\n    himask = 2**hisize - 1\n    hi = (x >> losize) & himask\n    return [lo, hi]\n\n\ndef encodebits(val, bits, start=0):\n    mask = 0\n    new_val = 0\n    if start:\n        mask = 2**start - 1\n    for i, bit in enumerate(bits, start=start):\n        if bit is None:\n            mask += 2**i\n        elif bit:\n            new_val += 2**i\n    leftover = 7 - i\n    if leftover:\n        mask += (2**leftover - 1) << len(bits)\n    return (val & mask) + new_val\n\n\nclass AsidSidVoice:\n    def __init__(self, v):\n        self.regs = {}\n        self.v = v\n\n    def _reg(self, reg):\n        return ((self.v - 1) * VOICE_REGS) + reg\n\n    def _set_voicereg(self, reg, val):\n        self.regs.update({self._reg(reg): val})\n\n    def _get_voicereg(self, reg):\n        return self.regs.get(self._reg(reg), 0)\n\n    def set_freq(self, val):\n        lo, hi = lohi(val, 16, 8)\n        self._set_voicereg(0, lo)\n        self._set_voicereg(1, hi)\n\n    def set_pdc(self, val):\n        lo, hi = lohi(val, 12, 8)\n        self._set_voicereg(2, lo)\n        self._set_voicereg(3, hi)\n\n    def set_ctrl(self, val):\n        self._set_voicereg(4, val)\n\n    def set_ad(self, a, d):\n        existing_a, existing_d = lohi(self._get_voicereg(5), 8, 4)\n        if a is None:\n            a = existing_a\n        if d is None:\n            d = existing_d\n        self._set_voicereg(5, (a << 4) + d)\n\n    def set_sr(self, s, r):\n        existing_s, existing_r = lohi(self._get_voicereg(6), 8, 4)\n        if s is None:\n            s = existing_s\n        if r is None:\n            r = existing_r\n        self._set_voicereg(6, (s << 4) + r)\n\n    def set_state(self, a=None, d=None, s=None, r=None, pdc=None, freq=None, ctrl=None):\n        if a is not None or d is not None:\n            self.set_ad(a, d)\n        if s is not None or r is not None:\n            self.set_sr(s, r)\n        if pdc is not None:\n            self.set_pdc(pdc)\n        if freq is not None:\n            self.set_freq(freq)\n        if ctrl is not None:\n            self.set_ctrl(ctrl)\n\n\nclass AsidSid:\n    def __init__(self):\n        self.regs = {}\n        self.voice = {i + 1: AsidSidVoice(i + 1) for i in range(3)}\n\n    def set_state(\n        self,\n        vol=None,\n        fc=None,\n        fr=None,\n        fex=None,\n        f3=None,\n        f2=None,\n        f1=None,\n        lp=None,\n        bp=None,\n        hp=None,\n        v3off=None,\n    ):\n        ctrl = self.regs.get(24, 0)\n        if vol is not None:\n            mask = (2**4 - 1) << 4\n            ctrl = (ctrl & mask) + vol\n        ctrl = encodebits(ctrl, (lp, bp, hp, v3off), start=4)\n        if ctrl != self.regs.get(24, 0):\n            self.regs.update({24: ctrl})\n        if fc is not None:\n            lo, hi = lohi(fc, 11, 3)\n            self.regs.update({21: lo})\n            self.regs.update({22: hi})\n        fctrl = self.regs.get(23, 0)\n        if fr is not None:\n            mask = 2**4 - 1\n            fctrl = fctrl & mask\n            fctrl += fr << 4\n        fctrl = encodebits(fctrl, (f1, f2, f3, fex))\n        if fctrl != self.regs.get(23, 0):\n            self.regs.update({23: fctrl})\n\n    def state(self):\n        state = copy.deepcopy(self.regs)\n        for voice in self.voice.values():\n            state.update(voice.regs)\n        return state\n\n\nclass Asid:\n    def __init__(self, port, in_port=None, update_cmd=ASID_UPDATE, cache=True):\n        self.port = port\n        self.in_port = in_port\n        self.update_cmd = update_cmd\n        self.cache = cache\n        self.regs = None\n        self._resetreg()\n        self.sid = AsidSid()\n        if self.in_port:\n            while self.in_port.poll():\n                self.in_port.receive()\n\n    def _resetreg(self):\n        self.regs = defaultdict(int)\n\n    def _sysex(self, data):\n        msg = mido.Message(\"sysex\", data=[ELEKTRON_MANID] + data)\n        self.port.send(msg)\n        if self.in_port:\n            self.in_port.receive()\n\n    def run(self):\n        self._sysex([ASID_RUN])\n\n    def loaddiffs(self, addr, a, b, shuffle=True, overhead=9):\n        pos = None\n        strictdifflist = []\n\n        for i, x_y in enumerate(zip(a, b)):\n            x, y = x_y\n            if x == y:\n                if pos is not None:\n                    strictdifflist.append((pos, i))\n                    pos = None\n            else:\n                if pos is None:\n                    pos = i\n\n        if pos is not None:\n            strictdifflist.append((pos, i + 1))\n\n        difflist = strictdifflist[:1]\n        for diff in strictdifflist[1:]:\n            x, y = diff\n            last_x, last_y = difflist[-1]\n            if x - last_y < overhead:\n                difflist[-1] = (last_x, y)\n            else:\n                difflist.append(diff)\n\n        if shuffle:\n            random.shuffle(difflist)\n        for x, y in difflist:\n            code = b[x:y]\n            self.addr(addr + x)\n            self.load(code)\n        return difflist\n\n    def _encode_code(self, code):\n        data = []\n        while code:\n            batch = code[:7]\n            code = code[7:]\n            msb = 0\n            for i in range(len(batch)):\n                if batch[i] & 0x80:\n                    msb += 2**i\n                    batch[i] -= 0x80\n            data.extend([msb] + batch)\n        return data\n\n    def load(self, code):\n        self._sysex([ASID_LOAD] + self._encode_code(code))\n\n    def addrrect(self, rowstart, rowsize, inc):\n        self._sysex([ASID_ADDR_RECT] + self._encode_code([rowstart, rowsize, inc]))\n\n    def loadrect(self, code):\n        self._sysex([ASID_LOAD_RECT] + self._encode_code(code))\n\n    def addr(self, addr):\n        self._sysex([ASID_ADDR] + self._encode_code(lohi(addr, 16, 8)))\n\n    def fillbuff(self, val, count):\n        self._sysex([ASID_FILL_BUFFER] + self._encode_code([val] + lohi(count, 16, 8)))\n\n    def fillrect(self, val, count):\n        self._sysex(\n            [ASID_FILL_RECT_BUFFER] + self._encode_code([val] + lohi(count, 16, 8))\n        )\n\n    def _encodecopy(self, copyfrom, count):\n        return self._encode_code(lohi(copyfrom, 16, 8) + lohi(count, 16, 8))\n\n    def copybuff(self, copyfrom, count):\n        self._sysex([ASID_COPY_BUFFER] + self.encodecopy(copyfrom, count))\n\n    def copyrect(self, copyfrom, count):\n        self._sysex([ASID_COPY_RECT_BUFFER] + self.encodecopy(copyfrom, count))\n\n    def _encodereu(self, reuaddr, count):\n        return self._encode_code(\n            list(int(reuaddr).to_bytes(length=3, byteorder=\"little\", signed=False))\n            + lohi(count, 16, 8)\n        )\n\n    def stashbuff(self, reuaddr, count):\n        self._sysex([ASID_STASH_REU_BUFFER] + self._encodereu(reuaddr, count))\n\n    def fetchbuff(self, reuaddr, count):\n        self._sysex([ASID_FETCH_REU_BUFFER] + self._encodereu(reuaddr, count))\n\n    def rfillbuff(self, reuaddr, count):\n        self._sysex([ASID_FILL_REU_BUFFER] + self._encodereu(reuaddr, count))\n\n    def start(self):\n        self._sysex([ASID_START])\n        self._resetreg()\n\n    def stop(self):\n        self._sysex([ASID_STOP])\n        self._resetreg()\n\n    def update(self, changes=None):\n        if changes is None:\n            changes = self.sid.state()\n        masks = [0, 0, 0, 0]\n        msbs = [0, 0, 0, 0]\n        vals = []\n\n        for reg_id, reg in sorted(ID_REG.items()):\n            new_val = changes.get(reg, None)\n            if new_val is None:\n                continue\n            if self.cache:\n                if new_val == self.regs[reg]:\n                    continue\n            self.regs[reg] = new_val\n            meta_byte = int(reg_id / 7)\n            meta_bit = reg_id % 7\n            masks[meta_byte] |= 2**meta_bit\n            if new_val & 0x80:\n                msbs[meta_byte] |= 2**meta_bit\n            vals.append(new_val & 0x7F)\n        if vals:\n            self._sysex([self.update_cmd] + masks + msbs + vals)\n",
+        "vesselasid/asidrenderer.py": "from argparse import ArgumentParser, BooleanOptionalAction\nimport importlib\nimport inspect\nimport logging\nimport time\nimport os\nimport platform\nimport mido\nfrom vesselasid.asid import Asid\nfrom vesselasid.baserender import VesselAsidRenderer\n\n\ndef known_loopbacks(names):\n    loopbacks = set()\n    for name in names:\n        for loopback in (\"IAC Driver\", \"Midi Through\"):\n            if loopback in name:\n                loopbacks.add(name)\n                break\n    others = set(names) - loopbacks\n    return sorted(list(loopbacks), reverse=True), sorted(list(others), reverse=True)\n\n\ndef main():\n    logging.basicConfig(level=logging.DEBUG, format=\"%(asctime)s %(message)s\")\n\n    if platform.system() == \"Darwin\" and os.getenv(\"MIDO_BACKEND\", None) is None:\n        mido.set_backend(\"mido.backends.portmidi\")\n    if not mido.get_output_names():\n        logging.fatal(\"no output ports available\")\n        raise ValueError\n    if not mido.get_input_names():\n        logging.fatal(\"no input ports available\")\n        raise ValueError\n\n    parser = ArgumentParser()\n    parser.add_argument(\n        \"--asid-port\",\n        dest=\"asid_port\",\n        type=str,\n        default=None,\n        help=\"Set MIDI port for ASID control (available ports %s)\"\n        % mido.get_output_names(),\n    )\n    parser.add_argument(\n        \"--asid-input\",\n        dest=\"asid_input\",\n        default=True,\n        action=BooleanOptionalAction,\n        help=\"Use ASID control port for input (synchronous operation)\",\n    )\n    parser.add_argument(\n        \"--ctrl-port\",\n        dest=\"ctrl_port\",\n        type=str,\n        default=None,\n        help=\"Set MIDI port to receive renderer commands (available ports %s\"\n        % mido.get_input_names(),\n    )\n    parser.add_argument(\n        \"--renderers\",\n        dest=\"renderers\",\n        type=str,\n        default=None,\n        help=\"path name to file containing renderer classes\",\n    )\n    parser.add_argument(\n        \"--default-renderer\",\n        dest=\"default_renderer\",\n        type=int,\n        default=0,\n        help=\"If set, default renderer\",\n    )\n    options = parser.parse_args()\n\n    renderers = []\n    if options.renderers:\n        logging.info(\"importing %s\", options.renderers)\n        mod = importlib.import_module(options.renderers)\n        for cls_name, cls in inspect.getmembers(mod):\n            if inspect.isclass(cls) and cls != VesselAsidRenderer:\n                if VesselAsidRenderer in inspect.getmro(cls):\n                    logging.info(\"found %s\", cls_name)\n                    renderers.append((cls_name, cls))\n    renderers_map = {}\n    for i, j in enumerate(sorted(renderers)):\n        logging.info(\"program %u is %s\", i, j[0])\n        renderers_map[i] = j\n\n    if not renderers_map:\n        logging.fatal(\"no renderers found\")\n        raise ValueError\n\n    if options.default_renderer not in renderers_map:\n        logging.fatal(\"default renderer %u not in renders\", options.default_renderer)\n        raise ValueError\n\n    asid_port = options.asid_port\n    if not asid_port:\n        asid_port = mido.get_output_names()[0]\n        loopbacks, others = known_loopbacks(mido.get_output_names())\n        if others:\n            asid_port = others[0]\n    ctrl_port = options.ctrl_port\n    if not ctrl_port:\n        ctrl_port = mido.get_input_names()[0]\n        loopbacks, others = known_loopbacks(mido.get_input_names())\n        if loopbacks:\n            ctrl_port = loopbacks[0]\n    logging.info(\"using %s for ASID\", asid_port)\n    logging.info(\"using %s for control input\", ctrl_port)\n\n    asid_out_port = mido.open_output(asid_port)\n    asid_in_port = None\n    if options.asid_input:\n        asid_in_port = mido.open_input(asid_port)\n\n    asid = Asid(asid_out_port, in_port=asid_in_port)\n    asid.start()\n\n    def get_renderer(r):\n        logging.info(\"starting renderer %u (%s)\", r, renderers_map[r][0])\n        renderer = renderers_map[r][1](asid)\n        renderer.start()\n        logging.info(\"renderer %u (%s) started\", r, renderers_map[r][0])\n        return renderer\n\n    with mido.open_input(ctrl_port) as ctrl_in_port:\n        renderer = get_renderer(options.default_renderer)\n        try:\n            for msg in ctrl_in_port:\n                if msg.type == \"program_change\":\n                    if msg.program in renderers_map:\n                        renderer.stop()\n                        renderer = get_renderer(msg.program)\n                    else:\n                        logging.error(\n                            \"no renderer for program %u, not changing program\",\n                            msg.program,\n                        )\n                elif hasattr(renderer, msg.type):\n                    start_time = time.time()\n                    func = getattr(renderer, msg.type)\n                    func(msg)\n                    logging.debug(\"%s: %.3fs\", msg, time.time() - start_time)\n                else:\n                    logging.info(\"no handler for %s, no action\", msg)\n        except KeyboardInterrupt:\n            renderer.stop()\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "vesselasid/asm.py": "import os\nimport tempfile\nfrom subprocess import Popen, PIPE\n\n\ndef xa(code, origin=0xC000):\n    full_code = \"\\n\".join([\"* = %u\" % origin] + code + [\"rts\"])\n    with tempfile.TemporaryDirectory() as tmpdir:\n        code_file = os.path.join(tmpdir, \"code.s\")\n        with open(code_file, \"w\") as f:\n            f.write(full_code)\n        with Popen([\"xa\", \"-o\", \"-\", code_file], stdout=PIPE, stderr=PIPE) as p:\n            ocode = list(p.communicate()[0])\n        if not ocode:\n            raise ValueError(code)\n        return ocode\n",
+        "vesselasid/baserender.py": "from vesselasid.asm import xa\nfrom vesselasid.constants import (\n    CHARSET_ROM,\n    COLOR_RAM,\n    DEFAULT_BUFFER,\n    KERNEL_CINT,\n    SCREEN_RAM,\n    SCREEN_RAM2,\n    SCREEN_SIZE,\n    VICII_BASE,\n    VICII_BRCOLOR,\n    VICII_CTRL1,\n    VICII_CTRL2,\n    VICII_MEMPTRS,\n)\n\n\nclass RasterGuardVicIIRegister:\n    def __init__(self, asid, combos, switcher_origin=DEFAULT_BUFFER):\n        self.asid = asid\n        self.valmap = {}\n        for combo in combos:\n            asm_code = [\n                \"lda #$80\",\n                \"_w1: bit %u\" % (VICII_BASE + VICII_CTRL1),\n                \"bpl _w1\",\n                \"_w2: bit %u\" % (VICII_BASE + VICII_CTRL1),\n                \"bmi _w2\",\n            ]\n            for reg, val in combo:\n                asm_code.extend(\n                    [\n                        \"ldx #%u\" % val,\n                        \"stx %u\" % reg,\n                    ]\n                )\n            code = xa(asm_code, origin=switcher_origin)\n            self.asid.addr(switcher_origin)\n            self.asid.load(code)\n            self.valmap[combo] = switcher_origin\n            switcher_origin += len(code)\n\n    def spin(self, combo):\n        self.asid.addr(self.valmap[combo])\n        self.asid.run()\n\n\nclass VicIIDoubleBuffer:\n    def __init__(\n        self,\n        asid,\n        screen_buffer1=SCREEN_RAM,\n        screen_buffer2=SCREEN_RAM2,\n        charset_buffer1=CHARSET_ROM,\n        charset_buffer2=CHARSET_ROM,\n        default_ctrl1=0x1B,\n        default_ctrl2=0xC8,\n    ):\n        self.asid = asid\n        self.screen_buffers = (\n            (screen_buffer2, charset_buffer2),\n            (screen_buffer1, charset_buffer1),\n        )\n        self.default_ctrl1 = default_ctrl1\n        self.default_ctrl2 = default_ctrl2\n        combos = []\n        for screen_buffer, charset_buffer in self.screen_buffers:\n            for x in (0, 7):\n                for y in (0, 7):\n                    combos.append(self.make_combo(screen_buffer, charset_buffer, x, y))\n        self.guard = RasterGuardVicIIRegister(asid, combos)\n        self.swap()\n\n    def make_combo(self, screen_buffer, charset_buffer, x, y):\n        return (\n            (\n                VICII_BASE + VICII_MEMPTRS,\n                self.get_vic_ram_val(screen_buffer, charset_buffer),\n            ),\n            (VICII_BASE + VICII_CTRL1, self.default_ctrl1 + y),\n            (VICII_BASE + VICII_CTRL2, self.default_ctrl2 + x),\n        )\n\n    def set_x(self, x):\n        self.asid.addr(VICII_BASE + VICII_CTRL2)\n        self.asid.load([self.default_ctrl2 + x])\n\n    def set_y(self, y):\n        self.asid.addr(VICII_BASE + VICII_CTRL1)\n        self.asid.load([self.default_ctrl1 + y])\n\n    def vic_1k_addr(self, addr):\n        return int((addr % (16 * 0x400)) / 0x400)\n\n    def get_vic_ram_val(self, screen_buffer, charset_buffer):\n        return (self.vic_1k_addr(screen_buffer) << 4) + self.vic_1k_addr(charset_buffer)\n\n    def buffers(self):\n        return self.screen_buffers[1]\n\n    def swap(self, x=0, y=0):\n        screen_buffer, charset_buffer = self.buffers()\n        self.guard.spin(self.make_combo(screen_buffer, charset_buffer, x, y))\n        self.screen_buffers = tuple(reversed(self.screen_buffers))\n\n\nclass VesselAsidRenderer:\n    def __init__(self, asid):\n        self.asid = asid\n\n    def start(self):\n        self.asid.addr(KERNEL_CINT)\n        self.asid.run()\n        self.asid.addr(VICII_BASE + VICII_BRCOLOR)\n        self.asid.load([0, 0])\n        self.asid.addr(COLOR_RAM)\n        self.asid.fillbuff(1, SCREEN_SIZE)\n        self.asid.addr(SCREEN_RAM)\n        self.asid.fillbuff(32, SCREEN_SIZE)\n\n    def stop(self):\n        return\n\n    def note_on(self, msg):\n        return\n\n    def note_off(self, msg):\n        return\n\n    def control_change(self, msg):\n        return\n\n    def pitchwheel(self, msg):\n        return\n",
+        "vesselasid/charset.py": "import copy\nimport scipy as sp\nimport numpy as np\n\n\nclass Charset:\n    def __init__(self, charset):\n        self.charset = charset\n\n    def right_roll(self, fromchars, tochars, roll):\n        new_charset = copy.deepcopy(self.charset)\n        for line in range(8):\n            orig_line_bits = np.unpackbits(\n                np.array(\n                    [self.charset[x * 8 + line :][:1] for x in fromchars],\n                    dtype=np.uint8,\n                )\n            )\n            new_line_bits = np.packbits(\n                np.concatenate([orig_line_bits[-1:], np.roll(orig_line_bits, roll)[1:]])\n            )\n            for y, x in enumerate(tochars):\n                new_charset[x * 8 + line] = new_line_bits[y]\n        self.charset = new_charset\n\n    def down_roll(self, fromchars, tochars, roll):\n        chars_column = np.concatenate(\n            [self.charset[x * 8 : x * 8 + 8] for x in fromchars]\n        )\n        chars_column = np.concatenate(\n            [chars_column[-roll:], np.roll(chars_column, roll)[roll:]]\n        )\n        for y, x in enumerate(tochars):\n            self.charset[x * 8 : x * 8 + 8] = chars_column[y * 8 : y * 8 + 8]\n\n    def rotate_square(self, fromchars, tochars, degrees):\n        sqrt = int(np.sqrt(len(fromchars)))\n        chars_square = np.reshape(\n            np.unpackbits(\n                np.concatenate([self.charset[x * 8 : x * 8 + 8] for x in fromchars])\n            ),\n            (len(fromchars) * 8, 8),\n        )\n        chars_square = np.concatenate(\n            [\n                chars_square[i * sqrt * 8 : (i * sqrt * 8) + (sqrt * 8), 0:8]\n                for i in range(sqrt)\n            ],\n            axis=1,\n        )\n        chars_square = sp.ndimage.rotate(chars_square, degrees, reshape=True)\n        for y in range(sqrt):\n            for x in range(sqrt):\n                c = tochars[y * sqrt + x]\n                self.charset[c * 8 : c * 8 + 8] = np.packbits(\n                    chars_square[x * 8 : x * 8 + 8, y * 8 : y * 8 + 8]\n                )\n",
+        "vesselasid/constants.py": "CHARSET_RAM = 0x3000\nCHARSET_ROM = 0x1000\nCOLOR_RAM = 0xD800\nDEFAULT_BUFFER = 0xC000\nKERNEL_CINT = 0xFF81\nSCREEN_RAM = 0x0400\nSCREEN_RAM2 = 0x2000\nVICII_BASE = 0xD000\nVICII_BGCOLOR = 0x21\nVICII_BRCOLOR = 0x20\nVICII_CTRL1 = 0x11\nVICII_CTRL2 = 0x16\nVICII_MEMPTRS = 0x18\nCOLS = 40\nROWS = 25\nSCREEN_SIZE = COLS * ROWS\n",
+        "vesselasid/examplerender.py": "import logging\nfrom vesselasid.baserender import VesselAsidRenderer\n\n\nclass ExampleAsidRenderer(VesselAsidRenderer):\n    def __init__(self, asid):\n        self.asid = asid\n\n    def start(self):\n        self.asid.start()\n        self.asid.addr(0x0400)\n        self.asid.fillbuff(0, 1000)\n\n    def stop(self):\n        self.asid.stop()\n\n    def note_on(self, msg):\n        self.asid.fillbuff(msg.note, 1000)\n\n    def note_off(self, msg):\n        logging.debug(msg)\n\n    def control_change(self, msg):\n        logging.debug(msg)\n\n    def pitchwheel(self, msg):\n        logging.debug(msg)\n"
+      }
+    },
+    "head": {
+      "files": {
+        "setup.py": "#!/usr/bin/env python\n\nfrom setuptools import setup\n\nsetup(\n    setup_requires=[\"pbr>=1.9\", \"setuptools>=17.1\"],\n    pbr=True,\n    entry_points={\n        \"console_scripts\": [\"asidrenderer=vesselasid.asidrenderer:main\"],\n    },\n)\n",
+        "tests/test_asid.py": "#!/usr/bin/python\n\nimport unittest\nfrom vesselasid.asid import (\n    Asid,\n    AsidSid,\n    ASID_LOAD,\n    ASID_UPDATE,\n    ASID_ADDR,\n    ELEKTRON_MANID,\n    lohi,\n    encodebits,\n)\n\n\nclass FakePort:\n    def __init__(self):\n        self.last_send = None\n\n    def send(self, data):\n        self.last_send = data\n\n\nclass TestBitOps(unittest.TestCase):\n    def test_lohi(self):\n        for test_x, test_size, test_losize in (\n            (65535, 16, 8),\n            (4095, 12, 8),\n            (2047, 11, 3),\n            (1024, 11, 3),\n        ):\n            lo, hi = lohi(test_x, test_size, test_losize)\n            self.assertEqual(\n                test_x,\n                lo + (hi << test_losize),\n                (lo, hi, test_x, test_size, test_losize),\n            )\n\n    def test_encodebits(self):\n        self.assertEqual(2**4 - 1, encodebits(0, (1, 1, 1, 1), 0))\n        self.assertEqual(2**4 - 1 << 1, encodebits(0, (1, 1, 1, 1), 1))\n        self.assertEqual(2**4 - 1, encodebits(2**2, (1, 1, None, 1), 0))\n        self.assertEqual(2**4 - 1 - 2**2, encodebits(2**2, (1, 1, 0, 1), 0))\n        self.assertEqual(2**4 - 1 << 4, encodebits(255, (0, 0, 0, 0), 0))\n        self.assertEqual(128, encodebits(128, (0, 0, 0, None), 4))\n\n\nclass TestAsidSid(unittest.TestCase):\n    def test_asid_sid(self):\n        sid = AsidSid()\n        sid.set_state(vol=15)\n        self.assertEqual({24: 15}, sid.regs)\n        sid.set_state(fc=2048 - 2**3)\n        self.assertEqual({21: 0, 22: 255, 24: 15}, sid.state())\n        sid.voice[2].set_state(pdc=1024)\n        self.assertEqual({9: 0, 10: 4, 21: 0, 22: 255, 24: 15}, sid.state())\n        sid.set_state(v3off=1)\n        self.assertEqual({9: 0, 10: 4, 21: 0, 22: 255, 24: 15 + 128}, sid.state())\n        sid.set_state(f2=1)\n        self.assertEqual(\n            {9: 0, 10: 4, 21: 0, 22: 255, 23: 2, 24: 15 + 128}, sid.state()\n        )\n        sid.set_state(fr=3)\n        self.assertEqual(\n            {9: 0, 10: 4, 21: 0, 22: 255, 23: 2 + 48, 24: 15 + 128}, sid.state()\n        )\n        sid.set_state(fr=0)\n        self.assertEqual(\n            {9: 0, 10: 4, 21: 0, 22: 255, 23: 2, 24: 15 + 128}, sid.state()\n        )\n        sid.set_state(vol=7)\n        self.assertEqual({9: 0, 10: 4, 21: 0, 22: 255, 23: 2, 24: 7 + 128}, sid.state())\n        sid.voice[2].set_state(s=10, d=10, freq=128)\n        self.assertEqual(\n            {\n                7: 128,\n                8: 0,\n                9: 0,\n                10: 4,\n                12: 10,\n                13: 10 << 4,\n                21: 0,\n                22: 255,\n                23: 2,\n                24: 7 + 128,\n            },\n            sid.state(),\n        )\n\n\nclass TestAsid(unittest.TestCase):\n    def setUp(self):\n        self.port = FakePort()\n        self.asid = Asid(self.port)\n\n    def test_update(self):\n        self.assertEqual({}, self.asid.regs)\n        self.asid.update({24: 15})\n        self.assertEqual(\n            (ELEKTRON_MANID, ASID_UPDATE, 0, 0, 0, 1, 0, 0, 0, 0, 15),\n            tuple(self.port.last_send.data),\n        )\n        self.port.last_send = None\n        self.asid.update({24: 15})\n        self.assertIsNone(self.port.last_send)\n        self.asid.update({24: 255})\n        self.assertEqual(\n            (ELEKTRON_MANID, ASID_UPDATE, 0, 0, 0, 1, 0, 0, 0, 1, 127),\n            tuple(self.port.last_send.data),\n        )\n\n    def test_addr(self):\n        self.asid.addr(65535)\n        self.assertEqual(\n            (ELEKTRON_MANID, ASID_ADDR, 0x03, 0x7F, 0x7F),\n            tuple(self.port.last_send.data),\n        )\n        self.asid.addr(49152)\n        self.assertEqual(\n            (ELEKTRON_MANID, ASID_ADDR, 0x02, 0x00, 0x40),\n            tuple(self.port.last_send.data),\n        )\n\n    def test_loaddiffs(self):\n        a = [1, 2, 3, 4, 5, 6, 7, 8, 9]\n        b = [1, 2, 3, 4, 4, 4, 7, 8, 9]\n        self.asid.loaddiffs(0, a, b)\n        self.assertEqual(\n            (ELEKTRON_MANID, ASID_LOAD, 0, 4, 4), tuple(self.port.last_send.data)\n        )\n\n    def test_load(self):\n        self.asid.load(\n            [\n                255,\n                254,\n                253,\n                252,\n                251,\n                250,\n                249,\n                248,\n                247,\n                246,\n                245,\n                244,\n                243,\n                242,\n                241,\n                240,\n            ]\n        )\n        self.assertEqual(\n            (\n                ELEKTRON_MANID,\n                ASID_LOAD,\n                127,\n                127,\n                126,\n                125,\n                124,\n                123,\n                122,\n                121,\n                127,\n                120,\n                119,\n                118,\n                117,\n                116,\n                115,\n                114,\n                3,\n                113,\n                112,\n            ),\n            tuple(self.port.last_send.data),\n        )\n        self.asid.load([128, 1, 2, 3])\n        self.assertEqual(\n            (ELEKTRON_MANID, ASID_LOAD, 1, 0, 1, 2, 3), tuple(self.port.last_send.data)\n        )\n        self.asid.load([0, 1, 2, 3])\n        self.assertEqual(\n            (ELEKTRON_MANID, ASID_LOAD, 0, 0, 1, 2, 3), tuple(self.port.last_send.data)\n        )\n        self.asid.load([0, 1, 128, 129])\n        self.assertEqual(\n            (ELEKTRON_MANID, ASID_LOAD, 12, 0, 1, 0, 1), tuple(self.port.last_send.data)\n        )\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+        "tests/test_asm.py": "#!/usr/bin/python\n\nimport unittest\nfrom vesselasid.asm import xa\n\n\nclass TestAsm(unittest.TestCase):\n    def test_xa(self):\n        self.assertEqual([234, 234, 234, 96], xa([\"nop\", \"nop\", \"nop\"]))\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+        "vesselasid/asid.py": "import copy\nfrom collections import defaultdict\nimport random\nimport mido\n\nCONTROL_BITS = {\n    b: 2**i\n    for i, b in enumerate(\n        [\"GATE\", \"SYNC\", \"RING\", \"TEST\", \"TRIANGLE\", \"SAWTOOTH\", \"PULSE\", \"NOISE\"]\n    )\n}\nWAVEFORM_BITS = {\"PULSE\", \"SAWTOOTH\", \"TRIANGLE\"}\nMOD_BITS = {\"RING\", \"SYNC\"}\n\n\nID_REG = {\n    0: 0,\n    1: 1,\n    2: 2,\n    3: 3,\n    4: 5,\n    5: 6,\n    6: 7,\n    7: 8,\n    8: 9,\n    9: 10,\n    10: 12,\n    11: 13,\n    12: 14,\n    13: 15,\n    14: 16,\n    15: 17,\n    16: 19,\n    17: 20,\n    18: 21,\n    19: 22,\n    20: 23,\n    21: 24,\n    22: 4,\n    23: 11,\n    24: 18,\n}\n\nELEKTRON_MANID = 0x2D\nASID_START = 0x4C\nASID_STOP = 0x4D\nASID_UPDATE = 0x4E\nASID_UPDATE_BOTH = 0x51\nASID_RUN = 0x52\nASID_LOAD = 0x53\nASID_ADDR = 0x54\nASID_LOAD_RECT = 0x55\nASID_ADDR_RECT = 0x56\nASID_FILL_BUFFER = 0x57\nASID_FILL_RECT_BUFFER = 0x58\nASID_COPY_BUFFER = 0x59\nASID_COPY_RECT_BUFFER = 0x5A\nASID_STASH_REU_BUFFER = 0x5B\nASID_FETCH_REU_BUFFER = 0x5C\nASID_FILL_REU_BUFFER = 0x5D\n\nVOICE_REGS = 7\n\n\ndef lohi(x, size, losize):\n    hisize = size - losize\n    if size > 16 or losize > size or losize > 8 or hisize > 8 or x > 2**size - 1:\n        raise ValueError\n    lomask = 2**losize - 1\n    lo = x & lomask\n    himask = 2**hisize - 1\n    hi = (x >> losize) & himask\n    return [lo, hi]\n\n\ndef encodebits(val, bits, start=0):\n    mask = 0\n    new_val = 0\n    if start:\n        mask = 2**start - 1\n    last_i = 0\n    for i, bit in enumerate(bits, start=start):\n        if bit is None:\n            mask += 2**i\n        elif bit:\n            new_val += 2**i\n        last_i = i\n    leftover = 7 - last_i\n    if leftover:\n        mask += (2**leftover - 1) << len(bits)\n    return (val & mask) + new_val\n\n\nclass AsidSidVoice:\n    def __init__(self, v):\n        self.regs = {}\n        self.v = v\n\n    def _reg(self, reg):\n        return ((self.v - 1) * VOICE_REGS) + reg\n\n    def _set_voicereg(self, reg, val):\n        self.regs.update({self._reg(reg): val})\n\n    def _get_voicereg(self, reg):\n        return self.regs.get(self._reg(reg), 0)\n\n    def set_freq(self, val):\n        lo, hi = lohi(val, 16, 8)\n        self._set_voicereg(0, lo)\n        self._set_voicereg(1, hi)\n\n    def set_pdc(self, val):\n        lo, hi = lohi(val, 12, 8)\n        self._set_voicereg(2, lo)\n        self._set_voicereg(3, hi)\n\n    def set_ctrl(self, val):\n        self._set_voicereg(4, val)\n\n    def set_ad(self, a, d):\n        existing_a, existing_d = lohi(self._get_voicereg(5), 8, 4)\n        if a is None:\n            a = existing_a\n        if d is None:\n            d = existing_d\n        self._set_voicereg(5, (a << 4) + d)\n\n    def set_sr(self, s, r):\n        existing_s, existing_r = lohi(self._get_voicereg(6), 8, 4)\n        if s is None:\n            s = existing_s\n        if r is None:\n            r = existing_r\n        self._set_voicereg(6, (s << 4) + r)\n\n    def set_state(self, a=None, d=None, s=None, r=None, pdc=None, freq=None, ctrl=None):\n        if a is not None or d is not None:\n            self.set_ad(a, d)\n        if s is not None or r is not None:\n            self.set_sr(s, r)\n        if pdc is not None:\n            self.set_pdc(pdc)\n        if freq is not None:\n            self.set_freq(freq)\n        if ctrl is not None:\n            self.set_ctrl(ctrl)\n\n\nclass AsidSid:\n    def __init__(self):\n        self.regs = {}\n        self.voice = {i + 1: AsidSidVoice(i + 1) for i in range(3)}\n\n    def set_state(\n        self,\n        vol=None,\n        fc=None,\n        fr=None,\n        fex=None,\n        f3=None,\n        f2=None,\n        f1=None,\n        lp=None,\n        bp=None,\n        hp=None,\n        v3off=None,\n    ):\n        ctrl = self.regs.get(24, 0)\n        if vol is not None:\n            mask = (2**4 - 1) << 4\n            ctrl = (ctrl & mask) + vol\n        ctrl = encodebits(ctrl, (lp, bp, hp, v3off), start=4)\n        if ctrl != self.regs.get(24, 0):\n            self.regs.update({24: ctrl})\n        if fc is not None:\n            lo, hi = lohi(fc, 11, 3)\n            self.regs.update({21: lo})\n            self.regs.update({22: hi})\n        fctrl = self.regs.get(23, 0)\n        if fr is not None:\n            mask = 2**4 - 1\n            fctrl = fctrl & mask\n            fctrl += fr << 4\n        fctrl = encodebits(fctrl, (f1, f2, f3, fex))\n        if fctrl != self.regs.get(23, 0):\n            self.regs.update({23: fctrl})\n\n    def state(self):\n        state = copy.deepcopy(self.regs)\n        for voice in self.voice.values():\n            state.update(voice.regs)\n        return state\n\n\nclass Asid:\n    def __init__(self, port, in_port=None, update_cmd=ASID_UPDATE, cache=True):\n        self.port = port\n        self.in_port = in_port\n        self.update_cmd = update_cmd\n        self.cache = cache\n        self.regs = None\n        self._resetreg()\n        self.sid = AsidSid()\n        if self.in_port:\n            while self.in_port.poll():\n                self.in_port.receive()\n\n    def _resetreg(self):\n        self.regs = defaultdict(int)\n\n    def _sysex(self, data):\n        msg = mido.Message(\"sysex\", data=[ELEKTRON_MANID] + data)\n        self.port.send(msg)\n        if self.in_port:\n            self.in_port.receive()\n\n    def run(self):\n        self._sysex([ASID_RUN])\n\n    def loaddiffs(self, addr, a, b, shuffle=True, overhead=9):\n        pos = None\n        strictdifflist = []\n        last_i = 0\n\n        for i, x_y in enumerate(zip(a, b)):\n            x, y = x_y\n            if x == y:\n                if pos is not None:\n                    strictdifflist.append((pos, i))\n                    pos = None\n            else:\n                if pos is None:\n                    pos = i\n            last_i = i\n        if pos is not None:\n            strictdifflist.append((pos, last_i + 1))\n\n        difflist = strictdifflist[:1]\n        for diff in strictdifflist[1:]:\n            x, y = diff\n            last_x, last_y = difflist[-1]\n            if x - last_y < overhead:\n                difflist[-1] = (last_x, y)\n            else:\n                difflist.append(diff)\n\n        if shuffle:\n            random.shuffle(difflist)\n        for x, y in difflist:\n            code = b[x:y]\n            self.addr(addr + x)\n            self.load(code)\n        return difflist\n\n    def _encode_code(self, code):\n        data = []\n        while code:\n            batch = code[:7]\n            code = code[7:]\n            msb = 0\n            for i in range(len(batch)):\n                if batch[i] & 0x80:\n                    msb += 2**i\n                    batch[i] -= 0x80\n            data.extend([msb] + batch)\n        return data\n\n    def load(self, code):\n        self._sysex([ASID_LOAD] + self._encode_code(code))\n\n    def addrrect(self, rowstart, rowsize, inc):\n        self._sysex([ASID_ADDR_RECT] + self._encode_code([rowstart, rowsize, inc]))\n\n    def loadrect(self, code):\n        self._sysex([ASID_LOAD_RECT] + self._encode_code(code))\n\n    def addr(self, addr):\n        self._sysex([ASID_ADDR] + self._encode_code(lohi(addr, 16, 8)))\n\n    def fillbuff(self, val, count):\n        self._sysex([ASID_FILL_BUFFER] + self._encode_code([val] + lohi(count, 16, 8)))\n\n    def fillrect(self, val, count):\n        self._sysex(\n            [ASID_FILL_RECT_BUFFER] + self._encode_code([val] + lohi(count, 16, 8))\n        )\n\n    def _encodecopy(self, copyfrom, count):\n        return self._encode_code(lohi(copyfrom, 16, 8) + lohi(count, 16, 8))\n\n    def copybuff(self, copyfrom, count):\n        self._sysex([ASID_COPY_BUFFER] + self._encodecopy(copyfrom, count))\n\n    def copyrect(self, copyfrom, count):\n        self._sysex([ASID_COPY_RECT_BUFFER] + self._encodecopy(copyfrom, count))\n\n    def _encodereu(self, reuaddr, count):\n        return self._encode_code(\n            list(int(reuaddr).to_bytes(length=3, byteorder=\"little\", signed=False))\n            + lohi(count, 16, 8)\n        )\n\n    def stashbuff(self, reuaddr, count):\n        self._sysex([ASID_STASH_REU_BUFFER] + self._encodereu(reuaddr, count))\n\n    def fetchbuff(self, reuaddr, count):\n        self._sysex([ASID_FETCH_REU_BUFFER] + self._encodereu(reuaddr, count))\n\n    def rfillbuff(self, reuaddr, count):\n        self._sysex([ASID_FILL_REU_BUFFER] + self._encodereu(reuaddr, count))\n\n    def start(self):\n        self._sysex([ASID_START])\n        self._resetreg()\n\n    def stop(self):\n        self._sysex([ASID_STOP])\n        self._resetreg()\n\n    def update(self, changes=None):\n        if self.regs is None:\n            raise ValueError(\"not initialized\")\n        if changes is None:\n            changes = self.sid.state()\n        masks = [0, 0, 0, 0]\n        msbs = [0, 0, 0, 0]\n        vals = []\n\n        for reg_id, reg in sorted(ID_REG.items()):\n            new_val = changes.get(reg, None)\n            if new_val is None:\n                continue\n            if self.cache:\n                if new_val == self.regs[reg]:\n                    continue\n            self.regs[reg] = new_val\n            meta_byte = int(reg_id / 7)\n            meta_bit = reg_id % 7\n            masks[meta_byte] |= 2**meta_bit\n            if new_val & 0x80:\n                msbs[meta_byte] |= 2**meta_bit\n            vals.append(new_val & 0x7F)\n        if vals:\n            self._sysex([self.update_cmd] + masks + msbs + vals)\n",
+        "vesselasid/asidrenderer.py": "from argparse import ArgumentParser, BooleanOptionalAction\nimport importlib\nimport inspect\nimport logging\nimport time\nimport os\nimport platform\nimport mido\nfrom vesselasid.asid import Asid\nfrom vesselasid.baserender import VesselAsidRenderer\n\n\ndef known_loopbacks(names):\n    loopbacks = set()\n    for name in names:\n        for loopback in (\"IAC Driver\", \"Midi Through\"):\n            if loopback in name:\n                loopbacks.add(name)\n                break\n    others = set(names) - loopbacks\n    return sorted(list(loopbacks), reverse=True), sorted(list(others), reverse=True)\n\n\ndef main():\n    logging.basicConfig(level=logging.DEBUG, format=\"%(asctime)s %(message)s\")\n\n    if platform.system() == \"Darwin\" and os.getenv(\"MIDO_BACKEND\", None) is None:\n        mido.set_backend(\"mido.backends.portmidi\")  # type: ignore\n    if not mido.get_output_names():  # type: ignore\n        logging.fatal(\"no output ports available\")\n        raise ValueError\n    if not mido.get_input_names():  # type: ignore\n        logging.fatal(\"no input ports available\")\n        raise ValueError\n\n    parser = ArgumentParser()\n    parser.add_argument(\n        \"--asid-port\",\n        dest=\"asid_port\",\n        type=str,\n        default=None,\n        help=\"Set MIDI port for ASID control (available ports %s)\"\n        % mido.get_output_names(),  # type: ignore\n    )\n    parser.add_argument(\n        \"--asid-input\",\n        dest=\"asid_input\",\n        default=True,\n        action=BooleanOptionalAction,\n        help=\"Use ASID control port for input (synchronous operation)\",\n    )\n    parser.add_argument(\n        \"--ctrl-port\",\n        dest=\"ctrl_port\",\n        type=str,\n        default=None,\n        help=\"Set MIDI port to receive renderer commands (available ports %s\"\n        % mido.get_input_names(),  # type: ignore\n    )\n    parser.add_argument(\n        \"--renderers\",\n        dest=\"renderers\",\n        type=str,\n        default=None,\n        help=\"path name to file containing renderer classes\",\n    )\n    parser.add_argument(\n        \"--default-renderer\",\n        dest=\"default_renderer\",\n        type=int,\n        default=0,\n        help=\"If set, default renderer\",\n    )\n    options = parser.parse_args()\n\n    renderers = []\n    if options.renderers:\n        logging.info(\"importing %s\", options.renderers)\n        mod = importlib.import_module(options.renderers)\n        for cls_name, cls in inspect.getmembers(mod):\n            if inspect.isclass(cls) and cls != VesselAsidRenderer:\n                if VesselAsidRenderer in inspect.getmro(cls):\n                    logging.info(\"found %s\", cls_name)\n                    renderers.append((cls_name, cls))\n    renderers_map = {}\n    for i, j in enumerate(sorted(renderers)):\n        logging.info(\"program %u is %s\", i, j[0])\n        renderers_map[i] = j\n\n    if not renderers_map:\n        logging.fatal(\"no renderers found\")\n        raise ValueError\n\n    if options.default_renderer not in renderers_map:\n        logging.fatal(\"default renderer %u not in renders\", options.default_renderer)\n        raise ValueError\n\n    asid_port = options.asid_port\n    if not asid_port:\n        asid_port = mido.get_output_names()[0]  # type: ignore\n        loopbacks, others = known_loopbacks(mido.get_output_names())  # type: ignore\n        if others:\n            asid_port = others[0]\n    ctrl_port = options.ctrl_port\n    if not ctrl_port:\n        ctrl_port = mido.get_input_names()[0]  # type: ignore\n        loopbacks, others = known_loopbacks(mido.get_input_names())  # type: ignore\n        if loopbacks:\n            ctrl_port = loopbacks[0]\n    logging.info(\"using %s for ASID\", asid_port)\n    logging.info(\"using %s for control input\", ctrl_port)\n\n    asid_out_port = mido.open_output(asid_port)  # type: ignore\n    asid_in_port = None\n    if options.asid_input:\n        asid_in_port = mido.open_input(asid_port)  # type: ignore\n\n    asid = Asid(asid_out_port, in_port=asid_in_port)\n    asid.start()\n\n    def get_renderer(r):\n        logging.info(\"starting renderer %u (%s)\", r, renderers_map[r][0])\n        renderer = renderers_map[r][1](asid)\n        renderer.start()\n        logging.info(\"renderer %u (%s) started\", r, renderers_map[r][0])\n        return renderer\n\n    with mido.open_input(ctrl_port) as ctrl_in_port:  # type: ignore\n        renderer = get_renderer(options.default_renderer)\n        try:\n            for msg in ctrl_in_port:\n                if msg.type == \"program_change\":\n                    if msg.program in renderers_map:\n                        renderer.stop()\n                        renderer = get_renderer(msg.program)\n                    else:\n                        logging.error(\n                            \"no renderer for program %u, not changing program\",\n                            msg.program,\n                        )\n                elif hasattr(renderer, msg.type):\n                    start_time = time.time()\n                    func = getattr(renderer, msg.type)\n                    func(msg)\n                    logging.debug(\"%s: %.3fs\", msg, time.time() - start_time)\n                else:\n                    logging.info(\"no handler for %s, no action\", msg)\n        except KeyboardInterrupt:\n            renderer.stop()\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "vesselasid/asm.py": "import os\nimport tempfile\nfrom subprocess import Popen, PIPE\n\n\ndef xa(code, origin=0xC000):\n    full_code = \"\\n\".join([\"* = %u\" % origin] + code + [\"rts\"])\n    with tempfile.TemporaryDirectory() as tmpdir:\n        code_file = os.path.join(tmpdir, \"code.s\")\n        with open(code_file, \"w\") as f:\n            f.write(full_code)\n        with Popen([\"xa\", \"-o\", \"-\", code_file], stdout=PIPE, stderr=PIPE) as p:\n            ocode = list(p.communicate()[0])\n        if not ocode:\n            raise ValueError(code)\n        return ocode\n",
+        "vesselasid/baserender.py": "from vesselasid.asm import xa\nfrom vesselasid.constants import (\n    CHARSET_ROM,\n    COLOR_RAM,\n    DEFAULT_BUFFER,\n    KERNEL_CINT,\n    SCREEN_RAM,\n    SCREEN_RAM2,\n    SCREEN_SIZE,\n    VICII_BASE,\n    VICII_BRCOLOR,\n    VICII_CTRL1,\n    VICII_CTRL2,\n    VICII_MEMPTRS,\n)\n\n\nclass RasterGuardVicIIRegister:\n    def __init__(self, asid, combos, switcher_origin=DEFAULT_BUFFER):\n        self.asid = asid\n        self.valmap = {}\n        for combo in combos:\n            asm_code = [\n                \"lda #$80\",\n                \"_w1: bit %u\" % (VICII_BASE + VICII_CTRL1),\n                \"bpl _w1\",\n                \"_w2: bit %u\" % (VICII_BASE + VICII_CTRL1),\n                \"bmi _w2\",\n            ]\n            for reg, val in combo:\n                asm_code.extend(\n                    [\n                        \"ldx #%u\" % val,\n                        \"stx %u\" % reg,\n                    ]\n                )\n            code = xa(asm_code, origin=switcher_origin)\n            self.asid.addr(switcher_origin)\n            self.asid.load(code)\n            self.valmap[combo] = switcher_origin\n            switcher_origin += len(code)\n\n    def spin(self, combo):\n        self.asid.addr(self.valmap[combo])\n        self.asid.run()\n\n\nclass VicIIDoubleBuffer:\n    def __init__(\n        self,\n        asid,\n        screen_buffer1=SCREEN_RAM,\n        screen_buffer2=SCREEN_RAM2,\n        charset_buffer1=CHARSET_ROM,\n        charset_buffer2=CHARSET_ROM,\n        default_ctrl1=0x1B,\n        default_ctrl2=0xC8,\n    ):\n        self.asid = asid\n        self.screen_buffers = (\n            (screen_buffer2, charset_buffer2),\n            (screen_buffer1, charset_buffer1),\n        )\n        self.default_ctrl1 = default_ctrl1\n        self.default_ctrl2 = default_ctrl2\n        combos = []\n        for screen_buffer, charset_buffer in self.screen_buffers:\n            for x in (0, 7):\n                for y in (0, 7):\n                    combos.append(self.make_combo(screen_buffer, charset_buffer, x, y))\n        self.guard = RasterGuardVicIIRegister(asid, combos)\n        self.swap()\n\n    def make_combo(self, screen_buffer, charset_buffer, x, y):\n        return (\n            (\n                VICII_BASE + VICII_MEMPTRS,\n                self.get_vic_ram_val(screen_buffer, charset_buffer),\n            ),\n            (VICII_BASE + VICII_CTRL1, self.default_ctrl1 + y),\n            (VICII_BASE + VICII_CTRL2, self.default_ctrl2 + x),\n        )\n\n    def set_x(self, x):\n        self.asid.addr(VICII_BASE + VICII_CTRL2)\n        self.asid.load([self.default_ctrl2 + x])\n\n    def set_y(self, y):\n        self.asid.addr(VICII_BASE + VICII_CTRL1)\n        self.asid.load([self.default_ctrl1 + y])\n\n    def vic_1k_addr(self, addr):\n        return int((addr % (16 * 0x400)) / 0x400)\n\n    def get_vic_ram_val(self, screen_buffer, charset_buffer):\n        return (self.vic_1k_addr(screen_buffer) << 4) + self.vic_1k_addr(charset_buffer)\n\n    def buffers(self):\n        return self.screen_buffers[1]\n\n    def swap(self, x=0, y=0):\n        screen_buffer, charset_buffer = self.buffers()\n        self.guard.spin(self.make_combo(screen_buffer, charset_buffer, x, y))\n        self.screen_buffers = tuple(reversed(self.screen_buffers))\n\n\nclass VesselAsidRenderer:\n    def __init__(self, asid):\n        self.asid = asid\n\n    def start(self):\n        self.asid.addr(KERNEL_CINT)\n        self.asid.run()\n        self.asid.addr(VICII_BASE + VICII_BRCOLOR)\n        self.asid.load([0, 0])\n        self.asid.addr(COLOR_RAM)\n        self.asid.fillbuff(1, SCREEN_SIZE)\n        self.asid.addr(SCREEN_RAM)\n        self.asid.fillbuff(32, SCREEN_SIZE)\n\n    def stop(self):\n        return\n\n    def note_on(self, msg):\n        return\n\n    def note_off(self, msg):\n        return\n\n    def control_change(self, msg):\n        return\n\n    def pitchwheel(self, msg):\n        return\n",
+        "vesselasid/charset.py": "import copy\nimport scipy as sp\nimport numpy as np\n\n\nclass Charset:\n    def __init__(self, charset):\n        self.charset = charset\n\n    def right_roll(self, fromchars, tochars, roll):\n        new_charset = copy.deepcopy(self.charset)\n        for line in range(8):\n            orig_line_bits = np.unpackbits(\n                np.array(\n                    [self.charset[x * 8 + line :][:1] for x in fromchars],\n                    dtype=np.uint8,\n                )\n            )\n            new_line_bits = np.packbits(\n                np.concatenate([orig_line_bits[-1:], np.roll(orig_line_bits, roll)[1:]])\n            )\n            for y, x in enumerate(tochars):\n                new_charset[x * 8 + line] = new_line_bits[y]\n        self.charset = new_charset\n\n    def down_roll(self, fromchars, tochars, roll):\n        chars_column = np.concatenate(\n            [self.charset[x * 8 : x * 8 + 8] for x in fromchars]\n        )\n        chars_column = np.concatenate(\n            [chars_column[-roll:], np.roll(chars_column, roll)[roll:]]\n        )\n        for y, x in enumerate(tochars):\n            self.charset[x * 8 : x * 8 + 8] = chars_column[y * 8 : y * 8 + 8]\n\n    def rotate_square(self, fromchars, tochars, degrees):\n        sqrt = int(np.sqrt(len(fromchars)))\n        chars_square = np.reshape(\n            np.unpackbits(\n                np.concatenate([self.charset[x * 8 : x * 8 + 8] for x in fromchars])\n            ),\n            (len(fromchars) * 8, 8),\n        )\n        chars_square = np.concatenate(\n            [\n                chars_square[i * sqrt * 8 : (i * sqrt * 8) + (sqrt * 8), 0:8]\n                for i in range(sqrt)\n            ],\n            axis=1,\n        )\n        chars_square = sp.ndimage.rotate(chars_square, degrees, reshape=True)\n        for y in range(sqrt):\n            for x in range(sqrt):\n                c = tochars[y * sqrt + x]\n                self.charset[c * 8 : c * 8 + 8] = np.packbits(\n                    chars_square[x * 8 : x * 8 + 8, y * 8 : y * 8 + 8]\n                )\n",
+        "vesselasid/constants.py": "CHARSET_RAM = 0x3000\nCHARSET_ROM = 0x1000\nCOLOR_RAM = 0xD800\nDEFAULT_BUFFER = 0xC000\nKERNEL_CINT = 0xFF81\nSCREEN_RAM = 0x0400\nSCREEN_RAM2 = 0x2000\nVICII_BASE = 0xD000\nVICII_BGCOLOR = 0x21\nVICII_BRCOLOR = 0x20\nVICII_CTRL1 = 0x11\nVICII_CTRL2 = 0x16\nVICII_MEMPTRS = 0x18\nCOLS = 40\nROWS = 25\nSCREEN_SIZE = COLS * ROWS\n",
+        "vesselasid/examplerender.py": "import logging\nfrom vesselasid.baserender import VesselAsidRenderer\n\n\nclass ExampleAsidRenderer(VesselAsidRenderer):\n    def __init__(self, asid):\n        self.asid = asid\n\n    def start(self):\n        self.asid.start()\n        self.asid.addr(0x0400)\n        self.asid.fillbuff(0, 1000)\n\n    def stop(self):\n        self.asid.stop()\n\n    def note_on(self, msg):\n        self.asid.fillbuff(msg.note, 1000)\n\n    def note_off(self, msg):\n        logging.debug(msg)\n\n    def control_change(self, msg):\n        logging.debug(msg)\n\n    def pitchwheel(self, msg):\n        logging.debug(msg)\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "anarkiwi/vesselasid",
+  "repository_url": "https://github.com/anarkiwi/vesselasid",
+  "review_data": {
+    "base": {
+      "requirements.txt": "mido\nnumpy\nscipy\n",
+      "setup.cfg": "[metadata]\nname = vesselasid \nauthor = Josh Bailey\nauthor_email = josh@vandervecken.com\ndescription = Vessel ASID client \nurl = https://github.com/anarkiwi/vessel\nplatform = any\nclassifier =\n    Development Status :: 4 - Beta\n    Environment :: Console\n    Natural Language :: English\n    Programming Language :: Python\n    Programming Language :: Python :: 3.9\n    Programming Language :: Python :: 3.10\n    Programming Language :: Python :: 3.11\n    Programming Language :: Python :: 3.12\n    Operating System :: Unix\n\n[files]\npackages =\n    vesselasid\n"
+    },
+    "head": {
+      "requirements.txt": "mido\nnumpy\nscipy\n",
+      "setup.cfg": "[metadata]\nname = vesselasid \nauthor = Josh Bailey\nauthor_email = josh@vandervecken.com\ndescription = Vessel ASID client \nurl = https://github.com/anarkiwi/vessel\nplatform = any\nclassifier =\n    Development Status :: 4 - Beta\n    Environment :: Console\n    Natural Language :: English\n    Programming Language :: Python\n    Programming Language :: Python :: 3.9\n    Programming Language :: Python :: 3.10\n    Programming Language :: Python :: 3.11\n    Programming Language :: Python :: 3.12\n    Operating System :: Unix\n\n[files]\npackages =\n    vesselasid\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSAyMWNjMWMzYjYzOTFlNzY4YTdmYjhmMTgxNTg4M2U4NmExMmRlYmYwCnBhcmVudCA0NDUwZTMzNThiMGViOGNjYWQ1ODY5YmFlMTgzZmU2Y2I5N2Q0ODUwCnBhcmVudCA2ZmQ2MTJkNGVhYzE5YjFmMDBmNWY5M2I1NjNiZmQzZmVlZmFkMTIxCmF1dGhvciBKb3NoIEJhaWxleSA8YW5hcmtpd2lAdXNlcnMubm9yZXBseS5naXRodWIuY29tPiAxNzE1ODUzNTMxICsxMjAwCmNvbW1pdHRlciBHaXRIdWIgPG5vcmVwbHlAZ2l0aHViLmNvbT4gMTcxNTg1MzUzMSArMTIwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogd3NGY0JBQUJDQUFRQlFKbVJkamJDUkMxYVE3dXU1VWhsQUFBancwUUFLdlU2K3o3WUVhR29sMnQ2TjllZHFjUAogcUhKeHlueHl5dXVTMmpseDFIUmdPQ2RaZ0RBSzVrOVpzR25aTXVyclZINXV6RUxqNEdnemRqK0RHenRZekZaSgogMDBjOVFNdlI3cG43QStrUTI0QU1iU3Q0QzB3VUFPcVlKK3ovOFZTeE9lci8yQVRMaGVLbWFsWHZHSnkzTitNRAogQmswVkZ0cmtURDR2SEg2dmZPVkk5emhPV2kyWVpTRCtxa3NqT2hMWjVsTjZNVG02ZElBVTl0S3M1S0IrejZjQwogUTJpR2JtcXhaMDJlRVM2ak9BcEM2OC8wekI0Uk4zTkdZQkV0eE5wU2Q0K2VZTUIxUk5vS0VLTEtvSzhsaEFiKwogNVhXQ1k2OUs3QmVMVktISGNqSVc4WW1xOGRMK2VFeVFTZHVyUlp4WUhNbmw0ZGNHYmJIWDFQb3VOZ3NMSENGaQogM2p3d0xtamhnTUdHQlU5VkducWRkWUt3bjhEYlRwb040MmErTGNYQ3hsZWlXZTdmVm1CQWltQjRZamMySm1oVAogWDJ6cXlvV0RDVVIwaGhlNHdXTi9RRTdTMVkvVFhxbkZQaTVBVGpuSkl6L09GRG5DVXIwQThHNXczOXlzaWhrRAogaUFENnhjSnhCcktyakZOZ3ZvY3JaRktkbGtrd0FEUVBxc2x4ZHFhV1hKeDNqNWJEdUtJM1B2ZmtpMmVIdU5VRwogdFVUQ05FNkp3ZVRXKzl2cUdRNXB2dFpvbG4yQnlQaUk0clZTR2xIRkJNT1poN3ZtdkQwak5Ca0Z5SWZsbWNHcgogYThpMm5kbUhYR2wwNVNRQ1NSb1hCSXlubWR2eW1KWDNta25IU0VuT0hiTXozZjkwSlBJVng3YUcvVG1ZZHFMTAogUGJOTS9hbkVmeGNmUmVXTlVTSkIKID1SS0dyCiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KIAoKTWVyZ2UgcHVsbCByZXF1ZXN0ICMyNCBmcm9tIGFuYXJraXdpL3JlbgoKRGIyLg==",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #24 from anarkiwi/ren\n\nDb2.",
+          "parents": [
+            {
+              "sha": "4450e3358b0eb8ccad5869bae183fe6cb97d4850"
+            },
+            {
+              "sha": "6fd612d4eac19b1f00f5f93b563bfd3feefad121"
+            }
+          ],
+          "sha": "529e64176d715165384aba7f8d0868cb57ce5916",
+          "tree": {
+            "sha": "21cc1c3b6391e768a7fb8f1815883e86a12debf0"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "e44bc9e465c2c74bd2c878e7cd12a70961e7b7b2fea518267928323ecf421ea4",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2023 Josh Bailey\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "setup.py": "efa6c71c63a09c3d15421cccc5c2ed555315b760d41f02c67803a47df63c3e29",
+          "tests/test_asid.py": "270c5ea1179e050128a4bf86e7d27c45627abd1fed8b21edc81d7eb7391df145",
+          "tests/test_asm.py": "93cfa3b77cf27d4e6585f350d0d2cee1add429b69b67d513535344ab4ece34f4",
+          "vesselasid/asid.py": "35b6682fecbf49d2a82995aaaaed37719888e4e3064b885e908b93b2e77296ff",
+          "vesselasid/asidrenderer.py": "35ae4e6b3648b2cc2a1ddb94ecd1df4aecbcc9a2d676d9933441c513ccc47e97",
+          "vesselasid/asm.py": "9aae9c32ae376853564628781e57da696117883052d425f13c67e61996fcae84",
+          "vesselasid/baserender.py": "ae3431c0d6205c9c358b1318638fd521f5557239dd80acc3dd320d6eb3a5bdd9",
+          "vesselasid/charset.py": "189651d7559b7aabd7e5ac1a486415353a083ba0bbc5d24650d65728890ae324",
+          "vesselasid/constants.py": "41ffc96b9e8077863c2e6c60eccff259a729988a04e74630a6e3d15286302835",
+          "vesselasid/examplerender.py": "012c0f24e3f4a70721849a8ede7b3e2cf12b3610443e5743c7b31695e49ce060"
+        },
+        "tree": {
+          "sha": "21cc1c3b6391e768a7fb8f1815883e86a12debf0",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "c775f586099808729845109fedf8db0203885e1d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/dependabot.yml",
+              "sha": "b8895d9ac311d88a61a5625f5d2cb02ca8849540",
+              "size": 208,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "25f90258a3ba69caadee7d960aef9d7bdf883170",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/release.yml",
+              "sha": "ab3430f82aa25c813618a069a8ee62ee843b0d11",
+              "size": 745,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/tests-unit.yml",
+              "sha": "21357303ea81e3bff30b23c620abf1840dfb410d",
+              "size": 816,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "492aca3f86f160b0a7091a5be0731ac8933d4425",
+              "size": 3097,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "e917543fc7119688cbfb086604de0e1d96f8b1a8",
+              "size": 1068,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "c38faa2ea0372e88a386a0e5d3a8d805c97fce47",
+              "size": 6019,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "58b7c4febca96369e4f9f43dcc0ab3232eacc32b",
+              "size": 17,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "91fe5ef811bd821971b85b24b7c348a9a39312e3",
+              "size": 555,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "d8c000dfb44cbf08031e17d74fd9f478da3943ff",
+              "size": 229,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test-requirements.txt",
+              "sha": "e079f8a6038dd2dc8512967540f96ee0de172067",
+              "size": 7,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "658d240ecd2bfe5bbcd30bd21ef7403c2b8d1026",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100755",
+              "path": "tests/test_asid.py",
+              "sha": "573eb5b65ce8b1e346fa3ba0ea5944d23f75dbe3",
+              "size": 5516,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "tests/test_asm.py",
+              "sha": "54167108ff9cd95202a6b22a86ae700d954f018d",
+              "size": 246,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "vesselasid",
+              "sha": "b0b70d29d350a1ec4e2621a1e7b64ad7adcd64ad",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100755",
+              "path": "vesselasid/asid.py",
+              "sha": "22b87552f1ded66429fb5db98c72457063726649",
+              "size": 9029,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "vesselasid/asidrenderer.py",
+              "sha": "635b27d762363f62af344645d78335447f98b5c4",
+              "size": 5061,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "vesselasid/asm.py",
+              "sha": "8bc78d56a69749464bd154b05e10d72c66284b96",
+              "size": 532,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "vesselasid/baserender.py",
+              "sha": "093d94546daf197babb6f39f4007089eb9eacab6",
+              "size": 3833,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "vesselasid/charset.py",
+              "sha": "c01e8a2540699ca861400fbf58c4afc593a3b0f7",
+              "size": 2026,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "vesselasid/constants.py",
+              "sha": "43bbc95bcc3bdb193228d6ba505422d102f62378",
+              "size": 314,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "vesselasid/examplerender.py",
+              "sha": "65e39d3074535f4264a2bad14efd2eab89e93279",
+              "size": 584,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA4ODdmM2EzZTdhMzczNjcwYmE1NWI4YzM2ODFiZDQ1N2ZiNGI4YzE0CnBhcmVudCA1MjllNjQxNzZkNzE1MTY1Mzg0YWJhN2Y4ZDA4NjhjYjU3Y2U1OTE2CnBhcmVudCBiMDNhOGZiMmQ1ZDVlODk5OWQ0MzIxNTQ0MDY0NmRkM2E5MTdhMTUyCmF1dGhvciBKb3NoIEJhaWxleSA8YW5hcmtpd2lAdXNlcnMubm9yZXBseS5naXRodWIuY29tPiAxNzE1OTA2NzcwICsxMjAwCmNvbW1pdHRlciBHaXRIdWIgPG5vcmVwbHlAZ2l0aHViLmNvbT4gMTcxNTkwNjc3MCArMTIwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogd3NGY0JBQUJDQUFRQlFKbVJxalNDUkMxYVE3dXU1VWhsQUFBTDdnUUFEWFVtdVl0ZjlMWDRqeWtMVmUwcUZJMQogS3RMM2x2NGVpZjJEcWlZZEdVMitLRXR1UVNxODlaUlN3cmZWeS9KVHVCcVhhWkdORnB4aEw0UmNMeGZFQkY1RAogSFdnNm4zcDNoTXJ0enBCUGU4SG9vbzN6UDU5OGFNYVNKNnFNNVVwajhpcUZ3dlYxRGNyWllEMEVtVFlRRlRlSAogWk5vRUFWeGxxMXFvVU1LcUZBVUJmUmJ3NVRXVHh4R3J5WjdHQ1MxYjRBYm1uUitjK0dpMVAvc0FUM1lnbWZnQwogYWMzNGpYenpmaDNvUG1kbHNFWGZvcklPS0gxRlczbXN3eld6UHNPRlRXT2xXL1RRR3pZd2ZlSmxvcWRQTDJ3VQogVVUzYWVkUnM1aXc5MGVqQkNDM3Job0JaUW9McnQ4c3BSQllBUWo1d1ZjZ0kvVGRJcFBGYTJRL01Za2NmbTRXawogMEVFd3V1OGdkeWZwNVFvME1iaVAvZUdUV2QzYXpxVlFuNEFMK2Fzbk9JRlZWdklUdWorbkhQTzdzTzBBWk1USQogNG4yRWszVDdRWHJkUDUrUlRFMWRPU1p0TU56alNiQXZGN2VQTGhna3Y4Unc2bVdpR09KbVp6azM3U3BzdW9VNwogdlpEdC82d2s1ejZ1a3JMdmJJa2Jmd2hpZVIxbUJlOGdiekFJTXFtZ3M1RFhyUnZMNk1CakIwVkJLbFUxajRRawogbmlMMzdoSCtBWjBzRzZQOWlldDFKSzVUV1NmbnFkSDZXVGVoS0FJU1NINWZhK2d3TzkzUGpxTXdTbFhUaDZrNQogc2ZxQjNOcmJZcnFtRHVmdkU5NGhWZy8zclpRTVJHYkR6TEovM3FqNzBKUFh5ZlBBQzlRcTNQNG10NUlFYVZZSQogNUZmcmtjcmxyUFJnYmtwMkg2UkMKID1FY015CiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KIAoKTWVyZ2UgcHVsbCByZXF1ZXN0ICMyNSBmcm9tIGFuYXJraXdpL3JlbgoKcHlyaWdodCBmaXhlcw==",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #25 from anarkiwi/ren\n\npyright fixes",
+          "parents": [
+            {
+              "sha": "529e64176d715165384aba7f8d0868cb57ce5916"
+            },
+            {
+              "sha": "b03a8fb2d5d5e8999d43215440646dd3a917a152"
+            }
+          ],
+          "sha": "7ae0dafe3e38d37315355d63983d0c541e39c6b1",
+          "tree": {
+            "sha": "887f3a3e7a373670ba55b8c3681bd457fb4b8c14"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "e44bc9e465c2c74bd2c878e7cd12a70961e7b7b2fea518267928323ecf421ea4",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2023 Josh Bailey\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "setup.py": "efa6c71c63a09c3d15421cccc5c2ed555315b760d41f02c67803a47df63c3e29",
+          "tests/test_asid.py": "270c5ea1179e050128a4bf86e7d27c45627abd1fed8b21edc81d7eb7391df145",
+          "tests/test_asm.py": "93cfa3b77cf27d4e6585f350d0d2cee1add429b69b67d513535344ab4ece34f4",
+          "vesselasid/asid.py": "92de78d37e13a22b76d26bf67fe6c27ed66177733d03bec03d2e37926ea75ccd",
+          "vesselasid/asidrenderer.py": "5679d81a5da60588d23b439c147b9d92110f4c699c299ce1e273ffb7728b129f",
+          "vesselasid/asm.py": "9aae9c32ae376853564628781e57da696117883052d425f13c67e61996fcae84",
+          "vesselasid/baserender.py": "ae3431c0d6205c9c358b1318638fd521f5557239dd80acc3dd320d6eb3a5bdd9",
+          "vesselasid/charset.py": "189651d7559b7aabd7e5ac1a486415353a083ba0bbc5d24650d65728890ae324",
+          "vesselasid/constants.py": "41ffc96b9e8077863c2e6c60eccff259a729988a04e74630a6e3d15286302835",
+          "vesselasid/examplerender.py": "012c0f24e3f4a70721849a8ede7b3e2cf12b3610443e5743c7b31695e49ce060"
+        },
+        "tree": {
+          "sha": "887f3a3e7a373670ba55b8c3681bd457fb4b8c14",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "25e829666e7b74389b5d94f728367f44f881d42e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/dependabot.yml",
+              "sha": "b8895d9ac311d88a61a5625f5d2cb02ca8849540",
+              "size": 208,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "098449e75b4fcfeb8efb3e4d9d609c9560c6f27b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/release.yml",
+              "sha": "ab3430f82aa25c813618a069a8ee62ee843b0d11",
+              "size": 745,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/tests-unit.yml",
+              "sha": "81f2f10ba9e1b618690ef9f0f7dceac3bf93b302",
+              "size": 862,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "492aca3f86f160b0a7091a5be0731ac8933d4425",
+              "size": 3097,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "e917543fc7119688cbfb086604de0e1d96f8b1a8",
+              "size": 1068,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "c38faa2ea0372e88a386a0e5d3a8d805c97fce47",
+              "size": 6019,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "58b7c4febca96369e4f9f43dcc0ab3232eacc32b",
+              "size": 17,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "91fe5ef811bd821971b85b24b7c348a9a39312e3",
+              "size": 555,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "d8c000dfb44cbf08031e17d74fd9f478da3943ff",
+              "size": 229,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test-requirements.txt",
+              "sha": "861d293753807ddba8de80985ac46178927f2344",
+              "size": 15,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "658d240ecd2bfe5bbcd30bd21ef7403c2b8d1026",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100755",
+              "path": "tests/test_asid.py",
+              "sha": "573eb5b65ce8b1e346fa3ba0ea5944d23f75dbe3",
+              "size": 5516,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "tests/test_asm.py",
+              "sha": "54167108ff9cd95202a6b22a86ae700d954f018d",
+              "size": 246,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "vesselasid",
+              "sha": "8abe86bd18089f4cc39009be408e12e54b9dc820",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100755",
+              "path": "vesselasid/asid.py",
+              "sha": "5215cc103ff0bbbda64da3eedd9e2481dd34d37b",
+              "size": 9194,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "vesselasid/asidrenderer.py",
+              "sha": "b9daffd5f4029ed90cf2447c2c3f2984141484af",
+              "size": 5253,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "vesselasid/asm.py",
+              "sha": "8bc78d56a69749464bd154b05e10d72c66284b96",
+              "size": 532,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "vesselasid/baserender.py",
+              "sha": "093d94546daf197babb6f39f4007089eb9eacab6",
+              "size": 3833,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "vesselasid/charset.py",
+              "sha": "c01e8a2540699ca861400fbf58c4afc593a3b0f7",
+              "size": 2026,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "vesselasid/constants.py",
+              "sha": "43bbc95bcc3bdb193228d6ba505422d102f62378",
+              "size": 314,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "vesselasid/examplerender.py",
+              "sha": "65e39d3074535f4264a2bad14efd2eab89e93279",
+              "size": 584,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

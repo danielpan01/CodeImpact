@@ -1,0 +1,436 @@
+{
+  "change_url": "https://github.com/farfarfun/funapi/commit/49a847bddf3365da4625e068379c79c78e2c42e3",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_smoke.py::test_convert_openapi_v3_mocks_http_call",
+        "tests/test_smoke.py::test_convert_openapi_v3_raises_on_http_error",
+        "tests/test_smoke.py::test_convert_openapi_v3_raises_on_invalid_input_json",
+        "tests/test_smoke.py::test_convert_openapi_v3_raises_on_invalid_response_json",
+        "tests/test_smoke.py::test_convert_openapi_v3_raises_on_missing_input_file",
+        "tests/test_smoke.py::test_convert_openapi_v3_wraps_request_error_with_context",
+        "tests/test_smoke.py::test_funapi_has_no_console_script_entry_points",
+        "tests/test_smoke.py::test_generate_api_builds_config_and_delegates_without_network",
+        "tests/test_smoke.py::test_generate_api_passes_url_and_custom_template_through",
+        "tests/test_smoke.py::test_generate_api_rejects_unknown_encoding",
+        "tests/test_smoke.py::test_generate_api_rejects_url_and_path_together",
+        "tests/test_smoke.py::test_generate_api_requires_url_or_path",
+        "tests/test_smoke.py::test_generate_api_wraps_config_load_error",
+        "tests/test_smoke.py::test_import_convert_submodule",
+        "tests/test_smoke.py::test_import_generate_submodule",
+        "tests/test_smoke.py::test_import_submodules_does_not_initialize_logger",
+        "tests/test_smoke.py::test_import_top_level_package"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 17,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_smoke.py::test_convert_openapi_v3_mocks_http_call",
+        "tests/test_smoke.py::test_convert_openapi_v3_raises_on_http_error",
+        "tests/test_smoke.py::test_convert_openapi_v3_raises_on_invalid_input_json",
+        "tests/test_smoke.py::test_convert_openapi_v3_raises_on_invalid_response_json",
+        "tests/test_smoke.py::test_convert_openapi_v3_raises_on_missing_input_file",
+        "tests/test_smoke.py::test_convert_openapi_v3_wraps_request_error_with_context",
+        "tests/test_smoke.py::test_funapi_has_no_console_script_entry_points",
+        "tests/test_smoke.py::test_generate_api_builds_config_and_delegates_without_network",
+        "tests/test_smoke.py::test_generate_api_passes_url_and_custom_template_through",
+        "tests/test_smoke.py::test_generate_api_rejects_unknown_encoding",
+        "tests/test_smoke.py::test_generate_api_rejects_url_and_path_together",
+        "tests/test_smoke.py::test_generate_api_requires_url_or_path",
+        "tests/test_smoke.py::test_generate_api_wraps_config_load_error",
+        "tests/test_smoke.py::test_import_convert_submodule",
+        "tests/test_smoke.py::test_import_generate_submodule",
+        "tests/test_smoke.py::test_import_submodules_does_not_initialize_logger",
+        "tests/test_smoke.py::test_import_top_level_package"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 17,
+      "unparseable_files": []
+    }
+  },
+  "id": "meridian_159",
+  "inputs": {
+    "base": {
+      "files": {
+        "src/funapi/__init__.py": "",
+        "src/funapi/convert/__init__.py": "from .convert_openapi import convert_openapi_v3\n\n__all__ = [\"convert_openapi_v3\"]\n",
+        "src/funapi/convert/convert_openapi.py": "import json\nfrom pathlib import Path\n\nimport requests\nfrom farlog import getLogger\nfrom funfake.headers import fake_header\n\n\nclass OpenApiConvertError(RuntimeError):\n    \"\"\"调用 converter.swagger.io 转换 OpenAPI 文档失败时抛出。\"\"\"\n\n\ndef convert_openapi_v3(\n    openapi_filepath_ori: str | Path = \"openapi-ori.json\",\n    openapi_filepath_v3: str | Path = \"openapi-v3.json\",\n) -> None:\n    \"\"\"调用 converter.swagger.io，把本地 OpenAPI v2 文档转换成 v3。\n\n    Args:\n        openapi_filepath_ori: 待转换的原始 OpenAPI（v2/v3）文档路径。\n        openapi_filepath_v3: 转换结果写出的目标文件路径。\n\n    Returns:\n        None。转换结果直接写入 `openapi_filepath_v3`。\n\n    Raises:\n        FileNotFoundError: `openapi_filepath_ori` 不存在时抛出（内置行为）。\n        OpenApiConvertError: 输入文件内容不是合法 JSON、远程转换请求失败、\n            服务返回非 2xx 状态码，或返回内容不是合法 JSON 时抛出，\n            错误信息携带请求的 URL 与输入文件路径。\n    \"\"\"\n    url = \"https://converter.swagger.io/api/convert\"\n    headers = fake_header()\n    with open(openapi_filepath_ori, \"r\", encoding=\"utf-8\") as f:\n        try:\n            original_doc = json.load(f)\n        except json.JSONDecodeError as err:\n            raise OpenApiConvertError(\n                f\"读取 {openapi_filepath_ori} 失败：内容不是合法 JSON（{err}）\"\n            ) from err\n\n    try:\n        response = requests.post(\n            url,\n            json=original_doc,\n            headers=headers,\n            timeout=(5, 30),\n        )\n    except requests.RequestException as err:\n        raise OpenApiConvertError(\n            f\"调用 {url} 转换 {openapi_filepath_ori} 失败：{err}\"\n        ) from err\n    if not response.ok:\n        raise OpenApiConvertError(\n            f\"调用 {url} 转换 {openapi_filepath_ori} 失败：\"\n            f\"HTTP {response.status_code} {response.text[:200]!r}\"\n        )\n\n    try:\n        converted_doc = response.json()\n    except ValueError as err:\n        raise OpenApiConvertError(\n            f\"调用 {url} 转换 {openapi_filepath_ori} 失败：响应不是合法 JSON\"\n        ) from err\n\n    with open(openapi_filepath_v3, \"w\", encoding=\"utf-8\") as f:\n        f.write(json.dumps(converted_doc, indent=4, ensure_ascii=False))\n    getLogger(\"funapi\").success(f\"converted success: {openapi_filepath_v3}\")\n",
+        "src/funapi/generate/__init__.py": "from .core import generate_api\n\n__all__ = [\"generate_api\"]\n",
+        "src/funapi/generate/core.py": "import codecs\nfrom pathlib import Path\n\nfrom openapi_python_client import MetaType, generate\nfrom openapi_python_client.config import Config, ConfigFile\n\n\nclass GenerateApiError(ValueError):\n    \"\"\"生成 API 客户端过程中，参数或配置不合法时抛出。\"\"\"\n\n\ndef _process_config(\n    *,\n    url: str | None,\n    path: Path | None,\n    config_path: Path | None,\n    meta_type: MetaType,\n    file_encoding: str,\n    overwrite: bool,\n    output_path: Path | None,\n) -> Config:\n    \"\"\"校验入参并构建 `openapi-python-client` 所需的 `Config`。\n\n    Args:\n        url: OpenAPI 文档的 URL，与 `path` 二选一。\n        path: 本地 OpenAPI 文档路径，与 `url` 二选一。\n        config_path: 自定义生成器配置文件路径，可选。\n        meta_type: 生成客户端时使用的元信息类型（如 poetry/setup）。\n        file_encoding: 读取 OpenAPI 文档时使用的编码。\n        overwrite: 目标目录已存在时是否覆盖。\n        output_path: 生成客户端代码的输出目录，可选。\n\n    Returns:\n        构建好的 `Config` 对象。\n\n    Raises:\n        GenerateApiError: `url`/`path` 同时提供或都未提供、`file_encoding`\n            不是合法编码、或 `config_path` 指向的配置文件加载失败时抛出。\n    \"\"\"\n    source: Path | str\n    if url and not path:\n        source = url\n    elif path and not url:\n        source = path\n    elif url and path:\n        raise GenerateApiError(\"Provide either --url or --path, not both\")\n    else:\n        raise GenerateApiError(\"You must either provide --url or --path\")\n\n    try:\n        codecs.getencoder(file_encoding)\n    except LookupError as err:\n        raise GenerateApiError(f\"Unknown encoding: {file_encoding}\") from err\n\n    if not config_path:\n        config_file = ConfigFile()\n    else:\n        try:\n            config_file = ConfigFile.load_from_path(path=config_path)\n        except Exception as err:\n            raise GenerateApiError(\n                f\"Failed to load generator config from {config_path}: {err}\"\n            ) from err\n\n    return Config.from_sources(\n        config_file,\n        meta_type,\n        source,\n        file_encoding,\n        overwrite,\n        output_path=output_path,\n    )\n\n\ndef generate_api(\n    url: str | None = None,\n    path: Path | None = None,\n    custom_template_path: Path | None = None,\n    meta: MetaType = MetaType.POETRY,\n    file_encoding: str = \"utf-8\",\n    config_path: Path | None = None,\n    overwrite: bool = False,\n    output_path: Path | None = None,\n) -> None:\n    \"\"\"根据 OpenAPI 文档生成一个新的 API 客户端库。\n\n    Args:\n        url: OpenAPI 文档的 URL，与 `path` 二选一。\n        path: 本地 OpenAPI 文档路径，与 `url` 二选一。\n        custom_template_path: 自定义模板目录路径，可选。\n        meta: 生成客户端时使用的元信息类型，默认 `MetaType.POETRY`。\n        file_encoding: 读取 OpenAPI 文档时使用的编码，默认 `\"utf-8\"`。\n        config_path: 自定义生成器配置文件路径，可选。\n        overwrite: 目标目录已存在时是否覆盖，默认 `False`。\n        output_path: 生成客户端代码的输出目录，默认使用生成器的默认规则。\n\n    Returns:\n        None。生成的客户端代码直接写入 `output_path`（或默认输出目录）。\n\n    Raises:\n        GenerateApiError: 参数不合法或配置文件加载失败时抛出。\n    \"\"\"\n    config = _process_config(\n        url=url,\n        path=path,\n        config_path=config_path,\n        meta_type=meta,\n        file_encoding=file_encoding,\n        overwrite=overwrite,\n        output_path=output_path,\n    )\n    generate(\n        custom_template_path=custom_template_path,\n        config=config,\n    )\n",
+        "tests/test_smoke.py": "\"\"\"funapi 的轻量级冒烟测试。\n\nfunapi 是一个提供两个公开入口的小型 OpenAPI 工具集：\n\n- ``funapi.convert.convert_openapi_v3``：通过 POST 请求外部服务\n  ``converter.swagger.io``，将本地 OpenAPI 2.0/3.0 JSON 文件转换为 v3。\n  这里始终模拟 HTTP 调用，测试不得访问真实网络。\n- ``funapi.generate.generate_api``：对\n  ``openapi_python_client.generate`` 的薄封装，用于根据 OpenAPI 文档（本地\n  文件或 URL）生成客户端库。网络请求、代码生成和文件写入由第三方\n  ``openapi_python_client`` 完成，因此这里也会模拟该调用，只验证 funapi\n  自身的配置构建逻辑。\n\n本文件不会访问真实网络，不会在 pytest 的 ``tmp_path`` 之外产生文件系统副作用，\n也不会使用外部凭据。\n\"\"\"\n\nimport json\nimport sys\nfrom pathlib import Path\nfrom unittest import mock\n\nimport pytest\nimport requests\n\n# ---------------------------------------------------------------------------\n# 导入冒烟测试\n# ---------------------------------------------------------------------------\n\n\ndef test_import_top_level_package():\n    import funapi  # noqa: F401\n\n\ndef test_import_convert_submodule():\n    import funapi.convert\n\n    assert hasattr(funapi.convert, \"convert_openapi_v3\")\n    assert callable(funapi.convert.convert_openapi_v3)\n\n\ndef test_import_generate_submodule():\n    import funapi.generate\n\n    assert hasattr(funapi.generate, \"generate_api\")\n    assert callable(funapi.generate.generate_api)\n\n\ndef test_import_submodules_does_not_initialize_logger(monkeypatch):\n    \"\"\"导入公开子模块不能触发 farlog 的目录初始化。\"\"\"\n    import farlog\n\n    def fail_get_logger(*args, **kwargs):\n        raise AssertionError(\"import must not initialize a logger\")\n\n    module_names = (\n        \"funapi.convert\",\n        \"funapi.convert.convert_openapi\",\n        \"funapi.generate\",\n        \"funapi.generate.core\",\n    )\n    for name in module_names:\n        sys.modules.pop(name, None)\n\n    with monkeypatch.context() as context:\n        context.setattr(farlog, \"getLogger\", fail_get_logger)\n        import funapi.convert\n        import funapi.generate  # noqa: F401\n\n    for name in module_names:\n        sys.modules.pop(name, None)\n\n\n# ---------------------------------------------------------------------------\n# funapi.convert.convert_openapi_v3\n# ---------------------------------------------------------------------------\n\n\ndef test_convert_openapi_v3_mocks_http_call(tmp_path):\n    \"\"\"验证 convert_openapi_v3 不会访问真实的 converter.swagger.io。\n\n    模拟 ``requests.post``（由 funapi.convert.convert_openapi 直接导入），\n    确保不发起网络请求，并验证请求与响应的衔接正确。\n    \"\"\"\n    from funapi.convert.convert_openapi import convert_openapi_v3\n\n    ori_path = tmp_path / \"openapi-ori.json\"\n    v3_path = tmp_path / \"openapi-v3.json\"\n\n    original_doc = {\"swagger\": \"2.0\", \"info\": {\"title\": \"demo\", \"version\": \"1\"}}\n    converted_doc = {\"openapi\": \"3.0.0\", \"info\": {\"title\": \"demo\", \"version\": \"1\"}}\n\n    ori_path.write_text(json.dumps(original_doc), encoding=\"utf-8\")\n\n    fake_response = mock.Mock()\n    fake_response.json.return_value = converted_doc\n\n    with mock.patch(\n        \"funapi.convert.convert_openapi.requests.post\", return_value=fake_response\n    ) as mock_post:\n        convert_openapi_v3(\n            openapi_filepath_ori=str(ori_path),\n            openapi_filepath_v3=str(v3_path),\n        )\n\n    # 不访问真实网络：requests.post 应只调用一次，并使用外部转换服务的 URL。\n    mock_post.assert_called_once()\n    called_args, called_kwargs = mock_post.call_args\n    assert called_args[0] == \"https://converter.swagger.io/api/convert\"\n    assert called_kwargs[\"json\"] == original_doc\n    assert \"headers\" in called_kwargs\n    assert called_kwargs[\"timeout\"] == (5, 30)\n\n    # 模拟的转换文档应被正确写出。\n    assert v3_path.exists()\n    assert json.loads(v3_path.read_text(encoding=\"utf-8\")) == converted_doc\n\n\ndef test_convert_openapi_v3_raises_on_missing_input_file(tmp_path):\n    \"\"\"验证输入文件不存在时会明确失败且不会吞掉异常。\n\n    这也证明读取文件前不会发起网络请求（requests.post 仍被模拟）。\n    \"\"\"\n    from funapi.convert.convert_openapi import convert_openapi_v3\n\n    missing = tmp_path / \"does-not-exist.json\"\n\n    with (\n        mock.patch(\"funapi.convert.convert_openapi.requests.post\") as mock_post,\n        pytest.raises(FileNotFoundError),\n    ):\n        convert_openapi_v3(\n            openapi_filepath_ori=str(missing),\n            openapi_filepath_v3=str(tmp_path / \"out.json\"),\n        )\n\n    mock_post.assert_not_called()\n\n\ndef test_convert_openapi_v3_raises_on_invalid_input_json(tmp_path):\n    \"\"\"输入文件不是合法 JSON 时抛出带文件路径上下文的领域异常，且不发起请求。\"\"\"\n    from funapi.convert.convert_openapi import OpenApiConvertError, convert_openapi_v3\n\n    ori_path = tmp_path / \"openapi-ori.json\"\n    ori_path.write_text(\"{not json\", encoding=\"utf-8\")\n\n    with (\n        mock.patch(\"funapi.convert.convert_openapi.requests.post\") as mock_post,\n        pytest.raises(OpenApiConvertError) as exc_info,\n    ):\n        convert_openapi_v3(ori_path, tmp_path / \"out.json\")\n\n    assert str(ori_path) in str(exc_info.value)\n    assert isinstance(exc_info.value.__cause__, json.JSONDecodeError)\n    mock_post.assert_not_called()\n\n\ndef test_convert_openapi_v3_raises_on_http_error(tmp_path):\n    from funapi.convert.convert_openapi import OpenApiConvertError, convert_openapi_v3\n\n    ori_path = tmp_path / \"openapi-ori.json\"\n    ori_path.write_text(\"{}\", encoding=\"utf-8\")\n    response = mock.Mock(ok=False, status_code=503, text=\"unavailable\")\n\n    with (\n        mock.patch(\n            \"funapi.convert.convert_openapi.requests.post\", return_value=response\n        ),\n        pytest.raises(OpenApiConvertError, match=r\"503.*unavailable\"),\n    ):\n        convert_openapi_v3(ori_path, tmp_path / \"out.json\")\n\n\ndef test_convert_openapi_v3_raises_on_invalid_response_json(tmp_path):\n    from funapi.convert.convert_openapi import OpenApiConvertError, convert_openapi_v3\n\n    ori_path = tmp_path / \"openapi-ori.json\"\n    ori_path.write_text(\"{}\", encoding=\"utf-8\")\n    response = mock.Mock(ok=True)\n    response.json.side_effect = ValueError(\"invalid JSON\")\n\n    with (\n        mock.patch(\n            \"funapi.convert.convert_openapi.requests.post\", return_value=response\n        ),\n        pytest.raises(OpenApiConvertError, match=r\"响应不是合法 JSON\"),\n    ):\n        convert_openapi_v3(ori_path, tmp_path / \"out.json\")\n\n\ndef test_convert_openapi_v3_wraps_request_error_with_context(tmp_path):\n    from funapi.convert.convert_openapi import OpenApiConvertError, convert_openapi_v3\n\n    ori_path = tmp_path / \"openapi-ori.json\"\n    ori_path.write_text(\"{}\", encoding=\"utf-8\")\n\n    with (\n        mock.patch(\n            \"funapi.convert.convert_openapi.requests.post\",\n            side_effect=requests.ConnectionError(\"connection refused\"),\n        ),\n        pytest.raises(OpenApiConvertError) as exc_info,\n    ):\n        convert_openapi_v3(ori_path, tmp_path / \"out.json\")\n\n    message = str(exc_info.value)\n    assert \"https://converter.swagger.io/api/convert\" in message\n    assert str(ori_path) in message\n    assert isinstance(exc_info.value.__cause__, requests.ConnectionError)\n\n\n# ---------------------------------------------------------------------------\n# funapi.generate.generate_api\n# ---------------------------------------------------------------------------\n\n\ndef test_generate_api_requires_url_or_path():\n    \"\"\"验证未提供 --url 和 --path 时 _process_config 会抛出异常。\n\n    这是 funapi 自身的校验逻辑（不涉及网络或代码生成），因此直接测试而不跳过。\n    \"\"\"\n    from funapi.generate.core import GenerateApiError, generate_api\n\n    with pytest.raises(GenerateApiError, match=\"either provide --url or --path\"):\n        generate_api(url=None, path=None)\n\n\ndef test_generate_api_rejects_url_and_path_together():\n    \"\"\"验证同时提供 --url 和 --path 时 _process_config 也会抛出异常。\"\"\"\n    from funapi.generate.core import GenerateApiError, generate_api\n\n    with pytest.raises(GenerateApiError, match=\"either --url or --path, not both\"):\n        generate_api(url=\"https://example.com/openapi.json\", path=Path(\"some.json\"))\n\n\ndef test_generate_api_rejects_unknown_encoding(tmp_path):\n    from funapi.generate.core import GenerateApiError, generate_api\n\n    with pytest.raises(GenerateApiError, match=\"Unknown encoding: invalid-encoding\"):\n        generate_api(path=tmp_path / \"openapi.json\", file_encoding=\"invalid-encoding\")\n\n\ndef test_generate_api_wraps_config_load_error(tmp_path):\n    from funapi.generate import core as generate_core\n\n    config_path = tmp_path / \"missing-config.yaml\"\n    with (\n        mock.patch.object(\n            generate_core.ConfigFile,\n            \"load_from_path\",\n            side_effect=OSError(\"permission denied\"),\n        ),\n        pytest.raises(generate_core.GenerateApiError) as exc_info,\n    ):\n        generate_core.generate_api(\n            path=tmp_path / \"openapi.json\", config_path=config_path\n        )\n\n    assert str(config_path) in str(exc_info.value)\n    assert isinstance(exc_info.value.__cause__, OSError)\n\n\ndef test_generate_api_builds_config_and_delegates_without_network(tmp_path):\n    \"\"\"验证 generate_api 会根据本地路径构建 Config 并交给\n    openapi_python_client.generate()。\n\n    模拟该调用，确保不进行真实代码生成、网络访问或文件写入。\n    \"\"\"\n    from funapi.generate import core as generate_core\n\n    fake_source = tmp_path / \"openapi.json\"\n    fake_source.write_text(\"{}\", encoding=\"utf-8\")\n\n    with mock.patch.object(generate_core, \"generate\") as mock_generate:\n        mock_generate.return_value = []\n        generate_core.generate_api(path=fake_source)\n\n    mock_generate.assert_called_once()\n    _, call_kwargs = mock_generate.call_args\n    config = call_kwargs[\"config\"]\n    assert config.document_source == fake_source\n    assert config.file_encoding == \"utf-8\"\n\n\ndef test_generate_api_passes_url_and_custom_template_through(tmp_path):\n    \"\"\"URL 入口与自定义模板目录应原样传给 openapi_python_client.generate()。\"\"\"\n    from funapi.generate import core as generate_core\n\n    template_dir = tmp_path / \"templates\"\n    template_dir.mkdir()\n\n    with mock.patch.object(generate_core, \"generate\") as mock_generate:\n        mock_generate.return_value = []\n        generate_core.generate_api(\n            url=\"https://example.com/openapi.json\",\n            custom_template_path=template_dir,\n            output_path=tmp_path / \"out\",\n            overwrite=True,\n        )\n\n    _, call_kwargs = mock_generate.call_args\n    assert call_kwargs[\"custom_template_path\"] == template_dir\n    config = call_kwargs[\"config\"]\n    assert config.document_source == \"https://example.com/openapi.json\"\n    assert config.overwrite is True\n\n\ndef test_funapi_has_no_console_script_entry_points():\n    \"\"\"funapi 是纯库，不应声明 CLI 入口；用包元数据断言这一事实。\"\"\"\n    from importlib import metadata\n\n    entry_points = metadata.distribution(\"funapi\").entry_points\n    assert [ep.name for ep in entry_points if ep.group == \"console_scripts\"] == []\n"
+      }
+    },
+    "head": {
+      "files": {
+        "src/funapi/__init__.py": "",
+        "src/funapi/convert/__init__.py": "from .convert_openapi import convert_openapi_v3\n\n__all__ = [\"convert_openapi_v3\"]\n",
+        "src/funapi/convert/convert_openapi.py": "import json\nfrom pathlib import Path\n\nimport requests\nfrom farlog import getLogger\nfrom funfake.headers import fake_header\n\n\nclass OpenApiConvertError(RuntimeError):\n    \"\"\"调用 converter.swagger.io 转换 OpenAPI 文档失败时抛出。\"\"\"\n\n\ndef convert_openapi_v3(\n    openapi_filepath_ori: str | Path = \"openapi-ori.json\",\n    openapi_filepath_v3: str | Path = \"openapi-v3.json\",\n) -> None:\n    \"\"\"调用 converter.swagger.io，把本地 OpenAPI v2 文档转换成 v3。\n\n    Args:\n        openapi_filepath_ori: 待转换的原始 OpenAPI（v2/v3）文档路径。\n        openapi_filepath_v3: 转换结果写出的目标文件路径。\n\n    Returns:\n        None。转换结果直接写入 `openapi_filepath_v3`。\n\n    Raises:\n        FileNotFoundError: `openapi_filepath_ori` 不存在时抛出（内置行为）。\n        OpenApiConvertError: 输入文件内容不是合法 JSON、远程转换请求失败、\n            服务返回非 2xx 状态码，或返回内容不是合法 JSON 时抛出，\n            错误信息携带请求的 URL 与输入文件路径。\n    \"\"\"\n    url = \"https://converter.swagger.io/api/convert\"\n    headers = fake_header()\n    with open(openapi_filepath_ori, \"r\", encoding=\"utf-8\") as f:\n        try:\n            original_doc = json.load(f)\n        except json.JSONDecodeError as err:\n            raise OpenApiConvertError(\n                f\"读取 {openapi_filepath_ori} 失败：内容不是合法 JSON（{err}）\"\n            ) from err\n\n    try:\n        response = requests.post(\n            url,\n            json=original_doc,\n            headers=headers,\n            timeout=(5, 30),\n        )\n    except requests.RequestException as err:\n        raise OpenApiConvertError(\n            f\"调用 {url} 转换 {openapi_filepath_ori} 失败：{err}\"\n        ) from err\n    if not response.ok:\n        raise OpenApiConvertError(\n            f\"调用 {url} 转换 {openapi_filepath_ori} 失败：\"\n            f\"HTTP {response.status_code} {response.text[:200]!r}\"\n        )\n\n    try:\n        converted_doc = response.json()\n    except ValueError as err:\n        raise OpenApiConvertError(\n            f\"调用 {url} 转换 {openapi_filepath_ori} 失败：响应不是合法 JSON\"\n        ) from err\n\n    with open(openapi_filepath_v3, \"w\", encoding=\"utf-8\") as f:\n        f.write(json.dumps(converted_doc, indent=4, ensure_ascii=False))\n    getLogger(\"funapi\").success(f\"converted success: {openapi_filepath_v3}\")\n",
+        "src/funapi/generate/__init__.py": "from .core import generate_api\n\n__all__ = [\"generate_api\"]\n",
+        "src/funapi/generate/core.py": "import codecs\nfrom pathlib import Path\n\nfrom openapi_python_client import MetaType, generate\nfrom openapi_python_client.config import Config, ConfigFile\n\n\nclass GenerateApiError(ValueError):\n    \"\"\"生成 API 客户端过程中，参数或配置不合法时抛出。\"\"\"\n\n\ndef _process_config(\n    *,\n    url: str | None,\n    path: Path | None,\n    config_path: Path | None,\n    meta_type: MetaType,\n    file_encoding: str,\n    overwrite: bool,\n    output_path: Path | None,\n) -> Config:\n    \"\"\"校验入参并构建 `openapi-python-client` 所需的 `Config`。\n\n    Args:\n        url: OpenAPI 文档的 URL，与 `path` 二选一。\n        path: 本地 OpenAPI 文档路径，与 `url` 二选一。\n        config_path: 自定义生成器配置文件路径，可选。\n        meta_type: 生成客户端时使用的元信息类型（如 poetry/setup）。\n        file_encoding: 读取 OpenAPI 文档时使用的编码。\n        overwrite: 目标目录已存在时是否覆盖。\n        output_path: 生成客户端代码的输出目录，可选。\n\n    Returns:\n        构建好的 `Config` 对象。\n\n    Raises:\n        GenerateApiError: `url`/`path` 同时提供或都未提供、`file_encoding`\n            不是合法编码、或 `config_path` 指向的配置文件加载失败时抛出。\n    \"\"\"\n    source: Path | str\n    if url and not path:\n        source = url\n    elif path and not url:\n        source = path\n    elif url and path:\n        raise GenerateApiError(\"Provide either --url or --path, not both\")\n    else:\n        raise GenerateApiError(\"You must either provide --url or --path\")\n\n    try:\n        codecs.getencoder(file_encoding)\n    except LookupError as err:\n        raise GenerateApiError(f\"Unknown encoding: {file_encoding}\") from err\n\n    if not config_path:\n        config_file = ConfigFile()\n    else:\n        try:\n            config_file = ConfigFile.load_from_path(path=config_path)\n        except Exception as err:\n            raise GenerateApiError(\n                f\"Failed to load generator config from {config_path}: {err}\"\n            ) from err\n\n    return Config.from_sources(\n        config_file=config_file,\n        meta_type=meta_type,\n        document_source=source,\n        file_encoding=file_encoding,\n        overwrite=overwrite,\n        output_path=output_path,\n    )\n\n\ndef generate_api(\n    url: str | None = None,\n    path: Path | None = None,\n    custom_template_path: Path | None = None,\n    meta: MetaType = MetaType.POETRY,\n    file_encoding: str = \"utf-8\",\n    config_path: Path | None = None,\n    overwrite: bool = False,\n    output_path: Path | None = None,\n) -> None:\n    \"\"\"根据 OpenAPI 文档生成一个新的 API 客户端库。\n\n    Args:\n        url: OpenAPI 文档的 URL，与 `path` 二选一。\n        path: 本地 OpenAPI 文档路径，与 `url` 二选一。\n        custom_template_path: 自定义模板目录路径，可选。\n        meta: 生成客户端时使用的元信息类型，默认 `MetaType.POETRY`。\n        file_encoding: 读取 OpenAPI 文档时使用的编码，默认 `\"utf-8\"`。\n        config_path: 自定义生成器配置文件路径，可选。\n        overwrite: 目标目录已存在时是否覆盖，默认 `False`。\n        output_path: 生成客户端代码的输出目录，默认使用生成器的默认规则。\n\n    Returns:\n        None。生成的客户端代码直接写入 `output_path`（或默认输出目录）。\n\n    Raises:\n        GenerateApiError: 参数不合法或配置文件加载失败时抛出。\n    \"\"\"\n    config = _process_config(\n        url=url,\n        path=path,\n        config_path=config_path,\n        meta_type=meta,\n        file_encoding=file_encoding,\n        overwrite=overwrite,\n        output_path=output_path,\n    )\n    generate(\n        custom_template_path=custom_template_path,\n        config=config,\n    )\n",
+        "tests/test_smoke.py": "\"\"\"funapi 的轻量级冒烟测试。\n\nfunapi 是一个提供两个公开入口的小型 OpenAPI 工具集：\n\n- ``funapi.convert.convert_openapi_v3``：通过 POST 请求外部服务\n  ``converter.swagger.io``，将本地 OpenAPI 2.0/3.0 JSON 文件转换为 v3。\n  这里始终模拟 HTTP 调用，测试不得访问真实网络。\n- ``funapi.generate.generate_api``：对\n  ``openapi_python_client.generate`` 的薄封装，用于根据 OpenAPI 文档（本地\n  文件或 URL）生成客户端库。网络请求、代码生成和文件写入由第三方\n  ``openapi_python_client`` 完成，因此这里也会模拟该调用，只验证 funapi\n  自身的配置构建逻辑。\n\n本文件不会访问真实网络，不会在 pytest 的 ``tmp_path`` 之外产生文件系统副作用，\n也不会使用外部凭据。\n\"\"\"\n\nimport json\nimport sys\nfrom pathlib import Path\nfrom unittest import mock\n\nimport pytest\nimport requests\n\n# ---------------------------------------------------------------------------\n# 导入冒烟测试\n# ---------------------------------------------------------------------------\n\n\ndef test_import_top_level_package():\n    import funapi  # noqa: F401\n\n\ndef test_import_convert_submodule():\n    import funapi.convert\n\n    assert hasattr(funapi.convert, \"convert_openapi_v3\")\n    assert callable(funapi.convert.convert_openapi_v3)\n\n\ndef test_import_generate_submodule():\n    import funapi.generate\n\n    assert hasattr(funapi.generate, \"generate_api\")\n    assert callable(funapi.generate.generate_api)\n\n\ndef test_import_submodules_does_not_initialize_logger(monkeypatch):\n    \"\"\"导入公开子模块不能触发 farlog 的目录初始化。\"\"\"\n    import farlog\n\n    def fail_get_logger(*args, **kwargs):\n        raise AssertionError(\"import must not initialize a logger\")\n\n    module_names = (\n        \"funapi.convert\",\n        \"funapi.convert.convert_openapi\",\n        \"funapi.generate\",\n        \"funapi.generate.core\",\n    )\n    for name in module_names:\n        sys.modules.pop(name, None)\n\n    with monkeypatch.context() as context:\n        context.setattr(farlog, \"getLogger\", fail_get_logger)\n        import funapi.convert\n        import funapi.generate  # noqa: F401\n\n    for name in module_names:\n        sys.modules.pop(name, None)\n\n\n# ---------------------------------------------------------------------------\n# funapi.convert.convert_openapi_v3\n# ---------------------------------------------------------------------------\n\n\ndef test_convert_openapi_v3_mocks_http_call(tmp_path):\n    \"\"\"验证 convert_openapi_v3 不会访问真实的 converter.swagger.io。\n\n    模拟 ``requests.post``（由 funapi.convert.convert_openapi 直接导入），\n    确保不发起网络请求，并验证请求与响应的衔接正确。\n    \"\"\"\n    from funapi.convert.convert_openapi import convert_openapi_v3\n\n    ori_path = tmp_path / \"openapi-ori.json\"\n    v3_path = tmp_path / \"openapi-v3.json\"\n\n    original_doc = {\"swagger\": \"2.0\", \"info\": {\"title\": \"demo\", \"version\": \"1\"}}\n    converted_doc = {\"openapi\": \"3.0.0\", \"info\": {\"title\": \"demo\", \"version\": \"1\"}}\n\n    ori_path.write_text(json.dumps(original_doc), encoding=\"utf-8\")\n\n    fake_response = mock.Mock()\n    fake_response.json.return_value = converted_doc\n\n    with mock.patch(\n        \"funapi.convert.convert_openapi.requests.post\", return_value=fake_response\n    ) as mock_post:\n        convert_openapi_v3(\n            openapi_filepath_ori=str(ori_path),\n            openapi_filepath_v3=str(v3_path),\n        )\n\n    # 不访问真实网络：requests.post 应只调用一次，并使用外部转换服务的 URL。\n    mock_post.assert_called_once()\n    called_args, called_kwargs = mock_post.call_args\n    assert called_args[0] == \"https://converter.swagger.io/api/convert\"\n    assert called_kwargs[\"json\"] == original_doc\n    assert \"headers\" in called_kwargs\n    assert called_kwargs[\"timeout\"] == (5, 30)\n\n    # 模拟的转换文档应被正确写出。\n    assert v3_path.exists()\n    assert json.loads(v3_path.read_text(encoding=\"utf-8\")) == converted_doc\n\n\ndef test_convert_openapi_v3_raises_on_missing_input_file(tmp_path):\n    \"\"\"验证输入文件不存在时会明确失败且不会吞掉异常。\n\n    这也证明读取文件前不会发起网络请求（requests.post 仍被模拟）。\n    \"\"\"\n    from funapi.convert.convert_openapi import convert_openapi_v3\n\n    missing = tmp_path / \"does-not-exist.json\"\n\n    with (\n        mock.patch(\"funapi.convert.convert_openapi.requests.post\") as mock_post,\n        pytest.raises(FileNotFoundError),\n    ):\n        convert_openapi_v3(\n            openapi_filepath_ori=str(missing),\n            openapi_filepath_v3=str(tmp_path / \"out.json\"),\n        )\n\n    mock_post.assert_not_called()\n\n\ndef test_convert_openapi_v3_raises_on_invalid_input_json(tmp_path):\n    \"\"\"输入文件不是合法 JSON 时抛出带文件路径上下文的领域异常，且不发起请求。\"\"\"\n    from funapi.convert.convert_openapi import OpenApiConvertError, convert_openapi_v3\n\n    ori_path = tmp_path / \"openapi-ori.json\"\n    ori_path.write_text(\"{not json\", encoding=\"utf-8\")\n\n    with (\n        mock.patch(\"funapi.convert.convert_openapi.requests.post\") as mock_post,\n        pytest.raises(OpenApiConvertError) as exc_info,\n    ):\n        convert_openapi_v3(ori_path, tmp_path / \"out.json\")\n\n    assert str(ori_path) in str(exc_info.value)\n    assert isinstance(exc_info.value.__cause__, json.JSONDecodeError)\n    mock_post.assert_not_called()\n\n\ndef test_convert_openapi_v3_raises_on_http_error(tmp_path):\n    from funapi.convert.convert_openapi import OpenApiConvertError, convert_openapi_v3\n\n    ori_path = tmp_path / \"openapi-ori.json\"\n    ori_path.write_text(\"{}\", encoding=\"utf-8\")\n    response = mock.Mock(ok=False, status_code=503, text=\"unavailable\")\n\n    with (\n        mock.patch(\n            \"funapi.convert.convert_openapi.requests.post\", return_value=response\n        ),\n        pytest.raises(OpenApiConvertError, match=r\"503.*unavailable\"),\n    ):\n        convert_openapi_v3(ori_path, tmp_path / \"out.json\")\n\n\ndef test_convert_openapi_v3_raises_on_invalid_response_json(tmp_path):\n    from funapi.convert.convert_openapi import OpenApiConvertError, convert_openapi_v3\n\n    ori_path = tmp_path / \"openapi-ori.json\"\n    ori_path.write_text(\"{}\", encoding=\"utf-8\")\n    response = mock.Mock(ok=True)\n    response.json.side_effect = ValueError(\"invalid JSON\")\n\n    with (\n        mock.patch(\n            \"funapi.convert.convert_openapi.requests.post\", return_value=response\n        ),\n        pytest.raises(OpenApiConvertError, match=r\"响应不是合法 JSON\"),\n    ):\n        convert_openapi_v3(ori_path, tmp_path / \"out.json\")\n\n\ndef test_convert_openapi_v3_wraps_request_error_with_context(tmp_path):\n    from funapi.convert.convert_openapi import OpenApiConvertError, convert_openapi_v3\n\n    ori_path = tmp_path / \"openapi-ori.json\"\n    ori_path.write_text(\"{}\", encoding=\"utf-8\")\n\n    with (\n        mock.patch(\n            \"funapi.convert.convert_openapi.requests.post\",\n            side_effect=requests.ConnectionError(\"connection refused\"),\n        ),\n        pytest.raises(OpenApiConvertError) as exc_info,\n    ):\n        convert_openapi_v3(ori_path, tmp_path / \"out.json\")\n\n    message = str(exc_info.value)\n    assert \"https://converter.swagger.io/api/convert\" in message\n    assert str(ori_path) in message\n    assert isinstance(exc_info.value.__cause__, requests.ConnectionError)\n\n\n# ---------------------------------------------------------------------------\n# funapi.generate.generate_api\n# ---------------------------------------------------------------------------\n\n\ndef test_generate_api_requires_url_or_path():\n    \"\"\"验证未提供 --url 和 --path 时 _process_config 会抛出异常。\n\n    这是 funapi 自身的校验逻辑（不涉及网络或代码生成），因此直接测试而不跳过。\n    \"\"\"\n    from funapi.generate.core import GenerateApiError, generate_api\n\n    with pytest.raises(GenerateApiError, match=\"either provide --url or --path\"):\n        generate_api(url=None, path=None)\n\n\ndef test_generate_api_rejects_url_and_path_together():\n    \"\"\"验证同时提供 --url 和 --path 时 _process_config 也会抛出异常。\"\"\"\n    from funapi.generate.core import GenerateApiError, generate_api\n\n    with pytest.raises(GenerateApiError, match=\"either --url or --path, not both\"):\n        generate_api(url=\"https://example.com/openapi.json\", path=Path(\"some.json\"))\n\n\ndef test_generate_api_rejects_unknown_encoding(tmp_path):\n    from funapi.generate.core import GenerateApiError, generate_api\n\n    with pytest.raises(GenerateApiError, match=\"Unknown encoding: invalid-encoding\"):\n        generate_api(path=tmp_path / \"openapi.json\", file_encoding=\"invalid-encoding\")\n\n\ndef test_generate_api_wraps_config_load_error(tmp_path):\n    from funapi.generate import core as generate_core\n\n    config_path = tmp_path / \"missing-config.yaml\"\n    with (\n        mock.patch.object(\n            generate_core.ConfigFile,\n            \"load_from_path\",\n            side_effect=OSError(\"permission denied\"),\n        ),\n        pytest.raises(generate_core.GenerateApiError) as exc_info,\n    ):\n        generate_core.generate_api(\n            path=tmp_path / \"openapi.json\", config_path=config_path\n        )\n\n    assert str(config_path) in str(exc_info.value)\n    assert isinstance(exc_info.value.__cause__, OSError)\n\n\ndef test_generate_api_builds_config_and_delegates_without_network(tmp_path):\n    \"\"\"验证 generate_api 会根据本地路径构建 Config 并交给\n    openapi_python_client.generate()。\n\n    模拟该调用，确保不进行真实代码生成、网络访问或文件写入。\n    \"\"\"\n    from funapi.generate import core as generate_core\n\n    fake_source = tmp_path / \"openapi.json\"\n    fake_source.write_text(\"{}\", encoding=\"utf-8\")\n\n    with mock.patch.object(generate_core, \"generate\") as mock_generate:\n        mock_generate.return_value = []\n        generate_core.generate_api(path=fake_source)\n\n    mock_generate.assert_called_once()\n    _, call_kwargs = mock_generate.call_args\n    config = call_kwargs[\"config\"]\n    assert config.document_source == fake_source\n    assert config.file_encoding == \"utf-8\"\n\n\ndef test_generate_api_passes_url_and_custom_template_through(tmp_path):\n    \"\"\"URL 入口与自定义模板目录应原样传给 openapi_python_client.generate()。\"\"\"\n    from funapi.generate import core as generate_core\n\n    template_dir = tmp_path / \"templates\"\n    template_dir.mkdir()\n\n    with mock.patch.object(generate_core, \"generate\") as mock_generate:\n        mock_generate.return_value = []\n        generate_core.generate_api(\n            url=\"https://example.com/openapi.json\",\n            custom_template_path=template_dir,\n            output_path=tmp_path / \"out\",\n            overwrite=True,\n        )\n\n    _, call_kwargs = mock_generate.call_args\n    assert call_kwargs[\"custom_template_path\"] == template_dir\n    config = call_kwargs[\"config\"]\n    assert config.document_source == \"https://example.com/openapi.json\"\n    assert config.overwrite is True\n\n\ndef test_funapi_has_no_console_script_entry_points():\n    \"\"\"funapi 是纯库，不应声明 CLI 入口；用包元数据断言这一事实。\"\"\"\n    from importlib import metadata\n\n    entry_points = metadata.distribution(\"funapi\").entry_points\n    assert [ep.name for ep in entry_points if ep.group == \"console_scripts\"] == []\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "farfarfun/funapi",
+  "repository_url": "https://github.com/farfarfun/funapi",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[project]\nname = \"funapi\"\nversion = \"1.0.4\"\ndescription = \"OpenAPI 工具集：根据 OpenAPI/Swagger 文档一键生成 Python API 客户端代码，并提供 OpenAPI v2 转 v3 的辅助函数\"\nreadme = \"README.md\"\nrequires-python = \">=3.10\"\nlicense = \"MIT\"\nlicense-files = [\"LICENSE\"]\ndependencies = [ \"farlog>=1.1.7\", \"openapi-python-client>=0.21.0\", \"funfake>=1.1.5\", \"requests>=2.33.0\",]\n\n[[project.authors]]\nname = \"牛哥\"\nemail = \"niuliangtao@qq.com\"\n\n[[project.authors]]\nname = \"farfarfun\"\nemail = \"farfarfun@qq.com\"\n\n[[project.maintainers]]\nname = \"牛哥\"\nemail = \"niuliangtao@qq.com\"\n\n[[project.maintainers]]\nname = \"farfarfun\"\nemail = \"farfarfun@qq.com\"\n\n[project.urls]\nOrganization = \"https://github.com/farfarfun\"\nRepository = \"https://github.com/farfarfun/funapi\"\nReleases = \"https://github.com/farfarfun/funapi/releases\"\n[build-system]\nrequires = [\"hatchling\"]\nbuild-backend = \"hatchling.build\"\n\n[dependency-groups]\ndev = [ \"pytest>=9.0.3\",]\n"
+    },
+    "head": {
+      "pyproject.toml": "[project]\nname = \"funapi\"\nversion = \"1.0.4\"\ndescription = \"OpenAPI 工具集：根据 OpenAPI/Swagger 文档一键生成 Python API 客户端代码，并提供 OpenAPI v2 转 v3 的辅助函数\"\nreadme = \"README.md\"\nrequires-python = \">=3.12\"\nlicense = \"MIT\"\nlicense-files = [\"LICENSE\"]\ndependencies = [ \"farlog>=1.1.7\", \"openapi-python-client>=0.21.0\", \"funfake>=1.1.5\", \"requests>=2.33.0\",]\n\n[[project.authors]]\nname = \"牛哥\"\nemail = \"niuliangtao@qq.com\"\n\n[[project.authors]]\nname = \"farfarfun\"\nemail = \"farfarfun@qq.com\"\n\n[[project.maintainers]]\nname = \"牛哥\"\nemail = \"niuliangtao@qq.com\"\n\n[[project.maintainers]]\nname = \"farfarfun\"\nemail = \"farfarfun@qq.com\"\n\n[project.urls]\nOrganization = \"https://github.com/farfarfun\"\nRepository = \"https://github.com/farfarfun/funapi\"\nReleases = \"https://github.com/farfarfun/funapi/releases\"\n[build-system]\nrequires = [\"hatchling\"]\nbuild-backend = \"hatchling.build\"\n\n[dependency-groups]\ndev = [ \"pytest>=9.0.3\",]\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA1N2NhYzhiNjMyZjQ2MTg5MzViODc5ZGFhYzgwNGMwOTljYmE0MDgwCnBhcmVudCBmMjg3OGFlZTlmOGUzZTZkM2VhYzYzOTJjMzNhNTk0YTRjZTUxNWM4CnBhcmVudCA5MjA1ODQ2OGU2OThiZDg5NWYyOTc3MjgxYTY1NGI1YjhkY2FiNmFiCmF1dGhvciB0YXUgPDEwMDc1MzAxOTRAcXEuY29tPiAxNzkxNTk4ODQ4ICswODAwCmNvbW1pdHRlciBHaXRIdWIgPG5vcmVwbHlAZ2l0aHViLmNvbT4gMTc5MTU5ODg0OCArMDgwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogd3NGY0JBQUJDQUFRQlFKcXlhRUFDUkMxYVE3dXU1VWhsQUFBbUNNUUFETkV3UFZWOEttUHVpd2JxQ3RMd3BvcgogckY0VEFaOEZ1a0s2M3FnZ1doL1lEQzMvRzNiUnhoR3cxUkVkVTN4OG1EZTgxaVhnN0R4dlBIRVlqRUE4dWNXZwogcS8yanVWRnBMc2FldlNCVXhub1JhVHZiMW9qSW1rVnovYnZYRHFva0ZXQmQrN2xwNWxDakNzMU5scEtYSldPNAogelhLdEhTam1BaDdUdVFkbUs5K2Rna2ZhYnJITXUxZmM4MEMvNU9OaXhGdjhFQ25kM0wrTHRMc3lvWnZwYmVuWAogcENwNWo5VHhQME5WQlRYN1BIaHVNRHBmTm5KZ1c2bUlCQkZ1UzJvNTA5QmZpcWllM3hFSkZsM00ydWk2MS9JcQogczJidU5GdTBRR29FQVJRd1dUQjBpTlNvODgvOGVXT2JweXJxby9SVTBxUUhXZlUzNGVXMDhBR25kdXdQTmxtTAogemU1OE9YWWcvbHh5ZzJjWkhLa3hnVzBpS3N0UmQrSDAxS0NEODl5OVVxL2hCNS9iWUg5dll1bWg4M2I0Q2lUagogNWRkMGJXUm8xRTNKeXlwQktrbkR0YjE2ajJkcEgxMWhoaFhjWmNRMC9Xc1dyMXFjdkpMbmtKYlBidy9iWHcxOQogam0vK3E0S3RlT0ExUmFQMjJrQWUwZ3NsM0ZZQXc1eVJERUdRWlQ2NHJ6cjdDeW10bWhnVEliWmhPdWpJdHk2dAogTWkyRXZqanpPU2Vsa0V6NUw1cXQzRkpOOTlqUy9RWU83NzBCNlRoWitmZG9XakdsTDlGMFZpRU9rZHpoRkxVUQogOEZQRFUxQTZNdUR3V2RUZ0tCSUNHL0F1TlQrWHZ6M1lpSi9pcko5cnRkQXhyekNLdlN2U0tTa0JsdmhaMjRsaAogZGFRcmpUVFMzTGl3dW1VQ04veXoKID1FbVJSCiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KIAoKTWVyZ2UgcHVsbCByZXF1ZXN0ICM1IGZyb20gZmFyZmFyZnVuL2ZpeC9pc3N1ZS05NDAtaW1wb3J0LXNpZGUtZWZmZWN0cwoKZml4OiDkv67lpI0gIzk0MCDlr7zlhaXlia/kvZznlKjkuI4gUkVBRE1FIOaOqOW5v+WGheWuuQ==",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #5 from farfarfun/fix/issue-940-import-side-effects\n\nfix: 修复 #940 导入副作用与 README 推广内容",
+          "parents": [
+            {
+              "sha": "f2878aee9f8e3e6d3eac6392c33a594a4ce515c8"
+            },
+            {
+              "sha": "92058468e698bd895f2977281a654b5b8dcab6ab"
+            }
+          ],
+          "sha": "05f00a6f9a6554f51eb84fd2bd47114065c0227a",
+          "tree": {
+            "sha": "57cac8b632f4618935b879daac804c099cba4080"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "905861d8873e08e32e8bb42e623cdc9adec4b4677099f26fdf5d05cac4c0d71b",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2024 farfarfun\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "src/funapi/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "src/funapi/convert/__init__.py": "52cc60d03b76305f2cf069a61bd4db6f8b20e4fa558d14d3f73df6e969429191",
+          "src/funapi/convert/convert_openapi.py": "4a303e4ff23677abe8284e2203bf59b44645a6ba5a52369afe652973408ce71c",
+          "src/funapi/generate/__init__.py": "a9fb365d36fcbe200ae00d60b0451ab3dd1ef933978e6022ff0a5766f43cfcba",
+          "src/funapi/generate/core.py": "e22d827b080f76a83c465aa74dd3dc1e89e23ef01f2825cc13b6ea15443fbd5a",
+          "tests/test_smoke.py": "16917adc6850f451fc0a60c079e419376d7fa3a292e7cde60f8b640d7601ff64"
+        },
+        "tree": {
+          "sha": "57cac8b632f4618935b879daac804c099cba4080",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "f6ba1223d8ee0c7b27d872c21ea7519af30cb010",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/FUNDING.yml",
+              "sha": "bc1792ae72a3d6db65bd3260a4b0c015988eeb26",
+              "size": 20,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "aee810d0237f0dd9928070b9487b5e4c838a3e6f",
+              "size": 3799,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.md",
+              "sha": "d591f536a06830402e7da9ea31f5f318344109fd",
+              "size": 1516,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "21023753ff9493f0db97b75d283b8034fce6b212",
+              "size": 1066,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "79b5f3846223585573a02f51119340060fdfd030",
+              "size": 1621,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "3d1b691d28934a074ec04120c8fd66dd1612164f",
+              "size": 959,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "d5ed1bc065eb1e95eef46d41d8c14c4b724e7861",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/funapi",
+              "sha": "f8491c3b9cb05f6186652839fc7e92e51673184e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/funapi/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src/funapi/convert",
+              "sha": "5a1d2226043468960bbfefd36b8c0aa86cb08077",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/funapi/convert/__init__.py",
+              "sha": "101f1c1acf8c4bb4e02eafa12a3624c63c3888b6",
+              "size": 82,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/funapi/convert/convert_openapi.py",
+              "sha": "6138b9c8e72297c32776dca7b6316da7c61fc2e3",
+              "size": 2461,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src/funapi/generate",
+              "sha": "21ef9b37f8f524dfb3d14829a1683b9bd8888bf2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/funapi/generate/__init__.py",
+              "sha": "47ba32d1ceed5eb19d1ec15a67ba3988730a7ffa",
+              "size": 59,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/funapi/generate/core.py",
+              "sha": "77dc8900618f2a5adfe7c61df278603476ad6d2a",
+              "size": 3800,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/funapi/py.typed",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "759b12074b65b66a75233fe8a90883b037fbcc2b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_smoke.py",
+              "sha": "c119719796594c7bf2eb237f548bb0b501386429",
+              "size": 11403,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSAxZDI3ZTIyMzM1ZDQ3OGZiNDdlMzdiZjVlZmI0MWQ4OGE1NWFlYmExCnBhcmVudCAwNWYwMGE2ZjlhNjU1NGY1MWViODRmZDJiZDQ3MTE0MDY1YzAyMjdhCmF1dGhvciBmYXJmYXJmdW4gPGZhcmZhcmZ1bkBxcS5jb20+IDE3OTQ0ODM0MDMgKzA4MDAKY29tbWl0dGVyIGZhcmZhcmZ1biA8ZmFyZmFyZnVuQHFxLmNvbT4gMTc5NDQ4MzQwMyArMDgwMAoKY2hvcmU6IHJhaXNlIFB5dGhvbiBtaW5pbXVtIHRvIDMuMTIK",
+      "receipt": {
+        "commit": {
+          "message": "chore: raise Python minimum to 3.12\n",
+          "parents": [
+            {
+              "sha": "05f00a6f9a6554f51eb84fd2bd47114065c0227a"
+            }
+          ],
+          "sha": "49a847bddf3365da4625e068379c79c78e2c42e3",
+          "tree": {
+            "sha": "1d27e22335d478fb47e37bf5efb41d88a55aeba1"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "905861d8873e08e32e8bb42e623cdc9adec4b4677099f26fdf5d05cac4c0d71b",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2024 farfarfun\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "src/funapi/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "src/funapi/convert/__init__.py": "52cc60d03b76305f2cf069a61bd4db6f8b20e4fa558d14d3f73df6e969429191",
+          "src/funapi/convert/convert_openapi.py": "4a303e4ff23677abe8284e2203bf59b44645a6ba5a52369afe652973408ce71c",
+          "src/funapi/generate/__init__.py": "a9fb365d36fcbe200ae00d60b0451ab3dd1ef933978e6022ff0a5766f43cfcba",
+          "src/funapi/generate/core.py": "e68e8f248304f48ea40c1dd504353f9e621f1d49df5d855776bb2db6c4d3a458",
+          "tests/test_smoke.py": "16917adc6850f451fc0a60c079e419376d7fa3a292e7cde60f8b640d7601ff64"
+        },
+        "tree": {
+          "sha": "1d27e22335d478fb47e37bf5efb41d88a55aeba1",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "f6ba1223d8ee0c7b27d872c21ea7519af30cb010",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/FUNDING.yml",
+              "sha": "bc1792ae72a3d6db65bd3260a4b0c015988eeb26",
+              "size": 20,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "aee810d0237f0dd9928070b9487b5e4c838a3e6f",
+              "size": 3799,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.md",
+              "sha": "3f4c84d0cc499a90b3869c3e2c4e7492639d2de2",
+              "size": 1771,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "21023753ff9493f0db97b75d283b8034fce6b212",
+              "size": 1066,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "79b5f3846223585573a02f51119340060fdfd030",
+              "size": 1621,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "660aa10fb4b34597c9d87bc7bdaad1b3aee7e53f",
+              "size": 959,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "24d9a0762e007a5311ee4dccda0d6b0f57cae3f3",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/funapi",
+              "sha": "724c388644efb71004a307b6242f78ca9dc73415",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/funapi/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src/funapi/convert",
+              "sha": "5a1d2226043468960bbfefd36b8c0aa86cb08077",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/funapi/convert/__init__.py",
+              "sha": "101f1c1acf8c4bb4e02eafa12a3624c63c3888b6",
+              "size": 82,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/funapi/convert/convert_openapi.py",
+              "sha": "6138b9c8e72297c32776dca7b6316da7c61fc2e3",
+              "size": 2461,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src/funapi/generate",
+              "sha": "9a55908a7b7a6539df403e0642017333786eb2f7",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/funapi/generate/__init__.py",
+              "sha": "47ba32d1ceed5eb19d1ec15a67ba3988730a7ffa",
+              "size": 59,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/funapi/generate/core.py",
+              "sha": "719f9c28606caa59a9bc67d35f3dd8db901ca116",
+              "size": 3862,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/funapi/py.typed",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "759b12074b65b66a75233fe8a90883b037fbcc2b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_smoke.py",
+              "sha": "c119719796594c7bf2eb237f548bb0b501386429",
+              "size": 11403,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

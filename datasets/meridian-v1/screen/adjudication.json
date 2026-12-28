@@ -1,0 +1,86 @@
+{
+  "blind_sha256": "648a34a9b1de304c9129f0b3609cc1c5d0c96df1ca9a489649a80f0b01625eac",
+  "decisions": {
+    "meridian_026": {
+      "tests/test_jason.py::test_set_dumps": {
+        "label": "uncertain",
+        "rationale": "tests/test_jason.py 92–95 reaches the explicit date only after assuming set iteration and calendar serialization behavior. This is a credible path with an unresolved prerequisite."
+      }
+    },
+    "meridian_038": {
+      "tests/test_MosparoField.py::test_mosparo_field_verify_data_with_after_data_callback.test_callback": {
+        "label": "unaffected",
+        "rationale": "The nested callback at 324–326 only updates a list and returns data. The call in fields.py follows the changed loop. Reaching the loop belongs to the outer caller."
+      },
+      "tests/test_MosparoField.py::test_mosparo_field_verify_data_with_ignored_callback.test_callback": {
+        "label": "unaffected",
+        "rationale": "Returning an empty list at 195–196 makes no verification call. Execution of the loop after the return belongs to the outer form preparation routine."
+      },
+      "tests/test_MosparoField.py::test_mosparo_field_verify_data_with_verifiable_callback.test_callback": {
+        "label": "unaffected",
+        "rationale": "The callback at 259–261 mutates a local list of field names. It never enters verification even when invoked by the outer form preparation routine."
+      }
+    },
+    "meridian_300": {
+      "test/test_ut.py::TestWaitListening.test_wait_listening_gives_up_after_timeout": {
+        "label": "uncertain",
+        "rationale": "test/test_ut.py 36–43 releases a local port. The later connect must fail for the handler in __init__.py to call dd. Port reuse is outside the source contract."
+      }
+    },
+    "meridian_352": {
+      "tests/memori_test.py::test_get_wrapped_callable.test_function_with_decorator": {
+        "label": "unaffected",
+        "rationale": "This local body at 518–520 only returns a tuple. Neither that operation nor its output-path wrapper invokes Stage. Independent pytest delivery would not change the conclusion."
+      },
+      "tests/memori_test.py::test_hashable": {
+        "label": "uncertain",
+        "rationale": "Before the call at 511 the test writes and loads generated modules, compares hashes and checks their equality. No dynamic module behavior was established or executed."
+      }
+    }
+  },
+  "disagreements": {
+    "meridian_026": {
+      "tests/test_jason.py::test_set_dumps": [
+        "uncertain",
+        "affected"
+      ]
+    },
+    "meridian_038": {
+      "tests/test_MosparoField.py::test_mosparo_field_verify_data_with_after_data_callback.test_callback": [
+        "uncertain",
+        "unaffected"
+      ],
+      "tests/test_MosparoField.py::test_mosparo_field_verify_data_with_ignored_callback.test_callback": [
+        "uncertain",
+        "unaffected"
+      ],
+      "tests/test_MosparoField.py::test_mosparo_field_verify_data_with_verifiable_callback.test_callback": [
+        "uncertain",
+        "unaffected"
+      ]
+    },
+    "meridian_300": {
+      "test/test_ut.py::TestWaitListening.test_wait_listening_gives_up_after_timeout": [
+        "uncertain",
+        "affected"
+      ]
+    },
+    "meridian_352": {
+      "tests/memori_test.py::test_get_wrapped_callable.test_function_with_decorator": [
+        "uncertain",
+        "unaffected"
+      ],
+      "tests/memori_test.py::test_hashable": [
+        "uncertain",
+        "affected"
+      ]
+    }
+  },
+  "drafts": {
+    "annotations.json": "61b01cd44a624a00729d878d115058bd29b5ceb132aa919b8da2111fe75c4cad",
+    "second.json": "e5bd5be9f7d83eaddbf4bc0847eb615c5f31d356764abd225cbe752eb2703146"
+  },
+  "human_review": "pending",
+  "status": "draft",
+  "version": 1
+}

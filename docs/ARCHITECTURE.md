@@ -20,6 +20,50 @@ flowchart LR
     G --> I[CLI JSON export]
 ```
 
+## Meridian experimental boundary
+
+[Meridian v1](../datasets/meridian-v1/README.md) runs outside the service,
+dashboard analyzer and production CLI. The offline evaluator authenticates
+the Prism materialization, joins the original base and head files by
+snapshot digest, and passes dependency facts to a bounded overlay. Review
+judgments enter the measurement layer only.
+
+```mermaid
+flowchart LR
+    A[Original source pair] --> B[Scoped bindings and calls]
+    A --> C[Competing observations]
+    D[Frozen orders and witnesses] --> C
+    C --> E[Review ancestor and guard claims]
+    B --> F[Proposed changes]
+    E --> F
+    A --> G[Independent reconstruction]
+    F --> G
+    G --> H[Separate experimental orders]
+    H --> I[Local comparison]
+    H --> J[Draft evaluation]
+    K[Sealed labels] --> J
+```
+
+A call path needs an owner, a bound invocation and a reached edit in
+each revision. A withdrawal needs a stronger negative proof covering
+every relevant call and independent setup or observation. In particular,
+a constructor storing a callback on one object need not replace a method
+on a different class. The checker rebuilds the constructor, name and
+write inventories separately. Unknown receiver identity keeps the earlier
+dependency. A veto on an inherited withdrawal restores the earlier witness.
+
+The [proof contract](../datasets/meridian-v1/CONTRACTS.md) specifies
+the limits and named environment assumptions. Prepared work is request
+local. The timing adapter reuses syntax only for byte-identical client
+inputs under the inherited async contract. It checks provider versions and
+edges in each revision. Validation repeats the original unoptimized path.
+There is no source cache between requests.
+
+The comparison file carries the complete earlier projection, both
+diagnostic sets and a compact change set. The browser recreates both
+orders before filtering, checks the installed digest and reuses existing
+timeline and graph components. The browser has no research analyzer.
+
 ## Prism experimental boundary
 
 The [Prism study](../datasets/prism-v1/README.md) runs entirely outside

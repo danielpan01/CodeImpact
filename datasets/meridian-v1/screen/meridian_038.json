@@ -1,0 +1,1138 @@
+{
+  "change_url": "https://github.com/mosparo/django-integration/commit/df5611a64690826c8db8e85f8163ab36a1572f6d",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_FrontendConfig.py::test_frontend_config",
+        "tests/test_MosparoField.py::test_mosparo_field",
+        "tests/test_MosparoField.py::test_mosparo_field_custom_args",
+        "tests/test_MosparoField.py::test_mosparo_field_custom_widget",
+        "tests/test_MosparoField.py::test_mosparo_field_verify_data",
+        "tests/test_MosparoField.py::test_mosparo_field_verify_data_validation_error",
+        "tests/test_MosparoField.py::test_mosparo_field_verify_data_with_after_data_callback",
+        "tests/test_MosparoField.py::test_mosparo_field_verify_data_with_after_data_callback.test_callback",
+        "tests/test_MosparoField.py::test_mosparo_field_verify_data_with_ignored_callback",
+        "tests/test_MosparoField.py::test_mosparo_field_verify_data_with_ignored_callback.test_callback",
+        "tests/test_MosparoField.py::test_mosparo_field_verify_data_with_verifiable_callback",
+        "tests/test_MosparoField.py::test_mosparo_field_verify_data_with_verifiable_callback.test_callback",
+        "tests/test_MosparoField.py::test_mosparo_field_verify_data_without_mosparo_tokens",
+        "tests/test_MosparoForm.py::test_mosparo_form",
+        "tests/test_MosparoForm.py::test_mosparo_form_without_field",
+        "tests/test_MosparoWidget.py::test_mosparo_widget"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 16,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_FrontendConfig.py::test_frontend_config",
+        "tests/test_MosparoField.py::test_mosparo_field",
+        "tests/test_MosparoField.py::test_mosparo_field_custom_args",
+        "tests/test_MosparoField.py::test_mosparo_field_custom_widget",
+        "tests/test_MosparoField.py::test_mosparo_field_verify_data",
+        "tests/test_MosparoField.py::test_mosparo_field_verify_data_validation_error",
+        "tests/test_MosparoField.py::test_mosparo_field_verify_data_with_after_data_callback",
+        "tests/test_MosparoField.py::test_mosparo_field_verify_data_with_after_data_callback.test_callback",
+        "tests/test_MosparoField.py::test_mosparo_field_verify_data_with_ignored_callback",
+        "tests/test_MosparoField.py::test_mosparo_field_verify_data_with_ignored_callback.test_callback",
+        "tests/test_MosparoField.py::test_mosparo_field_verify_data_with_ignored_field",
+        "tests/test_MosparoField.py::test_mosparo_field_verify_data_with_verifiable_callback",
+        "tests/test_MosparoField.py::test_mosparo_field_verify_data_with_verifiable_callback.test_callback",
+        "tests/test_MosparoField.py::test_mosparo_field_verify_data_without_mosparo_tokens",
+        "tests/test_MosparoForm.py::test_mosparo_form",
+        "tests/test_MosparoForm.py::test_mosparo_form_without_field",
+        "tests/test_MosparoWidget.py::test_mosparo_widget"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 17,
+      "unparseable_files": []
+    }
+  },
+  "id": "meridian_038",
+  "inputs": {
+    "base": {
+      "files": {
+        "mosparo_django/__init__.py": "from django.conf import settings\nfrom django.core.exceptions import ImproperlyConfigured\n\n__project__ = \"mosparo_django\"\n__version__ = \"1.0.8\"\n\nsettings_types = {\n    \"MOSPARO_HOST\": str,\n    \"MOSPARO_UUID\": str,\n    \"MOSPARO_PUBLIC_KEY\": str,\n    \"MOSPARO_PRIVATE_KEY\": str,\n    \"MOSPARO_VERIFY_SSL\": bool,\n}\n\nrequired_settings = [\n    \"MOSPARO_HOST\",\n    \"MOSPARO_UUID\",\n    \"MOSPARO_PUBLIC_KEY\",\n    \"MOSPARO_PRIVATE_KEY\",\n]\n\nfor setting, type in settings_types.items():\n    if not hasattr(settings, setting) and setting in required_settings:\n        raise ImproperlyConfigured('Setting \"%s\" is not defined.' % setting)\n\n    if hasattr(settings, setting) and not isinstance(getattr(settings, setting), type):\n        raise ImproperlyConfigured(\n            'Type of Setting \"%s\" is not correct. Should be \"%s\".' % (setting, type)\n        )\n",
+        "mosparo_django/apps.py": "from django.apps import AppConfig\n\n\nclass MosparoDjangoConfig(AppConfig):\n    name = \"mosparo_django\"\n    verbose_name = \"mosparo Integration\"\n",
+        "mosparo_django/config.py": "class FrontendConfig:\n    host: str = None\n    uuid: str = None\n    public_key: str = None\n\n    def __init__(self, host: str, uuid: str, public_key: str):\n        self.host = host\n        self.uuid = uuid\n        self.public_key = public_key\n\n    def get_host(self):\n        return self.host\n\n    def get_uuid(self):\n        return self.uuid\n\n    def get_public_key(self):\n        return self.public_key\n",
+        "mosparo_django/fields.py": "from django import forms\nfrom django.conf import settings\nfrom django.core.exceptions import ImproperlyConfigured, ValidationError\nfrom django.utils.translation import gettext_lazy as _\n\nfrom mosparo_api_client import Client\nfrom mosparo_django.config import FrontendConfig\nfrom mosparo_django.widgets import MosparoWidget\n\n\nclass MosparoField(forms.BooleanField):\n    widget = MosparoWidget\n\n    mosparo_host = None\n    mosparo_uuid = None\n    mosparo_public_key = None\n    mosparo_private_key = None\n    mosparo_verify_ssl = True\n\n    callback_ignored_field_types = None\n    callback_verifiable_field_types = None\n    callback_after_prepare_form_data = None\n\n    def __init__(\n        self,\n        mosparo_host=None,\n        mosparo_uuid=None,\n        mosparo_public_key=None,\n        mosparo_private_key=None,\n        mosparo_verify_ssl=None,\n        callback_ignored_field_types=None,\n        callback_verifiable_field_types=None,\n        callback_after_prepare_form_data=None,\n        *args,\n        **kwargs,\n    ):\n        super().__init__(*args, **kwargs)\n\n        if not isinstance(self.widget, MosparoWidget):\n            raise ImproperlyConfigured(\n                \"The widget must be a subclass of mosparo_django.widgets.MosparoWidget\"\n            )\n\n        if mosparo_host is None:\n            mosparo_host = getattr(settings, \"MOSPARO_HOST\", \"\")\n\n        if (\n            mosparo_uuid is None\n            or mosparo_public_key is None\n            or mosparo_private_key is None\n        ):\n            mosparo_uuid = getattr(settings, \"MOSPARO_UUID\", \"\")\n            mosparo_public_key = getattr(settings, \"MOSPARO_PUBLIC_KEY\", \"\")\n            mosparo_private_key = getattr(settings, \"MOSPARO_PRIVATE_KEY\", \"\")\n\n        if mosparo_verify_ssl is None:\n            mosparo_verify_ssl = getattr(settings, \"MOSPARO_VERIFY_SSL\", True)\n\n        self.mosparo_host = mosparo_host\n        self.mosparo_uuid = mosparo_uuid\n        self.mosparo_public_key = mosparo_public_key\n        self.mosparo_private_key = mosparo_private_key\n        self.mosparo_verify_ssl = mosparo_verify_ssl\n\n        self.callback_ignored_field_types = callback_ignored_field_types\n        self.callback_verifiable_field_types = callback_verifiable_field_types\n        self.callback_after_prepare_form_data = callback_after_prepare_form_data\n\n        frontend_config = FrontendConfig(\n            self.mosparo_host, self.mosparo_uuid, self.mosparo_public_key\n        )\n        self.widget.set_frontend_config(frontend_config)\n\n        # Hide the label for the field, important for the invisible mode.\n        self.label = \"\"\n\n    def validate(self, value):\n        return True\n\n    def verify_data(self, form: forms.Form):\n        api_client = Client(\n            self.mosparo_host,\n            self.mosparo_public_key,\n            self.mosparo_private_key,\n            self.mosparo_verify_ssl,\n        )\n\n        if (\n            \"_mosparo_submitToken\" not in form.data\n            or \"_mosparo_validationToken\" not in form.data\n        ):\n            raise ValidationError(\n                _(\"mosparo specific fields were not found in the submitted data.\")\n            )\n\n        data = self.prepare_form_data(form)\n        submit_token = form.data[\"_mosparo_submitToken\"]\n        validation_token = form.data[\"_mosparo_validationToken\"]\n\n        res = api_client.verify_submission(\n            data[\"form_data\"], submit_token, validation_token\n        )\n\n        if res is not None:\n            verified_fields = res.get_verified_fields()\n            required_field_difference = set(data[\"required_fields\"]) - set(\n                verified_fields.keys()\n            )\n            verifiable_field_difference = set(data[\"verifiable_fields\"]) - set(\n                verified_fields.keys()\n            )\n\n            # The submission is only valid if all required and verifiable fields got verified\n            if (\n                res.is_submittable()\n                and not required_field_difference\n                and not verifiable_field_difference\n            ):\n                form.valid = True\n                return\n\n        form.valid = False\n        raise ValidationError(\n            _(\n                \"mosparo could not verify the data. Please check the submission in mosparo.\"\n            )\n        )\n\n    def get_mosparo_host(self):\n        return self.mosparo_host\n\n    def get_mosparo_uuid(self):\n        return self.mosparo_uuid\n\n    def get_mosparo_public_key(self):\n        return self.mosparo_public_key\n\n    def prepare_form_data(self, form: forms.Form):\n        data = {\"form_data\": {}, \"required_fields\": [], \"verifiable_fields\": []}\n        ignored_field_types = [\n            \"BooleanField\",\n            \"NullBooleanSelect\",\n            \"CheckboxInput\",\n            \"RadioSelect\",\n            \"CheckboxSelectMultiple\",\n            \"PasswordInput\",\n            \"HiddenInput\",\n            \"MultipleHiddenInput\",\n            \"FileInput\",\n            \"ClearableFileInput\",\n            \"MosparoField\",\n        ]\n        if self.callback_ignored_field_types is not None:\n            ignored_field_types = self.callback_ignored_field_types(ignored_field_types)\n\n        verifiable_field_types = [\n            \"TextInput\",\n            \"Textarea\",\n            \"EmailInput\",\n            \"URLInput\",\n        ]\n        if self.callback_verifiable_field_types is not None:\n            verifiable_field_types = self.callback_verifiable_field_types(\n                verifiable_field_types\n            )\n\n        for key, field in form.fields.items():\n            if (\n                type(field).__name__ in ignored_field_types\n                or type(field.widget).__name__ in ignored_field_types\n            ):\n                continue\n\n            name = key\n\n            if field.required:\n                data[\"required_fields\"].append(name)\n\n            if (\n                type(field).__name__ in verifiable_field_types\n                or type(field.widget).__name__ in verifiable_field_types\n            ):\n                data[\"verifiable_fields\"].append(name)\n\n            if key in form.data:\n                data[\"form_data\"][key] = form.data[key]\n\n        if self.callback_after_prepare_form_data is not None:\n            data = self.callback_after_prepare_form_data(data)\n\n        return data\n",
+        "mosparo_django/forms.py": "from django import forms\nfrom django.core.exceptions import ValidationError\nfrom django.utils.translation import gettext_lazy as _\n\nfrom .fields import MosparoField\n\n\nclass MosparoForm(forms.Form):\n    def clean(self):\n        mosparo_field = None\n        for key, field in self.fields.items():\n            if isinstance(field, MosparoField):\n                mosparo_field = field\n                break\n\n        if mosparo_field is None:\n            raise ValidationError(_(\"No mosparo field found in form.\"))\n\n        mosparo_field.verify_data(self)\n\n        return super().clean()\n",
+        "mosparo_django/widgets.py": "import uuid\n\nfrom django.forms import widgets\n\nfrom mosparo_django.config import FrontendConfig\n\n\nclass MosparoWidget(widgets.Widget):\n    template_name = \"mosparo/box.html\"\n\n    frontend_config = None\n\n    def __init__(self, *args, **kwargs):\n        super().__init__(*args, **kwargs)\n\n        self.uuid = uuid.uuid4().hex\n\n    def set_frontend_config(self, frontend_config: FrontendConfig):\n        self.frontend_config = frontend_config\n\n    def get_context(self, name, value, attrs):\n        context = super().get_context(name, value, attrs)\n        context.update(\n            {\n                \"widget_uuid\": self.uuid,\n                \"mosparo_host\": self.frontend_config.get_host(),\n                \"mosparo_uuid\": self.frontend_config.get_uuid(),\n                \"mosparo_public_key\": self.frontend_config.get_public_key(),\n            }\n        )\n        return context\n",
+        "tests/__init__.py": "",
+        "tests/django_test_project/__init__.py": "# Django test project\n",
+        "tests/django_test_project/settings.py": "DATABASES = {\n    \"default\": {\n        \"ENGINE\": \"django.db.backends.sqlite3\",\n        \"NAME\": \"db.sqlite3\",\n    }\n}\n\nINSTALLED_APPS = [\n    \"mosparo_django\",\n]\n\nLANGUAGE_CODE = \"en-US\"\nTIME_ZONE = \"Europe/Zurich\"\nUSE_I18N = True\nUSE_TZ = True\n\nSECRET_KEY = \"test123\"\n\nMOSPARO_HOST = \"https://host.local\"\nMOSPARO_UUID = \"uuid\"\nMOSPARO_PUBLIC_KEY = \"public_key\"\nMOSPARO_PRIVATE_KEY = \"private_key\"\nMOSPARO_VERIFY_SSL = False\n",
+        "tests/test_FrontendConfig.py": "from mosparo_django.config import FrontendConfig\n\n\ndef test_frontend_config():\n    fc = FrontendConfig(\"https://test.local\", \"test_uuid\", \"test_public_key\")\n\n    assert \"https://test.local\" == fc.get_host()\n    assert \"test_uuid\" == fc.get_uuid()\n    assert \"test_public_key\" == fc.get_public_key()\n",
+        "tests/test_MosparoField.py": "from django.forms import Form, Widget, CharField, URLField, PasswordInput, TextInput\nfrom django.core.exceptions import ImproperlyConfigured, ValidationError\nimport pytest\nfrom django.http import QueryDict\n\nfrom mosparo_api_client import RequestHelper, VerificationResult\n\nfrom mosparo_django.fields import MosparoField\n\n\ndef test_mosparo_field():\n    mf = MosparoField()\n\n    assert \"https://host.local\" == mf.get_mosparo_host()\n    assert \"uuid\" == mf.get_mosparo_uuid()\n    assert \"public_key\" == mf.get_mosparo_public_key()\n    assert mf.validate(1) is True\n\n\ndef test_mosparo_field_custom_args():\n    mf = MosparoField(\n        mosparo_host=\"https://custom-test.local\",\n        mosparo_uuid=\"custom_uuid\",\n        mosparo_public_key=\"custom_public_key\",\n        mosparo_private_key=\"custom_private_key\",\n    )\n\n    assert \"https://custom-test.local\" == mf.get_mosparo_host()\n    assert \"custom_uuid\" == mf.get_mosparo_uuid()\n    assert \"custom_public_key\" == mf.get_mosparo_public_key()\n    assert mf.validate(1) is True\n\n    assert \"https://custom-test.local\" == mf.widget.frontend_config.get_host()\n    assert \"custom_uuid\" == mf.widget.frontend_config.get_uuid()\n    assert \"custom_public_key\" == mf.widget.frontend_config.get_public_key()\n\n\ndef test_mosparo_field_custom_widget():\n    class CustomMosparoField(MosparoField):\n        widget = Widget\n\n    with pytest.raises(ImproperlyConfigured) as exc:\n        CustomMosparoField()\n\n    assert (\n        \"The widget must be a subclass of mosparo_django.widgets.MosparoWidget\"\n        in str(exc.value)\n    )\n\n\ndef test_mosparo_field_verify_data_without_mosparo_tokens():\n    class DummyForm(Form):\n        data = {\"name\": \"Test\"}\n\n    form = DummyForm()\n    mf = MosparoField()\n\n    with pytest.raises(ValidationError) as exc:\n        mf.verify_data(form)\n\n    assert \"mosparo specific fields were not found in the submitted data.\" in str(\n        exc.value\n    )\n\n\ndef test_mosparo_field_verify_data(requests_mock):\n    # Prepare the form\n    class DummyForm(Form):\n        name = CharField(label=\"Name\", max_length=255)\n        password = CharField(label=\"Password\", max_length=255, widget=PasswordInput)\n\n    data = QueryDict(\n        \"name=Test&_mosparo_submitToken=submitToken&_mosparo_validationToken=validationToken\"\n    )\n    form = DummyForm(data=data)\n\n    form.is_valid()\n\n    # Prepare the API request\n    public_key = \"public_key\"\n    private_key = \"private_key\"\n    validation_token = \"validationToken\"\n    form_data = {\"name\": \"Test\"}\n\n    request_helper = RequestHelper(public_key, private_key)\n\n    prepared_form_data = request_helper.prepare_form_data(form_data)\n    form_signature = request_helper.create_form_data_hmac_hash(prepared_form_data)\n\n    validation_signature = request_helper.create_hmac_hash(validation_token)\n    verification_signature = request_helper.create_hmac_hash(\n        validation_signature + form_signature\n    )\n\n    requests_mock.post(\n        \"https://host.local/api/v1/verification/verify\",\n        json={\n            \"valid\": True,\n            \"verificationSignature\": verification_signature,\n            \"verifiedFields\": {\"name\": VerificationResult.FIELD_VALID},\n            \"issues\": [],\n        },\n        status_code=200,\n    )\n\n    mf = MosparoField()\n    mf.verify_data(form)\n\n\ndef test_mosparo_field_verify_data_with_ignored_callback(requests_mock):\n    # Prepare the form\n    class DummyForm(Form):\n        name = CharField(label=\"Name\", max_length=255)\n        password = CharField(label=\"Password\", max_length=255, widget=PasswordInput)\n\n    data = QueryDict(\n        \"name=Test&_mosparo_submitToken=submitToken&_mosparo_validationToken=validationToken\"\n    )\n    form = DummyForm(data=data)\n\n    form.is_valid()\n\n    # Prepare the API request\n    public_key = \"public_key\"\n    private_key = \"private_key\"\n    validation_token = \"validationToken\"\n    form_data = {\"name\": \"Test\"}\n\n    request_helper = RequestHelper(public_key, private_key)\n\n    prepared_form_data = request_helper.prepare_form_data(form_data)\n    form_signature = request_helper.create_form_data_hmac_hash(prepared_form_data)\n\n    validation_signature = request_helper.create_hmac_hash(validation_token)\n    verification_signature = request_helper.create_hmac_hash(\n        validation_signature + form_signature\n    )\n\n    requests_mock.post(\n        \"https://host.local/api/v1/verification/verify\",\n        json={\n            \"valid\": True,\n            \"verificationSignature\": verification_signature,\n            \"verifiedFields\": {\"name\": VerificationResult.FIELD_VALID},\n            \"issues\": [],\n        },\n        status_code=200,\n    )\n\n    def test_callback(types):\n        return []\n\n    mf = MosparoField(callback_ignored_field_types=test_callback)\n\n    with pytest.raises(ValidationError) as exc:\n        # Fails because the password field was not ignored and was missing in the list of verified fields\n        mf.verify_data(form)\n\n    assert (\n        \"mosparo could not verify the data. Please check the submission in mosparo.\"\n        in str(exc.value)\n    )\n\n\ndef test_mosparo_field_verify_data_with_verifiable_callback(requests_mock):\n    class TestInput(TextInput):\n        pass\n\n    # Prepare the form\n    class DummyForm(Form):\n        name = CharField(label=\"Name\", max_length=255)\n        url = URLField(label=\"URL\", max_length=255, required=False)\n        test_field = CharField(\n            label=\"Test\", max_length=255, required=False, widget=TestInput\n        )\n\n    data = QueryDict(\n        \"name=Test&_mosparo_submitToken=submitToken&_mosparo_validationToken=validationToken\"\n    )\n    form = DummyForm(data=data)\n\n    form.is_valid()\n\n    # Prepare the API request\n    public_key = \"public_key\"\n    private_key = \"private_key\"\n    validation_token = \"validationToken\"\n    form_data = {\"name\": \"Test\"}\n\n    request_helper = RequestHelper(public_key, private_key)\n\n    prepared_form_data = request_helper.prepare_form_data(form_data)\n    form_signature = request_helper.create_form_data_hmac_hash(prepared_form_data)\n\n    validation_signature = request_helper.create_hmac_hash(validation_token)\n    verification_signature = request_helper.create_hmac_hash(\n        validation_signature + form_signature\n    )\n\n    requests_mock.post(\n        \"https://host.local/api/v1/verification/verify\",\n        json={\n            \"valid\": True,\n            \"verificationSignature\": verification_signature,\n            \"verifiedFields\": {\n                \"name\": VerificationResult.FIELD_VALID,\n                \"url\": VerificationResult.FIELD_VALID,\n            },\n            \"issues\": [],\n        },\n        status_code=200,\n    )\n\n    def test_callback(types):\n        # Add TestInput to the list of verifiable fields\n        return types + [\"TestInput\"]\n\n    mf = MosparoField(callback_verifiable_field_types=test_callback)\n\n    with pytest.raises(ValidationError) as exc:\n        mf.verify_data(form)\n\n    # Fails, because not all verifiable fields got verified (the TestInput field type was missing)\n    assert (\n        \"mosparo could not verify the data. Please check the submission in mosparo.\"\n        in str(exc.value)\n    )\n\n\ndef test_mosparo_field_verify_data_with_after_data_callback(requests_mock):\n    class TestInput(TextInput):\n        pass\n\n    # Prepare the form\n    class DummyForm(Form):\n        name = CharField(label=\"Name\", max_length=255)\n        url = URLField(label=\"URL\", max_length=255, required=False)\n        test_field = CharField(\n            label=\"Test\", max_length=255, required=False, widget=TestInput\n        )\n\n    data = QueryDict(\n        \"name=Test&_mosparo_submitToken=submitToken&_mosparo_validationToken=validationToken\"\n    )\n    form = DummyForm(data=data)\n\n    form.is_valid()\n\n    # Prepare the API request\n    public_key = \"public_key\"\n    private_key = \"private_key\"\n    validation_token = \"validationToken\"\n    form_data = {\"name\": \"Test\"}\n\n    request_helper = RequestHelper(public_key, private_key)\n\n    prepared_form_data = request_helper.prepare_form_data(form_data)\n    form_signature = request_helper.create_form_data_hmac_hash(prepared_form_data)\n\n    validation_signature = request_helper.create_hmac_hash(validation_token)\n    verification_signature = request_helper.create_hmac_hash(\n        validation_signature + form_signature\n    )\n\n    requests_mock.post(\n        \"https://host.local/api/v1/verification/verify\",\n        json={\n            \"valid\": True,\n            \"verificationSignature\": verification_signature,\n            \"verifiedFields\": {\n                \"name\": VerificationResult.FIELD_VALID,\n                \"url\": VerificationResult.FIELD_VALID,\n            },\n            \"issues\": [],\n        },\n        status_code=200,\n    )\n\n    def test_callback(data):\n        data[\"required_fields\"].append(\"test-field\")\n        return data\n\n    mf = MosparoField(callback_after_prepare_form_data=test_callback)\n\n    with pytest.raises(ValidationError) as exc:\n        mf.verify_data(form)\n\n    # Fails, because\n    assert (\n        \"mosparo could not verify the data. Please check the submission in mosparo.\"\n        in str(exc.value)\n    )\n\n\ndef test_mosparo_field_verify_data_validation_error(requests_mock):\n    # Prepare the form\n    class DummyForm(Form):\n        name = CharField(label=\"Name\", max_length=255)\n\n    data = QueryDict(\n        \"name=Test&_mosparo_submitToken=submitToken&_mosparo_validationToken=validationToken\"\n    )\n    form = DummyForm(data=data)\n\n    form.is_valid()\n\n    # Prepare the API request\n    public_key = \"public_key\"\n    private_key = \"private_key\"\n    validation_token = \"validationToken\"\n    form_data = {\"name\": \"Test\"}\n\n    request_helper = RequestHelper(public_key, private_key)\n\n    prepared_form_data = request_helper.prepare_form_data(form_data)\n    form_signature = request_helper.create_form_data_hmac_hash(prepared_form_data)\n\n    validation_signature = request_helper.create_hmac_hash(validation_token)\n    verification_signature = request_helper.create_hmac_hash(\n        validation_signature + form_signature\n    )\n\n    requests_mock.post(\n        \"https://host.local/api/v1/verification/verify\",\n        json={\n            \"valid\": False,\n            \"verificationSignature\": verification_signature,\n            \"verifiedFields\": {\"name\": VerificationResult.FIELD_VALID},\n            \"issues\": [],\n        },\n        status_code=200,\n    )\n\n    mf = MosparoField()\n\n    with pytest.raises(ValidationError) as exc:\n        mf.verify_data(form)\n\n    assert (\n        \"mosparo could not verify the data. Please check the submission in mosparo.\"\n        in str(exc.value)\n    )\n",
+        "tests/test_MosparoForm.py": "from django.forms import Form, CharField\n\nfrom mosparo_django.forms import MosparoForm\nfrom mosparo_django.fields import MosparoField\n\n\ndef test_mosparo_form():\n    class DummyMosparoField(MosparoField):\n        was_called = False\n\n        def verify_data(self, form: Form):\n            self.was_called = True\n\n    class CustomForm(MosparoForm):\n        name = CharField(label=\"Name\", max_length=255)\n        mosparo = DummyMosparoField()\n\n    form = CustomForm({\"name\": \"Test\"})\n\n    form.is_valid()\n\n    assert form.fields[\"mosparo\"].was_called is True\n\n\ndef test_mosparo_form_without_field():\n    class CustomForm(MosparoForm):\n        name = CharField(label=\"Name\", max_length=255)\n\n    form = CustomForm({\"name\": \"Test\"})\n\n    res = form.is_valid()\n\n    # Form should be invalid since no mosparo field was added to the form\n    assert res is False\n",
+        "tests/test_MosparoWidget.py": "from mosparo_django.config import FrontendConfig\nfrom mosparo_django.widgets import MosparoWidget\n\n\ndef test_mosparo_widget():\n    fc = FrontendConfig(\"https://test.local\", \"test_uuid\", \"test_public_key\")\n\n    mw = MosparoWidget()\n    mw.set_frontend_config(fc)\n\n    context = mw.get_context(\"test\", {}, {})\n\n    assert \"https://test.local\" == context[\"mosparo_host\"]\n    assert \"test_uuid\" == context[\"mosparo_uuid\"]\n    assert \"test_public_key\" == context[\"mosparo_public_key\"]\n    assert \"mosparo/box.html\" == mw.template_name\n"
+      }
+    },
+    "head": {
+      "files": {
+        "mosparo_django/__init__.py": "from django.conf import settings\nfrom django.core.exceptions import ImproperlyConfigured\n\n__project__ = \"mosparo_django\"\n__version__ = \"1.0.8\"\n\nsettings_types = {\n    \"MOSPARO_HOST\": str,\n    \"MOSPARO_UUID\": str,\n    \"MOSPARO_PUBLIC_KEY\": str,\n    \"MOSPARO_PRIVATE_KEY\": str,\n    \"MOSPARO_VERIFY_SSL\": bool,\n}\n\nrequired_settings = [\n    \"MOSPARO_HOST\",\n    \"MOSPARO_UUID\",\n    \"MOSPARO_PUBLIC_KEY\",\n    \"MOSPARO_PRIVATE_KEY\",\n]\n\nfor setting, type in settings_types.items():\n    if not hasattr(settings, setting) and setting in required_settings:\n        raise ImproperlyConfigured('Setting \"%s\" is not defined.' % setting)\n\n    if hasattr(settings, setting) and not isinstance(getattr(settings, setting), type):\n        raise ImproperlyConfigured(\n            'Type of Setting \"%s\" is not correct. Should be \"%s\".' % (setting, type)\n        )\n",
+        "mosparo_django/apps.py": "from django.apps import AppConfig\n\n\nclass MosparoDjangoConfig(AppConfig):\n    name = \"mosparo_django\"\n    verbose_name = \"mosparo Integration\"\n",
+        "mosparo_django/config.py": "class FrontendConfig:\n    host: str = None\n    uuid: str = None\n    public_key: str = None\n\n    def __init__(self, host: str, uuid: str, public_key: str):\n        self.host = host\n        self.uuid = uuid\n        self.public_key = public_key\n\n    def get_host(self):\n        return self.host\n\n    def get_uuid(self):\n        return self.uuid\n\n    def get_public_key(self):\n        return self.public_key\n",
+        "mosparo_django/fields.py": "from django import forms\nfrom django.conf import settings\nfrom django.core.exceptions import ImproperlyConfigured, ValidationError\nfrom django.utils.translation import gettext_lazy as _\n\nfrom mosparo_api_client import Client\nfrom mosparo_django.config import FrontendConfig\nfrom mosparo_django.widgets import MosparoWidget\n\n\nclass MosparoField(forms.BooleanField):\n    widget = MosparoWidget\n\n    mosparo_host = None\n    mosparo_uuid = None\n    mosparo_public_key = None\n    mosparo_private_key = None\n    mosparo_verify_ssl = True\n\n    callback_ignored_field_types = None\n    callback_verifiable_field_types = None\n    callback_after_prepare_form_data = None\n\n    def __init__(\n        self,\n        mosparo_host=None,\n        mosparo_uuid=None,\n        mosparo_public_key=None,\n        mosparo_private_key=None,\n        mosparo_verify_ssl=None,\n        callback_ignored_field_types=None,\n        callback_verifiable_field_types=None,\n        callback_after_prepare_form_data=None,\n        *args,\n        **kwargs,\n    ):\n        super().__init__(*args, **kwargs)\n\n        if not isinstance(self.widget, MosparoWidget):\n            raise ImproperlyConfigured(\n                \"The widget must be a subclass of mosparo_django.widgets.MosparoWidget\"\n            )\n\n        if mosparo_host is None:\n            mosparo_host = getattr(settings, \"MOSPARO_HOST\", \"\")\n\n        if (\n            mosparo_uuid is None\n            or mosparo_public_key is None\n            or mosparo_private_key is None\n        ):\n            mosparo_uuid = getattr(settings, \"MOSPARO_UUID\", \"\")\n            mosparo_public_key = getattr(settings, \"MOSPARO_PUBLIC_KEY\", \"\")\n            mosparo_private_key = getattr(settings, \"MOSPARO_PRIVATE_KEY\", \"\")\n\n        if mosparo_verify_ssl is None:\n            mosparo_verify_ssl = getattr(settings, \"MOSPARO_VERIFY_SSL\", True)\n\n        self.mosparo_host = mosparo_host\n        self.mosparo_uuid = mosparo_uuid\n        self.mosparo_public_key = mosparo_public_key\n        self.mosparo_private_key = mosparo_private_key\n        self.mosparo_verify_ssl = mosparo_verify_ssl\n\n        self.callback_ignored_field_types = callback_ignored_field_types\n        self.callback_verifiable_field_types = callback_verifiable_field_types\n        self.callback_after_prepare_form_data = callback_after_prepare_form_data\n\n        frontend_config = FrontendConfig(\n            self.mosparo_host, self.mosparo_uuid, self.mosparo_public_key\n        )\n        self.widget.set_frontend_config(frontend_config)\n\n        # Hide the label for the field, important for the invisible mode.\n        self.label = \"\"\n\n    def validate(self, value):\n        return True\n\n    def verify_data(self, form: forms.Form):\n        api_client = Client(\n            self.mosparo_host,\n            self.mosparo_public_key,\n            self.mosparo_private_key,\n            self.mosparo_verify_ssl,\n        )\n\n        if (\n            \"_mosparo_submitToken\" not in form.data\n            or \"_mosparo_validationToken\" not in form.data\n        ):\n            raise ValidationError(\n                _(\"mosparo specific fields were not found in the submitted data.\")\n            )\n\n        data = self.prepare_form_data(form)\n        submit_token = form.data[\"_mosparo_submitToken\"]\n        validation_token = form.data[\"_mosparo_validationToken\"]\n\n        res = api_client.verify_submission(\n            data[\"form_data\"], submit_token, validation_token\n        )\n\n        if res is not None:\n            verified_fields = res.get_verified_fields()\n            required_field_difference = set(data[\"required_fields\"]) - set(\n                verified_fields.keys()\n            )\n            verifiable_field_difference = set(data[\"verifiable_fields\"]) - set(\n                verified_fields.keys()\n            )\n\n            # The submission is only valid if all required and verifiable fields got verified\n            if (\n                res.is_submittable()\n                and not required_field_difference\n                and not verifiable_field_difference\n            ):\n                form.valid = True\n                return\n\n        form.valid = False\n        raise ValidationError(\n            _(\n                \"mosparo could not verify the data. Please check the submission in mosparo.\"\n            )\n        )\n\n    def get_mosparo_host(self):\n        return self.mosparo_host\n\n    def get_mosparo_uuid(self):\n        return self.mosparo_uuid\n\n    def get_mosparo_public_key(self):\n        return self.mosparo_public_key\n\n    def prepare_form_data(self, form: forms.Form):\n        data = {\"form_data\": {}, \"required_fields\": [], \"verifiable_fields\": []}\n        ignored_field_types = [\n            \"BooleanField\",\n            \"NullBooleanSelect\",\n            \"CheckboxInput\",\n            \"RadioSelect\",\n            \"CheckboxSelectMultiple\",\n            \"PasswordInput\",\n            \"HiddenInput\",\n            \"MultipleHiddenInput\",\n            \"FileInput\",\n            \"ClearableFileInput\",\n            \"MosparoField\",\n        ]\n        if self.callback_ignored_field_types is not None:\n            ignored_field_types = self.callback_ignored_field_types(ignored_field_types)\n\n        verifiable_field_types = [\n            \"TextInput\",\n            \"Textarea\",\n            \"EmailInput\",\n            \"URLInput\",\n        ]\n        if self.callback_verifiable_field_types is not None:\n            verifiable_field_types = self.callback_verifiable_field_types(\n                verifiable_field_types\n            )\n\n        for key, field in form.fields.items():\n            if (\n                type(field).__name__ in ignored_field_types\n                or type(field.widget).__name__ in ignored_field_types\n            ):\n                continue\n\n            if 'class' in field.widget.attrs and 'mosparo__ignored-field' in field.widget.attrs['class']:\n                continue\n\n            name = key\n\n            if field.required:\n                data[\"required_fields\"].append(name)\n\n            if (\n                type(field).__name__ in verifiable_field_types\n                or type(field.widget).__name__ in verifiable_field_types\n            ):\n                data[\"verifiable_fields\"].append(name)\n\n            if key in form.data:\n                data[\"form_data\"][key] = form.data[key]\n\n        if self.callback_after_prepare_form_data is not None:\n            data = self.callback_after_prepare_form_data(data)\n\n        return data\n",
+        "mosparo_django/forms.py": "from django import forms\nfrom django.core.exceptions import ValidationError\nfrom django.utils.translation import gettext_lazy as _\n\nfrom .fields import MosparoField\n\n\nclass MosparoForm(forms.Form):\n    def clean(self):\n        mosparo_field = None\n        for key, field in self.fields.items():\n            if isinstance(field, MosparoField):\n                mosparo_field = field\n                break\n\n        if mosparo_field is None:\n            raise ValidationError(_(\"No mosparo field found in form.\"))\n\n        mosparo_field.verify_data(self)\n\n        return super().clean()\n",
+        "mosparo_django/widgets.py": "import uuid\n\nfrom django.forms import widgets\n\nfrom mosparo_django.config import FrontendConfig\n\n\nclass MosparoWidget(widgets.Widget):\n    template_name = \"mosparo/box.html\"\n\n    frontend_config = None\n\n    def __init__(self, *args, **kwargs):\n        super().__init__(*args, **kwargs)\n\n        self.uuid = uuid.uuid4().hex\n\n    def set_frontend_config(self, frontend_config: FrontendConfig):\n        self.frontend_config = frontend_config\n\n    def get_context(self, name, value, attrs):\n        context = super().get_context(name, value, attrs)\n        context.update(\n            {\n                \"widget_uuid\": self.uuid,\n                \"mosparo_host\": self.frontend_config.get_host(),\n                \"mosparo_uuid\": self.frontend_config.get_uuid(),\n                \"mosparo_public_key\": self.frontend_config.get_public_key(),\n            }\n        )\n        return context\n",
+        "tests/__init__.py": "",
+        "tests/django_test_project/__init__.py": "# Django test project\n",
+        "tests/django_test_project/settings.py": "DATABASES = {\n    \"default\": {\n        \"ENGINE\": \"django.db.backends.sqlite3\",\n        \"NAME\": \"db.sqlite3\",\n    }\n}\n\nINSTALLED_APPS = [\n    \"mosparo_django\",\n]\n\nLANGUAGE_CODE = \"en-US\"\nTIME_ZONE = \"Europe/Zurich\"\nUSE_I18N = True\nUSE_TZ = True\n\nSECRET_KEY = \"test123\"\n\nMOSPARO_HOST = \"https://host.local\"\nMOSPARO_UUID = \"uuid\"\nMOSPARO_PUBLIC_KEY = \"public_key\"\nMOSPARO_PRIVATE_KEY = \"private_key\"\nMOSPARO_VERIFY_SSL = False\n",
+        "tests/test_FrontendConfig.py": "from mosparo_django.config import FrontendConfig\n\n\ndef test_frontend_config():\n    fc = FrontendConfig(\"https://test.local\", \"test_uuid\", \"test_public_key\")\n\n    assert \"https://test.local\" == fc.get_host()\n    assert \"test_uuid\" == fc.get_uuid()\n    assert \"test_public_key\" == fc.get_public_key()\n",
+        "tests/test_MosparoField.py": "from django.forms import Form, Widget, CharField, URLField, PasswordInput, TextInput\nfrom django.core.exceptions import ImproperlyConfigured, ValidationError\nimport pytest\nfrom django.http import QueryDict\n\nfrom mosparo_api_client import RequestHelper, VerificationResult\n\nfrom mosparo_django.fields import MosparoField\n\n\ndef test_mosparo_field():\n    mf = MosparoField()\n\n    assert \"https://host.local\" == mf.get_mosparo_host()\n    assert \"uuid\" == mf.get_mosparo_uuid()\n    assert \"public_key\" == mf.get_mosparo_public_key()\n    assert mf.validate(1) is True\n\n\ndef test_mosparo_field_custom_args():\n    mf = MosparoField(\n        mosparo_host=\"https://custom-test.local\",\n        mosparo_uuid=\"custom_uuid\",\n        mosparo_public_key=\"custom_public_key\",\n        mosparo_private_key=\"custom_private_key\",\n    )\n\n    assert \"https://custom-test.local\" == mf.get_mosparo_host()\n    assert \"custom_uuid\" == mf.get_mosparo_uuid()\n    assert \"custom_public_key\" == mf.get_mosparo_public_key()\n    assert mf.validate(1) is True\n\n    assert \"https://custom-test.local\" == mf.widget.frontend_config.get_host()\n    assert \"custom_uuid\" == mf.widget.frontend_config.get_uuid()\n    assert \"custom_public_key\" == mf.widget.frontend_config.get_public_key()\n\n\ndef test_mosparo_field_custom_widget():\n    class CustomMosparoField(MosparoField):\n        widget = Widget\n\n    with pytest.raises(ImproperlyConfigured) as exc:\n        CustomMosparoField()\n\n    assert (\n        \"The widget must be a subclass of mosparo_django.widgets.MosparoWidget\"\n        in str(exc.value)\n    )\n\n\ndef test_mosparo_field_verify_data_without_mosparo_tokens():\n    class DummyForm(Form):\n        data = {\"name\": \"Test\"}\n\n    form = DummyForm()\n    mf = MosparoField()\n\n    with pytest.raises(ValidationError) as exc:\n        mf.verify_data(form)\n\n    assert \"mosparo specific fields were not found in the submitted data.\" in str(\n        exc.value\n    )\n\n\ndef test_mosparo_field_verify_data(requests_mock):\n    # Prepare the form\n    class DummyForm(Form):\n        name = CharField(label=\"Name\", max_length=255)\n        password = CharField(label=\"Password\", max_length=255, widget=PasswordInput)\n\n    data = QueryDict(\n        \"name=Test&_mosparo_submitToken=submitToken&_mosparo_validationToken=validationToken\"\n    )\n    form = DummyForm(data=data)\n\n    form.is_valid()\n\n    # Prepare the API request\n    public_key = \"public_key\"\n    private_key = \"private_key\"\n    validation_token = \"validationToken\"\n    form_data = {\"name\": \"Test\"}\n\n    request_helper = RequestHelper(public_key, private_key)\n\n    prepared_form_data = request_helper.prepare_form_data(form_data)\n    form_signature = request_helper.create_form_data_hmac_hash(prepared_form_data)\n\n    validation_signature = request_helper.create_hmac_hash(validation_token)\n    verification_signature = request_helper.create_hmac_hash(\n        validation_signature + form_signature\n    )\n\n    requests_mock.post(\n        \"https://host.local/api/v1/verification/verify\",\n        json={\n            \"valid\": True,\n            \"verificationSignature\": verification_signature,\n            \"verifiedFields\": {\"name\": VerificationResult.FIELD_VALID},\n            \"issues\": [],\n        },\n        status_code=200,\n    )\n\n    mf = MosparoField()\n    mf.verify_data(form)\n\n\ndef test_mosparo_field_verify_data_with_ignored_field(requests_mock):\n    # Prepare the form\n    class DummyForm(Form):\n        name = CharField(label=\"Name\", max_length=255)\n        email = CharField(label=\"Email\", max_length=255, widget=TextInput(attrs={\"class\": \"mosparo__ignored-field\"}))\n        password = CharField(label=\"Password\", max_length=255, widget=PasswordInput)\n\n    data = QueryDict(\n        \"name=Test&email=test@example.com&_mosparo_submitToken=submitToken&_mosparo_validationToken=validationToken\"\n    )\n    form = DummyForm(data=data)\n\n    form.is_valid()\n\n    # Prepare the API request\n    public_key = \"public_key\"\n    private_key = \"private_key\"\n    validation_token = \"validationToken\"\n    form_data = {\"name\": \"Test\"}\n\n    request_helper = RequestHelper(public_key, private_key)\n\n    prepared_form_data = request_helper.prepare_form_data(form_data)\n    form_signature = request_helper.create_form_data_hmac_hash(prepared_form_data)\n\n    validation_signature = request_helper.create_hmac_hash(validation_token)\n    verification_signature = request_helper.create_hmac_hash(\n        validation_signature + form_signature\n    )\n\n    requests_mock.post(\n        \"https://host.local/api/v1/verification/verify\",\n        json={\n            \"valid\": True,\n            \"verificationSignature\": verification_signature,\n            \"verifiedFields\": {\"name\": VerificationResult.FIELD_VALID},\n            \"issues\": [],\n        },\n        status_code=200,\n    )\n\n    mf = MosparoField()\n    mf.verify_data(form)\n\n\ndef test_mosparo_field_verify_data_with_ignored_callback(requests_mock):\n    # Prepare the form\n    class DummyForm(Form):\n        name = CharField(label=\"Name\", max_length=255)\n        password = CharField(label=\"Password\", max_length=255, widget=PasswordInput)\n\n    data = QueryDict(\n        \"name=Test&_mosparo_submitToken=submitToken&_mosparo_validationToken=validationToken\"\n    )\n    form = DummyForm(data=data)\n\n    form.is_valid()\n\n    # Prepare the API request\n    public_key = \"public_key\"\n    private_key = \"private_key\"\n    validation_token = \"validationToken\"\n    form_data = {\"name\": \"Test\"}\n\n    request_helper = RequestHelper(public_key, private_key)\n\n    prepared_form_data = request_helper.prepare_form_data(form_data)\n    form_signature = request_helper.create_form_data_hmac_hash(prepared_form_data)\n\n    validation_signature = request_helper.create_hmac_hash(validation_token)\n    verification_signature = request_helper.create_hmac_hash(\n        validation_signature + form_signature\n    )\n\n    requests_mock.post(\n        \"https://host.local/api/v1/verification/verify\",\n        json={\n            \"valid\": True,\n            \"verificationSignature\": verification_signature,\n            \"verifiedFields\": {\"name\": VerificationResult.FIELD_VALID},\n            \"issues\": [],\n        },\n        status_code=200,\n    )\n\n    def test_callback(types):\n        return []\n\n    mf = MosparoField(callback_ignored_field_types=test_callback)\n\n    with pytest.raises(ValidationError) as exc:\n        # Fails because the password field was not ignored and was missing in the list of verified fields\n        mf.verify_data(form)\n\n    assert (\n        \"mosparo could not verify the data. Please check the submission in mosparo.\"\n        in str(exc.value)\n    )\n\n\ndef test_mosparo_field_verify_data_with_verifiable_callback(requests_mock):\n    class TestInput(TextInput):\n        pass\n\n    # Prepare the form\n    class DummyForm(Form):\n        name = CharField(label=\"Name\", max_length=255)\n        url = URLField(label=\"URL\", max_length=255, required=False)\n        test_field = CharField(\n            label=\"Test\", max_length=255, required=False, widget=TestInput\n        )\n\n    data = QueryDict(\n        \"name=Test&_mosparo_submitToken=submitToken&_mosparo_validationToken=validationToken\"\n    )\n    form = DummyForm(data=data)\n\n    form.is_valid()\n\n    # Prepare the API request\n    public_key = \"public_key\"\n    private_key = \"private_key\"\n    validation_token = \"validationToken\"\n    form_data = {\"name\": \"Test\"}\n\n    request_helper = RequestHelper(public_key, private_key)\n\n    prepared_form_data = request_helper.prepare_form_data(form_data)\n    form_signature = request_helper.create_form_data_hmac_hash(prepared_form_data)\n\n    validation_signature = request_helper.create_hmac_hash(validation_token)\n    verification_signature = request_helper.create_hmac_hash(\n        validation_signature + form_signature\n    )\n\n    requests_mock.post(\n        \"https://host.local/api/v1/verification/verify\",\n        json={\n            \"valid\": True,\n            \"verificationSignature\": verification_signature,\n            \"verifiedFields\": {\n                \"name\": VerificationResult.FIELD_VALID,\n                \"url\": VerificationResult.FIELD_VALID,\n            },\n            \"issues\": [],\n        },\n        status_code=200,\n    )\n\n    def test_callback(types):\n        # Add TestInput to the list of verifiable fields\n        return types + [\"TestInput\"]\n\n    mf = MosparoField(callback_verifiable_field_types=test_callback)\n\n    with pytest.raises(ValidationError) as exc:\n        mf.verify_data(form)\n\n    # Fails, because not all verifiable fields got verified (the TestInput field type was missing)\n    assert (\n        \"mosparo could not verify the data. Please check the submission in mosparo.\"\n        in str(exc.value)\n    )\n\n\ndef test_mosparo_field_verify_data_with_after_data_callback(requests_mock):\n    class TestInput(TextInput):\n        pass\n\n    # Prepare the form\n    class DummyForm(Form):\n        name = CharField(label=\"Name\", max_length=255)\n        url = URLField(label=\"URL\", max_length=255, required=False)\n        test_field = CharField(\n            label=\"Test\", max_length=255, required=False, widget=TestInput\n        )\n\n    data = QueryDict(\n        \"name=Test&_mosparo_submitToken=submitToken&_mosparo_validationToken=validationToken\"\n    )\n    form = DummyForm(data=data)\n\n    form.is_valid()\n\n    # Prepare the API request\n    public_key = \"public_key\"\n    private_key = \"private_key\"\n    validation_token = \"validationToken\"\n    form_data = {\"name\": \"Test\"}\n\n    request_helper = RequestHelper(public_key, private_key)\n\n    prepared_form_data = request_helper.prepare_form_data(form_data)\n    form_signature = request_helper.create_form_data_hmac_hash(prepared_form_data)\n\n    validation_signature = request_helper.create_hmac_hash(validation_token)\n    verification_signature = request_helper.create_hmac_hash(\n        validation_signature + form_signature\n    )\n\n    requests_mock.post(\n        \"https://host.local/api/v1/verification/verify\",\n        json={\n            \"valid\": True,\n            \"verificationSignature\": verification_signature,\n            \"verifiedFields\": {\n                \"name\": VerificationResult.FIELD_VALID,\n                \"url\": VerificationResult.FIELD_VALID,\n            },\n            \"issues\": [],\n        },\n        status_code=200,\n    )\n\n    def test_callback(data):\n        data[\"required_fields\"].append(\"test-field\")\n        return data\n\n    mf = MosparoField(callback_after_prepare_form_data=test_callback)\n\n    with pytest.raises(ValidationError) as exc:\n        mf.verify_data(form)\n\n    # Fails, because\n    assert (\n        \"mosparo could not verify the data. Please check the submission in mosparo.\"\n        in str(exc.value)\n    )\n\n\ndef test_mosparo_field_verify_data_validation_error(requests_mock):\n    # Prepare the form\n    class DummyForm(Form):\n        name = CharField(label=\"Name\", max_length=255)\n\n    data = QueryDict(\n        \"name=Test&_mosparo_submitToken=submitToken&_mosparo_validationToken=validationToken\"\n    )\n    form = DummyForm(data=data)\n\n    form.is_valid()\n\n    # Prepare the API request\n    public_key = \"public_key\"\n    private_key = \"private_key\"\n    validation_token = \"validationToken\"\n    form_data = {\"name\": \"Test\"}\n\n    request_helper = RequestHelper(public_key, private_key)\n\n    prepared_form_data = request_helper.prepare_form_data(form_data)\n    form_signature = request_helper.create_form_data_hmac_hash(prepared_form_data)\n\n    validation_signature = request_helper.create_hmac_hash(validation_token)\n    verification_signature = request_helper.create_hmac_hash(\n        validation_signature + form_signature\n    )\n\n    requests_mock.post(\n        \"https://host.local/api/v1/verification/verify\",\n        json={\n            \"valid\": False,\n            \"verificationSignature\": verification_signature,\n            \"verifiedFields\": {\"name\": VerificationResult.FIELD_VALID},\n            \"issues\": [],\n        },\n        status_code=200,\n    )\n\n    mf = MosparoField()\n\n    with pytest.raises(ValidationError) as exc:\n        mf.verify_data(form)\n\n    assert (\n        \"mosparo could not verify the data. Please check the submission in mosparo.\"\n        in str(exc.value)\n    )\n",
+        "tests/test_MosparoForm.py": "from django.forms import Form, CharField\n\nfrom mosparo_django.forms import MosparoForm\nfrom mosparo_django.fields import MosparoField\n\n\ndef test_mosparo_form():\n    class DummyMosparoField(MosparoField):\n        was_called = False\n\n        def verify_data(self, form: Form):\n            self.was_called = True\n\n    class CustomForm(MosparoForm):\n        name = CharField(label=\"Name\", max_length=255)\n        mosparo = DummyMosparoField()\n\n    form = CustomForm({\"name\": \"Test\"})\n\n    form.is_valid()\n\n    assert form.fields[\"mosparo\"].was_called is True\n\n\ndef test_mosparo_form_without_field():\n    class CustomForm(MosparoForm):\n        name = CharField(label=\"Name\", max_length=255)\n\n    form = CustomForm({\"name\": \"Test\"})\n\n    res = form.is_valid()\n\n    # Form should be invalid since no mosparo field was added to the form\n    assert res is False\n",
+        "tests/test_MosparoWidget.py": "from mosparo_django.config import FrontendConfig\nfrom mosparo_django.widgets import MosparoWidget\n\n\ndef test_mosparo_widget():\n    fc = FrontendConfig(\"https://test.local\", \"test_uuid\", \"test_public_key\")\n\n    mw = MosparoWidget()\n    mw.set_frontend_config(fc)\n\n    context = mw.get_context(\"test\", {}, {})\n\n    assert \"https://test.local\" == context[\"mosparo_host\"]\n    assert \"test_uuid\" == context[\"mosparo_uuid\"]\n    assert \"test_public_key\" == context[\"mosparo_public_key\"]\n    assert \"mosparo/box.html\" == mw.template_name\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "mosparo/django-integration",
+  "repository_url": "https://github.com/mosparo/django-integration",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[build-system]\nbuild-backend = \"setuptools.build_meta\"\nrequires = [ \"setuptools\", \"wheel\" ]\n\n[project]\nname = \"mosparo-django\"\nversion = \"1.0.8\"\ndescription = \"A Django app to integrate mosparo into your forms.\"\nreadme = \"README.md\"\nkeywords = [ \"accessibility\", \"app\", \"captcha\", \"django\", \"mosparo\", \"spam-protection\" ]\nlicense = \"MIT\"\nlicense-files = [ \"LICENSE\" ]\nauthors = [ { name = \"mosparo Core Developers\", email = \"info@mosparo.io\" } ]\nrequires-python = \">=3.6\"\nclassifiers = [\n  \"Development Status :: 5 - Production/Stable\",\n  \"Environment :: Web Environment\",\n  \"Framework :: Django :: 3.2\",\n  \"Framework :: Django :: 4\",\n  \"Framework :: Django :: 4.2\",\n  \"Framework :: Django :: 5.0\",\n  \"Framework :: Django :: 5.1\",\n  \"Framework :: Django :: 5.2\",\n  \"Intended Audience :: Developers\",\n  \"Operating System :: OS Independent\",\n  \"Programming Language :: Python :: 3 :: Only\",\n  \"Programming Language :: Python :: 3.6\",\n  \"Programming Language :: Python :: 3.7\",\n  \"Programming Language :: Python :: 3.8\",\n  \"Programming Language :: Python :: 3.9\",\n  \"Programming Language :: Python :: 3.10\",\n  \"Programming Language :: Python :: 3.11\",\n  \"Programming Language :: Python :: 3.12\",\n  \"Programming Language :: Python :: 3.13\",\n  \"Programming Language :: Python :: 3.14\",\n  \"Topic :: Internet\",\n  \"Topic :: Internet :: WWW/HTTP\",\n]\ndependencies = [\n  \"django>=3.2\",\n  \"mosparo-api-client>=1.1\",\n]\noptional-dependencies.dev = [ \"pytest-django\", \"pytest-runner\", \"requests-mock\" ]\nurls.GitHub = \"https://github.com/mosparo/django-integration\"\nurls.Website = \"https://mosparo.io\"\n",
+      "pytest.ini": "[pytest]\nDJANGO_SETTINGS_MODULE = tests.django_test_project.settings\n",
+      "requirements.txt": "#\n# This file is autogenerated by pip-compile with Python 3.10\n# by the following command:\n#\n#    pip-compile pyproject.toml\n#\nasgiref>=3.6.0\n    # via django\ncertifi>=2023.7.22\n    # via requests\ncharset-normalizer>=3.1.0\n    # via requests\ndjango>=3.2\n    # via mosparo-django (pyproject.toml)\nidna>=2.5,<4\n    # via requests\nmosparo-api-client>=1.1.2\n    # via mosparo-django (pyproject.toml)\nrequests==2.32.5\n    # via mosparo-api-client\nsqlparse==0.5.0\n    # via django\nurllib3>=2.5.0,<3\n    # via requests\n",
+      "tox.ini": "[tox]\nenvlist =\n    py{310}-dj{32,42}\n    py{311}-dj{42,50}\n    py{312}-dj{42,51,52}\n    py{313}-dj{51,52}\n    lint\nskip_missing_interpreters = true\n\n[testenv]\ndeps =\n    dj32: Django>=3.2,<4.0\n    dj42: Django>=4.2,<5.0\n    dj50: Django>=5.0,<5.1\n    dj51: Django>=5.1,<5.2\n    dj52: Django>=5.2,<6.0\n    pytest-runner\n    requests-mock\n    pytest-django\nchangedir = {toxinidir}\nsetenv =\n    PYTHONPATH = {toxinidir}\ncommands =\n    pytest tests/ -v {posargs}\n\n[testenv:lint]\ndeps =\n    ruff\nchangedir = {toxinidir}\ncommands =\n    ruff check --fix --exit-non-zero-on-fix .\n"
+    },
+    "head": {
+      "pyproject.toml": "[build-system]\nbuild-backend = \"setuptools.build_meta\"\nrequires = [ \"setuptools\", \"wheel\" ]\n\n[project]\nname = \"mosparo-django\"\nversion = \"1.0.8\"\ndescription = \"A Django app to integrate mosparo into your forms.\"\nreadme = \"README.md\"\nkeywords = [ \"accessibility\", \"app\", \"captcha\", \"django\", \"mosparo\", \"spam-protection\" ]\nlicense = \"MIT\"\nlicense-files = [ \"LICENSE\" ]\nauthors = [ { name = \"mosparo Core Developers\", email = \"info@mosparo.io\" } ]\nrequires-python = \">=3.6\"\nclassifiers = [\n  \"Development Status :: 5 - Production/Stable\",\n  \"Environment :: Web Environment\",\n  \"Framework :: Django :: 3.2\",\n  \"Framework :: Django :: 4\",\n  \"Framework :: Django :: 4.2\",\n  \"Framework :: Django :: 5.0\",\n  \"Framework :: Django :: 5.1\",\n  \"Framework :: Django :: 5.2\",\n  \"Intended Audience :: Developers\",\n  \"Operating System :: OS Independent\",\n  \"Programming Language :: Python :: 3 :: Only\",\n  \"Programming Language :: Python :: 3.6\",\n  \"Programming Language :: Python :: 3.7\",\n  \"Programming Language :: Python :: 3.8\",\n  \"Programming Language :: Python :: 3.9\",\n  \"Programming Language :: Python :: 3.10\",\n  \"Programming Language :: Python :: 3.11\",\n  \"Programming Language :: Python :: 3.12\",\n  \"Programming Language :: Python :: 3.13\",\n  \"Programming Language :: Python :: 3.14\",\n  \"Topic :: Internet\",\n  \"Topic :: Internet :: WWW/HTTP\",\n]\ndependencies = [\n  \"django>=3.2\",\n  \"mosparo-api-client>=1.1\",\n]\noptional-dependencies.dev = [ \"pytest-django\", \"pytest-runner\", \"requests-mock\" ]\nurls.GitHub = \"https://github.com/mosparo/django-integration\"\nurls.Website = \"https://mosparo.io\"\n",
+      "pytest.ini": "[pytest]\nDJANGO_SETTINGS_MODULE = tests.django_test_project.settings\n",
+      "requirements.txt": "#\n# This file is autogenerated by pip-compile with Python 3.10\n# by the following command:\n#\n#    pip-compile pyproject.toml\n#\nasgiref>=3.6.0\n    # via django\ncertifi>=2023.7.22\n    # via requests\ncharset-normalizer>=3.1.0\n    # via requests\ndjango>=3.2\n    # via mosparo-django (pyproject.toml)\nidna>=2.5,<4\n    # via requests\nmosparo-api-client>=1.1.2\n    # via mosparo-django (pyproject.toml)\nrequests==2.32.5\n    # via mosparo-api-client\nsqlparse==0.5.0\n    # via django\nurllib3>=2.5.0,<3\n    # via requests\n",
+      "tox.ini": "[tox]\nenvlist =\n    py{310}-dj{32,42}\n    py{311}-dj{42,50}\n    py{312}-dj{42,51,52}\n    py{313}-dj{51,52}\n    lint\nskip_missing_interpreters = true\n\n[testenv]\ndeps =\n    dj32: Django>=3.2,<4.0\n    dj42: Django>=4.2,<5.0\n    dj50: Django>=5.0,<5.1\n    dj51: Django>=5.1,<5.2\n    dj52: Django>=5.2,<6.0\n    pytest-runner\n    requests-mock\n    pytest-django\nchangedir = {toxinidir}\nsetenv =\n    PYTHONPATH = {toxinidir}\ncommands =\n    pytest tests/ -v {posargs}\n\n[testenv:lint]\ndeps =\n    ruff\nchangedir = {toxinidir}\ncommands =\n    ruff check --fix --exit-non-zero-on-fix .\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSAzZjE4YTdmYTg5MzIxODljMzVjNmU4YWJjNGNjYmIwODNkOGQ0ZDdjCnBhcmVudCA0MWZkYWE5Y2Q2ZDFkNGZlMDVmMjkyYTc0MDI3YTUwNDU4NGY1ZWI0CmF1dGhvciBNYXR0aGlhcyBab2JyaXN0IDxtYXR0aGlhcy56b2JyaXN0QHplcGkubmV0PiAxNzgxMTA2MjQyICswMjAwCmNvbW1pdHRlciBNYXR0aGlhcyBab2JyaXN0IDxtYXR0aGlhcy56b2JyaXN0QHplcGkubmV0PiAxNzgxMTA2MjQyICswMjAwCmdwZ3NpZyAtLS0tLUJFR0lOIFBHUCBTSUdOQVRVUkUtLS0tLQogCiBpUUl6QkFBQkNnQWRGaUVFNGhDZ2JtcktzTGdUMmV0emRwQXFvYk8zNm5NRkFtb3Boa0lBQ2drUWRwQXFvYk8zCiA2bk9lSFEvL1h1UjREWTgrZWpIaG1BT0IvejlYeWF0eDBzUFZNcjBaOTh1enNVMzA5ZytSUTdyZnB4UEpDd0g4CiBzNHNsRTllV0t5VlY1dXdQRG1KT0NXNTZCN1Y5b3EzUHRRbWRvVzUwTFZsc1BWVkRJT3NMWmlFbGFLc1NsVWo1CiArN0Jka3dGbXlwbU1JZ3V3Sm14enBSSXNIa1lwRWN6ekNFSWZrZ1FaUDJ4UGIrSnhNM3FpUVVPTlQwUG5vWTl4CiAxV0htV2lxejZNZWFVSnZYOFh0RHZXZ0dSWXMyL1F0ZDVXTzFKV0d0YVIwbnoyZjNQWDZWNDBqUjFpUjZ4dFdkCiBkTmsyNEdZTnQ2SURYbU51eDV0R2RUQmZnWGlFQzY0MnFDb2RDMDQ4SW1sbUJvNnJhd0VxNWdsSTJSWG1ra3FvCiBOeGNnazdGeUc3MUthSEVVM1c2eEtvVS9qSUtGZ3h4eFFCTGMxbEJQRUlZZDQ2MmJSRktMd2ZBaFN4UDZWMEtKCiBHZzZYNFhkcXg3SlNBQVZOSDNScnZXeS8rbVByYm5OdktQK0g1ZXhuNnpMQVIwV3h1NjFLK3IzVG5zazJrQStWCiBMcndWM2t5OWxNbEVqU1gxVFluQWFMR0IxUE0zTjQ5dFFKelhld3l3L0cxQjUvV3N5QS9ZRExUMHM0MVdXdlhTCiBnNFV1bjdlTUJ5MUdyNDB5cUs0dlYrbXlMYnR3RkpxNEFoUlJUeVRLeVllaHhDSmlYbTNVb1h6WW5uLzFLMmxuCiBidEQxT0xlMThBTlNkNnhuZWNzM2lDMW1DTnVSeUtKUlZObVBQNS8xT096YkJUckpMbmNHYmpaWVE5bWEyVVI3CiB5Z0FnTmp1ajdMRFhnbDlNN3ZwamhZYURabXh5SVVVTW9xbk5qYUpWR3dxZHRxMTl4a0E9CiA9bVdnSQogLS0tLS1FTkQgUEdQIFNJR05BVFVSRS0tLS0tCgpCdW1wZWQgdGhlIHZlcnNpb24gbnVtYmVyIHRvIHYxLjAuOAo=",
+      "receipt": {
+        "commit": {
+          "message": "Bumped the version number to v1.0.8\n",
+          "parents": [
+            {
+              "sha": "41fdaa9cd6d1d4fe05f292a74027a504584f5eb4"
+            }
+          ],
+          "sha": "7f5c7dff99c829bdb33a4daa537400be5fc37f35",
+          "tree": {
+            "sha": "3f18a7fa8932189c35c6e8abc4ccbb083d8d4d7c"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "fe4489a13892ef6d7c38e464036d7effbf9c21945d90006daf6636a21f4fa263",
+          "spdx": "MIT",
+          "text": "The MIT License (MIT)\n\nCopyright 2023-2026 mosparo Core Developers and contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "mosparo_django/__init__.py": "ea226614cd4cca0432acbefac800aa7bbe525ec3c24f9b0e0fa2e3eccd9b883b",
+          "mosparo_django/apps.py": "fc146c53713de6031be546cd4443e7a315725bb4e3c2a0c49cb1c243cd01b97a",
+          "mosparo_django/config.py": "c137a1298153b63d2c731dc58314e8f8622284c5c8001ea0cf88b6295eb42b0e",
+          "mosparo_django/fields.py": "f5d57c6fcda9df3ace176634b0a6b8e59582a2d68681260b1bde9f2b8b0940eb",
+          "mosparo_django/forms.py": "a7c72bd588c5bdc5f5693184a5fdbd885a89538c6d88bd33f1c8479d9056f035",
+          "mosparo_django/widgets.py": "e2b2c284f2780397cd1bbacbe1528f8ef96b3f7bdd4460ad801464189df039c2",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/django_test_project/__init__.py": "7e8fff9ca79d93e9bc357d3a648c78ace3da401812ea953a4ab2152d78eaa98c",
+          "tests/django_test_project/settings.py": "b2ca59c75cee69bf8bc6dd66f58a1b2f6073405bbf974e3f6425803c98beb49a",
+          "tests/test_FrontendConfig.py": "d3f90308ea7da0d919af50550f9a1bf9b466d4c115e4df5428b788aae1a13771",
+          "tests/test_MosparoField.py": "dc74e055a4bc7868176bbbacea0b1f6fb7a5ee11e3c8779f95b115ee51fcbd9a",
+          "tests/test_MosparoForm.py": "fc23bef7eb9f814d3deabbe514e29f7c3331ad13b2882714bf07f59233fc1e0e",
+          "tests/test_MosparoWidget.py": "ebf4a4f919baa62011e57109d6765529e5fd9d4d435610b5fd609b2aa770fd7c"
+        },
+        "tree": {
+          "sha": "3f18a7fa8932189c35c6e8abc4ccbb083d8d4d7c",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".editorconfig",
+              "sha": "5487327b7142df7b7b8457bec85ed028e62a9414",
+              "size": 200,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "a6c53877e5604efcdba385e51f56bcee68e9ce2e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "8ad67b7264d30a3350dd42e80787a3f087d2ab08",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/tests.yml",
+              "sha": "d3f51dd97030c479e18ea7140afa9482b4c1ecdb",
+              "size": 1206,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "75efd7ed31be3c8cef11cdbbe6ca131263f105f7",
+              "size": 73,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "abfd26018c63b7131b8d3c7a5e3f8d658ca90a67",
+              "size": 988,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "7afa2c0c137cff4f177e1738889bbc875dcb50b9",
+              "size": 1108,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "3e5c28945a0140187df9026d4cdb9c8bf4e7506c",
+              "size": 45,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "32c24b0a3640e244a96a5ccc356df6c6ddf50a75",
+              "size": 6967,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "SECURITY.md",
+              "sha": "61d92a0755b9741cd35154449ba8dce5ae0cc793",
+              "size": 179,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django",
+              "sha": "fb11bede08b28b1bc5f245a0f3454cbef00972ad",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/__init__.py",
+              "sha": "25911c4d88e1c03d150d244866132d899c8105d4",
+              "size": 843,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/apps.py",
+              "sha": "2884fb88aabf3a7edb411598643d5195b7a0511e",
+              "size": 143,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/config.py",
+              "sha": "ec83783cb51221d82cb9413601fa64f184b7f9d4",
+              "size": 404,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/fields.py",
+              "sha": "6c5dd94819c5a9cadd8cc872af056785322d36f5",
+              "size": 6303,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/forms.py",
+              "sha": "355c8a0f844602e1f48766e4ea55a01dba008989",
+              "size": 583,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale",
+              "sha": "ee681748897d26a4a722496570f769a8fc41effa",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/de",
+              "sha": "823c06d00cce96c769894a5c7af762711562c919",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/de/LC_MESSAGES",
+              "sha": "56804dc9cf17b2c42a482677fc4e202d6da17c03",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/de/LC_MESSAGES/django.mo",
+              "sha": "fdbbd4adb21513977aa9b42e1bf9a26f60b5c908",
+              "size": 821,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/de/LC_MESSAGES/django.po",
+              "sha": "5e41c7291c533758b8b592a6dd470d3d8a2d777f",
+              "size": 1108,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/django.pot",
+              "sha": "823a30e9c2b8e7f161e74c3620d06f541ff04612",
+              "size": 876,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/et",
+              "sha": "97f747285ba5693b3a661b933fdf29bc4f41a95c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/et/LC_MESSAGES",
+              "sha": "fbecfc3e55e4736df689867c1da2d96d153f826a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/et/LC_MESSAGES/django.mo",
+              "sha": "6a60f0b6c35d03b4d0bf2ef606ad47ead4e68ff2",
+              "size": 885,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/et/LC_MESSAGES/django.po",
+              "sha": "4900a32c24520ac0c02f25f16599b9eeb60f880a",
+              "size": 1201,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/fr",
+              "sha": "b7a995e63f73e9bf5f889ab350dc80c87694174b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/fr/LC_MESSAGES",
+              "sha": "06620c2b49abf0e779a32d002857030be157abe3",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/fr/LC_MESSAGES/django.mo",
+              "sha": "8f70003b5a2a5819cd8c8c2e2ba613b2a94a6cc4",
+              "size": 921,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/fr/LC_MESSAGES/django.po",
+              "sha": "aa801a23f0d1ceff925da5e22892b933606c8312",
+              "size": 1218,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/hr",
+              "sha": "fe181cc448c19e6083138ea6b24cf6d3dab636e7",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/hr/LC_MESSAGES",
+              "sha": "0693637b42c0c2afe8353526489ae3c3501a17f9",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/hr/LC_MESSAGES/django.mo",
+              "sha": "701ba6d833eaf006eadb35115cde09c0ef9a6b2c",
+              "size": 954,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/hr/LC_MESSAGES/django.po",
+              "sha": "802f4e24e8ab3b5d620bfee639167af73aa7842a",
+              "size": 1234,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/ko",
+              "sha": "d7270b300bb281e03b2e2672f719313b8107fe41",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/ko/LC_MESSAGES",
+              "sha": "ec9ca961f77e6805d06e9d5427698c0b21d0afcf",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/ko/LC_MESSAGES/django.mo",
+              "sha": "56a924c550040642d695f1bedb92838efded5748",
+              "size": 925,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/ko/LC_MESSAGES/django.po",
+              "sha": "c2f21021e60d8b2b0aff58cbf5101053da398a29",
+              "size": 1212,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/ta",
+              "sha": "550813c2009451f037a186af706b1e3e77eeb726",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/ta/LC_MESSAGES",
+              "sha": "0057f87d45e5509bb73baf776d94ba9cc60d09c0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/ta/LC_MESSAGES/django.mo",
+              "sha": "d312597e0f9572ebf9cb30be1e2ab0d44c91eed1",
+              "size": 1162,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/ta/LC_MESSAGES/django.po",
+              "sha": "789cfcf563fe934207c763e50fa63a5f83f38dab",
+              "size": 1473,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/tr",
+              "sha": "b83b27797cd77ad84fc0b1c4d53a29ce5f8b99c4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/tr/LC_MESSAGES",
+              "sha": "db5fd7ed750c2309e601545f0c370a8cab7e4d76",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/tr/LC_MESSAGES/django.mo",
+              "sha": "ab9286e94c5f84b416687634a2f5ada0c6533779",
+              "size": 468,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/tr/LC_MESSAGES/django.po",
+              "sha": "209c1fefe1b8f2aa4d2f23d6463f8b319cd355f1",
+              "size": 1167,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/uk",
+              "sha": "186398fec531db1101a436057739adc74245fabd",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/uk/LC_MESSAGES",
+              "sha": "95b4f2d88c4b70bcb119f8b8dd53a77f3964d613",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/uk/LC_MESSAGES/django.mo",
+              "sha": "a37de8d9d3c5fa0d7d7910d4e4f87ecf5793374b",
+              "size": 1050,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/uk/LC_MESSAGES/django.po",
+              "sha": "4d3200fe6f50aaf0c0716dd851b5bd447116aa42",
+              "size": 1338,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/templates",
+              "sha": "767d8837d19d6702488e1cd933951226a0aee0fd",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/templates/mosparo",
+              "sha": "05c4e0ab8e5c619b5b3be74ac5546f25668cc697",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/templates/mosparo/box.html",
+              "sha": "27a38e1079f530b305f8af927785a4e487f8c121",
+              "size": 649,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/widgets.py",
+              "sha": "606485aaa44a7fa4a9c936fc5cb81326b883f35b",
+              "size": 880,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "c742894daf2cb908fbb7d662cbb9484724337363",
+              "size": 1586,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest.ini",
+              "sha": "abb6e202baa54cf3e41c070bafdd3a17d8642e92",
+              "size": 69,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "2dbc5f4db6236635ac6b5729e578c1203178c1ee",
+              "size": 512,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "f6a6b7df897afc7b64e9b9884c0b5a2d30d0fda2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/django_test_project",
+              "sha": "44dadfa06e641c85a2c56d9965d34c17f4a28586",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/django_test_project/__init__.py",
+              "sha": "f95e102b8ef08c83af596ee175717bebb7e0c96e",
+              "size": 22,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/django_test_project/settings.py",
+              "sha": "9f5e3787dd15d937793e9b8d8a3da4acd1f84325",
+              "size": 424,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_FrontendConfig.py",
+              "sha": "f8c3a0e02d1be15eeefa0398a89390aa8aaed999",
+              "size": 299,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_MosparoField.py",
+              "sha": "49820d94d5fc4215d1bcd3fe4dbbc05225c87c4c",
+              "size": 10599,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_MosparoForm.py",
+              "sha": "04108ce043708128725cefb72150a1eb6a3e311d",
+              "size": 853,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_MosparoWidget.py",
+              "sha": "ffde45dca5e9454c856da3977684327875897486",
+              "size": 530,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "e18615881932b9f0b734bfb723cc0f58d2ec7efd",
+              "size": 573,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSAxZTA2OTAwZTA3MzVhYjhlNTNhMDc0OWIxNjc2ZGZiMDNkZWJiMWI5CnBhcmVudCA3ZjVjN2RmZjk5YzgyOWJkYjMzYTRkYWE1Mzc0MDBiZTVmYzM3ZjM1CmF1dGhvciBNYXR0aGlhcyBab2JyaXN0IDxtYXR0aGlhcy56b2JyaXN0QHplcGkubmV0PiAxNzgyMTUyNjcxICswMjAwCmNvbW1pdHRlciBNYXR0aGlhcyBab2JyaXN0IDxtYXR0aGlhcy56b2JyaXN0QHplcGkubmV0PiAxNzgyMTUyNjcxICswMjAwCmdwZ3NpZyAtLS0tLUJFR0lOIFBHUCBTSUdOQVRVUkUtLS0tLQogCiBpUUl6QkFBQkNnQWRGaUVFNGhDZ2JtcktzTGdUMmV0emRwQXFvYk8zNm5NRkFtbzVmZDhBQ2drUWRwQXFvYk8zCiA2bk9KNUJBQWhsZk8rdUlsd2hhb1RmU0dDNGZuUU13VlRqWnMvbHNNOERTNFBxdm9qVG5XcnBENU0za1dCWlIxCiBRZ3RtRCtSbFFmanY2dHBBY1E4ZGI5cHJvL2hXTlpmVEszWE1oOEQ5L3gxaGVVVk9hTzF5ckZVejd0ck5XZmpnCiBFL1d2N21EZHdnVjVONE8wV0pPYy9zOXMrdFVVdnVJZXFyNm40RzJxeWRYYUExZjhhY0F3a0x0OXJDSFVjcG44CiBmUUtHN0Q0UHFxUFVuREp3Y3FrNzVZRzhmV2pOd2lRRFh5b2lUUHpRc2lqODJYK0ttUE0wSXZYSURzeFFOaW1hCiBCK01tMW1RRUtGdklxZnZIN1Bqc3Y2SFh1K1NEUnVmczRjdVVCRDJLc256WTNFYktSTVhuWXJCY0dLWnl2c2cvCiB4WTNJMUE1dTFYUlhOeVhyL0lHNHA0Si91RzhMdlBBT200MjVGNExzRDl2cGRCTVBRYTZGR1BneXFRQkpRdWlhCiBaRUtjRm5zZUhmb0VsTHN2djdUdERUY1k5M0xCVi91MTRrVHNBVE4yRWt1R1pvRTNWcEpqR1NGVk1EaHVPQU5nCiBDM3NGTlMxdlZaZjJTWEFjWjZxUFgzNGxrWnptZkZsbEd6T3VLQ05PYWtaMGYySElNRlF6ZW5ON3lQOVp0SzJTCiBRU0tjTE1jZFkwbGkrYmZyT3h0anBzdVdBamlTbm5IWVNSOUlEbExIV0M5Y0JmRGlaZnZWTkJ3QzBDRlFwTzVnCiBERjRWbVNFSHJzbGJJa0tCbnFtdmdKZHRFbEo5NHJiL2NTV25KTjB5SFdzMzdVWmNxcjRnTDJqalNjcFF0WjdpCiA1TDNFK2pUc2grZ004R2FGN3FPNFlnYVk0Q0huK01qT3AzRitkY0NXTlJHeUxDNEZOU3M9CiA9SVZ2NwogLS0tLS1FTkQgUEdQIFNJR05BVFVSRS0tLS0tCgpBZGRlZCB0aGUgbWlzc2luZyBjaGVjayB0byBpZ25vcmUgbWFudWFsbHkgaWdub3JlZCBmaWVsZHMuIFJlcG9ydGVkIGJ5IEB2ZXJvbmlrYS11bmljb2RlIGluICMzOQo=",
+      "receipt": {
+        "commit": {
+          "message": "Added the missing check to ignore manually ignored fields. Reported by @veronika-unicode in #39\n",
+          "parents": [
+            {
+              "sha": "7f5c7dff99c829bdb33a4daa537400be5fc37f35"
+            }
+          ],
+          "sha": "df5611a64690826c8db8e85f8163ab36a1572f6d",
+          "tree": {
+            "sha": "1e06900e0735ab8e53a0749b1676dfb03debb1b9"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "fe4489a13892ef6d7c38e464036d7effbf9c21945d90006daf6636a21f4fa263",
+          "spdx": "MIT",
+          "text": "The MIT License (MIT)\n\nCopyright 2023-2026 mosparo Core Developers and contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "mosparo_django/__init__.py": "ea226614cd4cca0432acbefac800aa7bbe525ec3c24f9b0e0fa2e3eccd9b883b",
+          "mosparo_django/apps.py": "fc146c53713de6031be546cd4443e7a315725bb4e3c2a0c49cb1c243cd01b97a",
+          "mosparo_django/config.py": "c137a1298153b63d2c731dc58314e8f8622284c5c8001ea0cf88b6295eb42b0e",
+          "mosparo_django/fields.py": "01332767c587c567f0071fab693e51ce14e1d7050086294508458e6fa70d42f0",
+          "mosparo_django/forms.py": "a7c72bd588c5bdc5f5693184a5fdbd885a89538c6d88bd33f1c8479d9056f035",
+          "mosparo_django/widgets.py": "e2b2c284f2780397cd1bbacbe1528f8ef96b3f7bdd4460ad801464189df039c2",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/django_test_project/__init__.py": "7e8fff9ca79d93e9bc357d3a648c78ace3da401812ea953a4ab2152d78eaa98c",
+          "tests/django_test_project/settings.py": "b2ca59c75cee69bf8bc6dd66f58a1b2f6073405bbf974e3f6425803c98beb49a",
+          "tests/test_FrontendConfig.py": "d3f90308ea7da0d919af50550f9a1bf9b466d4c115e4df5428b788aae1a13771",
+          "tests/test_MosparoField.py": "b25676ef8c7cfed515455755bb50c5f59c8aa345ca31d65132ed0282015684bc",
+          "tests/test_MosparoForm.py": "fc23bef7eb9f814d3deabbe514e29f7c3331ad13b2882714bf07f59233fc1e0e",
+          "tests/test_MosparoWidget.py": "ebf4a4f919baa62011e57109d6765529e5fd9d4d435610b5fd609b2aa770fd7c"
+        },
+        "tree": {
+          "sha": "1e06900e0735ab8e53a0749b1676dfb03debb1b9",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".editorconfig",
+              "sha": "5487327b7142df7b7b8457bec85ed028e62a9414",
+              "size": 200,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "a6c53877e5604efcdba385e51f56bcee68e9ce2e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "8ad67b7264d30a3350dd42e80787a3f087d2ab08",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/tests.yml",
+              "sha": "d3f51dd97030c479e18ea7140afa9482b4c1ecdb",
+              "size": 1206,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "75efd7ed31be3c8cef11cdbbe6ca131263f105f7",
+              "size": 73,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "abfd26018c63b7131b8d3c7a5e3f8d658ca90a67",
+              "size": 988,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "7afa2c0c137cff4f177e1738889bbc875dcb50b9",
+              "size": 1108,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "3e5c28945a0140187df9026d4cdb9c8bf4e7506c",
+              "size": 45,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "32c24b0a3640e244a96a5ccc356df6c6ddf50a75",
+              "size": 6967,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "SECURITY.md",
+              "sha": "61d92a0755b9741cd35154449ba8dce5ae0cc793",
+              "size": 179,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django",
+              "sha": "f289471d71314b8e440728c70b4d9d8e3e20b448",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/__init__.py",
+              "sha": "25911c4d88e1c03d150d244866132d899c8105d4",
+              "size": 843,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/apps.py",
+              "sha": "2884fb88aabf3a7edb411598643d5195b7a0511e",
+              "size": 143,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/config.py",
+              "sha": "ec83783cb51221d82cb9413601fa64f184b7f9d4",
+              "size": 404,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/fields.py",
+              "sha": "2d728e974b6468835416b25f9966718d3156d6b3",
+              "size": 6435,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/forms.py",
+              "sha": "355c8a0f844602e1f48766e4ea55a01dba008989",
+              "size": 583,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale",
+              "sha": "ee681748897d26a4a722496570f769a8fc41effa",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/de",
+              "sha": "823c06d00cce96c769894a5c7af762711562c919",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/de/LC_MESSAGES",
+              "sha": "56804dc9cf17b2c42a482677fc4e202d6da17c03",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/de/LC_MESSAGES/django.mo",
+              "sha": "fdbbd4adb21513977aa9b42e1bf9a26f60b5c908",
+              "size": 821,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/de/LC_MESSAGES/django.po",
+              "sha": "5e41c7291c533758b8b592a6dd470d3d8a2d777f",
+              "size": 1108,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/django.pot",
+              "sha": "823a30e9c2b8e7f161e74c3620d06f541ff04612",
+              "size": 876,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/et",
+              "sha": "97f747285ba5693b3a661b933fdf29bc4f41a95c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/et/LC_MESSAGES",
+              "sha": "fbecfc3e55e4736df689867c1da2d96d153f826a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/et/LC_MESSAGES/django.mo",
+              "sha": "6a60f0b6c35d03b4d0bf2ef606ad47ead4e68ff2",
+              "size": 885,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/et/LC_MESSAGES/django.po",
+              "sha": "4900a32c24520ac0c02f25f16599b9eeb60f880a",
+              "size": 1201,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/fr",
+              "sha": "b7a995e63f73e9bf5f889ab350dc80c87694174b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/fr/LC_MESSAGES",
+              "sha": "06620c2b49abf0e779a32d002857030be157abe3",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/fr/LC_MESSAGES/django.mo",
+              "sha": "8f70003b5a2a5819cd8c8c2e2ba613b2a94a6cc4",
+              "size": 921,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/fr/LC_MESSAGES/django.po",
+              "sha": "aa801a23f0d1ceff925da5e22892b933606c8312",
+              "size": 1218,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/hr",
+              "sha": "fe181cc448c19e6083138ea6b24cf6d3dab636e7",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/hr/LC_MESSAGES",
+              "sha": "0693637b42c0c2afe8353526489ae3c3501a17f9",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/hr/LC_MESSAGES/django.mo",
+              "sha": "701ba6d833eaf006eadb35115cde09c0ef9a6b2c",
+              "size": 954,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/hr/LC_MESSAGES/django.po",
+              "sha": "802f4e24e8ab3b5d620bfee639167af73aa7842a",
+              "size": 1234,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/ko",
+              "sha": "d7270b300bb281e03b2e2672f719313b8107fe41",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/ko/LC_MESSAGES",
+              "sha": "ec9ca961f77e6805d06e9d5427698c0b21d0afcf",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/ko/LC_MESSAGES/django.mo",
+              "sha": "56a924c550040642d695f1bedb92838efded5748",
+              "size": 925,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/ko/LC_MESSAGES/django.po",
+              "sha": "c2f21021e60d8b2b0aff58cbf5101053da398a29",
+              "size": 1212,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/ta",
+              "sha": "550813c2009451f037a186af706b1e3e77eeb726",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/ta/LC_MESSAGES",
+              "sha": "0057f87d45e5509bb73baf776d94ba9cc60d09c0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/ta/LC_MESSAGES/django.mo",
+              "sha": "d312597e0f9572ebf9cb30be1e2ab0d44c91eed1",
+              "size": 1162,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/ta/LC_MESSAGES/django.po",
+              "sha": "789cfcf563fe934207c763e50fa63a5f83f38dab",
+              "size": 1473,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/tr",
+              "sha": "b83b27797cd77ad84fc0b1c4d53a29ce5f8b99c4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/tr/LC_MESSAGES",
+              "sha": "db5fd7ed750c2309e601545f0c370a8cab7e4d76",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/tr/LC_MESSAGES/django.mo",
+              "sha": "ab9286e94c5f84b416687634a2f5ada0c6533779",
+              "size": 468,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/tr/LC_MESSAGES/django.po",
+              "sha": "209c1fefe1b8f2aa4d2f23d6463f8b319cd355f1",
+              "size": 1167,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/uk",
+              "sha": "186398fec531db1101a436057739adc74245fabd",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/locale/uk/LC_MESSAGES",
+              "sha": "95b4f2d88c4b70bcb119f8b8dd53a77f3964d613",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/uk/LC_MESSAGES/django.mo",
+              "sha": "a37de8d9d3c5fa0d7d7910d4e4f87ecf5793374b",
+              "size": 1050,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/locale/uk/LC_MESSAGES/django.po",
+              "sha": "4d3200fe6f50aaf0c0716dd851b5bd447116aa42",
+              "size": 1338,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/templates",
+              "sha": "767d8837d19d6702488e1cd933951226a0aee0fd",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "mosparo_django/templates/mosparo",
+              "sha": "05c4e0ab8e5c619b5b3be74ac5546f25668cc697",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/templates/mosparo/box.html",
+              "sha": "27a38e1079f530b305f8af927785a4e487f8c121",
+              "size": 649,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mosparo_django/widgets.py",
+              "sha": "606485aaa44a7fa4a9c936fc5cb81326b883f35b",
+              "size": 880,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "c742894daf2cb908fbb7d662cbb9484724337363",
+              "size": 1586,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest.ini",
+              "sha": "abb6e202baa54cf3e41c070bafdd3a17d8642e92",
+              "size": 69,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "2dbc5f4db6236635ac6b5729e578c1203178c1ee",
+              "size": 512,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "1ae3f7fb6ae9081896cb62dad2f695cd03f3d835",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/django_test_project",
+              "sha": "44dadfa06e641c85a2c56d9965d34c17f4a28586",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/django_test_project/__init__.py",
+              "sha": "f95e102b8ef08c83af596ee175717bebb7e0c96e",
+              "size": 22,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/django_test_project/settings.py",
+              "sha": "9f5e3787dd15d937793e9b8d8a3da4acd1f84325",
+              "size": 424,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_FrontendConfig.py",
+              "sha": "f8c3a0e02d1be15eeefa0398a89390aa8aaed999",
+              "size": 299,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_MosparoField.py",
+              "sha": "45edbd2bbf410d10ad843859f37adb84f1b0264b",
+              "size": 12126,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_MosparoForm.py",
+              "sha": "04108ce043708128725cefb72150a1eb6a3e311d",
+              "size": 853,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_MosparoWidget.py",
+              "sha": "ffde45dca5e9454c856da3977684327875897486",
+              "size": 530,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "e18615881932b9f0b734bfb723cc0f58d2ec7efd",
+              "size": 573,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

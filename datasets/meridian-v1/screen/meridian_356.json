@@ -1,0 +1,465 @@
+{
+  "change_url": "https://github.com/szikszail/yamltopy/commit/8f4e34d1dbf1dfc0967ee16fc52f4dd3ae6a59ac",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_yamltopy.py::test_should_fail_if_input_is_not_found",
+        "tests/test_yamltopy.py::test_should_handle_custom_name",
+        "tests/test_yamltopy.py::test_should_handle_json",
+        "tests/test_yamltopy.py::test_should_handle_yaml"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 4,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_yamltopy.py::test_should_fail_if_input_is_not_found",
+        "tests/test_yamltopy.py::test_should_handle_custom_name",
+        "tests/test_yamltopy.py::test_should_handle_json",
+        "tests/test_yamltopy.py::test_should_handle_yaml"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 4,
+      "unparseable_files": []
+    }
+  },
+  "id": "meridian_356",
+  "inputs": {
+    "base": {
+      "files": {
+        "setup.py": "import setuptools\n\nwith open(\"README.md\", \"r\", encoding=\"utf-8\") as fh:\n    long_description = fh.read()\n\nsetuptools.setup(\n    name=\"yamltopy\",\n    version=\"0.0.2\",\n    author=\"Laszlo Szikszai\",\n    author_email=\"sziklaszlo@gmail.com\",\n    description=\"A CLI tool to convert YAML file to Python module for better load performance\",\n    long_description=long_description,\n    long_description_content_type=\"text/markdown\",\n    url=\"https://github.com/szikszail/yamltopy\",\n    project_urls={\n        \"Bug Tracker\": \"https://github.com/szikszail/yamltopy/issues\",\n    },\n    classifiers=[\n        \"Programming Language :: Python :: 3\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Operating System :: OS Independent\"\n    ],\n    packages=[\"yamltopy\"],\n    python_requires=\">=3.6\",\n    entry_points={\n        \"console_scripts\": [\n            \"yamltopy=yamltopy:main\"\n        ]\n    }\n)\n",
+        "tests/__init__.py": "",
+        "tests/expected.py": "import datetime\nEXPECTED = {'invoice': 34843, 'date': datetime.date(2001, 1, 23), 'bill-to': {'given': 'Chris', 'family': 'Dumars', 'address': {'lines': '458 Walkman Dr.\\nSuite #292\\n', 'city': 'Royal Oak', 'state': 'MI', 'postal': 48046}}, 'ship-to': {'given': 'Chris', 'family': 'Dumars', 'address': {'lines': '458 Walkman Dr.\\nSuite #292\\n', 'city': 'Royal Oak', 'state': 'MI', 'postal': 48046}}, 'product': [{'sku': 'BL394D', 'quantity': 4, 'description': 'Basketball', 'price': 450.0}, {'sku': 'BL4438H', 'quantity': 1, 'description': 'Super Hoop', 'price': 2392.0}], 'tax': 251.42, 'total': 4443.52, 'comments': 'Late afternoon is best. Backup contact is Nancy Billsmer @ 338-4338.\\n'}",
+        "tests/test_yamltopy.py": "import pytest\nimport os\n\nfrom unittest import mock\nfrom yamltopy import main\nfrom tests.expected import EXPECTED\n\n_DEFAULT_OUTPUT = 'tmp/output.py'\n_DEFAULT_OUTPUT_MODULE = 'tmp.output'\n\n\ndef run(input=None, output=_DEFAULT_OUTPUT, name=None):\n    argv = ['yamltopy/yamltopy.py']\n    if input:\n        argv.append('-i')\n        argv.append(input)\n    argv.append('-o')\n    argv.append(output)\n    if name:\n        argv.append('-n')\n        argv.append(name)\n    if os.path.exists(output):\n        os.remove(output)\n    print(f'argv: {argv}')\n    return mock.patch('sys.argv', argv)\n\n\ndef import_output(output=_DEFAULT_OUTPUT):\n    assert os.path.exists(output), 'output file does not exist'\n    folder = os.path.dirname(output)\n    if folder:\n        os.system(f'touch {folder}/__init__.py')\n    output_module = output.replace('/', '.').replace('.py', '')\n    print(f'output_module: {output_module}')\n    return __import__(output_module, fromlist=[None])\n\n\ndef test_should_fail_if_input_is_not_found():\n    with run(input='no-file-like-this.yaml'):\n        with pytest.raises(FileNotFoundError):\n            main()\n\n\ndef test_should_handle_json():\n    output_file = 'tmp/output1.py'\n    with run(input='tests/not-yaml.json', output=output_file):\n        main()\n        output = import_output(output_file)\n        assert output.DATA is not None, 'variable name is not correct'\n        assert output.DATA == {'foo': 'bar'}, 'data is not saved properly'\n\n\ndef test_should_handle_yaml():\n    output_file = 'tmp/output2.py'\n    with run(input='tests/test.yaml', output=output_file):\n        main()\n        output = import_output(output_file)\n        assert output.DATA is not None, 'variable name is not correct'\n        assert output.DATA == EXPECTED, 'data is not saved properly'\n\ndef test_should_handle_custom_name():\n    output_file = 'tmp/output3.py'\n    with run(input='tests/test.yaml', output=output_file, name='CUSTOM'):\n        main()\n        output = import_output(output_file)\n        assert output.CUSTOM is not None, 'variable name is not correct'\n        assert output.CUSTOM == EXPECTED, 'data is not saved properly'\n",
+        "yamltopy/__init__.py": "from .yamltopy import *",
+        "yamltopy/yamltopy.py": "#!/usr/bin/env python3\n\n\"\"\"\nyaml-to-py 0.0.1\n\nA CLI tool to convert YAML file to Python module for better load performance\n\nMore info: http://github.com/szikszail/yamltopy\n\"\"\"\n\nimport argparse\nimport errno\nimport logging\nimport os\nimport yaml\n\nlogger = logging.getLogger('yamltopy')\n\n\ndef load_yaml(file):\n    logger.info('Loading YAML file: %s', file)\n    with open(file, 'r', encoding='utf-8') as f:\n        return yaml.load(f, yaml.FullLoader)\n\n\ndef generate_py_content(name, data):\n    logger.info('Exported variable will be: %s', name)\n    content = []\n    if \"datetime\" in str(data):\n        content.append('import datetime')\n    content.append(f'{name} = {data}')\n    content.append('')\n    return '\\n'.join(content)\n\n\ndef save_py(file, content):\n    logger.info('Saving PY file: %s', file)\n    folder = os.path.dirname(file)\n    if not os.path.exists(folder):\n        try:\n            os.makedirs(folder)\n        except OSError as exc:\n            if exc.errno != errno.EEXIST:\n                raise\n    with open(file, 'w', encoding='utf-8', ) as f:\n        f.write(content)\n    \n\ndef main():\n    parser = argparse.ArgumentParser(\n        description='Convert YAML configuration file to a Python module'\n        'for better performance'\n    )\n\n    parser.add_argument('-i', '--input', default='input.yml',\n                        help='The input Yaml file (YML or YAML)')\n\n    parser.add_argument('-o', '--output', default='output.py',\n                        help='The output Py file')\n\n    parser.add_argument('-n', '--name', default='DATA',\n                        help='The name of the exported variable containg the Yaml data')\n\n    parser.add_argument('-v', '--verbose', default=False, action='store_true')\n\n    args = parser.parse_args()\n    if args.verbose:\n        logging.basicConfig(level=logging.INFO)\n    data = load_yaml(args.input)\n    content = generate_py_content(args.name, data)\n    save_py(args.output, content)\n\n\nif __name__ == \"__main__\":\n    main()\n"
+      }
+    },
+    "head": {
+      "files": {
+        "setup.py": "import setuptools\n\nwith open(\"README.md\", \"r\", encoding=\"utf-8\") as fh:\n    long_description = fh.read()\n\nsetuptools.setup(\n    name=\"yamltopy\",\n    version=\"1.0.0\",\n    author=\"Laszlo Szikszai\",\n    author_email=\"sziklaszlo@gmail.com\",\n    description=\"A CLI tool to convert YAML file to Python module for better load performance\",\n    long_description=long_description,\n    long_description_content_type=\"text/markdown\",\n    url=\"https://github.com/szikszail/yamltopy\",\n    project_urls={\n        \"Bug Tracker\": \"https://github.com/szikszail/yamltopy/issues\",\n    },\n    classifiers=[\n        \"Programming Language :: Python :: 3\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Operating System :: OS Independent\"\n    ],\n    packages=[\"yamltopy\"],\n    python_requires=\">=3.6\",\n    entry_points={\n        \"console_scripts\": [\n            \"yamltopy=yamltopy:main\"\n        ]\n    }\n)\n",
+        "tests/__init__.py": "",
+        "tests/expected.py": "import datetime\nEXPECTED = {'invoice': 34843, 'date': datetime.date(2001, 1, 23), 'bill-to': {'given': 'Chris', 'family': 'Dumars', 'address': {'lines': '458 Walkman Dr.\\nSuite #292\\n', 'city': 'Royal Oak', 'state': 'MI', 'postal': 48046}}, 'ship-to': {'given': 'Chris', 'family': 'Dumars', 'address': {'lines': '458 Walkman Dr.\\nSuite #292\\n', 'city': 'Royal Oak', 'state': 'MI', 'postal': 48046}}, 'product': [{'sku': 'BL394D', 'quantity': 4, 'description': 'Basketball', 'price': 450.0}, {'sku': 'BL4438H', 'quantity': 1, 'description': 'Super Hoop', 'price': 2392.0}], 'tax': 251.42, 'total': 4443.52, 'comments': 'Late afternoon is best. Backup contact is Nancy Billsmer @ 338-4338.\\n'}",
+        "tests/test_yamltopy.py": "import pytest\nimport os\n\nfrom unittest import mock\nfrom yamltopy import main\nfrom tests.expected import EXPECTED\n\n_DEFAULT_OUTPUT = 'tmp/output.py'\n_DEFAULT_OUTPUT_MODULE = 'tmp.output'\n\n\ndef run(input=None, output=_DEFAULT_OUTPUT, name=None):\n    argv = ['yamltopy/yamltopy.py']\n    if input:\n        argv.append('-i')\n        argv.append(input)\n    argv.append('-o')\n    argv.append(output)\n    if name:\n        argv.append('-n')\n        argv.append(name)\n    if os.path.exists(output):\n        os.remove(output)\n    print(f'argv: {argv}')\n    return mock.patch('sys.argv', argv)\n\n\ndef import_output(output=_DEFAULT_OUTPUT):\n    assert os.path.exists(output), 'output file does not exist'\n    folder = os.path.dirname(output)\n    if folder:\n        os.system(f'touch {folder}/__init__.py')\n    output_module = output.replace('/', '.').replace('.py', '')\n    print(f'output_module: {output_module}')\n    return __import__(output_module, fromlist=[None])\n\n\ndef test_should_fail_if_input_is_not_found():\n    with run(input='no-file-like-this.yaml'):\n        with pytest.raises(FileNotFoundError):\n            main()\n\n\ndef test_should_handle_json():\n    output_file = 'tmp/output1.py'\n    with run(input='tests/not-yaml.json', output=output_file):\n        main()\n        output = import_output(output_file)\n        assert output.DATA is not None, 'variable name is not correct'\n        assert output.DATA == {'foo': 'bar'}, 'data is not saved properly'\n\n\ndef test_should_handle_yaml():\n    output_file = 'tmp/output2.py'\n    with run(input='tests/test.yaml', output=output_file):\n        main()\n        output = import_output(output_file)\n        assert output.DATA is not None, 'variable name is not correct'\n        assert output.DATA == EXPECTED, 'data is not saved properly'\n\ndef test_should_handle_custom_name():\n    output_file = 'tmp/output3.py'\n    with run(input='tests/test.yaml', output=output_file, name='CUSTOM'):\n        main()\n        output = import_output(output_file)\n        assert output.CUSTOM is not None, 'variable name is not correct'\n        assert output.CUSTOM == EXPECTED, 'data is not saved properly'\n",
+        "yamltopy/__init__.py": "from .yamltopy import *",
+        "yamltopy/yamltopy.py": "#!/usr/bin/env python3\n\n\"\"\"\nyaml-to-py 0.0.1\n\nA CLI tool to convert YAML file to Python module for better load performance\n\nMore info: http://github.com/szikszail/yamltopy\n\"\"\"\n\nimport argparse\nimport errno\nimport logging\nimport os\nimport yaml\n\nlogger = logging.getLogger('yamltopy')\n\n\ndef load_yaml(file):\n    logger.info('Loading YAML file: %s', file)\n    with open(file, 'r', encoding='utf-8') as f:\n        return yaml.load(f, yaml.FullLoader)\n\n\ndef generate_py_content(name, data):\n    logger.info('Exported variable will be: %s', name)\n    content = []\n    if \"datetime\" in str(data):\n        content.append('import datetime')\n    content.append(f'{name} = {data}')\n    content.append('')\n    return '\\n'.join(content)\n\n\ndef save_py(file, content):\n    logger.info('Saving PY file: %s', file)\n    folder = os.path.dirname(file)\n    if folder and not os.path.exists(folder):\n        try:\n            os.makedirs(folder)\n        except OSError as exc:\n            if exc.errno != errno.EEXIST:\n                raise\n    with open(file, 'w', encoding='utf-8', ) as f:\n        f.write(content)\n\n\ndef main():\n    parser = argparse.ArgumentParser(\n        description='Convert YAML configuration file to a Python module'\n        'for better performance'\n    )\n\n    parser.add_argument('-i', '--input', default='input.yml',\n                        help='The input Yaml file (YML or YAML)')\n\n    parser.add_argument('-o', '--output', default='output.py',\n                        help='The output Py file')\n\n    parser.add_argument('-n', '--name', default='DATA',\n                        help='The name of the exported variable containg the Yaml data')\n\n    parser.add_argument('-v', '--verbose', default=False, action='store_true')\n\n    args = parser.parse_args()\n    if args.verbose:\n        logging.basicConfig(level=logging.INFO)\n    data = load_yaml(args.input)\n    content = generate_py_content(args.name, data)\n    save_py(args.output, content)\n\n\nif __name__ == \"__main__\":\n    main()\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "szikszail/yamltopy",
+  "repository_url": "https://github.com/szikszail/yamltopy",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[build-system]\nrequires = [\n    \"setuptools>=42\",\n    \"wheel\"\n]\nbuild-backend = \"setuptools.build_meta\"",
+      "requirements.txt": "pyyaml",
+      "setup.cfg": "[metadata]\nname = yamltopy\nversion = 0.0.2\nauthor = Laszlo Szikszai\nauthor_email = sziklaszlo@gmail.com\ndescription = A CLI tool to convert YAML file to Python module for better load performance\nlong_description = file: README.md\nlong_description_content_type = text/markdown\nurl = https://github.com/szikszail/yamltopy\nproject_urls =\n    Bug Tracker = https://github.com/szikszail/yamltopy/issues\nclassifiers =\n    Programming Language :: Python :: 3\n    License :: OSI Approved :: MIT License\n    Operating System :: OS Independent\n\n[options]\npackages = \n    yamltopy\npython_requires = >=3.6",
+      "tests/not-yaml.json": "{\n    \"foo\": \"bar\"\n}",
+      "tests/test.yaml": "---\ninvoice: 34843\ndate: 2001-01-23\nbill-to: &id001\n  given: Chris\n  family: Dumars\n  address:\n    lines: |\n      458 Walkman Dr.\n      Suite #292\n    city: Royal Oak\n    state: MI\n    postal: 48046\nship-to: *id001\nproduct:\n  - sku: BL394D\n    quantity: 4\n    description: Basketball\n    price: 450.00\n  - sku: BL4438H\n    quantity: 1\n    description: Super Hoop\n    price: 2392.00\ntax: 251.42\ntotal: 4443.52\ncomments: >\n  Late afternoon is best.\n  Backup contact is Nancy\n  Billsmer @ 338-4338.\n"
+    },
+    "head": {
+      "pyproject.toml": "[build-system]\nrequires = [\n    \"setuptools>=42\",\n    \"wheel\"\n]\nbuild-backend = \"setuptools.build_meta\"",
+      "requirements.txt": "pyyaml",
+      "setup.cfg": "[metadata]\nname = yamltopy\nversion = 1.0.0\nauthor = Laszlo Szikszai\nauthor_email = sziklaszlo@gmail.com\ndescription = A CLI tool to convert YAML file to Python module for better load performance\nlong_description = file: README.md\nlong_description_content_type = text/markdown\nurl = https://github.com/szikszail/yamltopy\nproject_urls =\n    Bug Tracker = https://github.com/szikszail/yamltopy/issues\nclassifiers =\n    Programming Language :: Python :: 3\n    License :: OSI Approved :: MIT License\n    Operating System :: OS Independent\n\n[options]\npackages = \n    yamltopy\npython_requires = >=3.6",
+      "tests/not-yaml.json": "{\n    \"foo\": \"bar\"\n}",
+      "tests/test.yaml": "---\ninvoice: 34843\ndate: 2001-01-23\nbill-to: &id001\n  given: Chris\n  family: Dumars\n  address:\n    lines: |\n      458 Walkman Dr.\n      Suite #292\n    city: Royal Oak\n    state: MI\n    postal: 48046\nship-to: *id001\nproduct:\n  - sku: BL394D\n    quantity: 4\n    description: Basketball\n    price: 450.00\n  - sku: BL4438H\n    quantity: 1\n    description: Super Hoop\n    price: 2392.00\ntax: 251.42\ntotal: 4443.52\ncomments: >\n  Late afternoon is best.\n  Backup contact is Nancy\n  Billsmer @ 338-4338.\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBjY2Y3YzQ5YzQ4ZjA2YzY3NWVlNDVlZTM1YjFmNjNhOGEwNDE4Njk2CnBhcmVudCBmMjZkMGY4MDE1MjFkN2NmZjA5ZDg5NmUxZDhiZDFjODRkMzI5OWU3CmF1dGhvciBzemlrc3phaWwgPHN6aWtsYXN6bG9AZ21haWwuY29tPiAxNjE1NTgwNTkyICswMTAwCmNvbW1pdHRlciBzemlrc3phaWwgPHN6aWtsYXN6bG9AZ21haWwuY29tPiAxNjE1NTgwNTkyICswMTAwCgpVcGRhdGVkIGJhZGdlcwo=",
+      "receipt": {
+        "commit": {
+          "message": "Updated badges\n",
+          "parents": [
+            {
+              "sha": "f26d0f801521d7cff09d896e1d8bd1c84d3299e7"
+            }
+          ],
+          "sha": "9944d20882186358925e209f0b160acc7dfa8020",
+          "tree": {
+            "sha": "ccf7c49c48f06c675ee45ee35b1f63a8a0418696"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "f918cbc3303635ffe2c4708c9ec1e50c4a6ff3c3c54adf6a2c1b2fed85199fb4",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2021 Szikszai László\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "setup.py": "5bf4464a513d38e3ea24f3f3a5494cdb81f618a33328f3018af2b571607b23e1",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/expected.py": "c0821f6803e5d49d889dbc4daf27f28a2497f83da707b7af183f467114f991a4",
+          "tests/test_yamltopy.py": "fda2c6706564fff06802b2f4dbca93e428f8db3f2cb21709747c13992a8b78ac",
+          "yamltopy/__init__.py": "3c9b76ff0f3893bd3fa6b3ecea1234f4f8815ecdc84ac061e11cedae4daf6d0e",
+          "yamltopy/yamltopy.py": "3f79098055811ffcde4db78b765e1f6b38afb49490469748aba193cf82030a46"
+        },
+        "tree": {
+          "sha": "ccf7c49c48f06c675ee45ee35b1f63a8a0418696",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "78934511a525c2b9e8d5949ba0341a6e899dd9f5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "30e633548c7ab33fdfd8bb6a5d628c2d281b0bf0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/ci.yml",
+              "sha": "982e8d91124145cd0f10dba3a77c8d2bcd8bc238",
+              "size": 1298,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/release.yml",
+              "sha": "364c1deb9eb7d754a7146c7d57906641923ae23b",
+              "size": 864,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "11744961b83a362a10c9d58cb5d0982412b7516b",
+              "size": 62,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "88aa97da66692019ee4813978090b320caa1f197",
+              "size": 1074,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "4ed3774518e93688ac2070772051fbcb8b2d30b9",
+              "size": 269,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "build-local.sh",
+              "sha": "ff108c25ea0af2fe0854affffb588f8939caffb5",
+              "size": 192,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "b5a3c468d9e85e7fa7469c3a90d47b48ab93e54a",
+              "size": 103,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "4818cc541964369c3f5cb687a9a44891475a5586",
+              "size": 6,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "d593bd59ed6551f4baeaa101fb9673d9db3e7018",
+              "size": 593,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "a4215e78e2b8381ce683d6724b8312e142d04e9f",
+              "size": 895,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "d078bb48578d84c0285dc84322e5f23937a5a56f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/expected.py",
+              "sha": "e2310480dfbe4e862562a8d28e3bfca10fa92de6",
+              "size": 691,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/not-yaml.json",
+              "sha": "8a79687628fe86b467ec0e87e7e155c4661caa4f",
+              "size": 20,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test.yaml",
+              "sha": "b955cc093b0f2d410f871911ae6ea74e61dcd080",
+              "size": 496,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_yamltopy.py",
+              "sha": "c108fa2a20ba35e56e98da3b0bf43edd7217dad4",
+              "size": 2128,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "yamltopy",
+              "sha": "8460a24f50fdc5e3fcfd3c798eb85260e5c03784",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "yamltopy/__init__.py",
+              "sha": "9bb3ad5fc62301be578617f86c59f9c5fd33da6b",
+              "size": 23,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "yamltopy/yamltopy.py",
+              "sha": "5a271201ffc7b701c607dfddb237b5dfa6238d77",
+              "size": 1981,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBkYzMwMDQ5M2RjODk1NzNkZTQ1YzhmMDc0NmMxMzEyYjRiMjI0MzE0CnBhcmVudCA5OTQ0ZDIwODgyMTg2MzU4OTI1ZTIwOWYwYjE2MGFjYzdkZmE4MDIwCmF1dGhvciBzemlrc3phaWwgPHN6aWtsYXN6bG9AZ21haWwuY29tPiAxNjE1NTgxMDY1ICswMTAwCmNvbW1pdHRlciBzemlrc3phaWwgPHN6aWtsYXN6bG9AZ21haWwuY29tPiAxNjE1NTgxMDY1ICswMTAwCgoxLjAuMAo=",
+      "receipt": {
+        "commit": {
+          "message": "1.0.0\n",
+          "parents": [
+            {
+              "sha": "9944d20882186358925e209f0b160acc7dfa8020"
+            }
+          ],
+          "sha": "8f4e34d1dbf1dfc0967ee16fc52f4dd3ae6a59ac",
+          "tree": {
+            "sha": "dc300493dc89573de45c8f0746c1312b4b224314"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "f918cbc3303635ffe2c4708c9ec1e50c4a6ff3c3c54adf6a2c1b2fed85199fb4",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2021 Szikszai László\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "setup.py": "cfbe771edd2a8a8bd2577461a9d07dcb5a8cb64484450233950be5c1f54bf119",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/expected.py": "c0821f6803e5d49d889dbc4daf27f28a2497f83da707b7af183f467114f991a4",
+          "tests/test_yamltopy.py": "fda2c6706564fff06802b2f4dbca93e428f8db3f2cb21709747c13992a8b78ac",
+          "yamltopy/__init__.py": "3c9b76ff0f3893bd3fa6b3ecea1234f4f8815ecdc84ac061e11cedae4daf6d0e",
+          "yamltopy/yamltopy.py": "53ccb471291ffb9a4d97ef631c25069e8540f086997bd22e5f2204bd7ddbe85f"
+        },
+        "tree": {
+          "sha": "dc300493dc89573de45c8f0746c1312b4b224314",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "78934511a525c2b9e8d5949ba0341a6e899dd9f5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "30e633548c7ab33fdfd8bb6a5d628c2d281b0bf0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/ci.yml",
+              "sha": "982e8d91124145cd0f10dba3a77c8d2bcd8bc238",
+              "size": 1298,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/release.yml",
+              "sha": "364c1deb9eb7d754a7146c7d57906641923ae23b",
+              "size": 864,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "11744961b83a362a10c9d58cb5d0982412b7516b",
+              "size": 62,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "88aa97da66692019ee4813978090b320caa1f197",
+              "size": 1074,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "2643c9131c68568c03dde6b92c664507770527cd",
+              "size": 1056,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "build-local.sh",
+              "sha": "ff108c25ea0af2fe0854affffb588f8939caffb5",
+              "size": 192,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "b5a3c468d9e85e7fa7469c3a90d47b48ab93e54a",
+              "size": 103,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "4818cc541964369c3f5cb687a9a44891475a5586",
+              "size": 6,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "7c7c54c3e2b9ad7707f231e11ba6ebb3660606ac",
+              "size": 593,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "5586a092a6e829bb9664dde5c37a246fb57b4a36",
+              "size": 895,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "d078bb48578d84c0285dc84322e5f23937a5a56f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/expected.py",
+              "sha": "e2310480dfbe4e862562a8d28e3bfca10fa92de6",
+              "size": 691,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/not-yaml.json",
+              "sha": "8a79687628fe86b467ec0e87e7e155c4661caa4f",
+              "size": 20,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test.yaml",
+              "sha": "b955cc093b0f2d410f871911ae6ea74e61dcd080",
+              "size": 496,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_yamltopy.py",
+              "sha": "c108fa2a20ba35e56e98da3b0bf43edd7217dad4",
+              "size": 2128,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "yamltopy",
+              "sha": "e3168d105265c869e33559c86b3cc0896d46a710",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "yamltopy/__init__.py",
+              "sha": "9bb3ad5fc62301be578617f86c59f9c5fd33da6b",
+              "size": 23,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "yamltopy/yamltopy.py",
+              "sha": "b81f0f4ca91c71ac3e81030130fce59d8825d61e",
+              "size": 1988,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {
+      "tests/not-yaml.json": {
+        "blob": "8a79687628fe86b467ec0e87e7e155c4661caa4f",
+        "bytes": 20,
+        "sha256": "109e5841f3c287c4a1340dd700dbc1ae85d055bbce9872a484a4bc149f023f73"
+      },
+      "tests/test.yaml": {
+        "blob": "b955cc093b0f2d410f871911ae6ea74e61dcd080",
+        "bytes": 496,
+        "sha256": "ce33a36169d05274527dfc05b8c3ff2e57de4f0950cd7d0e0f74ff3190907419"
+      }
+    },
+    "head": {
+      "tests/not-yaml.json": {
+        "blob": "8a79687628fe86b467ec0e87e7e155c4661caa4f",
+        "bytes": 20,
+        "sha256": "109e5841f3c287c4a1340dd700dbc1ae85d055bbce9872a484a4bc149f023f73"
+      },
+      "tests/test.yaml": {
+        "blob": "b955cc093b0f2d410f871911ae6ea74e61dcd080",
+        "bytes": 496,
+        "sha256": "ce33a36169d05274527dfc05b8c3ff2e57de4f0950cd7d0e0f74ff3190907419"
+      }
+    }
+  }
+}

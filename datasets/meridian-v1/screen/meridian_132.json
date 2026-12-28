@@ -1,0 +1,1163 @@
+{
+  "change_url": "https://github.com/python-formate/astatine/commit/4957bea3c017ff266c4ec973f14450c667db156a",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_astatine.py::test_get_attribute_name",
+        "tests/test_astatine.py::test_get_constants",
+        "tests/test_astatine.py::test_get_constants_error",
+        "tests/test_astatine.py::test_get_contextmanagers",
+        "tests/test_astatine.py::test_get_docstring_lineno",
+        "tests/test_astatine.py::test_get_toplevel_comments",
+        "tests/test_astatine.py::test_is_type_checking",
+        "tests/test_astatine.py::test_kwargs_from_node",
+        "tests/test_astatine.py::test_mark_text_ranges"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 9,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_astatine.py::test_get_attribute_name",
+        "tests/test_astatine.py::test_get_constants",
+        "tests/test_astatine.py::test_get_constants_error",
+        "tests/test_astatine.py::test_get_contextmanagers",
+        "tests/test_astatine.py::test_get_docstring_lineno",
+        "tests/test_astatine.py::test_get_toplevel_comments",
+        "tests/test_astatine.py::test_is_type_checking",
+        "tests/test_astatine.py::test_kwargs_from_node",
+        "tests/test_astatine.py::test_mark_text_ranges"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 9,
+      "unparseable_files": []
+    }
+  },
+  "id": "meridian_132",
+  "inputs": {
+    "base": {
+      "files": {
+        ".github/milestones.py": "#!/usr/bin/env python\n\n# stdlib\nimport os\nimport sys\n\n# 3rd party\nfrom github3 import GitHub\nfrom github3.repos import Repository\nfrom packaging.version import InvalidVersion, Version\n\nlatest_tag = os.environ[\"GITHUB_REF_NAME\"]\n\ntry:\n\tcurrent_version = Version(latest_tag)\nexcept InvalidVersion:\n\tsys.exit()\n\ngh: GitHub = GitHub(token=os.environ[\"GITHUB_TOKEN\"])\nrepo: Repository = gh.repository(*os.environ[\"GITHUB_REPOSITORY\"].split('/', 1))\n\nfor milestone in repo.milestones(state=\"open\"):\n\ttry:\n\t\tmilestone_version = Version(milestone.title)\n\texcept InvalidVersion:\n\t\tcontinue\n\tif milestone_version == current_version:\n\t\tsys.exit(not milestone.update(state=\"closed\"))\n",
+        "astatine/__init__.py": "#!/usr/bin/env python3\n#\n#  __init__.py\n\"\"\"\nSome handy helper functions for Python's AST module.\n\"\"\"\n#\n#  Copyright © 2021 Dominic Davis-Foster <dominic@davis-foster.co.uk>\n#\n#  Permission is hereby granted, free of charge, to any person obtaining a copy\n#  of this software and associated documentation files (the \"Software\"), to deal\n#  in the Software without restriction, including without limitation the rights\n#  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell\n#  copies of the Software, and to permit persons to whom the Software is\n#  furnished to do so, subject to the following conditions:\n#\n#  The above copyright notice and this permission notice shall be included in all\n#  copies or substantial portions of the Software.\n#\n#  THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\n#  EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\n#  MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\n#  IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,\n#  DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR\n#  OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE\n#  OR OTHER DEALINGS IN THE SOFTWARE.\n#\n#  mark_text_ranges from Thonny\n#  https://github.com/thonny/thonny/blob/master/thonny/ast_utils.py\n#  Copyright (c) 2020 Aivar Annamaa\n#  MIT Licensed\n#\n\n# stdlib\nimport ast\nimport sys\nfrom typing import Any, Callable, Dict, Iterable, List, Optional, Tuple, Type, Union, cast\n\n# 3rd party\nfrom asttokens.asttokens import ASTTokens\nfrom domdf_python_tools.stringlist import StringList\nfrom domdf_python_tools.utils import posargs2kwargs\n\nStr: Tuple[Type, ...]\nConstant: Tuple[Type, ...]\nExpr: Tuple[Type, ...]\n\ntry:  # pragma: no cover\n\t# 3rd party\n\timport typed_ast.ast3\n\tConstant = (\n\t\t\tast.Constant,\n\t\t\ttyped_ast.ast3.Constant,  # type: ignore[attr-defined]\n\t\t\t)\n\tExpr = (ast.Expr, typed_ast.ast3.Expr)\n\n\tif sys.version_info < (3, 12):\n\t\tStr = (ast.Str, typed_ast.ast3.Str)\n\nexcept ImportError:  # pragma: no cover\n\tConstant = (ast.Constant, )\n\tExpr = (ast.Expr, )\n\n\tif sys.version_info < (3, 12):\n\t\tStr = (ast.Str, )\n\n__author__: str = \"Dominic Davis-Foster\"\n__copyright__: str = \"2021 Dominic Davis-Foster\"\n__license__: str = \"MIT License\"\n__version__: str = \"0.3.2\"\n__email__: str = \"dominic@davis-foster.co.uk\"\n\n__all__ = (\n\t\t\"get_docstring_lineno\",\n\t\t\"get_toplevel_comments\",\n\t\t\"is_type_checking\",\n\t\t\"mark_text_ranges\",\n\t\t\"kwargs_from_node\",\n\t\t\"get_attribute_name\",\n\t\t\"get_contextmanagers\",\n\t\t\"get_constants\",\n\t\t)\n\n\ndef get_toplevel_comments(source: str) -> StringList:\n\t\"\"\"\n\tReturns a list of comment lines from ``source`` which occur before the first line of source code\n\t(including before module-level docstrings).\n\n\t:param source:\n\t\"\"\"  # noqa: D400\n\n\tcomments = StringList()\n\n\tfor line in source.splitlines():\n\t\tif not line.startswith('#'):\n\t\t\tbreak\n\n\t\tcomments.append(line)\n\n\tcomments.blankline(ensure_single=True)\n\n\treturn comments\n\n\ndef is_type_checking(node: ast.AST) -> bool:\n\t\"\"\"\n\tReturns whether the given ``if`` block is ``if typing.TYPE_CHECKING`` or equivalent.\n\n\t:param node:\n\t\"\"\"\n\n\tif isinstance(node, ast.If):\n\t\tnode = node.test\n\n\tif isinstance(node, ast.NameConstant) and node.value is False:\n\t\treturn True\n\telif isinstance(node, ast.Name) and node.id == \"TYPE_CHECKING\":\n\t\treturn True\n\telif isinstance(node, ast.Attribute) and node.attr == \"TYPE_CHECKING\":\n\t\treturn True\n\telif isinstance(node, ast.BoolOp):\n\t\tfor value in node.values:\n\t\t\tif is_type_checking(value):\n\t\t\t\treturn True\n\n\treturn False\n\n\ndef mark_text_ranges(node: ast.AST, source: str) -> None:\n\t\"\"\"\n\tRecursively add the ``end_lineno`` and ``end_col_offset`` attributes to each child of ``node``\n\twhich already has the attributes ``lineno`` and ``col_offset``.\n\n\t:param node: An AST node created with :func:`ast.parse`.\n\t:param source: The corresponding source code for the node.\n\t\"\"\"  # noqa: D400\n\n\tASTTokens(source, tree=node)  # type: ignore[arg-type]\n\n\tfor child in ast.walk(node):  # pylint: disable=dotted-import-in-loop\n\t\tif hasattr(child, \"last_token\"):\n\t\t\tchild.end_lineno, child.end_col_offset = child.last_token.end  # type: ignore[attr-defined]\n\n\t\t\tif hasattr(child, \"lineno\"):\n\t\t\t\t# Fixes problems with some nodes like binop\n\t\t\t\tchild.lineno, child.col_offset = child.first_token.start  # type: ignore[attr-defined]\n\n\ndef get_docstring_lineno(node: Union[ast.FunctionDef, ast.ClassDef, ast.Module]) -> Optional[int]:\n\t\"\"\"\n\tReturns the line number of the start of the docstring for ``node``.\n\n\t:param node:\n\n\t.. warning::\n\n\t\tOn CPython 3.6 and 3.7 the line number may not be correct, due to https://bugs.python.org/issue16806.\n\n\t\tCPython 3.8 and above are unaffected, as are PyPy 3.6 and 3.7\n\n\t\tAccurate line numbers on CPython 3.6 and 3.7 may be obtained by using https://github.com/domdfcoding/typed_ast,\n\t\twhich contains the backported fix from Python 3.8.\n\n\t\"\"\"\n\n\tif not (node.body and isinstance(node.body[0], Expr)):  # pragma: no cover\n\t\treturn None\n\n\tbody = node.body[0].value  # type: ignore[attr-defined]\n\n\tif isinstance(body, Constant) and isinstance(body.value, str):  # pragma: no cover (<py38)\n\t\treturn body.lineno\n\telse:  # pragma: no cover (py38+)\n\t\tif sys.version_info < (3, 12):  # pragma: no cover (py312+)\n\t\t\tif isinstance(body, Str):\n\t\t\t\treturn body.lineno\n\n\t\treturn None  # pragma: no cover\n\n\ndef kwargs_from_node(\n\t\tnode: ast.Call,\n\t\tposarg_names: Union[Iterable[str], Callable],\n\t\t) -> Dict[str, ast.AST]:\n\t\"\"\"\n\tReturns a mapping of argument names to the AST nodes representing their values, for the given function call.\n\n\t.. versionadded:: 0.3.1\n\n\t:param node:\n\t:param posarg_names: Either a list of positional argument names for the function, or the function object.\n\n\t:rtype:\n\n\t.. latex:clearpage::\n\t\"\"\"\n\n\targs: List[ast.expr] = node.args\n\tkeywords: List[ast.keyword] = node.keywords\n\n\tkwargs = {cast(str, kw.arg): kw.value for kw in keywords}\n\n\treturn posargs2kwargs(\n\t\t\targs,\n\t\t\tposarg_names,\n\t\t\tkwargs,\n\t\t\t)\n\n\ndef get_attribute_name(node: ast.AST) -> Iterable[str]:\n\t\"\"\"\n\tReturns the elements of the dotted attribute name for the given AST node.\n\n\t.. versionadded:: 0.3.1\n\n\t:param node:\n\n\t:raises NotImplementedError: if the name contains an unknown node\n\t\t(i.e. not :class:`ast.Name`, :class:`ast.Attribute`, or :class:`ast.Call`)\n\t\"\"\"\n\n\tif isinstance(node, ast.Name):\n\t\tyield node.id\n\telif isinstance(node, ast.Attribute):\n\t\tyield from get_attribute_name(node.value)\n\t\tyield node.attr\n\telif isinstance(node, ast.Call):\n\t\tyield from get_attribute_name(node.func)\n\telse:\n\t\traise NotImplementedError(type(node))\n\n\ndef get_contextmanagers(with_node: ast.With) -> Dict[Tuple[str, ...], ast.withitem]:\n\t\"\"\"\n\tFor the given ``with`` block, returns a mapping of the contextmanager names to the individual nodes.\n\n\t.. versionadded:: 0.3.1\n\n\t:param with_node:\n\t\"\"\"\n\n\tcontextmanagers = {}\n\n\titem: ast.withitem\n\tfor item in with_node.items:\n\n\t\tname = tuple(get_attribute_name(item.context_expr))\n\n\t\tcontextmanagers[name] = item\n\n\treturn contextmanagers\n\n\ndef get_constants(module: ast.Module) -> Dict[str, Any]:\n\t\"\"\"\n\tReturns a ``name: value`` mapping of constants in the given module.\n\n\t.. versionadded:: 0.3.1\n\n\t:param module:\n\n\t:rtype:\n\n\t.. latex:clearpage::\n\t\"\"\"\n\n\tconstants = {}\n\n\tAssignNode = ast.Assign\n\tliteral_eval = ast.literal_eval\n\n\tfor node in module.body:\n\t\tif isinstance(node, AssignNode):\n\t\t\ttargets = ['.'.join(get_attribute_name(t)) for t in node.targets]  # pylint: disable=W8201\n\t\t\tvalue = literal_eval(node.value)\n\n\t\t\tfor target in targets:  # pylint: disable=use-dict-comprehension\n\t\t\t\tconstants[target] = value\n\n\treturn constants\n",
+        "doc-source/conf.py": "#!/usr/bin/env python3\n\n# This file is managed by 'repo_helper'. Don't edit it directly.\n\n# stdlib\nimport os\nimport re\nimport sys\n\n# 3rd party\nfrom sphinx_pyproject import SphinxConfig\n\nsys.path.append('.')\n\nconfig = SphinxConfig(globalns=globals())\nproject = config[\"project\"]\nauthor = config[\"author\"]\ndocumentation_summary = config.description\n\ngithub_url = \"https://github.com/{github_username}/{github_repository}\".format_map(config)\n\nrst_prolog = f\"\"\".. |pkgname| replace:: astatine\n.. |pkgname2| replace:: ``astatine``\n.. |browse_github| replace:: `Browse the GitHub Repository <{github_url}>`__\n\"\"\"\n\nslug = re.sub(r'\\W+', '-', project.lower())\nrelease = version = config.version\n\nsphinx_builder = os.environ.get(\"SPHINX_BUILDER\", \"html\").lower()\ntodo_include_todos = int(os.environ.get(\"SHOW_TODOS\", 0)) and sphinx_builder != \"latex\"\n\nintersphinx_mapping = {\n\t\t\"python\": (\"https://docs.python.org/3/\", None),\n\t\t\"sphinx\": (\"https://www.sphinx-doc.org/en/stable/\", None),\n\t\t}\n\nhtml_theme_options = {\n\t\t\"light_css_variables\": {\n\t\t\t\t\"toc-title-font-size\": \"12pt\",\n\t\t\t\t\"toc-font-size\": \"12pt\",\n\t\t\t\t\"admonition-font-size\": \"12pt\",\n\t\t\t\t},\n\t\t\"dark_css_variables\": {\n\t\t\t\t\"toc-title-font-size\": \"12pt\",\n\t\t\t\t\"toc-font-size\": \"12pt\",\n\t\t\t\t\"admonition-font-size\": \"12pt\",\n\t\t\t\t},\n\t\t}\n\nhtml_context = {}\nhtmlhelp_basename = slug\n\nlatex_documents = [(\"index\", f'{slug}.tex', project, author, \"manual\")]\nman_pages = [(\"index\", slug, project, [author], 1)]\ntexinfo_documents = [(\"index\", slug, project, author, slug, project, \"Miscellaneous\")]\n\ntoctree_plus_types = set(config[\"toctree_plus_types\"])\n\nautodoc_default_options = {\n\t\t\"members\": None,  # Include all members (methods).\n\t\t\"special-members\": None,\n\t\t\"autosummary\": None,\n\t\t\"show-inheritance\": None,\n\t\t\"exclude-members\": ','.join(config[\"autodoc_exclude_members\"]),\n\t\t}\n\nlatex_elements = {\n\t\t\"printindex\": \"\\\\begin{flushleft}\\n\\\\printindex\\n\\\\end{flushleft}\",\n\t\t\"tableofcontents\": \"\\\\pdfbookmark[0]{\\\\contentsname}{toc}\\\\sphinxtableofcontents\",\n\t\t}\n\n\ndef setup(app):\n\t# 3rd party\n\tfrom sphinx_toolbox.latex import better_header_layout\n\n\tapp.connect(\"config-inited\", lambda app, config: better_header_layout(config))\n\n\nneedspace_amount = r\"5\\baselineskip\"\nfavicons = [{\n\t\t\"rel\": \"icon\",\n\t\t\"href\": \"https://python-formate.github.io/assets/formate.ico\",\n\t\t\"sizes\": \"48x48\",\n\t\t\"type\": \"image/vnd.microsoft.icon\"\n\t\t}]\n",
+        "tests/__init__.py": "",
+        "tests/conftest.py": "pytest_plugins = (\"coincidence\", )\n",
+        "tests/test_astatine.py": "# stdlib\nimport ast\nimport sys\nfrom types import ModuleType\nfrom typing import Any, Dict, Union\n\n# 3rd party\nimport pytest\nfrom coincidence.regressions import AdvancedDataRegressionFixture, AdvancedFileRegressionFixture\n\n# this package\nfrom astatine import (\n\t\tget_attribute_name,\n\t\tget_constants,\n\t\tget_contextmanagers,\n\t\tget_docstring_lineno,\n\t\tget_toplevel_comments,\n\t\tis_type_checking,\n\t\tkwargs_from_node,\n\t\tmark_text_ranges\n\t\t)\n\ndocstring_ast: ModuleType\n\ntry:\n\t# 3rd party\n\timport typed_ast.ast3\n\tdocstring_ast = typed_ast.ast3\nexcept ImportError:\n\tdocstring_ast = ast\n\n\n@pytest.mark.parametrize(\n\t\t\"source\",\n\t\t[\n\t\t\t\tpytest.param(\"#! /usr/bin/env python3\", id=\"shebang\"),\n\t\t\t\tpytest.param(\"# coding=utf-8\", id=\"coding1\"),\n\t\t\t\tpytest.param(\"# -*- coding: utf-8 -*-\", id=\"coding2\"),\n\t\t\t\tpytest.param(\"#! /usr/bin/env python3\\n# -*- coding: utf-8 -*-\", id=\"coding_shebang\"),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"#! /usr/bin/env python3\\n# -*- coding: utf-8 -*-\\n\\nimport foo\\nprint('hello everyone!')\\n\",\n\t\t\t\t\t\tid=\"code_a\"\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t'#! /usr/bin/env python3\\n# -*- coding: utf-8 -*-\\n\\n\"\"\"\\nA docstring\\n\"\"\"\\n# a comment',\n\t\t\t\t\t\tid=\"docstring\"\n\t\t\t\t\t\t),\n\t\t\t\t]\n\t\t)\ndef test_get_toplevel_comments(source: str, advanced_file_regression: AdvancedFileRegressionFixture):\n\tadvanced_file_regression.check(get_toplevel_comments(source))\n\n\n@pytest.mark.parametrize(\n\t\t\"source, expected\",\n\t\t[\n\t\t\t\tpytest.param(\"if False:\\n\\tpass\", True, id=\"False\"),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"from typing import TYPE_CHECKING\\nif TYPE_CHECKING:\\n\\tpass\",\n\t\t\t\t\t\tTrue,\n\t\t\t\t\t\tid=\"TYPE_CHECKING\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"import typing\\nif typing.TYPE_CHECKING:\\n\\tpass\",\n\t\t\t\t\t\tTrue,\n\t\t\t\t\t\tid=\"typing.TYPE_CHECKING\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"import typing\\nimport foo\\nif typing.TYPE_CHECKING or foo.BAR:\\n\\tpass\",\n\t\t\t\t\t\tTrue,\n\t\t\t\t\t\tid=\"BoolOp\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"import sys\\nif sys.version_info < (3, 10):\\n\\tpass\",\n\t\t\t\t\t\tFalse,\n\t\t\t\t\t\tid=\"sys.version_info\",\n\t\t\t\t\t\t),\n\t\t\t\t]\n\t\t)\ndef test_is_type_checking(source: str, expected: bool):\n\ttree = ast.parse(source)\n\n\tclass Visitor(ast.NodeVisitor):\n\n\t\tdef visit_If(self, node: ast.If) -> None:\n\t\t\tprint(node, node.test)\n\t\t\tassert is_type_checking(node) is expected\n\n\tVisitor().visit(tree)\n\n\ndef parse_and_get_child(source: str, child: int) -> ast.AST:\n\tnode = docstring_ast.parse(source)\n\treturn node.body[child]\n\n\n@pytest.mark.parametrize(\n\t\t\"node, expected\",\n\t\t[\n\t\t\t\tpytest.param(\n\t\t\t\t\t\tparse_and_get_child(\"class F:\\n\\t'''\\n\\tA Docstring\\n\\t'''\", 0),\n\t\t\t\t\t\t2,\n\t\t\t\t\t\tid=\"class\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\tparse_and_get_child(\n\t\t\t\t\t\t\t\t\"import collections\\nimport typing\\n\\nclass F:\\n\\t'''\\n\\tA Docstring\\n\\t'''\", 2\n\t\t\t\t\t\t\t\t),\n\t\t\t\t\t\t5,\n\t\t\t\t\t\tid=\"class_with_imports\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\tparse_and_get_child(\n\t\t\t\t\t\t\t\t\"# coding=utf-8\\nimport collections\\nimport typing\\n\\nclass F:\\n\\t'''\\n\\tA Docstring\\n\\t'''\",\n\t\t\t\t\t\t\t\t2\n\t\t\t\t\t\t\t\t),\n\t\t\t\t\t\t6,\n\t\t\t\t\t\tid=\"class_with_imports_and_comments\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\tparse_and_get_child(\"def foo():\\n\\t'''\\n\\tA Docstring\\n\\t'''\", 0),\n\t\t\t\t\t\t2,\n\t\t\t\t\t\tid=\"function\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\tparse_and_get_child(\n\t\t\t\t\t\t\t\t\"import collections\\nimport typing\\n\\ndef foo():\\n\\t'''\\n\\tA Docstring\\n\\t'''\", 2\n\t\t\t\t\t\t\t\t),\n\t\t\t\t\t\t5,\n\t\t\t\t\t\tid=\"function_with_imports\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\tparse_and_get_child(\n\t\t\t\t\t\t\t\t\"# coding=utf-8\\nimport collections\\nimport typing\\n\\ndef foo():\\n\\t'''\\n\\tA Docstring\\n\\t'''\",\n\t\t\t\t\t\t\t\t2\n\t\t\t\t\t\t\t\t),\n\t\t\t\t\t\t6,\n\t\t\t\t\t\tid=\"function_with_imports_and_comments\",\n\t\t\t\t\t\t),\n\t\t\t\t],\n\t\t)\ndef test_get_docstring_lineno(node: Union[ast.FunctionDef, ast.ClassDef, ast.Module], expected: int):\n\tassert get_docstring_lineno(node) == expected\n\n\n@pytest.mark.parametrize(\n\t\t\"source\",\n\t\t[\n\t\t\t\tpytest.param(\"#! /usr/bin/env python3\", id=\"shebang\"),\n\t\t\t\tpytest.param(\"# coding=utf-8\", id=\"coding1\"),\n\t\t\t\tpytest.param(\"# -*- coding: utf-8 -*-\", id=\"coding2\"),\n\t\t\t\tpytest.param(\"#! /usr/bin/env python3\\n# -*- coding: utf-8 -*-\", id=\"coding_shebang\"),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"#! /usr/bin/env python3\\n# -*- coding: utf-8 -*-\\n\\nimport foo\\nprint('hello everyone!')\\n\",\n\t\t\t\t\t\tid=\"code_a\"\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t'#! /usr/bin/env python3\\n# -*- coding: utf-8 -*-\\n\\n\"\"\"\\nA docstring\\n\"\"\"\\n# a comment',\n\t\t\t\t\t\tid=\"docstring\"\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\"if False:\\n\\tpass\", id=\"False\"),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"from typing import TYPE_CHECKING\\nif TYPE_CHECKING:\\n\\tpass\",\n\t\t\t\t\t\tid=\"TYPE_CHECKING\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"import typing\\nif typing.TYPE_CHECKING:\\n\\tpass\",\n\t\t\t\t\t\tid=\"typing.TYPE_CHECKING\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"import typing\\nimport foo\\nif typing.TYPE_CHECKING or foo.BAR:\\n\\tpass\",\n\t\t\t\t\t\tid=\"BoolOp\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"import sys\\nif sys.version_info < (3, 10):\\n\\tpass\",\n\t\t\t\t\t\tid=\"sys.version_info\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"class F:\\n\\t'''\\n\\tA Docstring\\n\\t'''\",\n\t\t\t\t\t\tid=\"class\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"import collections\\nimport typing\\n\\nclass F:\\n\\t'''\\n\\tA Docstring\\n\\t'''\",\n\t\t\t\t\t\tid=\"class_with_imports\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"# coding=utf-8\\nimport collections\\nimport typing\\n\\nclass F:\\n\\t'''\\n\\tA Docstring\\n\\t'''\",\n\t\t\t\t\t\tid=\"class_with_imports_and_comments\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"def foo():\\n\\t'''\\n\\tA Docstring\\n\\t'''\",\n\t\t\t\t\t\tid=\"function\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"import collections\\nimport typing\\n\\ndef foo():\\n\\t'''\\n\\tA Docstring\\n\\t'''\",\n\t\t\t\t\t\tid=\"function_with_imports\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"# coding=utf-8\\nimport collections\\nimport typing\\n\\ndef foo():\\n\\t'''\\n\\tA Docstring\\n\\t'''\",\n\t\t\t\t\t\tid=\"function_with_imports_and_comments\",\n\t\t\t\t\t\t),\n\t\t\t\t]\n\t\t)\ndef test_mark_text_ranges(source: str, advanced_data_regression: AdvancedDataRegressionFixture):\n\ttree = ast.parse(source)\n\n\tmark_text_ranges(tree, source)\n\n\tfor child in ast.walk(tree):\n\t\tif hasattr(child, \"last_token\"):\n\t\t\tassert child.end_lineno\n\t\t\tassert child.end_col_offset is not None\n\n\t\t\tif hasattr(child, \"lineno\"):\n\t\t\t\tassert child.lineno\n\t\t\t\tassert child.col_offset is not None\n\n\t# TODO: check the output\n\n\ndef demo_function(arg1, arg2, arg3):  # noqa: MAN001,MAN002\n\tpass\n\n\n@pytest.mark.parametrize(\n\t\t\"source, posarg_names,  expects\",\n\t\t[\n\t\t\t\t(\"foo(1, 2, 3)\", (\"arg1\", \"arg2\", \"arg3\"), {\"arg1\": 1, \"arg2\": 2, \"arg3\": 3}),\n\t\t\t\t(\"foo(1, 2, 3)\", demo_function, {\"arg1\": 1, \"arg2\": 2, \"arg3\": 3}),\n\t\t\t\t]\n\t\t)\ndef test_kwargs_from_node(source: str, posarg_names: Any, expects: Dict[str, Any]):\n\ttree = ast.parse(source)\n\tnode = tree.body[0].value  # type: ignore[attr-defined]\n\n\tresult = kwargs_from_node(node, posarg_names)\n\n\tif sys.version_info >= (3, 8):\n\t\tassert {k: v.value for k, v in result.items()} == expects  # type: ignore[attr-defined]\n\telse:\n\t\tassert {k: v.n for k, v in result.items()} == expects\n\n\n@pytest.mark.parametrize(\n\t\t\"source, result\",\n\t\t[\n\t\t\t\t(\"foo\", [\"foo\"]),\n\t\t\t\t(\"foo.bar\", [\"foo\", \"bar\"]),\n\t\t\t\t(\"print\", [\"print\"]),\n\t\t\t\t(\"print()\", [\"print\"]),\n\t\t\t\t(\"print('foo')\", [\"print\"]),\n\t\t\t\t(\"builtins.print\", [\"builtins\", \"print\"]),\n\t\t\t\t(\"builtins.print()\", [\"builtins\", \"print\"]),\n\t\t\t\t(\"builtins.print('foo')\", [\"builtins\", \"print\"]),\n\t\t\t\t(\"suppress(ImportError)\", [\"suppress\"]),\n\t\t\t\t(\"contextlib.suppress(ModuleNotFoundError)\", [\"contextlib\", \"suppress\"]),\n\t\t\t\t]\n\t\t)\ndef test_get_attribute_name(source: str, result: str):\n\tnode = ast.parse(source).body[0].value  # type: ignore[attr-defined]\n\tassert list(get_attribute_name(node)) == result\n\n\n@pytest.mark.parametrize(\n\t\t\"source, result\",\n\t\t[\n\t\t\t\t(\"with foo: pass\", [(\"foo\", )]),\n\t\t\t\t(\"with foo.bar: pass\", [(\"foo\", \"bar\")]),\n\t\t\t\t(\"with foo.bar(baz): pass\", [(\"foo\", \"bar\")]),\n\t\t\t\t(\"with foo, bar: pass\", [(\"foo\", ), (\"bar\", )]),\n\t\t\t\t(\"with suppress(ImportError): pass\", [(\"suppress\", )]),\n\t\t\t\t(\"with contextlib.suppress(ModuleNotFoundError): pass\", [(\"contextlib\", \"suppress\")]),\n\t\t\t\t]\n\t\t)\ndef test_get_contextmanagers(source: str, result: str):\n\tcontextmanagers = get_contextmanagers(ast.parse(source).body[0])  # type: ignore[arg-type]\n\tassert isinstance(contextmanagers, dict)\n\n\tassert list(contextmanagers) == result\n\tassert all(isinstance(n, ast.AST) for n in contextmanagers.values())\n\n\n@pytest.mark.parametrize(\n\t\t\"source\",\n\t\t[\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"import foo\\nfrom bar import baz\\n__version__ = '1.2.3'\\nFAST = 1\\nCORRECT=2\",\n\t\t\t\t\t\tid=\"complex_1\"\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\"__version__ = '1.2.3'\", id=\"version\"),\n\t\t\t\tpytest.param(\"FAST = 1\\nCORRECT=2\", id=\"CONSTANTS\"),\n\t\t\t\tpytest.param(\"my_dictionary = {}\", id=\"dict\"),\n\t\t\t\tpytest.param(\"extensions = ['foo']\", id=\"list\"),\n\t\t\t\t]\n\t\t)\ndef test_get_constants(source: str, advanced_data_regression: AdvancedDataRegressionFixture):\n\tmodule = ast.parse(source)\n\tadvanced_data_regression.check(get_constants(module))\n\n\ndef test_get_constants_error():\n\tmodule = ast.parse(\"extensions = [foo]\")\n\n\twith pytest.raises(ValueError, match=\"malformed node or string.*: <.?ast.Name object at 0x.*>\"):\n\t\tget_constants(module)\n"
+      }
+    },
+    "head": {
+      "files": {
+        ".github/milestones.py": "#!/usr/bin/env python\n\n# stdlib\nimport os\nimport sys\n\n# 3rd party\nfrom github3 import GitHub\nfrom github3.repos import Repository\nfrom packaging.version import InvalidVersion, Version\n\nlatest_tag = os.environ[\"GITHUB_REF_NAME\"]\n\ntry:\n\tcurrent_version = Version(latest_tag)\nexcept InvalidVersion:\n\tsys.exit()\n\ngh: GitHub = GitHub(token=os.environ[\"GITHUB_TOKEN\"])\nrepo: Repository = gh.repository(*os.environ[\"GITHUB_REPOSITORY\"].split('/', 1))\n\nfor milestone in repo.milestones(state=\"open\"):\n\ttry:\n\t\tmilestone_version = Version(milestone.title)\n\texcept InvalidVersion:\n\t\tcontinue\n\tif milestone_version == current_version:\n\t\tsys.exit(not milestone.update(state=\"closed\"))\n",
+        "astatine/__init__.py": "#!/usr/bin/env python3\n#\n#  __init__.py\n\"\"\"\nSome handy helper functions for Python's AST module.\n\"\"\"\n#\n#  Copyright © 2021 Dominic Davis-Foster <dominic@davis-foster.co.uk>\n#\n#  Permission is hereby granted, free of charge, to any person obtaining a copy\n#  of this software and associated documentation files (the \"Software\"), to deal\n#  in the Software without restriction, including without limitation the rights\n#  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell\n#  copies of the Software, and to permit persons to whom the Software is\n#  furnished to do so, subject to the following conditions:\n#\n#  The above copyright notice and this permission notice shall be included in all\n#  copies or substantial portions of the Software.\n#\n#  THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\n#  EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\n#  MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\n#  IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,\n#  DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR\n#  OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE\n#  OR OTHER DEALINGS IN THE SOFTWARE.\n#\n#  mark_text_ranges from Thonny\n#  https://github.com/thonny/thonny/blob/master/thonny/ast_utils.py\n#  Copyright (c) 2020 Aivar Annamaa\n#  MIT Licensed\n#\n\n# stdlib\nimport ast\nimport sys\nfrom typing import Any, Callable, Dict, Iterable, List, Optional, Tuple, Type, Union, cast\n\n# 3rd party\nfrom asttokens.asttokens import ASTTokens\nfrom domdf_python_tools.stringlist import StringList\nfrom domdf_python_tools.utils import posargs2kwargs\n\nStr: Tuple[Type, ...]\nConstant: Tuple[Type, ...]\nExpr: Tuple[Type, ...]\n\ntry:  # pragma: no cover\n\t# 3rd party\n\timport typed_ast.ast3\n\tConstant = (\n\t\t\tast.Constant,\n\t\t\ttyped_ast.ast3.Constant,  # type: ignore[attr-defined]\n\t\t\t)\n\tExpr = (ast.Expr, typed_ast.ast3.Expr)\n\n\tif sys.version_info < (3, 12):\n\t\tStr = (ast.Str, typed_ast.ast3.Str)\n\nexcept ImportError:  # pragma: no cover\n\tConstant = (ast.Constant, )\n\tExpr = (ast.Expr, )\n\n\tif sys.version_info < (3, 12):\n\t\tStr = (ast.Str, )\n\n__author__: str = \"Dominic Davis-Foster\"\n__copyright__: str = \"2021 Dominic Davis-Foster\"\n__license__: str = \"MIT License\"\n__version__: str = \"0.3.2\"\n__email__: str = \"dominic@davis-foster.co.uk\"\n\n__all__ = (\n\t\t\"get_docstring_lineno\",\n\t\t\"get_toplevel_comments\",\n\t\t\"is_type_checking\",\n\t\t\"mark_text_ranges\",\n\t\t\"kwargs_from_node\",\n\t\t\"get_attribute_name\",\n\t\t\"get_contextmanagers\",\n\t\t\"get_constants\",\n\t\t)\n\n\ndef get_toplevel_comments(source: str) -> StringList:\n\t\"\"\"\n\tReturns a list of comment lines from ``source`` which occur before the first line of source code\n\t(including before module-level docstrings).\n\n\t:param source:\n\t\"\"\"  # noqa: D400\n\n\tcomments = StringList()\n\n\tfor line in source.splitlines():\n\t\tif not line.startswith('#'):\n\t\t\tbreak\n\n\t\tcomments.append(line)\n\n\tcomments.blankline(ensure_single=True)\n\n\treturn comments\n\n\ndef is_type_checking(node: ast.AST) -> bool:\n\t\"\"\"\n\tReturns whether the given ``if`` block is ``if typing.TYPE_CHECKING`` or equivalent.\n\n\t:param node:\n\t\"\"\"\n\n\tif isinstance(node, ast.If):\n\t\tnode = node.test\n\n\tif sys.version_info < (3, 12):  # pragma: no cover (py312+)\n\t\tif isinstance(node, ast.NameConstant) and node.value is False:\n\t\t\treturn True\n\telse:  # pragma: no cover (<py312)\n\t\tif isinstance(node, ast.Constant) and node.value is False:\n\t\t\treturn True\n\n\tif isinstance(node, ast.Name) and node.id == \"TYPE_CHECKING\":\n\t\treturn True\n\telif isinstance(node, ast.Attribute) and node.attr == \"TYPE_CHECKING\":\n\t\treturn True\n\telif isinstance(node, ast.BoolOp):\n\t\tfor value in node.values:\n\t\t\tif is_type_checking(value):\n\t\t\t\treturn True\n\n\treturn False\n\n\ndef mark_text_ranges(node: ast.AST, source: str) -> None:\n\t\"\"\"\n\tRecursively add the ``end_lineno`` and ``end_col_offset`` attributes to each child of ``node``\n\twhich already has the attributes ``lineno`` and ``col_offset``.\n\n\t:param node: An AST node created with :func:`ast.parse`.\n\t:param source: The corresponding source code for the node.\n\t\"\"\"  # noqa: D400\n\n\tASTTokens(source, tree=node)  # type: ignore[arg-type]\n\n\tfor child in ast.walk(node):  # pylint: disable=dotted-import-in-loop\n\t\tif hasattr(child, \"last_token\"):\n\t\t\tchild.end_lineno, child.end_col_offset = child.last_token.end  # type: ignore[attr-defined]\n\n\t\t\tif hasattr(child, \"lineno\"):\n\t\t\t\t# Fixes problems with some nodes like binop\n\t\t\t\tchild.lineno, child.col_offset = child.first_token.start  # type: ignore[attr-defined]\n\n\ndef get_docstring_lineno(node: Union[ast.FunctionDef, ast.ClassDef, ast.Module]) -> Optional[int]:\n\t\"\"\"\n\tReturns the line number of the start of the docstring for ``node``.\n\n\t:param node:\n\n\t.. warning::\n\n\t\tOn CPython 3.6 and 3.7 the line number may not be correct, due to https://bugs.python.org/issue16806.\n\n\t\tCPython 3.8 and above are unaffected, as are PyPy 3.6 and 3.7\n\n\t\tAccurate line numbers on CPython 3.6 and 3.7 may be obtained by using https://github.com/domdfcoding/typed_ast,\n\t\twhich contains the backported fix from Python 3.8.\n\n\t\"\"\"\n\n\tif not (node.body and isinstance(node.body[0], Expr)):  # pragma: no cover\n\t\treturn None\n\n\tbody = node.body[0].value  # type: ignore[attr-defined]\n\n\tif isinstance(body, Constant) and isinstance(body.value, str):  # pragma: no cover (<py38)\n\t\treturn body.lineno\n\telse:  # pragma: no cover (py38+)\n\t\tif sys.version_info < (3, 12):  # pragma: no cover (py312+)\n\t\t\tif isinstance(body, Str):\n\t\t\t\treturn body.lineno\n\n\t\treturn None  # pragma: no cover\n\n\ndef kwargs_from_node(\n\t\tnode: ast.Call,\n\t\tposarg_names: Union[Iterable[str], Callable],\n\t\t) -> Dict[str, ast.AST]:\n\t\"\"\"\n\tReturns a mapping of argument names to the AST nodes representing their values, for the given function call.\n\n\t.. versionadded:: 0.3.1\n\n\t:param node:\n\t:param posarg_names: Either a list of positional argument names for the function, or the function object.\n\n\t:rtype:\n\n\t.. latex:clearpage::\n\t\"\"\"\n\n\targs: List[ast.expr] = node.args\n\tkeywords: List[ast.keyword] = node.keywords\n\n\tkwargs = {cast(str, kw.arg): kw.value for kw in keywords}\n\n\treturn posargs2kwargs(\n\t\t\targs,\n\t\t\tposarg_names,\n\t\t\tkwargs,\n\t\t\t)\n\n\ndef get_attribute_name(node: ast.AST) -> Iterable[str]:\n\t\"\"\"\n\tReturns the elements of the dotted attribute name for the given AST node.\n\n\t.. versionadded:: 0.3.1\n\n\t:param node:\n\n\t:raises NotImplementedError: if the name contains an unknown node\n\t\t(i.e. not :class:`ast.Name`, :class:`ast.Attribute`, or :class:`ast.Call`)\n\t\"\"\"\n\n\tif isinstance(node, ast.Name):\n\t\tyield node.id\n\telif isinstance(node, ast.Attribute):\n\t\tyield from get_attribute_name(node.value)\n\t\tyield node.attr\n\telif isinstance(node, ast.Call):\n\t\tyield from get_attribute_name(node.func)\n\telse:\n\t\traise NotImplementedError(type(node))\n\n\ndef get_contextmanagers(with_node: ast.With) -> Dict[Tuple[str, ...], ast.withitem]:\n\t\"\"\"\n\tFor the given ``with`` block, returns a mapping of the contextmanager names to the individual nodes.\n\n\t.. versionadded:: 0.3.1\n\n\t:param with_node:\n\t\"\"\"\n\n\tcontextmanagers = {}\n\n\titem: ast.withitem\n\tfor item in with_node.items:\n\n\t\tname = tuple(get_attribute_name(item.context_expr))\n\n\t\tcontextmanagers[name] = item\n\n\treturn contextmanagers\n\n\ndef get_constants(module: ast.Module) -> Dict[str, Any]:\n\t\"\"\"\n\tReturns a ``name: value`` mapping of constants in the given module.\n\n\t.. versionadded:: 0.3.1\n\n\t:param module:\n\n\t:rtype:\n\n\t.. latex:clearpage::\n\t\"\"\"\n\n\tconstants = {}\n\n\tAssignNode = ast.Assign\n\tliteral_eval = ast.literal_eval\n\n\tfor node in module.body:\n\t\tif isinstance(node, AssignNode):\n\t\t\ttargets = ['.'.join(get_attribute_name(t)) for t in node.targets]  # pylint: disable=W8201\n\t\t\tvalue = literal_eval(node.value)\n\n\t\t\tfor target in targets:  # pylint: disable=use-dict-comprehension\n\t\t\t\tconstants[target] = value\n\n\treturn constants\n",
+        "doc-source/conf.py": "#!/usr/bin/env python3\n\n# This file is managed by 'repo_helper'. Don't edit it directly.\n\n# stdlib\nimport os\nimport re\nimport sys\n\n# 3rd party\nfrom sphinx_pyproject import SphinxConfig\n\nsys.path.append('.')\n\nconfig = SphinxConfig(globalns=globals())\nproject = config[\"project\"]\nauthor = config[\"author\"]\ndocumentation_summary = config.description\n\ngithub_url = \"https://github.com/{github_username}/{github_repository}\".format_map(config)\n\nrst_prolog = f\"\"\".. |pkgname| replace:: astatine\n.. |pkgname2| replace:: ``astatine``\n.. |browse_github| replace:: `Browse the GitHub Repository <{github_url}>`__\n\"\"\"\n\nslug = re.sub(r'\\W+', '-', project.lower())\nrelease = version = config.version\n\nsphinx_builder = os.environ.get(\"SPHINX_BUILDER\", \"html\").lower()\ntodo_include_todos = int(os.environ.get(\"SHOW_TODOS\", 0)) and sphinx_builder != \"latex\"\n\nintersphinx_mapping = {\n\t\t\"python\": (\"https://docs.python.org/3/\", None),\n\t\t\"sphinx\": (\"https://www.sphinx-doc.org/en/stable/\", None),\n\t\t}\n\nhtml_theme_options = {\n\t\t\"light_css_variables\": {\n\t\t\t\t\"toc-title-font-size\": \"12pt\",\n\t\t\t\t\"toc-font-size\": \"12pt\",\n\t\t\t\t\"admonition-font-size\": \"12pt\",\n\t\t\t\t},\n\t\t\"dark_css_variables\": {\n\t\t\t\t\"toc-title-font-size\": \"12pt\",\n\t\t\t\t\"toc-font-size\": \"12pt\",\n\t\t\t\t\"admonition-font-size\": \"12pt\",\n\t\t\t\t},\n\t\t}\n\nhtml_context = {}\nhtmlhelp_basename = slug\n\nlatex_documents = [(\"index\", f'{slug}.tex', project, author, \"manual\")]\nman_pages = [(\"index\", slug, project, [author], 1)]\ntexinfo_documents = [(\"index\", slug, project, author, slug, project, \"Miscellaneous\")]\n\ntoctree_plus_types = set(config[\"toctree_plus_types\"])\n\nautodoc_default_options = {\n\t\t\"members\": None,  # Include all members (methods).\n\t\t\"special-members\": None,\n\t\t\"autosummary\": None,\n\t\t\"show-inheritance\": None,\n\t\t\"exclude-members\": ','.join(config[\"autodoc_exclude_members\"]),\n\t\t}\n\nlatex_elements = {\n\t\t\"printindex\": \"\\\\begin{flushleft}\\n\\\\printindex\\n\\\\end{flushleft}\",\n\t\t\"tableofcontents\": \"\\\\pdfbookmark[0]{\\\\contentsname}{toc}\\\\sphinxtableofcontents\",\n\t\t}\n\n\ndef setup(app):\n\t# 3rd party\n\tfrom sphinx_toolbox.latex import better_header_layout\n\n\tapp.connect(\"config-inited\", lambda app, config: better_header_layout(config))\n\n\nneedspace_amount = r\"5\\baselineskip\"\nfavicons = [{\n\t\t\"rel\": \"icon\",\n\t\t\"href\": \"https://python-formate.github.io/assets/formate.ico\",\n\t\t\"sizes\": \"48x48\",\n\t\t\"type\": \"image/vnd.microsoft.icon\"\n\t\t}]\n",
+        "tests/__init__.py": "",
+        "tests/conftest.py": "pytest_plugins = (\"coincidence\", )\n",
+        "tests/test_astatine.py": "# stdlib\nimport ast\nimport sys\nfrom types import ModuleType\nfrom typing import Any, Dict, Union\n\n# 3rd party\nimport pytest\nfrom coincidence.regressions import AdvancedDataRegressionFixture, AdvancedFileRegressionFixture\n\n# this package\nfrom astatine import (\n\t\tget_attribute_name,\n\t\tget_constants,\n\t\tget_contextmanagers,\n\t\tget_docstring_lineno,\n\t\tget_toplevel_comments,\n\t\tis_type_checking,\n\t\tkwargs_from_node,\n\t\tmark_text_ranges\n\t\t)\n\ndocstring_ast: ModuleType\n\ntry:\n\t# 3rd party\n\timport typed_ast.ast3\n\tdocstring_ast = typed_ast.ast3\nexcept ImportError:\n\tdocstring_ast = ast\n\n\n@pytest.mark.parametrize(\n\t\t\"source\",\n\t\t[\n\t\t\t\tpytest.param(\"#! /usr/bin/env python3\", id=\"shebang\"),\n\t\t\t\tpytest.param(\"# coding=utf-8\", id=\"coding1\"),\n\t\t\t\tpytest.param(\"# -*- coding: utf-8 -*-\", id=\"coding2\"),\n\t\t\t\tpytest.param(\"#! /usr/bin/env python3\\n# -*- coding: utf-8 -*-\", id=\"coding_shebang\"),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"#! /usr/bin/env python3\\n# -*- coding: utf-8 -*-\\n\\nimport foo\\nprint('hello everyone!')\\n\",\n\t\t\t\t\t\tid=\"code_a\"\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t'#! /usr/bin/env python3\\n# -*- coding: utf-8 -*-\\n\\n\"\"\"\\nA docstring\\n\"\"\"\\n# a comment',\n\t\t\t\t\t\tid=\"docstring\"\n\t\t\t\t\t\t),\n\t\t\t\t]\n\t\t)\ndef test_get_toplevel_comments(source: str, advanced_file_regression: AdvancedFileRegressionFixture):\n\tadvanced_file_regression.check(get_toplevel_comments(source))\n\n\n@pytest.mark.parametrize(\n\t\t\"source, expected\",\n\t\t[\n\t\t\t\tpytest.param(\"if False:\\n\\tpass\", True, id=\"False\"),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"from typing import TYPE_CHECKING\\nif TYPE_CHECKING:\\n\\tpass\",\n\t\t\t\t\t\tTrue,\n\t\t\t\t\t\tid=\"TYPE_CHECKING\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"import typing\\nif typing.TYPE_CHECKING:\\n\\tpass\",\n\t\t\t\t\t\tTrue,\n\t\t\t\t\t\tid=\"typing.TYPE_CHECKING\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"import typing\\nimport foo\\nif typing.TYPE_CHECKING or foo.BAR:\\n\\tpass\",\n\t\t\t\t\t\tTrue,\n\t\t\t\t\t\tid=\"BoolOp\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"import sys\\nif sys.version_info < (3, 10):\\n\\tpass\",\n\t\t\t\t\t\tFalse,\n\t\t\t\t\t\tid=\"sys.version_info\",\n\t\t\t\t\t\t),\n\t\t\t\t]\n\t\t)\ndef test_is_type_checking(source: str, expected: bool):\n\ttree = ast.parse(source)\n\n\tclass Visitor(ast.NodeVisitor):\n\n\t\tdef visit_If(self, node: ast.If) -> None:\n\t\t\tprint(node, node.test)\n\t\t\tassert is_type_checking(node) is expected\n\n\tVisitor().visit(tree)\n\n\ndef parse_and_get_child(source: str, child: int) -> ast.AST:\n\tnode = docstring_ast.parse(source)\n\treturn node.body[child]\n\n\n@pytest.mark.parametrize(\n\t\t\"node, expected\",\n\t\t[\n\t\t\t\tpytest.param(\n\t\t\t\t\t\tparse_and_get_child(\"class F:\\n\\t'''\\n\\tA Docstring\\n\\t'''\", 0),\n\t\t\t\t\t\t2,\n\t\t\t\t\t\tid=\"class\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\tparse_and_get_child(\n\t\t\t\t\t\t\t\t\"import collections\\nimport typing\\n\\nclass F:\\n\\t'''\\n\\tA Docstring\\n\\t'''\", 2\n\t\t\t\t\t\t\t\t),\n\t\t\t\t\t\t5,\n\t\t\t\t\t\tid=\"class_with_imports\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\tparse_and_get_child(\n\t\t\t\t\t\t\t\t\"# coding=utf-8\\nimport collections\\nimport typing\\n\\nclass F:\\n\\t'''\\n\\tA Docstring\\n\\t'''\",\n\t\t\t\t\t\t\t\t2\n\t\t\t\t\t\t\t\t),\n\t\t\t\t\t\t6,\n\t\t\t\t\t\tid=\"class_with_imports_and_comments\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\tparse_and_get_child(\"def foo():\\n\\t'''\\n\\tA Docstring\\n\\t'''\", 0),\n\t\t\t\t\t\t2,\n\t\t\t\t\t\tid=\"function\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\tparse_and_get_child(\n\t\t\t\t\t\t\t\t\"import collections\\nimport typing\\n\\ndef foo():\\n\\t'''\\n\\tA Docstring\\n\\t'''\", 2\n\t\t\t\t\t\t\t\t),\n\t\t\t\t\t\t5,\n\t\t\t\t\t\tid=\"function_with_imports\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\tparse_and_get_child(\n\t\t\t\t\t\t\t\t\"# coding=utf-8\\nimport collections\\nimport typing\\n\\ndef foo():\\n\\t'''\\n\\tA Docstring\\n\\t'''\",\n\t\t\t\t\t\t\t\t2\n\t\t\t\t\t\t\t\t),\n\t\t\t\t\t\t6,\n\t\t\t\t\t\tid=\"function_with_imports_and_comments\",\n\t\t\t\t\t\t),\n\t\t\t\t],\n\t\t)\ndef test_get_docstring_lineno(node: Union[ast.FunctionDef, ast.ClassDef, ast.Module], expected: int):\n\tassert get_docstring_lineno(node) == expected\n\n\n@pytest.mark.parametrize(\n\t\t\"source\",\n\t\t[\n\t\t\t\tpytest.param(\"#! /usr/bin/env python3\", id=\"shebang\"),\n\t\t\t\tpytest.param(\"# coding=utf-8\", id=\"coding1\"),\n\t\t\t\tpytest.param(\"# -*- coding: utf-8 -*-\", id=\"coding2\"),\n\t\t\t\tpytest.param(\"#! /usr/bin/env python3\\n# -*- coding: utf-8 -*-\", id=\"coding_shebang\"),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"#! /usr/bin/env python3\\n# -*- coding: utf-8 -*-\\n\\nimport foo\\nprint('hello everyone!')\\n\",\n\t\t\t\t\t\tid=\"code_a\"\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t'#! /usr/bin/env python3\\n# -*- coding: utf-8 -*-\\n\\n\"\"\"\\nA docstring\\n\"\"\"\\n# a comment',\n\t\t\t\t\t\tid=\"docstring\"\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\"if False:\\n\\tpass\", id=\"False\"),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"from typing import TYPE_CHECKING\\nif TYPE_CHECKING:\\n\\tpass\",\n\t\t\t\t\t\tid=\"TYPE_CHECKING\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"import typing\\nif typing.TYPE_CHECKING:\\n\\tpass\",\n\t\t\t\t\t\tid=\"typing.TYPE_CHECKING\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"import typing\\nimport foo\\nif typing.TYPE_CHECKING or foo.BAR:\\n\\tpass\",\n\t\t\t\t\t\tid=\"BoolOp\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"import sys\\nif sys.version_info < (3, 10):\\n\\tpass\",\n\t\t\t\t\t\tid=\"sys.version_info\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"class F:\\n\\t'''\\n\\tA Docstring\\n\\t'''\",\n\t\t\t\t\t\tid=\"class\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"import collections\\nimport typing\\n\\nclass F:\\n\\t'''\\n\\tA Docstring\\n\\t'''\",\n\t\t\t\t\t\tid=\"class_with_imports\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"# coding=utf-8\\nimport collections\\nimport typing\\n\\nclass F:\\n\\t'''\\n\\tA Docstring\\n\\t'''\",\n\t\t\t\t\t\tid=\"class_with_imports_and_comments\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"def foo():\\n\\t'''\\n\\tA Docstring\\n\\t'''\",\n\t\t\t\t\t\tid=\"function\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"import collections\\nimport typing\\n\\ndef foo():\\n\\t'''\\n\\tA Docstring\\n\\t'''\",\n\t\t\t\t\t\tid=\"function_with_imports\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"# coding=utf-8\\nimport collections\\nimport typing\\n\\ndef foo():\\n\\t'''\\n\\tA Docstring\\n\\t'''\",\n\t\t\t\t\t\tid=\"function_with_imports_and_comments\",\n\t\t\t\t\t\t),\n\t\t\t\t]\n\t\t)\ndef test_mark_text_ranges(source: str, advanced_data_regression: AdvancedDataRegressionFixture):\n\ttree = ast.parse(source)\n\n\tmark_text_ranges(tree, source)\n\n\tfor child in ast.walk(tree):\n\t\tif hasattr(child, \"last_token\"):\n\t\t\tassert child.end_lineno\n\t\t\tassert child.end_col_offset is not None\n\n\t\t\tif hasattr(child, \"lineno\"):\n\t\t\t\tassert child.lineno\n\t\t\t\tassert child.col_offset is not None\n\n\t# TODO: check the output\n\n\ndef demo_function(arg1, arg2, arg3):  # noqa: MAN001,MAN002\n\tpass\n\n\n@pytest.mark.parametrize(\n\t\t\"source, posarg_names,  expects\",\n\t\t[\n\t\t\t\t(\"foo(1, 2, 3)\", (\"arg1\", \"arg2\", \"arg3\"), {\"arg1\": 1, \"arg2\": 2, \"arg3\": 3}),\n\t\t\t\t(\"foo(1, 2, 3)\", demo_function, {\"arg1\": 1, \"arg2\": 2, \"arg3\": 3}),\n\t\t\t\t]\n\t\t)\ndef test_kwargs_from_node(source: str, posarg_names: Any, expects: Dict[str, Any]):\n\ttree = ast.parse(source)\n\tnode = tree.body[0].value  # type: ignore[attr-defined]\n\n\tresult = kwargs_from_node(node, posarg_names)\n\n\tif sys.version_info >= (3, 8):\n\t\tassert {k: v.value for k, v in result.items()} == expects  # type: ignore[attr-defined]\n\telse:\n\t\tassert {k: v.n for k, v in result.items()} == expects\n\n\n@pytest.mark.parametrize(\n\t\t\"source, result\",\n\t\t[\n\t\t\t\t(\"foo\", [\"foo\"]),\n\t\t\t\t(\"foo.bar\", [\"foo\", \"bar\"]),\n\t\t\t\t(\"print\", [\"print\"]),\n\t\t\t\t(\"print()\", [\"print\"]),\n\t\t\t\t(\"print('foo')\", [\"print\"]),\n\t\t\t\t(\"builtins.print\", [\"builtins\", \"print\"]),\n\t\t\t\t(\"builtins.print()\", [\"builtins\", \"print\"]),\n\t\t\t\t(\"builtins.print('foo')\", [\"builtins\", \"print\"]),\n\t\t\t\t(\"suppress(ImportError)\", [\"suppress\"]),\n\t\t\t\t(\"contextlib.suppress(ModuleNotFoundError)\", [\"contextlib\", \"suppress\"]),\n\t\t\t\t]\n\t\t)\ndef test_get_attribute_name(source: str, result: str):\n\tnode = ast.parse(source).body[0].value  # type: ignore[attr-defined]\n\tassert list(get_attribute_name(node)) == result\n\n\n@pytest.mark.parametrize(\n\t\t\"source, result\",\n\t\t[\n\t\t\t\t(\"with foo: pass\", [(\"foo\", )]),\n\t\t\t\t(\"with foo.bar: pass\", [(\"foo\", \"bar\")]),\n\t\t\t\t(\"with foo.bar(baz): pass\", [(\"foo\", \"bar\")]),\n\t\t\t\t(\"with foo, bar: pass\", [(\"foo\", ), (\"bar\", )]),\n\t\t\t\t(\"with suppress(ImportError): pass\", [(\"suppress\", )]),\n\t\t\t\t(\"with contextlib.suppress(ModuleNotFoundError): pass\", [(\"contextlib\", \"suppress\")]),\n\t\t\t\t]\n\t\t)\ndef test_get_contextmanagers(source: str, result: str):\n\tcontextmanagers = get_contextmanagers(ast.parse(source).body[0])  # type: ignore[arg-type]\n\tassert isinstance(contextmanagers, dict)\n\n\tassert list(contextmanagers) == result\n\tassert all(isinstance(n, ast.AST) for n in contextmanagers.values())\n\n\n@pytest.mark.parametrize(\n\t\t\"source\",\n\t\t[\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"import foo\\nfrom bar import baz\\n__version__ = '1.2.3'\\nFAST = 1\\nCORRECT=2\",\n\t\t\t\t\t\tid=\"complex_1\"\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\"__version__ = '1.2.3'\", id=\"version\"),\n\t\t\t\tpytest.param(\"FAST = 1\\nCORRECT=2\", id=\"CONSTANTS\"),\n\t\t\t\tpytest.param(\"my_dictionary = {}\", id=\"dict\"),\n\t\t\t\tpytest.param(\"extensions = ['foo']\", id=\"list\"),\n\t\t\t\t]\n\t\t)\ndef test_get_constants(source: str, advanced_data_regression: AdvancedDataRegressionFixture):\n\tmodule = ast.parse(source)\n\tadvanced_data_regression.check(get_constants(module))\n\n\ndef test_get_constants_error():\n\tmodule = ast.parse(\"extensions = [foo]\")\n\n\twith pytest.raises(ValueError, match=\"malformed node or string.*: <.?ast.Name object at 0x.*>\"):\n\t\tget_constants(module)\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "python-formate/astatine",
+  "repository_url": "https://github.com/python-formate/astatine",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[build-system]\nrequires = [ \"whey\",]\nbuild-backend = \"whey\"\n\n[project]\nname = \"astatine\"\nversion = \"0.3.2\"\ndescription = \"Some handy helper functions for Python's AST module.\"\nreadme = \"README.rst\"\nkeywords = [ \"ast\",]\ndynamic = [ \"requires-python\", \"classifiers\", \"dependencies\",]\n\n[[project.authors]]\nname = \"Dominic Davis-Foster\"\nemail = \"dominic@davis-foster.co.uk\"\n\n\n[project.license]\nfile = \"LICENSE\"\n\n[project.urls]\nHomepage = \"https://github.com/python-formate/astatine\"\n\"Issue Tracker\" = \"https://github.com/python-formate/astatine/issues\"\n\"Source Code\" = \"https://github.com/python-formate/astatine\"\nDocumentation = \"https://astatine.readthedocs.io/en/latest\"\n\n[tool.whey]\nbase-classifiers = [\n    \"Development Status :: 4 - Beta\",\n    \"Intended Audience :: Developers\",\n    \"Topic :: Software Development :: Libraries :: Python Modules\",\n    \"Typing :: Typed\",\n]\npython-versions = [ \"3.6\", \"3.7\", \"3.8\", \"3.9\", \"3.10\", \"3.11\",]\npython-implementations = [ \"CPython\", \"PyPy\",]\nplatforms = [ \"Windows\", \"macOS\", \"Linux\",]\nlicense-key = \"MIT\"\n\n[tool.mkrecipe]\nconda-channels = [ \"conda-forge\", \"domdfcoding\",]\nextras = \"all\"\n\n[tool.sphinx-pyproject]\ngithub_username = \"python-formate\"\ngithub_repository = \"astatine\"\nauthor = \"Dominic Davis-Foster\"\nproject = \"astatine\"\ncopyright = \"2021-2022 Dominic Davis-Foster\"\nlanguage = \"en\"\npackage_root = \"astatine\"\nextensions = [\n    \"sphinx_toolbox\",\n    \"sphinx_toolbox.more_autodoc\",\n    \"sphinx_toolbox.more_autosummary\",\n    \"sphinx_toolbox.documentation_summary\",\n    \"sphinx_toolbox.tweaks.param_dash\",\n    \"sphinxcontrib.toctree_plus\",\n    \"sphinx_toolbox.tweaks.latex_layout\",\n    \"sphinx_toolbox.tweaks.latex_toc\",\n    \"sphinx.ext.intersphinx\",\n    \"sphinx.ext.mathjax\",\n    \"sphinxcontrib.extras_require\",\n    \"sphinx.ext.todo\",\n    \"sphinxemoji.sphinxemoji\",\n    \"notfound.extension\",\n    \"sphinx_copybutton\",\n    \"sphinxcontrib.default_values\",\n    \"sphinx_debuginfo\",\n    \"sphinx_licenseinfo\",\n    \"seed_intersphinx_mapping\",\n    \"html_section\",\n    \"sphinx_toolbox.more_autosummary.column_widths\",\n    \"sphinx_favicon\",\n]\nsphinxemoji_style = \"twemoji\"\ngitstamp_fmt = \"%d %b %Y\"\ntemplates_path = [ \"_templates\",]\nhtml_static_path = [ \"_static\",]\nsource_suffix = \".rst\"\nmaster_doc = \"index\"\nsuppress_warnings = [ \"image.nonlocal_uri\",]\npygments_style = \"default\"\nhtml_theme = \"furo\"\nhtml_theme_path = [ \"../..\",]\nhtml_show_sourcelink = true\ntoctree_plus_types = [\n    \"class\",\n    \"confval\",\n    \"data\",\n    \"directive\",\n    \"enum\",\n    \"exception\",\n    \"flag\",\n    \"function\",\n    \"namedtuple\",\n    \"protocol\",\n    \"role\",\n    \"typeddict\",\n]\nadd_module_names = false\nhide_none_rtype = true\nall_typevars = true\noverloads_location = \"bottom\"\nhtml_codeblock_linenos_style = \"table\"\nautodoc_exclude_members = [\n    \"__dict__\",\n    \"__class__\",\n    \"__dir__\",\n    \"__weakref__\",\n    \"__module__\",\n    \"__annotations__\",\n    \"__orig_bases__\",\n    \"__parameters__\",\n    \"__subclasshook__\",\n    \"__init_subclass__\",\n    \"__attrs_attrs__\",\n    \"__init__\",\n    \"__new__\",\n    \"__getnewargs__\",\n    \"__abstractmethods__\",\n    \"__hash__\",\n]\n\n[tool.mypy]\npython_version = \"3.8\"\nnamespace_packages = true\ncheck_untyped_defs = true\nwarn_unused_ignores = true\nno_implicit_optional = true\nshow_error_codes = true\n\n[tool.snippet-fmt]\ndirectives = [ \"code-block\",]\n\n[tool.dependency-dash.\"requirements.txt\"]\norder = 10\n\n[tool.dependency-dash.\"tests/requirements.txt\"]\norder = 20\ninclude = false\n\n[tool.dependency-dash.\"doc-source/requirements.txt\"]\norder = 30\ninclude = false\n\n[tool.snippet-fmt.languages.python]\nreformat = true\n\n[tool.snippet-fmt.languages.TOML]\nreformat = true\n\n[tool.snippet-fmt.languages.ini]\n\n[tool.snippet-fmt.languages.json]\n",
+      "requirements.txt": "asttokens>=1.1\ndomdf-python-tools>=2.7.0\n",
+      "tox.ini": "# This file is managed by 'repo_helper'.\n# You may add new sections, but any changes made to the following sections will be lost:\n#     * tox\n#     * envlists\n#     * testenv\n#     * testenv:.package\n#     * testenv:py312-dev\n#     * testenv:docs\n#     * testenv:build\n#     * testenv:lint\n#     * testenv:perflint\n#     * testenv:mypy\n#     * testenv:pyup\n#     * testenv:coverage\n#     * flake8\n#     * coverage:run\n#     * coverage:report\n#     * check-wheel-contents\n#     * pytest\n\n[tox]\nenvlist =\n    py36\n    py37\n    py38\n    py39\n    py310\n    py311\n    py312-dev\n    pypy36\n    pypy37\n    pypy38\n    pypy39\n    mypy\n    build\nskip_missing_interpreters = True\nisolated_build = True\nrequires =\n    pip>=21,!=22.2\n    tox-envlist>=0.2.1\n    tox~=3.0\n    virtualenv!=20.16.0\n\n[envlists]\ntest =\n    py36\n    py37\n    py38\n    py39\n    py310\n    py311\n    py312-dev\n    pypy36\n    pypy37\n    pypy38\n    pypy39\nqa = mypy, lint\ncov = py38, coverage\n\n[testenv]\nsetenv =\n    PYTHONDEVMODE=1\n    PIP_DISABLE_PIP_VERSION_CHECK=1\n    SETUPTOOLS_USE_DISTUTILS=stdlib\ndeps = -r{toxinidir}/tests/requirements.txt\ncommands =\n    python --version\n    python -m pytest --cov=astatine -r aR tests/ {posargs}\n\n[testenv:.package]\nsetenv =\n    PYTHONDEVMODE=1\n    PIP_DISABLE_PIP_VERSION_CHECK=1\n\n[testenv:py312-dev]\nsetenv =\n    PYTHONDEVMODE=1\n    PIP_DISABLE_PIP_VERSION_CHECK=1\n\n[testenv:docs]\nsetenv = SHOW_TODOS = 1\npassenv = SPHINX_BUILDER\nbasepython = python3.8\nchangedir = {toxinidir}/doc-source\ndeps = -r{toxinidir}/doc-source/requirements.txt\ncommands = sphinx-build -M {env:SPHINX_BUILDER:html} . ./build {posargs}\n\n[testenv:build]\nsetenv =\n    PYTHONDEVMODE=1\n    PIP_DISABLE_PIP_VERSION_CHECK=1\n    PIP_PREFER_BINARY=1\nskip_install = True\nchangedir = {toxinidir}\ndeps =\n    build[virtualenv]>=0.3.1\n    check-wheel-contents>=0.1.0\n    twine>=3.2.0\n    cryptography<40; implementation_name == \"pypy\" and python_version <= \"3.7\"\ncommands =\n    python -m build --sdist --wheel \"{toxinidir}\"\n    twine check dist/*.tar.gz dist/*.whl\n    check-wheel-contents dist/\n\n[testenv:lint]\nbasepython = python3.8\nchangedir = {toxinidir}\nignore_errors = True\nskip_install = True\ndeps =\n    flake8>=3.8.2,<5\n    flake8-2020>=1.6.0\n    flake8-builtins>=1.5.3\n    flake8-docstrings>=1.5.0\n    flake8-dunder-all>=0.1.1\n    flake8-encodings>=0.1.0\n    flake8-github-actions>=0.1.0\n    flake8-noqa>=1.1.0,<=1.2.2\n    flake8-pyi>=20.10.0,<=22.8.0\n    flake8-pytest-style>=1.3.0\n    flake8-quotes>=3.3.0\n    flake8-slots>=0.1.0\n    flake8-sphinx-links>=0.0.4\n    flake8-strftime>=0.1.1\n    flake8-typing-imports>=1.10.0\n    git+https://github.com/domdfcoding/flake8-rst-docstrings-sphinx.git\n    git+https://github.com/domdfcoding/flake8-rst-docstrings.git\n    git+https://github.com/python-formate/flake8-unused-arguments.git@magic-methods\n    git+https://github.com/python-formate/flake8-missing-annotations.git\n    pydocstyle>=6.0.0\n    pygments>=2.7.1\n    importlib_metadata<4.5.0; python_version<'3.8'\ncommands = python3 -m flake8_rst_docstrings_sphinx astatine tests --allow-toolbox {posargs}\n\n[testenv:perflint]\nbasepython = python3.8\nchangedir = {toxinidir}\nignore_errors = True\nskip_install = True\ndeps = perflint\ncommands = python3 -m perflint astatine {posargs}\n\n[testenv:mypy]\nbasepython = python3.8\nignore_errors = True\nchangedir = {toxinidir}\ndeps =\n    mypy==0.971\n    -r{toxinidir}/tests/requirements.txt\n    -r{toxinidir}/stubs.txt\ncommands = mypy astatine tests {posargs}\n\n[testenv:pyup]\nbasepython = python3.8\nskip_install = True\nignore_errors = True\nchangedir = {toxinidir}\ndeps = pyupgrade-directories\ncommands = pyup_dirs astatine tests --py36-plus --recursive\n\n[testenv:coverage]\nbasepython = python3.8\nskip_install = True\nignore_errors = True\nwhitelist_externals = /bin/bash\npassenv =\n    COV_PYTHON_VERSION\n    COV_PLATFORM\n    COV_PYTHON_IMPLEMENTATION\n    *\nchangedir = {toxinidir}\ndeps =\n    coverage>=5\n    coverage_pyver_pragma>=0.2.1\ncommands =\n    /bin/bash -c \"rm -rf htmlcov\"\n    coverage html\n    /bin/bash -c \"DISPLAY=:0 firefox 'htmlcov/index.html'\"\n\n[flake8]\nmax-line-length = 120\nselect = E111 E112 E113 E121 E122 E125 E127 E128 E129 E131 E133 E201 E202 E203 E211 E222 E223 E224 E225 E225 E226 E227 E228 E231 E241 E242 E251 E261 E262 E265 E271 E272 E303 E304 E306 E402 E502 E703 E711 E712 E713 E714 E721 W291 W292 W293 W391 W504 YTT101 YTT102 YTT103 YTT201 YTT202 YTT203 YTT204 YTT301 YTT302 YTT303 STRFTIME001 STRFTIME002 SXL001  PT001 PT002 PT003 PT006 PT007 PT008 PT009 PT010 PT011 PT012 PT013 PT014 PT015 PT016 PT017 PT018 PT019 PT020 PT021 RST201 RST202 RST203 RST204 RST205 RST206 RST207 RST208 RST210 RST211 RST212 RST213 RST214 RST215 RST216 RST217 RST218 RST219 RST299 RST301 RST302 RST303 RST304 RST305 RST306 RST399 RST401 RST499 RST900 RST901 RST902 RST903 Q001 Q002 Q003 A001 A002 TYP001 TYP002 TYP003 TYP004 TYP005 TYP006 ENC001 ENC002 ENC003 ENC004 ENC011 ENC012 ENC021 ENC022 ENC023 ENC024 ENC025 ENC026 Y001,Y002 Y003 Y004 Y005 Y006 Y007 Y008 Y009 Y010 Y011 Y012 Y013 Y014 Y015 Y090 Y091 NQA001 NQA002 NQA003 NQA004 NQA005 NQA102 NQA103 E301 E302 E305 D100 D101 D102 D103 D104 D106 D201 D204 D207 D208 D209 D210 D211 D212 D213 D214 D215 D300 D301 D400 D402 D403 D404 D415 D417 DALL000  SLOT000 SLOT001 SLOT002\nextend-exclude = doc-source,old,build,dist,__pkginfo__.py,setup.py,venv\nrst-directives =\n    TODO\n    envvar\n    extras-require\n    license\n    license-info\nrst-roles = choosealicense\nper-file-ignores =\n    tests/*: D100 D101 D102 D103 D104 D106 D201 D204 D207 D208 D209 D210 D211 D212 D213 D214 D215 D300 D301 D400 D402 D403 D404 D415 D417 DALL000  SLOT000 SLOT001 SLOT002\n    */*.pyi: E301 E302 E305 D100 D101 D102 D103 D104 D106 D201 D204 D207 D208 D209 D210 D211 D212 D213 D214 D215 D300 D301 D400 D402 D403 D404 D415 D417 DALL000  SLOT000 SLOT001 SLOT002\npytest-parametrize-names-type = csv\ninline-quotes = \"\nmultiline-quotes = \"\"\"\ndocstring-quotes = \"\"\"\ncount = True\nmin_python_version = 3.6.1\nunused-arguments-ignore-abstract-functions = True\nunused-arguments-ignore-overload-functions = True\nunused-arguments-ignore-magic-methods = True\nunused-arguments-ignore-variadic-names = True\n\n[coverage:run]\nplugins = coverage_pyver_pragma\n\n[coverage:report]\nfail_under = 100\nexclude_lines =\n    raise AssertionError\n    raise NotImplementedError\n    if 0:\n    if False:\n    if TYPE_CHECKING:\n    if typing.TYPE_CHECKING:\n    if __name__ == .__main__.:\n\n[check-wheel-contents]\nignore = W002\ntoplevel = astatine\npackage = astatine\n\n[pytest]\naddopts = --color yes --durations 25\ntimeout = 300\nfilterwarnings =\n    error\n    ignore:can't resolve package from __spec__ or __package__, falling back on __name__ and __path__:ImportWarning\n\n[testenv:py3{6,7}]\npip_version = pip>=21\nsetenv = PYTHONDEVMODE = 1\ndeps =\n    -r{toxinidir}/tests/requirements.txt\n    git+https://github.com/domdfcoding/typed_ast\ncommands =\n    python --version\n    python -m pytest --cov=astatine -r aR tests/ {posargs}\n"
+    },
+    "head": {
+      "pyproject.toml": "[build-system]\nrequires = [ \"whey\",]\nbuild-backend = \"whey\"\n\n[project]\nname = \"astatine\"\nversion = \"0.3.2\"\ndescription = \"Some handy helper functions for Python's AST module.\"\nreadme = \"README.rst\"\nkeywords = [ \"ast\",]\ndynamic = [ \"requires-python\", \"classifiers\", \"dependencies\",]\n\n[[project.authors]]\nname = \"Dominic Davis-Foster\"\nemail = \"dominic@davis-foster.co.uk\"\n\n\n[project.license]\nfile = \"LICENSE\"\n\n[project.urls]\nHomepage = \"https://github.com/python-formate/astatine\"\n\"Issue Tracker\" = \"https://github.com/python-formate/astatine/issues\"\n\"Source Code\" = \"https://github.com/python-formate/astatine\"\nDocumentation = \"https://astatine.readthedocs.io/en/latest\"\n\n[tool.whey]\nbase-classifiers = [\n    \"Development Status :: 4 - Beta\",\n    \"Intended Audience :: Developers\",\n    \"Topic :: Software Development :: Libraries :: Python Modules\",\n    \"Typing :: Typed\",\n]\npython-versions = [ \"3.6\", \"3.7\", \"3.8\", \"3.9\", \"3.10\", \"3.11\",]\npython-implementations = [ \"CPython\", \"PyPy\",]\nplatforms = [ \"Windows\", \"macOS\", \"Linux\",]\nlicense-key = \"MIT\"\n\n[tool.mkrecipe]\nconda-channels = [ \"conda-forge\", \"domdfcoding\",]\nextras = \"all\"\n\n[tool.sphinx-pyproject]\ngithub_username = \"python-formate\"\ngithub_repository = \"astatine\"\nauthor = \"Dominic Davis-Foster\"\nproject = \"astatine\"\ncopyright = \"2021-2022 Dominic Davis-Foster\"\nlanguage = \"en\"\npackage_root = \"astatine\"\nextensions = [\n    \"sphinx_toolbox\",\n    \"sphinx_toolbox.more_autodoc\",\n    \"sphinx_toolbox.more_autosummary\",\n    \"sphinx_toolbox.documentation_summary\",\n    \"sphinx_toolbox.tweaks.param_dash\",\n    \"sphinxcontrib.toctree_plus\",\n    \"sphinx_toolbox.tweaks.latex_layout\",\n    \"sphinx_toolbox.tweaks.latex_toc\",\n    \"sphinx.ext.intersphinx\",\n    \"sphinx.ext.mathjax\",\n    \"sphinxcontrib.extras_require\",\n    \"sphinx.ext.todo\",\n    \"sphinxemoji.sphinxemoji\",\n    \"notfound.extension\",\n    \"sphinx_copybutton\",\n    \"sphinxcontrib.default_values\",\n    \"sphinx_debuginfo\",\n    \"sphinx_licenseinfo\",\n    \"seed_intersphinx_mapping\",\n    \"html_section\",\n    \"sphinx_toolbox.more_autosummary.column_widths\",\n    \"sphinx_favicon\",\n]\nsphinxemoji_style = \"twemoji\"\ngitstamp_fmt = \"%d %b %Y\"\ntemplates_path = [ \"_templates\",]\nhtml_static_path = [ \"_static\",]\nsource_suffix = \".rst\"\nmaster_doc = \"index\"\nsuppress_warnings = [ \"image.nonlocal_uri\",]\npygments_style = \"default\"\nhtml_theme = \"furo\"\nhtml_theme_path = [ \"../..\",]\nhtml_show_sourcelink = true\ntoctree_plus_types = [\n    \"class\",\n    \"confval\",\n    \"data\",\n    \"directive\",\n    \"enum\",\n    \"exception\",\n    \"flag\",\n    \"function\",\n    \"namedtuple\",\n    \"protocol\",\n    \"role\",\n    \"typeddict\",\n]\nadd_module_names = false\nhide_none_rtype = true\nall_typevars = true\noverloads_location = \"bottom\"\nhtml_codeblock_linenos_style = \"table\"\nautodoc_exclude_members = [\n    \"__dict__\",\n    \"__class__\",\n    \"__dir__\",\n    \"__weakref__\",\n    \"__module__\",\n    \"__annotations__\",\n    \"__orig_bases__\",\n    \"__parameters__\",\n    \"__subclasshook__\",\n    \"__init_subclass__\",\n    \"__attrs_attrs__\",\n    \"__init__\",\n    \"__new__\",\n    \"__getnewargs__\",\n    \"__abstractmethods__\",\n    \"__hash__\",\n]\n\n[tool.mypy]\npython_version = \"3.8\"\nnamespace_packages = true\ncheck_untyped_defs = true\nwarn_unused_ignores = true\nno_implicit_optional = true\nshow_error_codes = true\n\n[tool.snippet-fmt]\ndirectives = [ \"code-block\",]\n\n[tool.dependency-dash.\"requirements.txt\"]\norder = 10\n\n[tool.dependency-dash.\"tests/requirements.txt\"]\norder = 20\ninclude = false\n\n[tool.dependency-dash.\"doc-source/requirements.txt\"]\norder = 30\ninclude = false\n\n[tool.snippet-fmt.languages.python]\nreformat = true\n\n[tool.snippet-fmt.languages.TOML]\nreformat = true\n\n[tool.snippet-fmt.languages.ini]\n\n[tool.snippet-fmt.languages.json]\n",
+      "requirements.txt": "asttokens>=1.1\ndomdf-python-tools>=2.7.0\n",
+      "tox.ini": "# This file is managed by 'repo_helper'.\n# You may add new sections, but any changes made to the following sections will be lost:\n#     * tox\n#     * envlists\n#     * testenv\n#     * testenv:.package\n#     * testenv:py312-dev\n#     * testenv:docs\n#     * testenv:build\n#     * testenv:lint\n#     * testenv:perflint\n#     * testenv:mypy\n#     * testenv:pyup\n#     * testenv:coverage\n#     * flake8\n#     * coverage:run\n#     * coverage:report\n#     * check-wheel-contents\n#     * pytest\n\n[tox]\nenvlist =\n    py36\n    py37\n    py38\n    py39\n    py310\n    py311\n    py312-dev\n    pypy36\n    pypy37\n    pypy38\n    pypy39\n    mypy\n    build\nskip_missing_interpreters = True\nisolated_build = True\nrequires =\n    pip>=21,!=22.2\n    tox-envlist>=0.2.1\n    tox~=3.0\n    virtualenv!=20.16.0\n\n[envlists]\ntest =\n    py36\n    py37\n    py38\n    py39\n    py310\n    py311\n    py312-dev\n    pypy36\n    pypy37\n    pypy38\n    pypy39\nqa = mypy, lint\ncov = py38, coverage\n\n[testenv]\nsetenv =\n    PYTHONDEVMODE=1\n    PIP_DISABLE_PIP_VERSION_CHECK=1\n    SETUPTOOLS_USE_DISTUTILS=stdlib\ndeps = -r{toxinidir}/tests/requirements.txt\ncommands =\n    python --version\n    python -m pytest --cov=astatine -r aR tests/ {posargs}\n\n[testenv:.package]\nsetenv =\n    PYTHONDEVMODE=1\n    PIP_DISABLE_PIP_VERSION_CHECK=1\n\n[testenv:py312-dev]\nsetenv =\n    PYTHONDEVMODE=1\n    PIP_DISABLE_PIP_VERSION_CHECK=1\n\n[testenv:docs]\nsetenv = SHOW_TODOS = 1\npassenv = SPHINX_BUILDER\nbasepython = python3.8\nchangedir = {toxinidir}/doc-source\ndeps = -r{toxinidir}/doc-source/requirements.txt\ncommands = sphinx-build -M {env:SPHINX_BUILDER:html} . ./build {posargs}\n\n[testenv:build]\nsetenv =\n    PYTHONDEVMODE=1\n    PIP_DISABLE_PIP_VERSION_CHECK=1\n    PIP_PREFER_BINARY=1\nskip_install = True\nchangedir = {toxinidir}\ndeps =\n    build[virtualenv]>=0.3.1\n    check-wheel-contents>=0.1.0\n    twine>=3.2.0\n    cryptography<40; implementation_name == \"pypy\" and python_version <= \"3.7\"\ncommands =\n    python -m build --sdist --wheel \"{toxinidir}\"\n    twine check dist/*.tar.gz dist/*.whl\n    check-wheel-contents dist/\n\n[testenv:lint]\nbasepython = python3.8\nchangedir = {toxinidir}\nignore_errors = True\nskip_install = True\ndeps =\n    flake8>=3.8.2,<5\n    flake8-2020>=1.6.0\n    flake8-builtins>=1.5.3\n    flake8-docstrings>=1.5.0\n    flake8-dunder-all>=0.1.1\n    flake8-encodings>=0.1.0\n    flake8-github-actions>=0.1.0\n    flake8-noqa>=1.1.0,<=1.2.2\n    flake8-pyi>=20.10.0,<=22.8.0\n    flake8-pytest-style>=1.3.0\n    flake8-quotes>=3.3.0\n    flake8-slots>=0.1.0\n    flake8-sphinx-links>=0.0.4\n    flake8-strftime>=0.1.1\n    flake8-typing-imports>=1.10.0\n    git+https://github.com/domdfcoding/flake8-rst-docstrings-sphinx.git\n    git+https://github.com/domdfcoding/flake8-rst-docstrings.git\n    git+https://github.com/python-formate/flake8-unused-arguments.git@magic-methods\n    git+https://github.com/python-formate/flake8-missing-annotations.git\n    pydocstyle>=6.0.0\n    pygments>=2.7.1\n    importlib_metadata<4.5.0; python_version<'3.8'\ncommands = python3 -m flake8_rst_docstrings_sphinx astatine tests --allow-toolbox {posargs}\n\n[testenv:perflint]\nbasepython = python3.8\nchangedir = {toxinidir}\nignore_errors = True\nskip_install = True\ndeps = perflint\ncommands = python3 -m perflint astatine {posargs}\n\n[testenv:mypy]\nbasepython = python3.8\nignore_errors = True\nchangedir = {toxinidir}\ndeps =\n    mypy==0.971\n    -r{toxinidir}/tests/requirements.txt\n    -r{toxinidir}/stubs.txt\ncommands = mypy astatine tests {posargs}\n\n[testenv:pyup]\nbasepython = python3.8\nskip_install = True\nignore_errors = True\nchangedir = {toxinidir}\ndeps = pyupgrade-directories\ncommands = pyup_dirs astatine tests --py36-plus --recursive\n\n[testenv:coverage]\nbasepython = python3.8\nskip_install = True\nignore_errors = True\nwhitelist_externals = /bin/bash\npassenv =\n    COV_PYTHON_VERSION\n    COV_PLATFORM\n    COV_PYTHON_IMPLEMENTATION\n    *\nchangedir = {toxinidir}\ndeps =\n    coverage>=5\n    coverage_pyver_pragma>=0.2.1\ncommands =\n    /bin/bash -c \"rm -rf htmlcov\"\n    coverage html\n    /bin/bash -c \"DISPLAY=:0 firefox 'htmlcov/index.html'\"\n\n[flake8]\nmax-line-length = 120\nselect = E111 E112 E113 E121 E122 E125 E127 E128 E129 E131 E133 E201 E202 E203 E211 E222 E223 E224 E225 E225 E226 E227 E228 E231 E241 E242 E251 E261 E262 E265 E271 E272 E303 E304 E306 E402 E502 E703 E711 E712 E713 E714 E721 W291 W292 W293 W391 W504 YTT101 YTT102 YTT103 YTT201 YTT202 YTT203 YTT204 YTT301 YTT302 YTT303 STRFTIME001 STRFTIME002 SXL001  PT001 PT002 PT003 PT006 PT007 PT008 PT009 PT010 PT011 PT012 PT013 PT014 PT015 PT016 PT017 PT018 PT019 PT020 PT021 RST201 RST202 RST203 RST204 RST205 RST206 RST207 RST208 RST210 RST211 RST212 RST213 RST214 RST215 RST216 RST217 RST218 RST219 RST299 RST301 RST302 RST303 RST304 RST305 RST306 RST399 RST401 RST499 RST900 RST901 RST902 RST903 Q001 Q002 Q003 A001 A002 TYP001 TYP002 TYP003 TYP004 TYP005 TYP006 ENC001 ENC002 ENC003 ENC004 ENC011 ENC012 ENC021 ENC022 ENC023 ENC024 ENC025 ENC026 Y001,Y002 Y003 Y004 Y005 Y006 Y007 Y008 Y009 Y010 Y011 Y012 Y013 Y014 Y015 Y090 Y091 NQA001 NQA002 NQA003 NQA004 NQA005 NQA102 NQA103 E301 E302 E305 D100 D101 D102 D103 D104 D106 D201 D204 D207 D208 D209 D210 D211 D212 D213 D214 D215 D300 D301 D400 D402 D403 D404 D415 D417 DALL000  SLOT000 SLOT001 SLOT002\nextend-exclude = doc-source,old,build,dist,__pkginfo__.py,setup.py,venv\nrst-directives =\n    TODO\n    envvar\n    extras-require\n    license\n    license-info\nrst-roles = choosealicense\nper-file-ignores =\n    tests/*: D100 D101 D102 D103 D104 D106 D201 D204 D207 D208 D209 D210 D211 D212 D213 D214 D215 D300 D301 D400 D402 D403 D404 D415 D417 DALL000  SLOT000 SLOT001 SLOT002\n    */*.pyi: E301 E302 E305 D100 D101 D102 D103 D104 D106 D201 D204 D207 D208 D209 D210 D211 D212 D213 D214 D215 D300 D301 D400 D402 D403 D404 D415 D417 DALL000  SLOT000 SLOT001 SLOT002\npytest-parametrize-names-type = csv\ninline-quotes = \"\nmultiline-quotes = \"\"\"\ndocstring-quotes = \"\"\"\ncount = True\nmin_python_version = 3.6.1\nunused-arguments-ignore-abstract-functions = True\nunused-arguments-ignore-overload-functions = True\nunused-arguments-ignore-magic-methods = True\nunused-arguments-ignore-variadic-names = True\n\n[coverage:run]\nplugins = coverage_pyver_pragma\n\n[coverage:report]\nfail_under = 100\nexclude_lines =\n    raise AssertionError\n    raise NotImplementedError\n    if 0:\n    if False:\n    if TYPE_CHECKING:\n    if typing.TYPE_CHECKING:\n    if __name__ == .__main__.:\n\n[check-wheel-contents]\nignore = W002\ntoplevel = astatine\npackage = astatine\n\n[pytest]\naddopts = --color yes --durations 25\ntimeout = 300\nfilterwarnings =\n    error\n    ignore:can't resolve package from __spec__ or __package__, falling back on __name__ and __path__:ImportWarning\n\n[testenv:py3{6,7}]\npip_version = pip>=21\nsetenv = PYTHONDEVMODE = 1\ndeps =\n    -r{toxinidir}/tests/requirements.txt\n    git+https://github.com/domdfcoding/typed_ast\ncommands =\n    python --version\n    python -m pytest --cov=astatine -r aR tests/ {posargs}\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSAxYmQzNGFjZjVkZmE2ZTMzZDVhMTc5NGZjMjZmZGE5YjI0MmNjNDc0CnBhcmVudCA5MzEyNGExMDA4YTc0M2U3NDExYzA0OTVhOWJlNzI0MTA0NzgwYjg3CmF1dGhvciBEb21pbmljIERhdmlzLUZvc3RlciA8ZG9taW5pY0BkYXZpcy1mb3N0ZXIuY28udWs+IDE2OTIwMjg1NTUgKzAxMDAKY29tbWl0dGVyIERvbWluaWMgRGF2aXMtRm9zdGVyIDxkb21pbmljQGRhdmlzLWZvc3Rlci5jby51az4gMTY5MjAyODU1NSArMDEwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogaVFHekJBQUJDZ0FkRmlFRWxvb3VwcFJXZzM1Qm03aTFuTGlJL0xLTWpzWUZBbVRhVG80QUNna1FuTGlJL0xLTQoganNZNTZ3d0F1V3kvczBpNUh6Q0NQMFJKM2RpWk5PMzVEMHgyaytGaVB2a1ZCRUV6eVlhMjh5L2JQdEZVZE5JYgogcTFJOHpxa0JKZTVxa0g5cm9TSmYyUjhRZURBdFV1eG9ZcndrdW1JRWpzUzdWN2JWK2pTQW1veXJGZWcrL3NKeAogdjRmR3ZnWjJJTjh0d2VIakxkTE85RXZjaHVMUTFQdUMzWnRSWnFpaUViTHRxdVh1bS9pa3M0T0M1eDZUallJSwogQjkwYjBiVHQ0bUZPVy9pV0ZnT0VaSkRtWjVteVdQT3M3ak1LRmFHUWRKb1NpK2JMSGNtSWU5ZGtLcjVVSDQ5KwogNTZrTTdaTXhsVHdxTGU0bFZoeVBOQnBHb0NZN1pGT2IzMTc4QlhJdmxWL1RGVFdSWEVaQUNYMWU5M2I0WDhPaAogcTRxa20rakpiQkFQRlhnYlhNQTB4UWQwdXlWQzlrU05kaFBVYnFMMDBlWmU4Y21nUWI5WFA0Yy9zME9LaWUxUgogY0wvMlJoNDFhUEk4UDQzVU9YZFJONExCWGZySUUvSkhLYlBNamEzWUxxVW5JRHZhMHhodWl4bjFiNHVvbmlWTQogOURXMHdDNkxHbm1xa2JkNkhHSkk2Y1M3azlXSHBQS3M1WVlRQUExelE1SGc1eGNVRkdrZldqem1YVGhPbE1CdgogeWhuNUlvUXEKID1STjRNCiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KCkZ1cnRoZXIgY29tcGF0aWJpbGl0eSBmaXggZm9yIFB5dGhvbiAzLjEyCg==",
+      "receipt": {
+        "commit": {
+          "message": "Further compatibility fix for Python 3.12\n",
+          "parents": [
+            {
+              "sha": "93124a1008a743e7411c0495a9be724104780b87"
+            }
+          ],
+          "sha": "3d510139f70b4363bd53a2436c76ddead26d8f01",
+          "tree": {
+            "sha": "1bd34acf5dfa6e33d5a1794fc26fda9b242cc474"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "600ba37f01411874413751fc7be94c3c922b3635cb5053f18dce56d3f26baa85",
+          "spdx": "MIT",
+          "text": "Copyright (c) 2021-2022 Dominic Davis-Foster\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,\nDAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR\nOTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE\nOR OTHER DEALINGS IN THE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          ".github/milestones.py": "b555099d8dd060b6596582b8c03572649a046168917802d38ca4c2f9933b4e87",
+          "astatine/__init__.py": "47a27514cd2ff1ba0942db580931dbb1dcd475965a15c995505605be70b1fc3f",
+          "doc-source/conf.py": "530af12694415f0968824c7a45d6839c120a6dd82c8cbee2d0965290f99929a8",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/conftest.py": "6e4abccc6d8e730b0012e1d5e6b065768180241edfbd288ad4bf219266d51f0e",
+          "tests/test_astatine.py": "0f7dd483fd2322f23948ca16cb70fae144af198ceb8127a2217820749b8bf819"
+        },
+        "tree": {
+          "sha": "1bd34acf5dfa6e33d5a1794fc26fda9b242cc474",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".bumpversion.cfg",
+              "sha": "eda4c4cc11a006a386e235f84216c33298d8ee5a",
+              "size": 508,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".dependabot",
+              "sha": "c7fb96b2771ee47519673a5f35def4043ad392b6",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".dependabot/config.yml",
+              "sha": "458492459b3c266c8f0c1a0f230db9b546f93d8d",
+              "size": 200,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "8f7f592cf92896286cdfdeda28e7faf2234e8adb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/ISSUE_TEMPLATE",
+              "sha": "fea0fdcfbb4230a5604b415d984e9092fd892cc5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/bug_report.md",
+              "sha": "bd8c03dd153f35368ae10b6c7aa7b1571e2648e7",
+              "size": 1177,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/feature_request.md",
+              "sha": "174ddbf1d6464545eb21047bd416a64b5eaadc02",
+              "size": 652,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/auto_assign.yml",
+              "sha": "ee677a4d9efb50178eca392487e9a74c1535d99b",
+              "size": 231,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/dependabot.yml",
+              "sha": "e769ad3abb0e1d9d720f940041b8fe3cb6a38a3d",
+              "size": 191,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": ".github/milestones.py",
+              "sha": "5e868dc20a97f3ed9b89d0946e29869f0444e041",
+              "size": 672,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/stale.yml",
+              "sha": "bb7fa62c17746dee0f060a887c400c40ef62cf9c",
+              "size": 2065,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "cebcc8377ce06baab65d0b9df076514a28d982af",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/conda_ci.yml",
+              "sha": "412ade2b1dfbd13ea4bf3157a3d38576e89c1af0",
+              "size": 1935,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/docs_test_action.yml",
+              "sha": "b09bde34cdc20f3000b28c7fa1e521a691fc71a8",
+              "size": 872,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/flake8.yml",
+              "sha": "8221173d4837077b838aec754c64efa57e4bdc9a",
+              "size": 1246,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/mypy.yml",
+              "sha": "9b28b5f66669b392ca09216d52b7431862df9006",
+              "size": 1320,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/octocheese.yml",
+              "sha": "8a1a3665379e5a39deccb1910ff22f8e3df5fa4d",
+              "size": 395,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python_ci.yml",
+              "sha": "8bbb3e00c5c0c331d3a3b78965fa17b6fb610543",
+              "size": 2992,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python_ci_linux.yml",
+              "sha": "11c245aa61c0eea3611ea828d14da1731f41a894",
+              "size": 7838,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python_ci_macos.yml",
+              "sha": "e9420ea9bb79e140e4e15a33e403f10f64cac366",
+              "size": 2899,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "5de85ddcb5157d3fe232567631682a78b9249537",
+              "size": 1038,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".imgbotconfig",
+              "sha": "4336a2a9e838106c71e8a28c46c21f87e499bb84",
+              "size": 77,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "ca21813bf2b42a9f2fea1b64f4dac5875d0192fc",
+              "size": 2209,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pylintrc",
+              "sha": "81ecba0ae594b94266e49b717a7d2f3b8ebdaee3",
+              "size": 14736,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".readthedocs.yml",
+              "sha": "4a2ec5fb676a9718ee3c87f09d7fc8857d551fe3",
+              "size": 415,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".style.yapf",
+              "sha": "e64be7cb3788b6e5e9cb030a56ee7adc9d03dd7d",
+              "size": 11904,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CONTRIBUTING.rst",
+              "sha": "c806340f5f3676f87a644f8074869602a209bc6b",
+              "size": 1345,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "74bb4a1c5fdcaf558d690385c7bfd983278bd217",
+              "size": 1069,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "417e6e6931c8af3b3b8ba37a6f58c60ec3f8dd26",
+              "size": 5436,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "astatine",
+              "sha": "b9c24c17dbad51fcbf44ec332033ad6c5a317d5d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "astatine/__init__.py",
+              "sha": "8e508e24f4bb580ff4915e79e270e5a8f6989132",
+              "size": 7623,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "astatine/py.typed",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "doc-source",
+              "sha": "c739a464cb107fbca6a0a09623cebb022d754570",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/404.rst",
+              "sha": "2f80d1295873e47b92d0cee1e9b9268867c22408",
+              "size": 215,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/Source.rst",
+              "sha": "ef41ca146fba97f45c7a40e50561f1f3ac343947",
+              "size": 1385,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "doc-source/_static",
+              "sha": "a090909a44db5d9e2ef28cb255465a0c51b254a2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/_static/style.css",
+              "sha": "a6b8e4d5ed955c7f1998b60ec5e8ee23a1527948",
+              "size": 304,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "doc-source/_templates",
+              "sha": "e9e7148c5f080daba7679aec76bfb521b91446b9",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/_templates/base.html",
+              "sha": "b101b24099e966db880e511192e4483f7ef17a25",
+              "size": 226,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "doc-source/api",
+              "sha": "054c6d7ff40dbec3e52d12e80cb77b201dfadba8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/api/astatine.rst",
+              "sha": "8231d00b3b07205ec412bb3091c027f0407e972b",
+              "size": 84,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/conf.py",
+              "sha": "c4633dfd0ff5d3abd6d87945b53cc98bd5bc172c",
+              "size": 2362,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/docutils.conf",
+              "sha": "7799e6678c15c9378c507dbf33ed5f801a8606da",
+              "size": 40,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/git_download.png",
+              "sha": "9034f291e56849637734dcb6b5292e6b55df8c5a",
+              "size": 26814,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/index.rst",
+              "sha": "2709a511fd5c8fb3345827c1c2cfde9deb6289b3",
+              "size": 3815,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/license.rst",
+              "sha": "e22f5cebfa301e74ad521e28fce5b12ae7f0d20d",
+              "size": 138,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/not-found.png",
+              "sha": "0630f01e09bc50f6aa26f79c032110c3449edc1e",
+              "size": 47775,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/requirements.txt",
+              "sha": "1f78352de00c77eda4951b7168ea4ecc5181a4ff",
+              "size": 383,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "formate.toml",
+              "sha": "46ea97d374f3605323b752fab0b4ab488e42fa0c",
+              "size": 911,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "justfile",
+              "sha": "e8ed871a13e038fcebd829f7005a2b215a051e2f",
+              "size": 379,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "64d611a6383de08775a0bb5276cad6675149c63d",
+              "size": 3692,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "repo_helper.yml",
+              "sha": "decaebc112583fdd771a1f92a49affd36be0f9a4",
+              "size": 1163,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "67f7bd430af96da1ea08aa21f26e28eb39d9a06a",
+              "size": 41,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "stubs.txt",
+              "sha": "4ddbcc6cb970484b65e7608f316d5633cdc70717",
+              "size": 76,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "314a3b8ed6130e337024c7beda371b2e5f9dc1c7",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "81ca0088c6ecc3d3dd36b8849e71705101ca1cd7",
+              "size": 35,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/requirements.txt",
+              "sha": "ee69d13ed09bba663ed3f7d5686d602ef623f939",
+              "size": 225,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_astatine.py",
+              "sha": "1744351c1dca6a56d27257008dfdec71e861f76d",
+              "size": 8906,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/test_astatine_",
+              "sha": "d70402cce1a36690f737a42a4a4666f7f06527c4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_astatine_/test_get_constants_CONSTANTS_.yml",
+              "sha": "1de29d693466036f8307a084a9f2a54acbde604c",
+              "size": 19,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_astatine_/test_get_constants_complex_1_.yml",
+              "sha": "cc911c262091d7922992dfe731da3cdd03ccbbd3",
+              "size": 38,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_astatine_/test_get_constants_dict_.yml",
+              "sha": "1f51973c6b44e39b1350e9b0b2501ab5e8d55fec",
+              "size": 18,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_astatine_/test_get_constants_list_.yml",
+              "sha": "876853b5b081793c946daf8e7e9a12cc558c9b9e",
+              "size": 18,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_astatine_/test_get_constants_version_.yml",
+              "sha": "c0e87b3e724e5fce99c13a5ac41c424f8c7dec71",
+              "size": 19,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_astatine_/test_get_toplevel_comments_code_a_.txt",
+              "sha": "b16fa5816413e8ff0750a8c01cefc686edb54136",
+              "size": 48,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_astatine_/test_get_toplevel_comments_coding1_.txt",
+              "sha": "9bad5790a5799b96f2e164d825c0b1f8ec0c2dfb",
+              "size": 15,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_astatine_/test_get_toplevel_comments_coding2_.txt",
+              "sha": "40a96afc6ff09d58a702b76e3f7dd412fe975e26",
+              "size": 24,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_astatine_/test_get_toplevel_comments_coding_shebang_.txt",
+              "sha": "b16fa5816413e8ff0750a8c01cefc686edb54136",
+              "size": 48,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_astatine_/test_get_toplevel_comments_docstring_.txt",
+              "sha": "b16fa5816413e8ff0750a8c01cefc686edb54136",
+              "size": 48,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_astatine_/test_get_toplevel_comments_shebang_.txt",
+              "sha": "21ab5da3a865e7ce7bedf2f133714f95e52c3c67",
+              "size": 24,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "ed4cf6c87ecb213c58502bde1a43a4636519e4f5",
+              "size": 6933,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA3M2QzMDVkMDY3ZDdjMmZjNjUxM2EzNDZhYzM2ZTQzN2ZiMGQ4YmQzCnBhcmVudCAzZDUxMDEzOWY3MGI0MzYzYmQ1M2EyNDM2Yzc2ZGRlYWQyNmQ4ZjAxCmF1dGhvciBEb21pbmljIERhdmlzLUZvc3RlciA8ZG9taW5pY0BkYXZpcy1mb3N0ZXIuY28udWs+IDE2OTIwOTAyMDggKzAxMDAKY29tbWl0dGVyIERvbWluaWMgRGF2aXMtRm9zdGVyIDxkb21pbmljQGRhdmlzLWZvc3Rlci5jby51az4gMTY5MjA5MDIwOCArMDEwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogaVFHekJBQUJDZ0FkRmlFRWxvb3VwcFJXZzM1Qm03aTFuTGlJL0xLTWpzWUZBbVRiUDJNQUNna1FuTGlJL0xLTQoganNZN0hnd0F1NmJxVnZrUU43VjB2VThBeGpFY1JDdW1lQXlXQ0w0V05ZaUp0dnNwTlBlS3BGZEh4WjVFWE5MdAogQXM1SDllejJSQmtzbjVtd3d1WDQ0VXNRUmZ0TzlnendYV09xaUt3cTNJOVp2TXpMcjRpOFpTZGpmdzFhbDhBQwogUFFadlpoN09TMzFpc1lIejlQakZFeHU3R1IvaUFrK0F6bVBoM3A1L3orN1hVU3BiOXJCbVN1S1BIMGd3bU9UQgogQTN1dkpHVnZVLzRERDdJVnZsNnRPSDNDT3JrVzBYT0NwNU5TbHBGWVNqcXNhOUw2UmZDWk55SDlkTllJZGw0aAogUTR5SnplV2V2MElXUmhURHdjaEw3dGdFWjdOUEdCUm93cXZMamk4OFhlbUZ2MmRwMXF4L096SnZPQzVIQnBWOAogUm1nR3JJcURRWnJPWmQ0cStLZmlYQ0kvQlNRNXlzb0NFc2lXSHpVUkJFMDI3S3R1bmI1cmJ1T0FpNjhrbk5wWAogTGtGbE1yb1FhWGR5V0hZVG1yNi8zMVhQekhPcUVQbzVqQyswMnFhck16NGE2RG1jNWxJendxOVBmd1IzNE9LawogK0lMQ3lTclA5b0pzZXRxSWRQZ3BGMVZYRkRlaENDZGRoS3lWTGExbW9nLzV4cmZqVGlwVDVQZCt1NnlXMzA2OQogeFVkbmloQXQKID05ZGJlCiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KCkZ1cnRoZXIgY29tcGF0aWJpbGl0eSBmaXggZm9yIFB5dGhvbiAzLjEyCg==",
+      "receipt": {
+        "commit": {
+          "message": "Further compatibility fix for Python 3.12\n",
+          "parents": [
+            {
+              "sha": "3d510139f70b4363bd53a2436c76ddead26d8f01"
+            }
+          ],
+          "sha": "4957bea3c017ff266c4ec973f14450c667db156a",
+          "tree": {
+            "sha": "73d305d067d7c2fc6513a346ac36e437fb0d8bd3"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "600ba37f01411874413751fc7be94c3c922b3635cb5053f18dce56d3f26baa85",
+          "spdx": "MIT",
+          "text": "Copyright (c) 2021-2022 Dominic Davis-Foster\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,\nDAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR\nOTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE\nOR OTHER DEALINGS IN THE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          ".github/milestones.py": "b555099d8dd060b6596582b8c03572649a046168917802d38ca4c2f9933b4e87",
+          "astatine/__init__.py": "3d1934b865033ce71645e6a083760bfd083dabb3c9202784079f8d91c66b7679",
+          "doc-source/conf.py": "530af12694415f0968824c7a45d6839c120a6dd82c8cbee2d0965290f99929a8",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/conftest.py": "6e4abccc6d8e730b0012e1d5e6b065768180241edfbd288ad4bf219266d51f0e",
+          "tests/test_astatine.py": "0f7dd483fd2322f23948ca16cb70fae144af198ceb8127a2217820749b8bf819"
+        },
+        "tree": {
+          "sha": "73d305d067d7c2fc6513a346ac36e437fb0d8bd3",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".bumpversion.cfg",
+              "sha": "eda4c4cc11a006a386e235f84216c33298d8ee5a",
+              "size": 508,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".dependabot",
+              "sha": "c7fb96b2771ee47519673a5f35def4043ad392b6",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".dependabot/config.yml",
+              "sha": "458492459b3c266c8f0c1a0f230db9b546f93d8d",
+              "size": 200,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "8f7f592cf92896286cdfdeda28e7faf2234e8adb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/ISSUE_TEMPLATE",
+              "sha": "fea0fdcfbb4230a5604b415d984e9092fd892cc5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/bug_report.md",
+              "sha": "bd8c03dd153f35368ae10b6c7aa7b1571e2648e7",
+              "size": 1177,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/feature_request.md",
+              "sha": "174ddbf1d6464545eb21047bd416a64b5eaadc02",
+              "size": 652,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/auto_assign.yml",
+              "sha": "ee677a4d9efb50178eca392487e9a74c1535d99b",
+              "size": 231,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/dependabot.yml",
+              "sha": "e769ad3abb0e1d9d720f940041b8fe3cb6a38a3d",
+              "size": 191,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": ".github/milestones.py",
+              "sha": "5e868dc20a97f3ed9b89d0946e29869f0444e041",
+              "size": 672,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/stale.yml",
+              "sha": "bb7fa62c17746dee0f060a887c400c40ef62cf9c",
+              "size": 2065,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "cebcc8377ce06baab65d0b9df076514a28d982af",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/conda_ci.yml",
+              "sha": "412ade2b1dfbd13ea4bf3157a3d38576e89c1af0",
+              "size": 1935,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/docs_test_action.yml",
+              "sha": "b09bde34cdc20f3000b28c7fa1e521a691fc71a8",
+              "size": 872,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/flake8.yml",
+              "sha": "8221173d4837077b838aec754c64efa57e4bdc9a",
+              "size": 1246,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/mypy.yml",
+              "sha": "9b28b5f66669b392ca09216d52b7431862df9006",
+              "size": 1320,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/octocheese.yml",
+              "sha": "8a1a3665379e5a39deccb1910ff22f8e3df5fa4d",
+              "size": 395,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python_ci.yml",
+              "sha": "8bbb3e00c5c0c331d3a3b78965fa17b6fb610543",
+              "size": 2992,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python_ci_linux.yml",
+              "sha": "11c245aa61c0eea3611ea828d14da1731f41a894",
+              "size": 7838,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python_ci_macos.yml",
+              "sha": "e9420ea9bb79e140e4e15a33e403f10f64cac366",
+              "size": 2899,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "5de85ddcb5157d3fe232567631682a78b9249537",
+              "size": 1038,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".imgbotconfig",
+              "sha": "4336a2a9e838106c71e8a28c46c21f87e499bb84",
+              "size": 77,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "ca21813bf2b42a9f2fea1b64f4dac5875d0192fc",
+              "size": 2209,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pylintrc",
+              "sha": "81ecba0ae594b94266e49b717a7d2f3b8ebdaee3",
+              "size": 14736,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".readthedocs.yml",
+              "sha": "4a2ec5fb676a9718ee3c87f09d7fc8857d551fe3",
+              "size": 415,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".style.yapf",
+              "sha": "e64be7cb3788b6e5e9cb030a56ee7adc9d03dd7d",
+              "size": 11904,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CONTRIBUTING.rst",
+              "sha": "c806340f5f3676f87a644f8074869602a209bc6b",
+              "size": 1345,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "74bb4a1c5fdcaf558d690385c7bfd983278bd217",
+              "size": 1069,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "417e6e6931c8af3b3b8ba37a6f58c60ec3f8dd26",
+              "size": 5436,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "astatine",
+              "sha": "14998efaccf267f5aa5487ab12bb92124fa0a6a8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "astatine/__init__.py",
+              "sha": "fc13551ab4d37332cc13d331cd8d3414f45fe0c1",
+              "size": 7797,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "astatine/py.typed",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "doc-source",
+              "sha": "c739a464cb107fbca6a0a09623cebb022d754570",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/404.rst",
+              "sha": "2f80d1295873e47b92d0cee1e9b9268867c22408",
+              "size": 215,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/Source.rst",
+              "sha": "ef41ca146fba97f45c7a40e50561f1f3ac343947",
+              "size": 1385,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "doc-source/_static",
+              "sha": "a090909a44db5d9e2ef28cb255465a0c51b254a2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/_static/style.css",
+              "sha": "a6b8e4d5ed955c7f1998b60ec5e8ee23a1527948",
+              "size": 304,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "doc-source/_templates",
+              "sha": "e9e7148c5f080daba7679aec76bfb521b91446b9",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/_templates/base.html",
+              "sha": "b101b24099e966db880e511192e4483f7ef17a25",
+              "size": 226,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "doc-source/api",
+              "sha": "054c6d7ff40dbec3e52d12e80cb77b201dfadba8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/api/astatine.rst",
+              "sha": "8231d00b3b07205ec412bb3091c027f0407e972b",
+              "size": 84,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/conf.py",
+              "sha": "c4633dfd0ff5d3abd6d87945b53cc98bd5bc172c",
+              "size": 2362,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/docutils.conf",
+              "sha": "7799e6678c15c9378c507dbf33ed5f801a8606da",
+              "size": 40,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/git_download.png",
+              "sha": "9034f291e56849637734dcb6b5292e6b55df8c5a",
+              "size": 26814,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/index.rst",
+              "sha": "2709a511fd5c8fb3345827c1c2cfde9deb6289b3",
+              "size": 3815,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/license.rst",
+              "sha": "e22f5cebfa301e74ad521e28fce5b12ae7f0d20d",
+              "size": 138,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/not-found.png",
+              "sha": "0630f01e09bc50f6aa26f79c032110c3449edc1e",
+              "size": 47775,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/requirements.txt",
+              "sha": "1f78352de00c77eda4951b7168ea4ecc5181a4ff",
+              "size": 383,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "formate.toml",
+              "sha": "46ea97d374f3605323b752fab0b4ab488e42fa0c",
+              "size": 911,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "justfile",
+              "sha": "e8ed871a13e038fcebd829f7005a2b215a051e2f",
+              "size": 379,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "64d611a6383de08775a0bb5276cad6675149c63d",
+              "size": 3692,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "repo_helper.yml",
+              "sha": "decaebc112583fdd771a1f92a49affd36be0f9a4",
+              "size": 1163,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "67f7bd430af96da1ea08aa21f26e28eb39d9a06a",
+              "size": 41,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "stubs.txt",
+              "sha": "4ddbcc6cb970484b65e7608f316d5633cdc70717",
+              "size": 76,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "314a3b8ed6130e337024c7beda371b2e5f9dc1c7",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "81ca0088c6ecc3d3dd36b8849e71705101ca1cd7",
+              "size": 35,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/requirements.txt",
+              "sha": "ee69d13ed09bba663ed3f7d5686d602ef623f939",
+              "size": 225,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_astatine.py",
+              "sha": "1744351c1dca6a56d27257008dfdec71e861f76d",
+              "size": 8906,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/test_astatine_",
+              "sha": "d70402cce1a36690f737a42a4a4666f7f06527c4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_astatine_/test_get_constants_CONSTANTS_.yml",
+              "sha": "1de29d693466036f8307a084a9f2a54acbde604c",
+              "size": 19,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_astatine_/test_get_constants_complex_1_.yml",
+              "sha": "cc911c262091d7922992dfe731da3cdd03ccbbd3",
+              "size": 38,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_astatine_/test_get_constants_dict_.yml",
+              "sha": "1f51973c6b44e39b1350e9b0b2501ab5e8d55fec",
+              "size": 18,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_astatine_/test_get_constants_list_.yml",
+              "sha": "876853b5b081793c946daf8e7e9a12cc558c9b9e",
+              "size": 18,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_astatine_/test_get_constants_version_.yml",
+              "sha": "c0e87b3e724e5fce99c13a5ac41c424f8c7dec71",
+              "size": 19,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_astatine_/test_get_toplevel_comments_code_a_.txt",
+              "sha": "b16fa5816413e8ff0750a8c01cefc686edb54136",
+              "size": 48,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_astatine_/test_get_toplevel_comments_coding1_.txt",
+              "sha": "9bad5790a5799b96f2e164d825c0b1f8ec0c2dfb",
+              "size": 15,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_astatine_/test_get_toplevel_comments_coding2_.txt",
+              "sha": "40a96afc6ff09d58a702b76e3f7dd412fe975e26",
+              "size": 24,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_astatine_/test_get_toplevel_comments_coding_shebang_.txt",
+              "sha": "b16fa5816413e8ff0750a8c01cefc686edb54136",
+              "size": 48,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_astatine_/test_get_toplevel_comments_docstring_.txt",
+              "sha": "b16fa5816413e8ff0750a8c01cefc686edb54136",
+              "size": 48,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_astatine_/test_get_toplevel_comments_shebang_.txt",
+              "sha": "21ab5da3a865e7ce7bedf2f133714f95e52c3c67",
+              "size": 24,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "ed4cf6c87ecb213c58502bde1a43a4636519e4f5",
+              "size": 6933,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

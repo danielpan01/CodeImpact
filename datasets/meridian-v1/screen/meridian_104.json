@@ -1,0 +1,470 @@
+{
+  "change_url": "https://github.com/priimak/sprats/commit/d1031591d076898de02a87aad67d0aa728948040",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_app_config.py::test_app_config",
+        "tests/test_variable.py::test_variable"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 2,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_app_config.py::test_app_config",
+        "tests/test_variable.py::test_variable"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 2,
+      "unparseable_files": []
+    }
+  },
+  "id": "meridian_104",
+  "inputs": {
+    "base": {
+      "files": {
+        "src/sprats/__init__.py": "",
+        "src/sprats/collections/__init__.py": "from .linked_list import LinkedList, LinkedToNode, Node\nfrom .variable import Variable",
+        "src/sprats/collections/linked_list.py": "from collections.abc import Callable\nfrom typing import Protocol, Self\n\n\nclass LinkedToNode(Protocol):\n    def link_to_node(self, node) -> None: ...\n\n\nclass Node[T: LinkedToNode]:\n    def __init__(self, value: T | None, prev_node: Self | None = None, next_node: Self | None = None):\n        self.value = value\n        self.prev: Self | None = prev_node\n        self.next: Self | None = next_node\n        if value is not None:\n            value.link_to_node(self)\n\n    def append_inserting(self, value: T) -> Self:\n        new_node = Node(value, prev_node=self, next_node=self.next)\n\n        if self.next is not None:\n            self.next.prev = new_node\n        self.next = new_node\n        return new_node\n\n    def delete(self) -> None:\n        if self.prev is not None:\n            self.prev.next = self.next\n        if self.next is not None:\n            self.next.prev = self.prev\n\n    def for_each_value(self, f: Callable[[T], None]) -> None:\n        node = self\n        while node is not None:\n            f(node.value)\n            node = node.next\n\n\nclass LinkedList[T]:\n    def __init__(self):\n        self.marker_node = Node[T](value=None, prev_node=None, next_node=None)\n",
+        "src/sprats/collections/variable.py": "from collections.abc import Callable\nfrom enum import Enum\nfrom threading import Lock\n\n\nclass Variable[T]:\n    \"\"\"Container for a variable.\"\"\"\n\n    def __init__(\n        self,\n        value: T | None,\n        serializer: Callable[[T], str] = lambda v: f\"{v}\",\n        deserializer: Callable[[str], T] | None = None,\n        valid_values: list[T] | None = None,\n        on_value_change: Callable[[T | None], None] | None = None,\n        name: str | None = None,\n        clazz: type[object] | None = None,\n        nullable: bool = True,\n    ):\n        self.__value: T | None = value\n        self.__type = value.__class__ if clazz is None else clazz\n\n        if value is None:\n            if not nullable:\n                raise ValueError(\"Value cannot be None\")\n        elif clazz is not None and not isinstance(value, clazz):\n            raise TypeError(f\"Value [{value}] is not an instance of {clazz}\")\n\n        self.__name = name\n        self.__nullable = nullable\n        self.serializer = serializer\n        self.deserializer = deserializer\n        self.valid_values: list[T] | None = None if valid_values is None else valid_values.copy()\n        self.__valid_values_set: set[T] | None = None if valid_values is None else set(valid_values)\n        self.__on_value_change = [] if on_value_change is None else [on_value_change]\n        if self.__valid_values_set is not None and self.__value not in self.__valid_values_set:\n            raise ValueError(f\"{value} is not in a list of valid values\")\n        self.__lock = Lock()\n        self.__repr_prefix = (\"_\" if self.__name is None else self.__name) + f\": Variable[{self.__type.__name__}] = \"\n\n    def __repr__(self):\n        return self.__repr_prefix + (f'\"{self.value}\"' if isinstance(self.value, str) else f\"{self.value}\")\n\n    def register_value_change_callback(self, callback: Callable[[T], None]):\n        self.__on_value_change.append(callback)\n\n    @property\n    def value(self):\n        return self.__value\n\n    @property\n    def name(self):\n        return self.__name\n\n    @property\n    def type(self):\n        return self.__type\n\n    def valid_values_str(self) -> list[str] | None:\n        if self.valid_values is None:\n            return None\n        else:\n            return [self.serializer(v) for v in self.valid_values]\n\n    def __assign_value(self, value: T | None) -> tuple[T | None, bool]:\n        if value is None and not self.__nullable:\n            raise ValueError(\"Value cannot be None\")\n\n        with self.__lock:\n            if not isinstance(value, self.__type) and (not self.__nullable or value is not None):\n                raise TypeError()\n            elif self.valid_values is not None and value not in self.__valid_values_set:\n                raise ValueError(f\"{value} is not in a list of valid values\")\n            elif self.__value != value:\n                self.__value = value\n                return self.__value, True\n            else:\n                return None, False\n\n    @value.setter\n    def value(self, value: T | None):\n        assigned_value, is_changed = self.__assign_value(value)\n        if is_changed:\n            for callback in self.__on_value_change:\n                callback(assigned_value)\n\n    def str_value(self) -> str:\n        return self.serializer(self.value)\n\n    def set_value(self, value: T | None) -> None:\n        self.value = value\n\n    def set_from_str(self, txt: str) -> None:\n        if self.deserializer is not None:\n            self.value = self.deserializer(txt)\n        else:\n            match self.__value:\n                case str():\n                    self.value = txt\n                case Enum():\n                    if self.valid_values is None:\n                        raise ValueError(\n                            f\"Please install custom deserialier for [{txt}] for Variable[{self.type.__name__}]\"\n                        )\n                    else:\n                        vals = [v for v in self.valid_values if str(v) == txt]\n                        if vals != []:\n                            self.value = vals[0]\n                        else:\n                            raise ValueError(f\"Value [{txt}] is not in a list of valid values\")\n                case bool():\n                    self.value = txt.strip().lower() == \"true\"\n                case _:\n                    self.value = self.__type(txt)\n",
+        "src/sprats/config/__init__.py": "from .app_config import AppConfig\nfrom .app_persist import AppPersistence\nfrom .app_state import AppState\n",
+        "src/sprats/config/app_config.py": "import json\nfrom dataclasses import asdict, is_dataclass\nfrom pathlib import Path\nfrom typing import Any, TypeVar\n\nfrom pydantic import TypeAdapter\n\nT = TypeVar(\"T\", bound=Any)\n\n\nclass AppConfig:\n    def __init__(\n        self,\n        config_root_dir: Path,\n        init_data: dict[str, Any],\n        override_if_different_version: bool = False,\n        use_cache: bool = True,\n    ):\n        self.app_name_config_dir = config_root_dir\n        self.config_file = self.app_name_config_dir / \"config.json\"\n        self.use_cache = use_cache\n        self.cached_json = None\n\n        if not self.config_file.exists():\n            self.config_file.write_text(json.dumps(init_data, indent=2))\n\n        config_version_in_file = self.get_value(\"config_version\", int)\n        config_version_in_init = init_data.get(\"config_version\")\n        if (\n            override_if_different_version\n            and config_version_in_init is not None\n            and config_version_in_file != config_version_in_init\n        ):\n            self.config_file.write_text(json.dumps(init_data, indent=2))\n            self.cached_json = None\n\n    def get_json(self):\n        if self.use_cache and self.cached_json is not None:\n            return self.cached_json\n        else:\n            self.cached_json = json.loads(self.config_file.read_text())\n            return self.cached_json\n\n    def set_value(self, name: str, value: Any) -> None:\n        data = self.get_json()\n        if (\n            isinstance(value, int)\n            or isinstance(value, bool)\n            or isinstance(value, float)\n            or isinstance(value, list)\n            or isinstance(value, dict)\n        ):\n            data[name] = value\n        else:\n            data[name] = asdict(value) if is_dataclass(value) else f\"{value}\"\n\n        with self.config_file.open(\"w\") as file:\n            json.dump(data, file, indent=2)\n            file.flush()\n\n        self.cached_json = data\n\n    def __deserialize_value(self, value: Any, key: str, clazz: type[T] = object) -> T | None:\n        if isinstance(value, clazz):\n            return value\n        elif isinstance(value, int) and clazz is float:\n            # upscale to float\n            return float(value)\n        elif is_dataclass(clazz) and isinstance(value, dict):\n            return TypeAdapter(clazz).validate_python(value)\n        else:\n            raise ValueError(f\"Value for key [{key}] is not an instance of {clazz.__name__}.\")\n\n    def get_value(self, name: str, clazz: type[T] = object) -> T | None:\n        data = self.get_json()\n        return self.__deserialize_value(data[name], name, clazz) if name in data else None\n\n    def get_by_xpath[T](\n        self, xpath: str, clazz: type[T] = object, raise_error_on_missing_key: bool = False\n    ) -> T | None:\n        names = [name for name in xpath.split(\"/\") if name.strip() != \"\"]\n        root_name = names[0]\n        root_value = self.get_value(root_name)\n        len_names = len(names)\n        if len_names == 1:\n            return self.__deserialize_value(root_value, xpath, clazz)\n\n        elif not isinstance(root_value, dict):\n            if raise_error_on_missing_key:\n                raise ValueError(f\"/{root_name} is not a dict\")\n            else:\n                return None\n\n        else:\n            value: dict | None = root_value\n            for idx in range(1, len_names):\n                if raise_error_on_missing_key and names[idx] not in value:\n                    raise ValueError(f\"Missing key element [{names[idx]}] in {xpath}\")\n                value = value.get(names[idx])\n                if value is None:\n                    return None\n                elif idx == len_names - 1:\n                    return self.__deserialize_value(value, xpath, clazz)\n                elif not isinstance(value, dict):\n                    if raise_error_on_missing_key:\n                        raise ValueError(f\"Some part of {xpath} is not a dict\")\n                    else:\n                        return None\n        return None\n\n    def set_by_xpath(\n        self, xpath: str, value: Any, raise_error_on_failure: bool = True, create_parents: bool = True\n    ) -> None:\n        root_data = self.get_json()\n        data = root_data\n\n        names = [name for name in xpath.split(\"/\") if name.strip() != \"\"]\n        if create_parents:\n            for name in names[:-1]:\n                if name not in data:\n                    data[name] = {}\n                data = data[name]\n                if not isinstance(data, dict) and raise_error_on_failure:\n                    raise ValueError(f\"Object associated with [{name}] in {xpath} is not a dict\")\n\n            if (data is None or not isinstance(data, dict)) and not raise_error_on_failure:\n                return\n            elif names[-1] not in data:\n                data[names[-1]] = None\n            data = root_data\n\n        for name in names[:-1]:\n            if data.get(name) is None or name not in data:\n                if raise_error_on_failure:\n                    raise ValueError(f\"Key {xpath} not found in the dataset\")\n                else:\n                    return\n\n            data = data.get(name)\n            if not isinstance(data, dict):\n                if raise_error_on_failure:\n                    raise ValueError(f\"Object associated with {xpath} is not a dict\")\n                else:\n                    return\n\n        data[names[-1]] = asdict(value) if is_dataclass(value) else value\n        data_out = json.dumps(root_data, indent=2)\n        self.config_file.write_text(data_out)\n        self.cached_json = root_data\n",
+        "src/sprats/config/app_persist.py": "from pathlib import Path\nfrom typing import Any\n\nfrom sprats.config.app_config import AppConfig\nfrom sprats.config.app_state import AppState\n\n\nclass AppPersistence:\n    def __init__(\n            self,\n            app_name: str,\n            init_config_data: dict[str, Any],\n            config_base_dir: Path = Path.home(),\n            override_config_if_different_version: bool = False\n    ):\n        config_root_dir = config_base_dir / f\".{app_name}\"\n        config_root_dir.mkdir(parents=True, exist_ok=True)\n        self.state = AppState(config_root_dir)\n        self.config = AppConfig(config_root_dir, init_config_data, override_config_if_different_version)\n",
+        "src/sprats/config/app_state.py": "import json\nfrom pathlib import Path\nfrom typing import Any, Optional\n\n\nclass AppState:\n    def __init__(self, config_root_dir: Path):\n        self.app_name_config_dir = config_root_dir\n        self.__geometry_dir = self.app_name_config_dir / \"geometry\"\n\n    def save_geometry(self, name: str, geometry: \"QByteArray\") -> None:\n        from PySide6.QtCore import QByteArray\n        self.__geometry_dir.mkdir(parents=True, exist_ok=True)\n        geo_file = self.app_name_config_dir / \"geometry\" / f\"{name}.json\"\n        data = {\n            \"geometry\": geometry.toBase64(QByteArray.Base64Option.Base64Encoding).data().decode(\"utf-8\")\n        }\n        geo_file.write_text(json.dumps(data, indent=2))\n\n    def get_geometry(self, name: str) -> Optional[\"QByteArray\"]:\n        from PySide6.QtCore import QByteArray\n        geo_file = self.app_name_config_dir / \"geometry\" / f\"{name}.json\"\n        if geo_file.exists():\n            data = json.loads(geo_file.read_text())[\"geometry\"].encode(\"utf-8\")\n            return QByteArray.fromBase64(data)\n        else:\n            return None\n\n    def get_value(self, name: str, default_value: str | list[str] | None = None) -> str | list[str] | None:\n        state_file = self.app_name_config_dir / \"state.json\"\n        if not state_file.exists():\n            state_file.write_text(json.dumps({}))\n\n        data = json.loads(state_file.read_text())\n        if name in data:\n            return data[name]\n\n        elif default_value is not None:\n            # attempt to save default value\n            data[name] = default_value\n            state_file.write_text(json.dumps(data, indent=2))\n\n        return default_value\n\n    def set_value(self, name: str, value: Any) -> None:\n        state_file = self.app_name_config_dir / \"state.json\"\n        if state_file.exists():\n            data = json.loads(state_file.read_text())\n\n            if isinstance(value, list) or isinstance(value, int) or isinstance(value, float) or isinstance(value, bool):\n                data[name] = value\n            else:\n                data[name] = f\"{value}\"\n            state_file.write_text(json.dumps(data, indent=2))\n        else:\n            if isinstance(value, list) or isinstance(value, int) or isinstance(value, float) or isinstance(value, bool):\n                state_file.write_text(json.dumps({name: value}, indent=2))\n            else:\n                state_file.write_text(json.dumps({name: f\"{value}\"}, indent=2))\n",
+        "tests/test_app_config.py": "import re\nimport tempfile\nfrom dataclasses import dataclass\nfrom pathlib import Path\n\nimport pytest\n\nfrom sprats.config import AppConfig\n\n\n@dataclass\nclass Z:\n    x1: str\n    x2: str\n\n\n@dataclass\nclass A:\n    a: int\n    b: bool\n    c: str\n    d: Z\n\n\ndef test_app_config():\n    with tempfile.TemporaryDirectory() as tmpdir:\n        config = AppConfig(Path(tmpdir), init_data={\"config_version\": 1})\n        assert config.get_value(\"foobar\") is None\n        assert config.get_by_xpath(\"/foobar\") is None\n        assert config.get_value(\"config_version\") == 1\n\n        config.set_value(\"foobar\", 1)\n        assert config.get_value(\"foobar\") == 1\n        assert config.get_value(\"foobar\", int) == 1\n        assert isinstance(config.get_value(\"foobar\"), int)\n        assert isinstance(config.get_value(\"foobar\", int), int)\n        assert isinstance(config.get_value(\"foobar\", float), float)\n        assert config.get_by_xpath(\"/foobar\", int) == 1\n        with pytest.raises(ValueError, match=re.escape(\"Value for key [/foobar] is not an instance of str.\")):\n            config.get_by_xpath(\"/foobar\", str)\n\n        config.set_value(\"some_val\", \"my value\")\n        assert config.get_value(\"some_val\") == \"my value\"\n\n        with pytest.raises(ValueError, match=\"Key /db/x/config not found in the dataset\"):\n            config.set_by_xpath(\"/db/x/config\", A(1, True, \"AOne\", Z(\"aaa\", \"bbb\")), create_parents=False)\n\n        config.set_by_xpath(\n            \"/db/x/config\", A(1, True, \"AOne\", Z(\"aaa\", \"bbb\")), create_parents=False, raise_error_on_failure=False\n        )\n        assert config.get_by_xpath(\"/db/x/config\") is None\n\n        config.set_by_xpath(\n            \"/db/x/config\", A(1, True, \"AOne\", Z(\"aaa\", \"bbb\")), create_parents=True, raise_error_on_failure=True\n        )\n        assert config.get_by_xpath(\"/db/x/config\") is not None\n        assert config.get_by_xpath(\"/db/x/config\") == {\"a\": 1, \"b\": True, \"c\": \"AOne\", \"d\": {\"x1\": \"aaa\", \"x2\": \"bbb\"}}\n        assert config.get_by_xpath(\"/db/x/config\", A) == A(1, True, \"AOne\", Z(\"aaa\", \"bbb\"))\n\n        with pytest.raises(ValueError, match=re.escape(\"Missing key element [y] in /db/y/config\")):\n            config.get_by_xpath(\"/db/y/config\", raise_error_on_missing_key=True)\n\n        config.set_by_xpath(\"/db/y\", 8)\n        with pytest.raises(ValueError, match=\"Some part of /db/y/config is not a dict\"):\n            config.get_by_xpath(\"/db/y/config\", raise_error_on_missing_key=True)\n\n        with pytest.raises(ValueError, match=\"Object associated with /db/y/config is not a dict\"):\n            config.set_by_xpath(\"/db/y/config\", 1, raise_error_on_failure=True, create_parents=False)\n\n        with pytest.raises(ValueError, match=re.escape(\"Object associated with [y] in /db/y/config is not a dict\")):\n            config.set_by_xpath(\"/db/y/config\", 1, raise_error_on_failure=True, create_parents=True)\n\n        config.set_by_xpath(\"/db/y/config\", 1, raise_error_on_failure=False, create_parents=True)\n\n        with pytest.raises(ValueError, match=\"Some part of /db/y/config is not a dict\"):\n            config.get_by_xpath(\"/db/y/config\", raise_error_on_missing_key=True)\n\n        config.set_by_xpath(\"/db\", None)\n        assert config.get_by_xpath(\"/db/x/config\") == None\n        with pytest.raises(ValueError, match=\"/db is not a dict\"):\n            config.get_by_xpath(\"/db/x/config\", raise_error_on_missing_key=True)\n\n        config.set_value(\"A\", A(1, True, \"AOne\", Z(\"aaa\", \"bbb\")))\n        assert config.get_value(\"A\", A) == A(1, True, \"AOne\", Z(\"aaa\", \"bbb\"))\n\n        # reopen config\n        config = AppConfig(Path(tmpdir), init_data={\"config_version\": 1})\n        assert config.get_value(\"config_version\") == 1\n        assert config.get_value(\"A\", A) == A(1, True, \"AOne\", Z(\"aaa\", \"bbb\"))\n\n        # reopen config with different version\n        config = AppConfig(Path(tmpdir), init_data={\"config_version\": 2})\n        assert config.get_value(\"config_version\") == 1\n        assert config.get_value(\"A\", A) == A(1, True, \"AOne\", Z(\"aaa\", \"bbb\"))\n\n        # reopen config with different version and override\n        config = AppConfig(Path(tmpdir), init_data={\"config_version\": 2}, override_if_different_version=True)\n        assert config.get_value(\"config_version\") == 2\n        assert config.get_value(\"A\", A) is None\n",
+        "tests/test_variable.py": "import pytest\n\nfrom sprats.collections import Variable\n\n\nclass A:\n    def __eq__(self, value: object, /) -> bool:\n        return isinstance(value, self.__class__)\n\n\nclass B(A):\n    pass\n\n\ndef test_variable():\n    v = Variable(1)\n    assert v.value == 1\n    assert v.type == int\n    v.set_from_str(\"2\")\n    assert v.value == 2\n\n    v.value = None\n    assert v.value == None\n\n    with pytest.raises(TypeError):\n        v.set_value(1.0)\n\n    ab = Variable(B(), name=\"ab\")\n    assert ab.name == \"ab\"\n    ab.value = B()\n    assert ab.type == B\n\n    with pytest.raises(TypeError):\n        ab.set_value(A())\n\n    ab = Variable[A](B(), name=\"ab\", clazz=A, nullable=False)\n    assert ab.type == A\n    ab.value = A()\n\n    with pytest.raises(ValueError):\n        ab.value = None\n\n    with pytest.raises(TypeError):\n        ab.set_from_str(\"B\")\n\n    def str_to_clz(s: str) -> A:\n        match s:\n            case \"A\":\n                return A()\n            case \"B\":\n                return B()\n            case _:\n                raise ValueError()\n\n    ab = Variable[A](B(), name=\"ab\", clazz=A, deserializer=str_to_clz)\n    assert ab.value == B()\n    ab.set_from_str(\"A\")\n    assert ab.type == A\n    assert ab.value == A()\n    ab.value = None\n\n    with pytest.raises(TypeError):\n        ab.value = 7\n"
+      }
+    },
+    "head": {
+      "files": {
+        "src/sprats/__init__.py": "",
+        "src/sprats/collections/__init__.py": "from .linked_list import LinkedList, LinkedToNode, Node\nfrom .variable import Variable",
+        "src/sprats/collections/linked_list.py": "from collections.abc import Callable\nfrom typing import Protocol, Self\n\n\nclass LinkedToNode(Protocol):\n    def link_to_node(self, node) -> None: ...\n\n\nclass Node[T: LinkedToNode]:\n    def __init__(self, value: T | None, prev_node: Self | None = None, next_node: Self | None = None):\n        self.value = value\n        self.prev: Self | None = prev_node\n        self.next: Self | None = next_node\n        if value is not None:\n            value.link_to_node(self)\n\n    def append_inserting(self, value: T) -> Self:\n        new_node = Node(value, prev_node=self, next_node=self.next)\n\n        if self.next is not None:\n            self.next.prev = new_node\n        self.next = new_node\n        return new_node\n\n    def delete(self) -> None:\n        if self.prev is not None:\n            self.prev.next = self.next\n        if self.next is not None:\n            self.next.prev = self.prev\n\n    def for_each_value(self, f: Callable[[T], None]) -> None:\n        node = self\n        while node is not None:\n            f(node.value)\n            node = node.next\n\n\nclass LinkedList[T]:\n    def __init__(self):\n        self.marker_node = Node[T](value=None, prev_node=None, next_node=None)\n",
+        "src/sprats/collections/variable.py": "from collections.abc import Callable\nfrom enum import Enum\nfrom threading import Lock\n\n\nclass Variable[T]:\n    \"\"\"Container for a variable.\"\"\"\n\n    def __init__(\n        self,\n        value: T | None,\n        serializer: Callable[[T], str] = lambda v: f\"{v}\",\n        deserializer: Callable[[str], T] | None = None,\n        valid_values: list[T] | None = None,\n        on_value_change: Callable[[T | None], None] | None = None,\n        name: str | None = None,\n        clazz: type[object] | None = None,\n        nullable: bool = True,\n    ):\n        self.__value: T | None = value\n        self.__type = value.__class__ if clazz is None else clazz\n\n        if value is None:\n            if not nullable:\n                raise ValueError(\"Value cannot be None\")\n        elif clazz is not None and not isinstance(value, clazz):\n            raise TypeError(f\"Value [{value}] is not an instance of {clazz}\")\n\n        self.__name = name\n        self.__nullable = nullable\n        self.serializer = serializer\n        self.deserializer = deserializer\n        self.valid_values: list[T] | None = None if valid_values is None else valid_values.copy()\n        self.__valid_values_set: set[T] | None = None if valid_values is None else set(valid_values)\n        self.__on_value_change = [] if on_value_change is None else [on_value_change]\n        if self.__valid_values_set is not None and self.__value not in self.__valid_values_set:\n            raise ValueError(f\"{value} is not in a list of valid values\")\n        self.__lock = Lock()\n        self.__repr_prefix = (\"_\" if self.__name is None else self.__name) + f\": Variable[{self.__type.__name__}] = \"\n\n    def __repr__(self):\n        return self.__repr_prefix + (f'\"{self.value}\"' if isinstance(self.value, str) else f\"{self.value}\")\n\n    def register_value_change_callback(self, callback: Callable[[T], None]):\n        self.__on_value_change.append(callback)\n\n    @property\n    def value(self):\n        return self.__value\n\n    @property\n    def name(self):\n        return self.__name\n\n    @property\n    def type(self):\n        return self.__type\n\n    def valid_values_str(self) -> list[str] | None:\n        if self.valid_values is None:\n            return None\n        else:\n            return [self.serializer(v) for v in self.valid_values]\n\n    def __assign_value(self, value: T | None) -> tuple[T | None, bool]:\n        if value is None and not self.__nullable:\n            raise ValueError(\"Value cannot be None\")\n\n        with self.__lock:\n            if not isinstance(value, self.__type) and (not self.__nullable or value is not None):\n                raise TypeError()\n            elif self.valid_values is not None and value not in self.__valid_values_set:\n                raise ValueError(f\"{value} is not in a list of valid values\")\n            elif self.__value != value:\n                self.__value = value\n                return self.__value, True\n            else:\n                return None, False\n\n    @value.setter\n    def value(self, value: T | None):\n        assigned_value, is_changed = self.__assign_value(value)\n        if is_changed:\n            for callback in self.__on_value_change:\n                callback(assigned_value)\n\n    def str_value(self) -> str:\n        return self.serializer(self.value)\n\n    def set_value(self, value: T | None) -> None:\n        self.value = value\n\n    def set_from_str(self, txt: str) -> None:\n        if self.deserializer is not None:\n            self.value = self.deserializer(txt)\n        else:\n            match self.__value:\n                case str():\n                    self.value = txt\n                case Enum():\n                    if self.valid_values is None:\n                        raise ValueError(\n                            f\"Please install custom deserialier for [{txt}] for Variable[{self.type.__name__}]\"\n                        )\n                    else:\n                        vals = [v for v in self.valid_values if str(v) == txt]\n                        if vals != []:\n                            self.value = vals[0]\n                        else:\n                            raise ValueError(f\"Value [{txt}] is not in a list of valid values\")\n                case bool():\n                    self.value = txt.strip().lower() == \"true\"\n                case _:\n                    if self.valid_values is not None:\n                        # if valid_values are given then attempt to find value that is to be set in the list of\n                        # these valid values and use it.\n                        for v in self.valid_values:\n                            if txt == str(v):\n                                self.value = v\n                                return\n                    self.value = self.__type(txt)\n",
+        "src/sprats/config/__init__.py": "from .app_config import AppConfig\nfrom .app_persist import AppPersistence\nfrom .app_state import AppState\n",
+        "src/sprats/config/app_config.py": "import json\nfrom dataclasses import asdict, is_dataclass\nfrom pathlib import Path\nfrom typing import Any, TypeVar\n\nfrom pydantic import TypeAdapter\n\nT = TypeVar(\"T\", bound=Any)\n\n\nclass AppConfig:\n    def __init__(\n        self,\n        config_root_dir: Path,\n        init_data: dict[str, Any],\n        override_if_different_version: bool = False,\n        use_cache: bool = True,\n    ):\n        self.app_name_config_dir = config_root_dir\n        self.config_file = self.app_name_config_dir / \"config.json\"\n        self.use_cache = use_cache\n        self.cached_json = None\n\n        if not self.config_file.exists():\n            self.config_file.write_text(json.dumps(init_data, indent=2))\n\n        config_version_in_file = self.get_value(\"config_version\", int)\n        config_version_in_init = init_data.get(\"config_version\")\n        if (\n            override_if_different_version\n            and config_version_in_init is not None\n            and config_version_in_file != config_version_in_init\n        ):\n            self.config_file.write_text(json.dumps(init_data, indent=2))\n            self.cached_json = None\n\n    def get_json(self):\n        if self.use_cache and self.cached_json is not None:\n            return self.cached_json\n        else:\n            self.cached_json = json.loads(self.config_file.read_text())\n            return self.cached_json\n\n    def set_value(self, name: str, value: Any) -> None:\n        data = self.get_json()\n        if (\n            isinstance(value, int)\n            or isinstance(value, bool)\n            or isinstance(value, float)\n            or isinstance(value, list)\n            or isinstance(value, dict)\n        ):\n            data[name] = value\n        else:\n            data[name] = asdict(value) if is_dataclass(value) else f\"{value}\"\n\n        with self.config_file.open(\"w\") as file:\n            json.dump(data, file, indent=2)\n            file.flush()\n\n        self.cached_json = data\n\n    def __deserialize_value(self, value: Any, key: str, clazz: type[T] = object) -> T | None:\n        if isinstance(value, clazz):\n            return value\n        elif isinstance(value, int) and clazz is float:\n            # upscale to float\n            return float(value)\n        elif is_dataclass(clazz) and isinstance(value, dict):\n            return TypeAdapter(clazz).validate_python(value)\n        else:\n            raise ValueError(f\"Value for key [{key}] is not an instance of {clazz.__name__}.\")\n\n    def get_value(self, name: str, clazz: type[T] = object) -> T | None:\n        data = self.get_json()\n        return self.__deserialize_value(data[name], name, clazz) if name in data else None\n\n    def get_by_xpath[T](\n        self, xpath: str, clazz: type[T] = object, raise_error_on_missing_key: bool = False\n    ) -> T | None:\n        names = [name for name in xpath.split(\"/\") if name.strip() != \"\"]\n        root_name = names[0]\n        root_value = self.get_value(root_name)\n        len_names = len(names)\n        if len_names == 1:\n            return self.__deserialize_value(root_value, xpath, clazz)\n\n        elif not isinstance(root_value, dict):\n            if raise_error_on_missing_key:\n                raise ValueError(f\"/{root_name} is not a dict\")\n            else:\n                return None\n\n        else:\n            value: dict | None = root_value\n            for idx in range(1, len_names):\n                if raise_error_on_missing_key and names[idx] not in value:\n                    raise ValueError(f\"Missing key element [{names[idx]}] in {xpath}\")\n                value = value.get(names[idx])\n                if value is None:\n                    return None\n                elif idx == len_names - 1:\n                    return self.__deserialize_value(value, xpath, clazz)\n                elif not isinstance(value, dict):\n                    if raise_error_on_missing_key:\n                        raise ValueError(f\"Some part of {xpath} is not a dict\")\n                    else:\n                        return None\n        return None\n\n    def set_by_xpath(\n        self, xpath: str, value: Any, raise_error_on_failure: bool = True, create_parents: bool = True\n    ) -> None:\n        root_data = self.get_json()\n        data = root_data\n\n        names = [name for name in xpath.split(\"/\") if name.strip() != \"\"]\n        if create_parents:\n            for name in names[:-1]:\n                if name not in data:\n                    data[name] = {}\n                data = data[name]\n                if not isinstance(data, dict) and raise_error_on_failure:\n                    raise ValueError(f\"Object associated with [{name}] in {xpath} is not a dict\")\n\n            if (data is None or not isinstance(data, dict)) and not raise_error_on_failure:\n                return\n            elif names[-1] not in data:\n                data[names[-1]] = None\n            data = root_data\n\n        for name in names[:-1]:\n            if data.get(name) is None or name not in data:\n                if raise_error_on_failure:\n                    raise ValueError(f\"Key {xpath} not found in the dataset\")\n                else:\n                    return\n\n            data = data.get(name)\n            if not isinstance(data, dict):\n                if raise_error_on_failure:\n                    raise ValueError(f\"Object associated with {xpath} is not a dict\")\n                else:\n                    return\n\n        data[names[-1]] = asdict(value) if is_dataclass(value) else value\n        data_out = json.dumps(root_data, indent=2)\n        self.config_file.write_text(data_out)\n        self.cached_json = root_data\n",
+        "src/sprats/config/app_persist.py": "from pathlib import Path\nfrom typing import Any\n\nfrom sprats.config.app_config import AppConfig\nfrom sprats.config.app_state import AppState\n\n\nclass AppPersistence:\n    def __init__(\n            self,\n            app_name: str,\n            init_config_data: dict[str, Any],\n            config_base_dir: Path = Path.home(),\n            override_config_if_different_version: bool = False\n    ):\n        config_root_dir = config_base_dir / f\".{app_name}\"\n        config_root_dir.mkdir(parents=True, exist_ok=True)\n        self.state = AppState(config_root_dir)\n        self.config = AppConfig(config_root_dir, init_config_data, override_config_if_different_version)\n",
+        "src/sprats/config/app_state.py": "import json\nfrom pathlib import Path\nfrom typing import Any, Optional\n\n\nclass AppState:\n    def __init__(self, config_root_dir: Path):\n        self.app_name_config_dir = config_root_dir\n        self.__geometry_dir = self.app_name_config_dir / \"geometry\"\n\n    def save_geometry(self, name: str, geometry: \"QByteArray\") -> None:\n        from PySide6.QtCore import QByteArray\n        self.__geometry_dir.mkdir(parents=True, exist_ok=True)\n        geo_file = self.app_name_config_dir / \"geometry\" / f\"{name}.json\"\n        data = {\n            \"geometry\": geometry.toBase64(QByteArray.Base64Option.Base64Encoding).data().decode(\"utf-8\")\n        }\n        geo_file.write_text(json.dumps(data, indent=2))\n\n    def get_geometry(self, name: str) -> Optional[\"QByteArray\"]:\n        from PySide6.QtCore import QByteArray\n        geo_file = self.app_name_config_dir / \"geometry\" / f\"{name}.json\"\n        if geo_file.exists():\n            data = json.loads(geo_file.read_text())[\"geometry\"].encode(\"utf-8\")\n            return QByteArray.fromBase64(data)\n        else:\n            return None\n\n    def get_value(self, name: str, default_value: str | list[str] | None = None) -> str | list[str] | None:\n        state_file = self.app_name_config_dir / \"state.json\"\n        if not state_file.exists():\n            state_file.write_text(json.dumps({}))\n\n        data = json.loads(state_file.read_text())\n        if name in data:\n            return data[name]\n\n        elif default_value is not None:\n            # attempt to save default value\n            data[name] = default_value\n            state_file.write_text(json.dumps(data, indent=2))\n\n        return default_value\n\n    def set_value(self, name: str, value: Any) -> None:\n        state_file = self.app_name_config_dir / \"state.json\"\n        if state_file.exists():\n            data = json.loads(state_file.read_text())\n\n            if isinstance(value, list) or isinstance(value, int) or isinstance(value, float) or isinstance(value, bool):\n                data[name] = value\n            else:\n                data[name] = f\"{value}\"\n            state_file.write_text(json.dumps(data, indent=2))\n        else:\n            if isinstance(value, list) or isinstance(value, int) or isinstance(value, float) or isinstance(value, bool):\n                state_file.write_text(json.dumps({name: value}, indent=2))\n            else:\n                state_file.write_text(json.dumps({name: f\"{value}\"}, indent=2))\n",
+        "tests/test_app_config.py": "import re\nimport tempfile\nfrom dataclasses import dataclass\nfrom pathlib import Path\n\nimport pytest\n\nfrom sprats.config import AppConfig\n\n\n@dataclass\nclass Z:\n    x1: str\n    x2: str\n\n\n@dataclass\nclass A:\n    a: int\n    b: bool\n    c: str\n    d: Z\n\n\ndef test_app_config():\n    with tempfile.TemporaryDirectory() as tmpdir:\n        config = AppConfig(Path(tmpdir), init_data={\"config_version\": 1})\n        assert config.get_value(\"foobar\") is None\n        assert config.get_by_xpath(\"/foobar\") is None\n        assert config.get_value(\"config_version\") == 1\n\n        config.set_value(\"foobar\", 1)\n        assert config.get_value(\"foobar\") == 1\n        assert config.get_value(\"foobar\", int) == 1\n        assert isinstance(config.get_value(\"foobar\"), int)\n        assert isinstance(config.get_value(\"foobar\", int), int)\n        assert isinstance(config.get_value(\"foobar\", float), float)\n        assert config.get_by_xpath(\"/foobar\", int) == 1\n        with pytest.raises(ValueError, match=re.escape(\"Value for key [/foobar] is not an instance of str.\")):\n            config.get_by_xpath(\"/foobar\", str)\n\n        config.set_value(\"some_val\", \"my value\")\n        assert config.get_value(\"some_val\") == \"my value\"\n\n        with pytest.raises(ValueError, match=\"Key /db/x/config not found in the dataset\"):\n            config.set_by_xpath(\"/db/x/config\", A(1, True, \"AOne\", Z(\"aaa\", \"bbb\")), create_parents=False)\n\n        config.set_by_xpath(\n            \"/db/x/config\", A(1, True, \"AOne\", Z(\"aaa\", \"bbb\")), create_parents=False, raise_error_on_failure=False\n        )\n        assert config.get_by_xpath(\"/db/x/config\") is None\n\n        config.set_by_xpath(\n            \"/db/x/config\", A(1, True, \"AOne\", Z(\"aaa\", \"bbb\")), create_parents=True, raise_error_on_failure=True\n        )\n        assert config.get_by_xpath(\"/db/x/config\") is not None\n        assert config.get_by_xpath(\"/db/x/config\") == {\"a\": 1, \"b\": True, \"c\": \"AOne\", \"d\": {\"x1\": \"aaa\", \"x2\": \"bbb\"}}\n        assert config.get_by_xpath(\"/db/x/config\", A) == A(1, True, \"AOne\", Z(\"aaa\", \"bbb\"))\n\n        with pytest.raises(ValueError, match=re.escape(\"Missing key element [y] in /db/y/config\")):\n            config.get_by_xpath(\"/db/y/config\", raise_error_on_missing_key=True)\n\n        config.set_by_xpath(\"/db/y\", 8)\n        with pytest.raises(ValueError, match=\"Some part of /db/y/config is not a dict\"):\n            config.get_by_xpath(\"/db/y/config\", raise_error_on_missing_key=True)\n\n        with pytest.raises(ValueError, match=\"Object associated with /db/y/config is not a dict\"):\n            config.set_by_xpath(\"/db/y/config\", 1, raise_error_on_failure=True, create_parents=False)\n\n        with pytest.raises(ValueError, match=re.escape(\"Object associated with [y] in /db/y/config is not a dict\")):\n            config.set_by_xpath(\"/db/y/config\", 1, raise_error_on_failure=True, create_parents=True)\n\n        config.set_by_xpath(\"/db/y/config\", 1, raise_error_on_failure=False, create_parents=True)\n\n        with pytest.raises(ValueError, match=\"Some part of /db/y/config is not a dict\"):\n            config.get_by_xpath(\"/db/y/config\", raise_error_on_missing_key=True)\n\n        config.set_by_xpath(\"/db\", None)\n        assert config.get_by_xpath(\"/db/x/config\") == None\n        with pytest.raises(ValueError, match=\"/db is not a dict\"):\n            config.get_by_xpath(\"/db/x/config\", raise_error_on_missing_key=True)\n\n        config.set_value(\"A\", A(1, True, \"AOne\", Z(\"aaa\", \"bbb\")))\n        assert config.get_value(\"A\", A) == A(1, True, \"AOne\", Z(\"aaa\", \"bbb\"))\n\n        # reopen config\n        config = AppConfig(Path(tmpdir), init_data={\"config_version\": 1})\n        assert config.get_value(\"config_version\") == 1\n        assert config.get_value(\"A\", A) == A(1, True, \"AOne\", Z(\"aaa\", \"bbb\"))\n\n        # reopen config with different version\n        config = AppConfig(Path(tmpdir), init_data={\"config_version\": 2})\n        assert config.get_value(\"config_version\") == 1\n        assert config.get_value(\"A\", A) == A(1, True, \"AOne\", Z(\"aaa\", \"bbb\"))\n\n        # reopen config with different version and override\n        config = AppConfig(Path(tmpdir), init_data={\"config_version\": 2}, override_if_different_version=True)\n        assert config.get_value(\"config_version\") == 2\n        assert config.get_value(\"A\", A) is None\n",
+        "tests/test_variable.py": "import pytest\n\nfrom sprats.collections import Variable\n\n\nclass A:\n    def __eq__(self, value: object, /) -> bool:\n        return isinstance(value, self.__class__)\n\n\nclass B(A):\n    pass\n\n\ndef test_variable():\n    v = Variable(1)\n    assert v.value == 1\n    assert v.type == int\n    v.set_from_str(\"2\")\n    assert v.value == 2\n\n    v.value = None\n    assert v.value == None\n\n    with pytest.raises(TypeError):\n        v.set_value(1.0)\n\n    ab = Variable(B(), name=\"ab\")\n    assert ab.name == \"ab\"\n    ab.value = B()\n    assert ab.type == B\n\n    with pytest.raises(TypeError):\n        ab.set_value(A())\n\n    ab = Variable[A](B(), name=\"ab\", clazz=A, nullable=False)\n    assert ab.type == A\n    ab.value = A()\n\n    with pytest.raises(ValueError):\n        ab.value = None\n\n    with pytest.raises(TypeError):\n        ab.set_from_str(\"B\")\n\n    def str_to_clz(s: str) -> A:\n        match s:\n            case \"A\":\n                return A()\n            case \"B\":\n                return B()\n            case _:\n                raise ValueError()\n\n    ab = Variable[A](B(), name=\"ab\", clazz=A, deserializer=str_to_clz)\n    assert ab.value == B()\n    ab.set_from_str(\"A\")\n    assert ab.type == A\n    assert ab.value == A()\n    ab.value = None\n\n    with pytest.raises(TypeError):\n        ab.value = 7\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "priimak/sprats",
+  "repository_url": "https://github.com/priimak/sprats",
+  "review_data": {
+    "base": {
+      ".python-version": "3.13\n",
+      "pyproject.toml": "[project]\nname = \"sprats\"\ndescription = \"Some fishy tools\"\nreadme = \"README.md\"\ndynamic = [\"version\"]\nrequires-python = \">=3.13\"\ndependencies = [\n    \"pydantic>=2.14.1\",\n]\n\n[build-system]\nrequires = [\"setuptools\", \"wheel\", \"setuptools-git-versioning\"]\nbuild-backend = \"setuptools.build_meta\"\n\n[tool.setuptools-git-versioning]\nenabled = true\n\n[tool.setuptools.packages.find]\nwhere = [\"src\"]\n\n[tool.ruff]\nline-length = 120\n\n[dependency-groups]\ndev = [\n    \"pytest>=9.1.1\",\n    \"pytest-cov>=7.1.0\",\n    \"ruff\",\n]\n"
+    },
+    "head": {
+      ".python-version": "3.13\n",
+      "pyproject.toml": "[project]\nname = \"sprats\"\ndescription = \"Some fishy tools\"\nreadme = \"README.md\"\ndynamic = [\"version\"]\nrequires-python = \">=3.13\"\ndependencies = [\n    \"pydantic>=2.14.1\",\n]\n\n[build-system]\nrequires = [\"setuptools\", \"wheel\", \"setuptools-git-versioning\"]\nbuild-backend = \"setuptools.build_meta\"\n\n[tool.setuptools-git-versioning]\nenabled = true\n\n[tool.setuptools.packages.find]\nwhere = [\"src\"]\n\n[tool.ruff]\nline-length = 120\n\n[dependency-groups]\ndev = [\n    \"pytest>=9.1.1\",\n    \"pytest-cov>=7.1.0\",\n    \"ruff\",\n]\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBiYjVkODMyOTZhODE5MDZjM2UyNjM0NzZjMjYyY2I1MmU2YTM0MDdhCnBhcmVudCA0MjdlYzE2ZTQwYjFlYTMxNzYzNmVjOTRkODUyMmVlNzczMWNlMzdlCmF1dGhvciBEbWl0cmkgUHJpaW1hayA8cHJpaW1ha0BnbWFpbC5jb20+IDE3OTIwMDQ1ODYgLTA1MDAKY29tbWl0dGVyIERtaXRyaSBQcmlpbWFrIDxwcmlpbWFrQGdtYWlsLmNvbT4gMTc5MjAwNDU4NiAtMDUwMAoKQWRkZWQgdXNlIG9mIHB5ZGFudGljIGZvciBkYXRhY2xhc3NlcyBpbiBBcHBDb25maWcK",
+      "receipt": {
+        "commit": {
+          "message": "Added use of pydantic for dataclasses in AppConfig\n",
+          "parents": [
+            {
+              "sha": "427ec16e40b1ea317636ec94d8522ee7731ce37e"
+            }
+          ],
+          "sha": "06995b43ff14c3ca4bd8d67f05f8a5cca9ceae61",
+          "tree": {
+            "sha": "bb5d83296a81906c3e263476c262cb52e6a3407a"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "538c382ca70a55343f2c221a4b198bcedfaa9b99407c79e283ba0f452c712f4b",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2024 Dmitri Priimak\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "src/sprats/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "src/sprats/collections/__init__.py": "93e7dcce05624c5e73cf27bcd5acde47cfc40a97d00f4bcb05220ee3afab9a53",
+          "src/sprats/collections/linked_list.py": "19d7150c06b813563ffe7b5aba259b5f78d20242df1b74ca8723fa4cd4963036",
+          "src/sprats/collections/variable.py": "e6a949497ff28fe166d5acf78bdd4daa4b4e0c2fc8b143c73c8773687568bde0",
+          "src/sprats/config/__init__.py": "d9cf3e072cba11d227b1620e7c79393615a9dc2f7b0192d57fbd9f379b16e98f",
+          "src/sprats/config/app_config.py": "1e5197d75a8146c199c624a355fdf8c2f8aff30bfdb465f3ffe1d737d00fab49",
+          "src/sprats/config/app_persist.py": "1a64aa0f226cb1368873fffc2cdb0c4e4f41e9284abc1cc680b9286d7924740d",
+          "src/sprats/config/app_state.py": "2cb2abd25fecd994aaee9a8a5648bcea46dc680261e43ab4b0747b7930a17b61",
+          "tests/test_app_config.py": "7ca4d663b0daf37307740f0c2dd0697a867222e249b1a91e3e93e336bc6056c8",
+          "tests/test_variable.py": "dd655500aa5b62ca79ddf7606d849fa83b670b7571c01e76a57396349b43589b"
+        },
+        "tree": {
+          "sha": "bb5d83296a81906c3e263476c262cb52e6a3407a",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "15201acc113da01edf6fa2fb2708b2e9076b6bc5",
+              "size": 3415,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".python-version",
+              "sha": "24ee5b1be9961e38a503c8e764b7385dbb6ba124",
+              "size": 5,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "09ef60419f6683633231d2b22c903db69bf93bf0",
+              "size": 1071,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "a1148ea825710823e8d40e972b60f4eff4843943",
+              "size": 275,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "e0f88ba4d988c695175377c85e2ecfb217081b33",
+              "size": 510,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "sprats.jpeg",
+              "sha": "998bfb1f060411e2d3bafa63e5cde3e7b8dc84df",
+              "size": 32666,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "05f222eac0578d7a17502bb9fa9c8a31c6c9679a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/sprats",
+              "sha": "7eb8b7e9d5ff3737920b5345b1327a58525f0206",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/sprats/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src/sprats/collections",
+              "sha": "bfe13d1975dd6041bc0a8c8f57443835b51a94ec",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/sprats/collections/__init__.py",
+              "sha": "793090d272ffd4852ee5716454344225dd5ab041",
+              "size": 86,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/sprats/collections/linked_list.py",
+              "sha": "01c8e63bbd230fa6c48a068053d31c433d6b9868",
+              "size": 1181,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/sprats/collections/variable.py",
+              "sha": "0567c6019056892ec60b0b0fbb28327b98f662ad",
+              "size": 4346,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src/sprats/config",
+              "sha": "b49a94f000573744700c4ebcda0a995e1cf519a8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/sprats/config/__init__.py",
+              "sha": "77c2614b4c3cef1508e8e95bf9d05283add2a884",
+              "size": 106,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/sprats/config/app_config.py",
+              "sha": "e9f3686e039aba2024f7342d95b4ea22b43c342a",
+              "size": 5584,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/sprats/config/app_persist.py",
+              "sha": "62267edc24ad8bb96e18b881d9e428bec4a38813",
+              "size": 663,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/sprats/config/app_state.py",
+              "sha": "f698d938ab5543aa0545e750acefd124fd55076b",
+              "size": 2446,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "aba5513f5449759db1d5becded91f784b557e3d4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_app_config.py",
+              "sha": "d093437aa6b74491bdbda1b0bf88465a13fa6946",
+              "size": 4295,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_variable.py",
+              "sha": "0d414f0e2910d13a19a6ca253697bdd239b39268",
+              "size": 1289,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "uv.lock",
+              "sha": "e2a12534186e6216a7f300f340f7260fa9a1188d",
+              "size": 65079,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA0MGY2NmNiZjc2ZDU1YTAyYmFmMDU1NjY3YjEwOWQ3ZjdhMWMxMmE2CnBhcmVudCAwNjk5NWI0M2ZmMTRjM2NhNGJkOGQ2N2YwNWY4YTVjY2E5Y2VhZTYxCmF1dGhvciBEbWl0cmkgUHJpaW1hayA8cHJpaW1ha0BnbWFpbC5jb20+IDE3OTM2NzU0NDkgLTA2MDAKY29tbWl0dGVyIERtaXRyaSBQcmlpbWFrIDxwcmlpbWFrQGdtYWlsLmNvbT4gMTc5MzY3NTQ0OSAtMDYwMAoKU2V0dGluZyBnZW5lcmljIHZhciBpbiBWYXJpYWJsZSB3aXRoIHZhbGlkX3ZhbHVlcyBub3Qgd29ya3MK",
+      "receipt": {
+        "commit": {
+          "message": "Setting generic var in Variable with valid_values not works\n",
+          "parents": [
+            {
+              "sha": "06995b43ff14c3ca4bd8d67f05f8a5cca9ceae61"
+            }
+          ],
+          "sha": "d1031591d076898de02a87aad67d0aa728948040",
+          "tree": {
+            "sha": "40f66cbf76d55a02baf055667b109d7f7a1c12a6"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "538c382ca70a55343f2c221a4b198bcedfaa9b99407c79e283ba0f452c712f4b",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2024 Dmitri Priimak\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "src/sprats/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "src/sprats/collections/__init__.py": "93e7dcce05624c5e73cf27bcd5acde47cfc40a97d00f4bcb05220ee3afab9a53",
+          "src/sprats/collections/linked_list.py": "19d7150c06b813563ffe7b5aba259b5f78d20242df1b74ca8723fa4cd4963036",
+          "src/sprats/collections/variable.py": "9d56bc56ab01f68f96c70a18142b01046dc774d2d2a1dec755164d7a9b3896b9",
+          "src/sprats/config/__init__.py": "d9cf3e072cba11d227b1620e7c79393615a9dc2f7b0192d57fbd9f379b16e98f",
+          "src/sprats/config/app_config.py": "1e5197d75a8146c199c624a355fdf8c2f8aff30bfdb465f3ffe1d737d00fab49",
+          "src/sprats/config/app_persist.py": "1a64aa0f226cb1368873fffc2cdb0c4e4f41e9284abc1cc680b9286d7924740d",
+          "src/sprats/config/app_state.py": "2cb2abd25fecd994aaee9a8a5648bcea46dc680261e43ab4b0747b7930a17b61",
+          "tests/test_app_config.py": "7ca4d663b0daf37307740f0c2dd0697a867222e249b1a91e3e93e336bc6056c8",
+          "tests/test_variable.py": "dd655500aa5b62ca79ddf7606d849fa83b670b7571c01e76a57396349b43589b"
+        },
+        "tree": {
+          "sha": "40f66cbf76d55a02baf055667b109d7f7a1c12a6",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "15201acc113da01edf6fa2fb2708b2e9076b6bc5",
+              "size": 3415,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".python-version",
+              "sha": "24ee5b1be9961e38a503c8e764b7385dbb6ba124",
+              "size": 5,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Justfile",
+              "sha": "1869d9ebe79a1dbb96825f5d1b5eb02ab9dce4f2",
+              "size": 210,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "09ef60419f6683633231d2b22c903db69bf93bf0",
+              "size": 1071,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "a1148ea825710823e8d40e972b60f4eff4843943",
+              "size": 275,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "e0f88ba4d988c695175377c85e2ecfb217081b33",
+              "size": 510,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "sprats.jpeg",
+              "sha": "998bfb1f060411e2d3bafa63e5cde3e7b8dc84df",
+              "size": 32666,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "0a8661eb63bdaa3d784d130daeb7928636dcb381",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/sprats",
+              "sha": "7f13cf09d64b1714b5b6e0990ed70bfc488db57b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/sprats/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src/sprats/collections",
+              "sha": "4fe89d4fc1ad69321a696e0ab17e4f3136bacd9e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/sprats/collections/__init__.py",
+              "sha": "793090d272ffd4852ee5716454344225dd5ab041",
+              "size": 86,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/sprats/collections/linked_list.py",
+              "sha": "01c8e63bbd230fa6c48a068053d31c433d6b9868",
+              "size": 1181,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/sprats/collections/variable.py",
+              "sha": "6bd12890f718e0a884467a817ee335b4bb47d151",
+              "size": 4753,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src/sprats/config",
+              "sha": "b49a94f000573744700c4ebcda0a995e1cf519a8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/sprats/config/__init__.py",
+              "sha": "77c2614b4c3cef1508e8e95bf9d05283add2a884",
+              "size": 106,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/sprats/config/app_config.py",
+              "sha": "e9f3686e039aba2024f7342d95b4ea22b43c342a",
+              "size": 5584,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/sprats/config/app_persist.py",
+              "sha": "62267edc24ad8bb96e18b881d9e428bec4a38813",
+              "size": 663,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/sprats/config/app_state.py",
+              "sha": "f698d938ab5543aa0545e750acefd124fd55076b",
+              "size": 2446,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "aba5513f5449759db1d5becded91f784b557e3d4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_app_config.py",
+              "sha": "d093437aa6b74491bdbda1b0bf88465a13fa6946",
+              "size": 4295,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_variable.py",
+              "sha": "0d414f0e2910d13a19a6ca253697bdd239b39268",
+              "size": 1289,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "uv.lock",
+              "sha": "e2a12534186e6216a7f300f340f7260fa9a1188d",
+              "size": 65079,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}
