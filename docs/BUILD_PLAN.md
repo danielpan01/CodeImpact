@@ -633,15 +633,21 @@ projects](../datasets/meridian-v1/FRESH.md). Unchanged results were
 28 TP, 47 FP, 39 FN, 112 TN and two uncertain picks. No strict gain,
 no replicated benefit and nine empty queues. Keep selection offline.
 
+**91 · TestCase ownership correction.** [Case owner v1](../datasets/case-owner-v1/README.md)
+withdraws both unsupported authored launcher paths in the
+[post-freeze review](../datasets/meridian-v1/REVIEW.md). All four real
+script additions retain bilateral support. All 2,849 historical selections
+stay in order. This resolves a safety defect in a separate offline check.
+Meridian's original release veto stands.
+
 Recommended sequence for the next cycle, subject to owner review
 
-1. **Make edit admission measurable.** Preserve the first result. Count
-   supported changes before scoring a caller. All 39 misses fell outside
-   the new terminal grammar. Begin with instance construction and selected
-   methods, which account for 24 misses across five projects. First
-   address the [post-freeze TestCase collision](../datasets/meridian-v1/REVIEW.md)
-   in both proof passes. Show where receiver setup, field identity or earlier failure
-   prevents reaching a method-body operation across independent projects.
+1. **92 · Measure admission of method-body edits.** Start with the
+   [24 of 39 misses](../datasets/meridian-v1/FRESH_MISSES.md) in cases
+   026, 232, 300, 346 and 351. Count eligible edits before searching
+   callers. Track construction, receiver identity, method ownership and
+   earlier exits separately. Require a bilateral path to the actual edited
+   operation before counting a recovery. Preserve the milestone 91 vetoes.
 2. **Separate imports from execution.** Of the 47 fresh extras, 40 have
    conservative evidence. Prove initialization and collection disjointness
    before trying to remove any one of them. Keep the cached path, companion,

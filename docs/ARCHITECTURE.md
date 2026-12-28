@@ -20,6 +20,25 @@ flowchart LR
     G --> I[CLI JSON export]
 ```
 
+## TestCase ownership after Meridian
+
+[Case owner v1](../datasets/case-owner-v1/README.md) is a separate offline
+check on Meridian combined. Its input is a verified parent order and the
+Prism script certificates behind surviving conditional additions. The
+[forward pass](../scripts/case_owner.py) applies declarations, inherited
+class-creation writes and instance initialization in order. The
+[independent checker](../scripts/case_owner_check.py) works back from the
+claim, reconstructing the command, receiver, setup and winning write from
+each revision and the pinned CPython source. They share syntax limits and
+the receipt format. Neither pass reads draft judgments.
+
+An instance lookup for the test or launcher can be shadowed by an instance
+write. The command vector uses a class lookup. All three must still resolve
+to the original sites on **both** sides. A conflict or unknown owner
+invalidates that conditional addition only. Existing direct, resolved and
+conservative evidence stays in its original relative order. This check
+does not change the production graph, scores or public report.
+
 ## Meridian experimental boundary
 
 [Meridian v1](../datasets/meridian-v1/README.md) runs outside the service,

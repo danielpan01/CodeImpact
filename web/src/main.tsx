@@ -16,80 +16,15 @@ import { AnalysisError, getReport } from "./api";
 import { Icon } from "./Icon";
 import { AnalysisInput } from "./AnalysisInput";
 import { readSavedReport } from "./saved-report";
-import { ReportContext, type ReportOrigin } from "./ReportContext";
-import { TestsView } from "./TestsView";
-import { DependencyMap } from "./DependencyMap";
-import { ChangesView } from "./ChangesView";
-import { EvidenceInspector } from "./EvidenceInspector";
 import { AnalysisDiagnostics } from "./AnalysisDiagnostics";
 import { ReviewPlan } from "./ReviewPlan";
 import { downloadFile, type ReviewDecisions } from "./review-plan";
-import { defaultTestControls } from "./test-review";
-import type { Viewport } from "@xyflow/react";
+import type { ReportOrigin } from "./ReportContext";
+import { WorkspaceHeader } from "./WorkspaceHeader";
+import { ReviewWorkspace, type ReviewNavigation } from "./ReviewWorkspace";
 import { useTheme } from "./theme";
 
 const ComparisonView = lazy(() => import("./ComparisonView"));
-function WorkspaceHeader({
-  theme,
-  toggleTheme,
-  comparison = false,
-  accessRequired = false,
-}: ReturnType<typeof useTheme> & {
-  comparison?: boolean;
-  accessRequired?: boolean;
-}) {
-  return (
-    <header className="topbar">
-      <a className="brand" href="/" aria-label="CodeImpact home">
-        <span className="brand-mark">
-          <Icon name="impact" />
-        </span>
-        <span>
-          Code<span className="brand-emphasis">Impact</span>
-        </span>
-      </a>
-      <span className="nav-context">
-        {comparison ? "Offline comparison" : "Developer workspace"}
-      </span>
-      <div className="top-actions">
-        <span className="local-status">
-          <i />{" "}
-          {comparison
-            ? "Read-only"
-            : accessRequired
-              ? "Pilot service"
-              : "Local analysis"}
-        </span>
-        <button
-          className="theme-toggle"
-          aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
-          title="Switch light or dark appearance"
-          onClick={toggleTheme}
-        >
-          <Icon name={theme === "light" ? "moon" : "sun"} />
-          <span>{theme === "light" ? "Dark" : "Light"}</span>
-        </button>
-        {comparison ? (
-          <a href="/">
-            {" "}
-            <Icon name="back" /> Dashboard
-          </a>
-        ) : (
-          <a
-            href="/docs"
-            target="_blank"
-            rel="noreferrer"
-            aria-label="API reference"
-          >
-            <span className="top-link-label">API reference</span>{" "}
-            <Icon name="external" />
-          </a>
-        )}
-      </div>
-    </header>
-  );
-}
-
 function OfflineComparison() {
   const theme = useTheme();
   return (
@@ -108,7 +43,6 @@ function OfflineComparison() {
   );
 }
 
-type View = "tests" | "graph" | "changes";
 function App() {
   const { theme, toggleTheme } = useTheme();
   const [report, setReport] = useState<Report | null>(null);
@@ -129,55 +63,28 @@ function App() {
   const [reportSession, setReportSession] = useState(0);
   const [fileError, setFileError] = useState("");
   const [openingFile, setOpeningFile] = useState(false);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [selectedChange, setSelectedChange] = useState<string | null>(null);
-  const [returnTest, setReturnTest] = useState<string | null>(null);
-  const testPosition = useRef({ list: 0, page: 0 });
-  const [showModules, setShowModules] = useState(false);
-  const [query, setQuery] = useState("");
-  const [testControls, setTestControls] = useState(defaultTestControls);
-  const [focusedPath, setFocusedPath] = useState<string | null>(null);
-  const mapViewport = useRef<Viewport | null>(null);
   const [error, setError] = useState("");
   const [errorKind, setErrorKind] = useState<AnalysisError["kind"]>("response");
   const [retrySnapshot, setRetrySnapshot] = useState<unknown>(undefined);
   const [snapshotError, setSnapshotError] = useState(false);
   const [syntaxError, setSyntaxError] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [view, setView] = useState<View>("tests");
   const [inputOpen, setInputOpen] = useState(true);
-  const [evidenceOpen, setEvidenceOpen] = useState(false);
   const [prUrl, setPrUrl] = useState("");
   const [retryPR, setRetryPR] = useState<string | null>(null);
-  const explorer = useRef<HTMLElement>(null);
-  const evidenceHeading = useRef<HTMLHeadingElement>(null);
+  const viewer = useRef<ReviewNavigation>(null);
   const prInput = useRef<HTMLInputElement>(null);
   const snapshotButton = useRef<HTMLButtonElement>(null);
   const errorMessage = useRef<HTMLDivElement>(null);
   const newAnalysis = useRef<HTMLButtonElement>(null);
-  const evidenceTrigger = useRef<HTMLElement | null>(null);
   const requestVersion = useRef(0);
 
   // Move focus after React commits the destination, never before it is mounted.
   const [focusRequest, setFocusRequest] = useState<{
-    target:
-      | "loaded"
-      | "input"
-      | "snapshot"
-      | "evidence"
-      | "explorer"
-      | "test"
-      | "back"
-      | "error";
-    force?: boolean;
+    target: "input" | "snapshot" | "error";
   } | null>(null);
   useLayoutEffect(() => {
-    const compact = window.matchMedia("(max-width: 1100px)").matches;
     switch (focusRequest?.target) {
-      case "loaded":
-        explorer.current?.focus({ preventScroll: true });
-        window.scrollTo({ top: 0 });
-        break;
       case "input":
         prInput.current?.focus();
         break;
@@ -187,99 +94,16 @@ function App() {
       case "error":
         errorMessage.current?.focus();
         break;
-      case "evidence":
-        if (compact || focusRequest.force) {
-          evidenceHeading.current?.focus({ preventScroll: true });
-        }
-        if (compact) {
-          document
-            .getElementById("review-workspace")
-            ?.scrollIntoView({ block: "start" });
-        }
-        break;
-      case "explorer":
-        explorer.current?.focus({ preventScroll: true });
-        if (compact)
-          document
-            .getElementById("review-workspace")
-            ?.scrollIntoView({ block: "start" });
-        break;
-      case "back": {
-        const trigger = evidenceTrigger.current;
-        if (trigger?.isConnected && trigger.getClientRects().length)
-          trigger.focus();
-        else explorer.current?.focus();
-        break;
-      }
-      case "test": {
-        const panel = explorer.current;
-        if (!panel) break;
-        const list = panel.querySelector(".test-list");
-        if (list) list.scrollTop = testPosition.current.list;
-        window.scrollTo({ top: testPosition.current.page });
-        const row =
-          panel.querySelector<HTMLButtonElement>(".test-row.selected");
-        (row ?? panel).focus({ preventScroll: true });
-        break;
-      }
     }
   }, [focusRequest]);
-  useEffect(() => {
-    const media = window.matchMedia("(max-width: 1100px)");
-    let inspectorHadFocus = false;
-    const trackFocus = (event: FocusEvent) => {
-      // Some engines blur a focused element as soon as its pane becomes hidden,
-      // before the media-query event arrives. Retain the last real focus target.
-      if (event.target !== document.body)
-        inspectorHadFocus = !!evidenceHeading.current
-          ?.closest("aside")
-          ?.contains(event.target as Node);
-    };
-    const retainFocus = () => {
-      const inspector = evidenceHeading.current?.closest("aside");
-      if (
-        media.matches &&
-        inspectorHadFocus &&
-        inspector &&
-        !inspector.getClientRects().length
-      ) {
-        setEvidenceOpen(true);
-        setFocusRequest({ target: "evidence" });
-      }
-    };
-    document.addEventListener("focusin", trackFocus);
-    media.addEventListener("change", retainFocus);
-    // WebKit can coalesce rapid breakpoint changes into one resize without a
-    // media-query change event. Recover only when the focused pane became hidden.
-    window.addEventListener("resize", retainFocus);
-    return () => {
-      document.removeEventListener("focusin", trackFocus);
-      media.removeEventListener("change", retainFocus);
-      window.removeEventListener("resize", retainFocus);
-    };
-  }, []);
-
   function activateReport(next: Report, origin: ReportOrigin) {
     setDecisions(null);
     setReport(next);
     setOrigin(origin);
     setReportSession((session) => session + 1);
-    setEvidenceOpen(false);
-    setReturnTest(null);
-    testPosition.current = { list: 0, page: 0 };
-    setSelected(next.recommendations[0]?.symbol ?? null);
-    setSelectedChange(
-      next.recommendations[0]?.evidence_path.at(-1) ?? next.changed[0] ?? null,
-    );
-    setQuery("");
-    setShowModules(false);
-    setTestControls(defaultTestControls);
-    setFocusedPath(null);
-    mapViewport.current = null;
-    setView("tests");
     setInputOpen(false);
     setRetrySnapshot(undefined);
-    setFocusRequest({ target: "loaded" });
+    setFocusRequest(null);
   }
 
   async function openSaved(file: File) {
@@ -387,56 +211,6 @@ function App() {
       if (version === requestVersion.current) setBusy(false);
     }
   }
-  function rememberPosition() {
-    const list = explorer.current?.querySelector(".test-list");
-    // In compact layouts the inspector hides the list and reflows the page.
-    // Keep the last position from before the user opened the inspector.
-    if (list?.getClientRects().length) {
-      testPosition.current = { list: list.scrollTop, page: window.scrollY };
-    }
-  }
-  function showEvidence(id?: string, force = false, trigger?: HTMLElement) {
-    rememberPosition();
-    evidenceTrigger.current =
-      trigger ?? (document.activeElement as HTMLElement);
-    if (id) setSelected(id);
-    setEvidenceOpen(true);
-    setFocusRequest({ target: "evidence", force });
-  }
-  function closeEvidence() {
-    setEvidenceOpen(false);
-    setFocusRequest({
-      target: evidenceTrigger.current?.classList.contains("test-row")
-        ? "test"
-        : "back",
-    });
-  }
-
-  function changeView(next: View) {
-    if (next === "changes" && view === "tests") {
-      rememberPosition();
-      setReturnTest(
-        report?.recommendations.some((r) => r.symbol === selected)
-          ? selected
-          : null,
-      );
-    } else if (next !== "changes") {
-      setReturnTest(null);
-    }
-    setView(next);
-    setEvidenceOpen(false);
-  }
-  function backToTest() {
-    setSelected(returnTest);
-    changeView("tests");
-    setFocusRequest({ target: "test" });
-  }
-  function openCode(id: string | null) {
-    setSelectedChange(id);
-    changeView("changes");
-    setFocusRequest({ target: "explorer" });
-  }
-
   function download() {
     if (!report) return;
     downloadFile(
@@ -490,10 +264,7 @@ function App() {
                   onProgress={setDecisions}
                   key={reportSession}
                   report={report}
-                  onInspect={(id) => {
-                    changeView("tests");
-                    showEvidence(id, true);
-                  }}
+                  onInspect={(id) => viewer.current?.inspect(id)}
                 />
               )}
               <div className="export-action">
@@ -612,173 +383,14 @@ function App() {
         </div>
         {report ? (
           <div hidden={busy && !openingFile}>
-            <ReportContext
+            <ReviewWorkspace
+              key={reportSession}
+              ref={viewer}
               report={report}
-              origin={origin}
+              theme={theme}
               decisions={decisions}
-              onFilter={(category) => {
-                setTestControls({ ...testControls, category });
-                changeView("tests");
-                setFocusRequest({ target: "explorer" });
-              }}
+              origin={origin}
             />
-            <div className="workspace-nav" id="review-workspace">
-              <nav className="view-toggle" aria-label="Explorer view">
-                {(
-                  [
-                    ["tests", "Tests", "tests"],
-                    ["graph", "Map", "map"],
-                    ["changes", "Changes", "code"],
-                  ] as const
-                ).map(([id, label, icon]) => (
-                  <button
-                    key={id}
-                    aria-pressed={view === id}
-                    onClick={() =>
-                      id === "tests" && returnTest
-                        ? backToTest()
-                        : changeView(id)
-                    }
-                  >
-                    <Icon name={icon} />
-                    {label}
-                    {id !== "graph" && (
-                      <span className="view-count">
-                        {id === "tests"
-                          ? report.recommendations.length
-                          : report.changes.length}
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </nav>
-              <button
-                className="secondary evidence-toggle"
-                aria-expanded={evidenceOpen}
-                onClick={() =>
-                  evidenceOpen ? closeEvidence() : showEvidence()
-                }
-              >
-                <Icon name="evidence" />{" "}
-                {evidenceOpen ? "Close evidence" : "View evidence"}
-              </button>
-              <span className="workspace-hint">
-                Review the change. Follow the evidence.
-              </span>
-            </div>
-            <div
-              className={`explorer-layout ${evidenceOpen ? "evidence-open" : ""}`}
-              onKeyDown={(event) => {
-                if (event.key === "Escape" && evidenceOpen) {
-                  event.stopPropagation();
-                  closeEvidence();
-                }
-              }}
-            >
-              <section
-                key={reportSession}
-                className="graph-panel"
-                ref={explorer}
-                tabIndex={-1}
-                aria-label="Change explorer"
-              >
-                <div className="panel-heading">
-                  <div>
-                    <h2>
-                      {view === "tests"
-                        ? "Recommended tests"
-                        : view === "graph"
-                          ? "Dependency map"
-                          : "Changed code"}
-                    </h2>
-                    <p id="review-scope">
-                      {view === "tests"
-                        ? report.recommendations.length > 1
-                          ? "For review only. Filters use these ranks. Run the full suite."
-                          : "Prioritized by static evidence. Scores are heuristics, not failure probabilities."
-                        : view === "graph"
-                          ? "Select a symbol to inspect its dependencies and revision evidence."
-                          : "Before and after · exact analyzed source"}
-                    </p>
-                  </div>
-                  {view === "tests" && report.recommendations.length > 0 && (
-                    <button
-                      className="secondary trace-toggle"
-                      title="Show test paths and review assumptions"
-                      aria-pressed={!!testControls.trails}
-                      onClick={() =>
-                        setTestControls({
-                          ...testControls,
-                          trails: !testControls.trails,
-                        })
-                      }
-                    >
-                      <Icon name="evidence" />
-                      Trace view
-                    </button>
-                  )}
-                  {view === "changes" && returnTest && (
-                    <button
-                      className="secondary back-to-test"
-                      onClick={backToTest}
-                    >
-                      <Icon name="back" /> Back to test
-                    </button>
-                  )}
-                </div>
-                {view === "tests" ? (
-                  <TestsView
-                    decisions={decisions}
-                    controls={testControls}
-                    setControls={setTestControls}
-                    report={report}
-                    selected={selected}
-                    onSelect={(id, trigger) => showEvidence(id, false, trigger)}
-                    onChanges={() =>
-                      openCode(selectedChange ?? report.changed[0] ?? null)
-                    }
-                  />
-                ) : view === "graph" ? (
-                  <DependencyMap
-                    theme={theme}
-                    focusedPath={focusedPath}
-                    setFocusedPath={setFocusedPath}
-                    viewport={mapViewport}
-                    report={report}
-                    selected={selected}
-                    onSelect={showEvidence}
-                    query={query}
-                    setQuery={setQuery}
-                    showModules={showModules}
-                    setShowModules={setShowModules}
-                  />
-                ) : (
-                  <ChangesView
-                    report={report}
-                    selected={selectedChange}
-                    onSelect={(id) => {
-                      setSelectedChange(id);
-                      setSelected(id);
-                    }}
-                  />
-                )}
-              </section>
-              <EvidenceInspector
-                trace={!!testControls.trails}
-                key={"inspector-" + reportSession}
-                focusPath={(id) => {
-                  setFocusedPath(id);
-                  mapViewport.current = null;
-                  changeView("graph");
-                  setFocusRequest({ target: "explorer" });
-                }}
-                report={report}
-                selected={selected}
-                openCode={openCode}
-                onBack={closeEvidence}
-                headingRef={evidenceHeading}
-              />
-            </div>
           </div>
         ) : (
           <div id="review-workspace" />

@@ -1,5 +1,136 @@
 # Validation record
 
+## Advisory PR summary
+
+The [opt-in example](USAGE.md#optional-ci-step) was checked locally on
+December 28, 2026 with Python 3.12.0 at `7b9c192`, with the walkthrough
+and separate Case owner work present. The earlier CI snippet required
+prepared snapshots and wrote a local file. The new example reads a PR
+event and writes a job summary. Routine workflows, dashboard behavior,
+analyzer selection and report schemas are unchanged by this work.
+
+* The first `.venv/bin/pytest --no-cov tests/test_pr_summary.py -x`
+  stopped at the missing adapter. The first implementation passed 42
+  tests with three previews deselected. One malformed repository name
+  returned an upstream error instead of an input error. The event
+  validator now rejects that name before any request with exit 2.
+  The next run passed 51 of 52. The fixture example expected a resolved
+  dependency for an unsupported pattern. It now exercises an injected
+  fixture that calls an edited helper.
+* `.venv/bin/pytest --no-cov tests/test_pr_summary.py tests/test_github.py tests/test_horizon_review.py tests/test_cli.py tests/test_revision_evidence.py`
+  passed **158 tests** in 18.05 s with one Starlette deprecation warning.
+  The preceding run also passed 158, with an extra warning from an empty
+  test matcher that was removed. Both same-repository and fork simulations
+  matched the shipped `python -m codeimpact.cli --demo` report after
+  checking the revision label separately and ignoring elapsed time.
+  These use the same checkout input files and the real isolated worker.
+  A final standalone `.venv/bin/pytest --no-cov tests/test_pr_summary.py`
+  passed all **53** new tests in 6.70 s with the same deprecation warning.
+* `make check` passed in 42 min 5 s. Ruff checked 915 files, mypy checked
+  144 source files and pytest reported **8,793 passed**, one skip and 120
+  warnings in 2,516.14 s with 92% production statement coverage.
+  `.venv/bin/pytest --no-cov -rs tests/test_execution.py::test_linux_address_space_limit`
+  confirmed the Linux-only skip on macOS. The web build passed with the
+  existing 565.84 kB lazy comparison chunk warning. No dashboard behavior
+  changed in this milestone, so browser suites were not repeated.
+* Mock HTTP tests used different target, merge-base, head and synthetic
+  merge IDs. They exercised movement before and during import, deleted
+  dependencies, inconsistent comparisons, damaged blobs, missing history,
+  incomplete trees, invalid events, source limits, timeouts, redirects
+  and rate limits. Tests appended to temporary `GITHUB_STEP_SUMMARY`
+  files, checked failure exits and rejected a symlink destination.
+* The three `--preview` outputs matched the [recorded examples](examples/pr-summary/)
+  byte for byte in a fresh macOS environment using just the 12 runtime
+  dependencies and the template's copied package layout. In that environment
+  `python -I -B -m scripts.pr_summary --github` returned 2 and wrote an
+  unavailable summary for an empty event object.
+* Ruby `YAML.safe_load` parsed the template and `bash -n` accepted both
+  steps. The first cross-platform pip dry run required a target directory.
+  With `--target`, `pip install --dry-run --require-hashes --only-binary=:all:`
+  resolved all 12 downloaded CPython 3.12 Linux x86-64 wheels offline
+  against the [runtime lock](examples/pr-summary/linux.lock).
+
+No live GitHub call, fork workflow, trusted tool fetch or hosted runner
+was tested. The workflow needs an owner-verified tool commit containing
+these files. It remains outside `.github/workflows`.
+
+## Recorded walkthrough
+
+Local checks on December 28, 2026 used Python 3.12.0 and Node 24.2.0
+on the Meridian baseline (`180091f` and `7b9c192` share the same tree).
+The [walkthrough](USAGE.md#preview-the-recorded-walkthrough) uses the
+shipped analyzer. No research predictions or labels enter the site.
+
+| Recording | Observed production result |
+| --- | --- |
+| Authored checkout | Three recommendations from four discovered tests. The unchanged `test_create_order` kept rank 3 and three directed calls to `discount` in both revisions. No path was detected for `test_health`. |
+| [Loopwerk RSS change](../datasets/horizon-v1/screen/horizon_133.json) | The added `test_entry_without_link` ranked first. Nine unchanged tests had resolved calls to `filter_feed`, starting with `test_filter_categories` at rank 2. The before and after sources include only the two changed files. |
+| Illustrative dynamic lookup | One unchanged test discovered, no recommendations. The analyzer recorded unresolved calls for `getattr`, `import_module` and `rate`. |
+
+The initial `make demo-static` had no target. The first direct pytest
+invocation could not locate `scripts`. Running with `python -m pytest`
+confirmed the missing generator. The tests now use the project's scoped
+import fixture pattern. An early assertion incorrectly expected no
+diagnostics for the dynamic call. The test now verifies the exact warning.
+
+* `.venv/bin/pytest --no-cov tests/test_static_demo.py` passed six tests
+  in 1.13 s. They cover the source pin, reports, altered paths, the notice,
+  unexpected files and invalid timing values.
+* `make check` passed in 38 min 47 s. Ruff checked formatting for 908
+  files and mypy checked 144 source files. Pytest recorded **8,666 passed**,
+  one macOS skip (Linux address-space limit), 142 warnings and **92%**
+  production statement coverage in 2,316.37 s. The web build passed.
+  This run began before the separate Case owner tests were added.
+* `make demo-static` and `make preview-demo` built a relative-path site.
+  All eight files served on loopback under `/CodeImpact/` matched the
+  built bytes. The inventory was one HTML page, JavaScript, CSS, favicon,
+  three schema 2.0 reports and the original MIT notice with revision IDs.
+* `make verify-demo-static` reanalyzed the inputs and checked the existing
+  reports, allowing only elapsed time to vary. The first browser run passed
+  8 of 16. Axe found that the excerpt button's accessible name omitted
+  visible code. The button now exposes that text. Two assertions needed
+  WebKit's Option-Tab and a distinction between the disabled map prompt
+  and actual path options. All 16 then passed. With extra clean-link and
+  JSON export coverage, **18 of 18** passed in 41.4 s on desktop Chromium
+  and 320 px WebKit. No unexpected requests or page errors were recorded.
+  The static server logged a peer reset while waiting for a request.
+  Both downloaded reports matched the originals byte for byte.
+* The 12 walkthrough axe scans covered both themes and all three cases
+  on both profiles. There were zero violations. Eight scans left 38 contrast
+  checks incomplete, including 34 decorative arrows and four partially
+  obscured inspector labels. The corresponding foreground and background
+  CSS token pairs had calculated contrast ratios from 4.95 to 12.90.
+  These calculations do not resolve the rendered checks. Screenshots and
+  incomplete nodes are under `web/test-results/walkthrough/` after the run.
+* In `web`, `npm run format:check` passed in 19.6 s and `npm run build`
+  passed in 18.7 s. Vite warned about the ordinary lazy comparison chunk
+  over 500 kB. The static entry excludes that chunk.
+* The first `cd web && npm run test:e2e` was interrupted after sandboxed
+  Chromium aborted on launch. It recorded 40 failures, 26 passes, two
+  interruptions and 513 unrun tests. The same command with browser access
+  passed **581 of 581** in 9.1 minutes, including normal analysis,
+  saved-report import, pilot and comparison coverage.
+* From `web`, `CODEIMPACT_DOCKER_CONTEXT=colima-codeimpact npm run quality:container -- visual`
+  passed **32 of 32** in 45.9 s. The same command with `-- a11y` passed
+  **152 of 152** in 12.8 minutes. Axe reported zero violations and left
+  50 incomplete contrast checks covering 400 nodes on the regular app.
+  The container build's `npm ci` reported one critical severity advisory
+  in the locked dependencies. This run did not assess applicability or
+  change any dependencies.
+
+During release review, `npm audit` traced the advisory to the Vite 8.3.6
+development server and also flagged its React plugin through Vite.
+The [security advisory](https://github.com/advisories/GHSA-p4f5-76q4-ffq7)
+lists 8.3.7 as the first patched 8.3 release. The updated lock pins Vite
+8.3.8 and Rolldown 1.2.19. A fresh `npm ci --ignore-scripts` in an empty
+directory and a separate `npm audit` reported zero known vulnerabilities.
+Formatting, the production build, the pilot smoke test and all 18
+walkthrough browser checks passed again with that lock.
+
+There is no public deployment, participant measurement or demonstrated
+time saving from this work. Static examples illustrate a review decision.
+They cannot establish runtime outcomes or whether an omitted test is safe.
+
 ## Meridian v1 · milestones 88–90
 
 **Selection stays offline.** The [case study](MERIDIAN_CASE_STUDY.md)
@@ -48,6 +179,57 @@ at `5403634` have identical trees. All successor results are local.
   Riprova passed at +18.243% and Traitlets at +3.400%. All 51 memory
   comparisons passed with a maximum additional peak of 10.953 MiB.
   The timing result is an independent release veto.
+
+## Case owner v1 · milestone 91
+
+The [offline correction](../datasets/case-owner-v1/README.md) starts
+from the Meridian tree merged in PR #182. On CPython 3.12.0, the first
+regression run failed for both documented collisions in both file
+orders and passed for `light` and its renamed control. The frozen
+`make review-meridian` still reports both collisions. Its
+`--require-safe` invocation still exits 1 by design.
+
+* `make evaluate-case-owner` retained all 2,849 case and test pairs in
+  order across 560 scorable changes, with zero additions or withdrawals.
+  All four `horizon_034` script additions kept their original bilateral
+  execution evidence under the same assumptions. The two authored
+  collisions lost the unsupported path. Neither affects historical
+  precision or recall. No new panel or timing trial was run.
+* `make verify-case-owner` passed 74 tests and matched the
+  [receipt](../datasets/case-owner-v1/receipt.json) in four processes.
+  Seeds 11 and 73 with forward and reversed file orders reproduced
+  SHA-256 `6ae14877c3663700ae4344f9179873d93b33f2b0c44e8dca5d8da8e2471956be`.
+  Each replay emitted 22 syntax warnings from archived source strings.
+* `make test-meridian verify-meridian-source verify-meridian-safety`
+  passed 295 tests and checked the 1,884 predecessor files, the original
+  five contradictions and seven earlier controls. `make audit-meridian`
+  checked 536 historical and 24 previously observed pairs and 92 claims.
+  `make verify-meridian-resources` validated the original 18-engine,
+  three-workload receipt. Its performance veto remains.
+* `.venv/bin/pytest --no-cov tests/test_meridian_ownership.py tests/test_case_owner.py`
+  passed all 142 tests together. `make review-atlas verify-horizon-binding
+  review-horizon verify-prism-safety review-prism` reproduced the earlier
+  reviews. `make verify-meridian-first` matched the original observation
+  at `521d4c65bba0693006567ec0e62fa71ba3c687540e90bb957270cc2fe421013d`.
+* `make evaluate-meridian` and `MERIDIAN_WORKERS=2 make verify-meridian-determinism`
+  reproduced the frozen report at
+  `51b48352877d9e27f31e759970f4d071193ddd782e4e5a03429a65c88f2a5bb0`.
+  All eight combinations of seed, insertion order and cold or prepared
+  analysis matched every parent pin.
+* `make evaluate` reproduced 25 authored cases with 25 TP, 32 TN,
+  zero FP and FN and two unclassified selections. The correction changes
+  no production selections or public reports.
+* The shared workspace's first `make check` passed 8,731 tests, with one
+  skip, 120 warnings and 75% production coverage in 2,507.23 s of pytest.
+  That collection included concurrent walkthrough work and preceded nine
+  more ownership regressions. The cause of the low coverage is unconfirmed.
+* The final `make check` used a separate local copy of the CodeImpact
+  tree at `7b9c192` plus milestone 91, with its own coverage output.
+  Ruff passed on 911 files and mypy checked 144 production files.
+  **8,734 passed**, zero failed, one skipped and 120 warnings in
+  2,519.89 s of pytest. The Linux-only `RLIMIT_AS` test skipped on macOS.
+  Coverage matched Meridian at 92% (18,534 statements, 1,462 missed).
+  Both builds passed with Vite's existing comparison chunk size warning.
 
 ## Prism v1 · milestones 85–87
 
