@@ -1,0 +1,429 @@
+{
+  "change_url": "https://github.com/zhangt58/pyrpn/commit/a3a1a4b8dd8962f2932fe6790a89ec56e824dcf3",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_main.py::TestRpn.test_repr",
+        "tests/test_main.py::TestRpn.test_rpn_complex",
+        "tests/test_main.py::TestRpn.test_rpn_const_pi",
+        "tests/test_main.py::TestRpn.test_rpn_func1",
+        "tests/test_main.py::TestRpn.test_rpn_func2",
+        "tests/test_main.py::TestRpn.test_rpn_sep",
+        "tests/test_main.py::TestRpn.test_rpn_simple1",
+        "tests/test_main.py::TestRpn.test_rpn_simple2",
+        "tests/test_main.py::TestRpn.test_rpn_solve_str",
+        "tests/test_main.py::TestRpn.test_rpn_sqrt"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 10,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_main.py::TestRpn.test_repr",
+        "tests/test_main.py::TestRpn.test_rpn_complex",
+        "tests/test_main.py::TestRpn.test_rpn_const_pi",
+        "tests/test_main.py::TestRpn.test_rpn_func1",
+        "tests/test_main.py::TestRpn.test_rpn_func2",
+        "tests/test_main.py::TestRpn.test_rpn_sep",
+        "tests/test_main.py::TestRpn.test_rpn_simple1",
+        "tests/test_main.py::TestRpn.test_rpn_simple2",
+        "tests/test_main.py::TestRpn.test_rpn_solve_str",
+        "tests/test_main.py::TestRpn.test_rpn_sqrt"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 10,
+      "unparseable_files": []
+    }
+  },
+  "id": "prism_166",
+  "inputs": {
+    "base": {
+      "files": {
+        "pyrpn/__init__.py": "from . import rpn\n",
+        "pyrpn/rpn.py": "#!/usr/bin/env python\n\n#\n# -*- coding: utf-8 -*-\n#\n# 2016-02-01\n# Author: Tong Zhang\n#\nfrom __future__ import division, print_function\nfrom decimal import *\ngetcontext().prec = 16\n\n\"\"\"\npython package to handle RPN issues\nRPN: Reverse Polish Notation\n\nUSAGE:\n    rpnstr = '10 1 2 + sin *'\n    rpnins = Rpn(rpnstr)\n    result = rpnins.solve()\n\n    Or:\n    result = Rpn.solve_rpn(rpnstr)\n\"\"\"\n__AUTHOR__ = \"Tong Zhang\"\n__VERSION__ = \"1.0.0\"\n\n\nimport math\n\nclass Rpn(object):\n    def __init__(self, istr, delimiter = None):\n        self.opslist = istr.lower().replace('pi',str(math.pi)).split(delimiter)\n        self.opslist.reverse()\n\n        oprts = ['+', '-', '*', '/', 'sin', 'cos', 'tan', 'sqrt']\n        opfun = [self.fadd, self.fsub, self.fmul, self.fdiv,\n                 self.fsin, self.fcos, self.ftan, self.sqrt]\n        self.opdic = dict(zip(oprts, opfun))\n\n    def fadd(self):\n        a = float(self.tmpopslist.pop())\n        b = float(self.tmpopslist.pop())\n        return b + a\n\n    def fsub(self):\n        a = float(self.tmpopslist.pop())\n        b = float(self.tmpopslist.pop())\n        return b - a\n\n    def fmul(self):\n        a = float(self.tmpopslist.pop())\n        b = float(self.tmpopslist.pop())\n        return  b * a\n\n    def fdiv(self):\n        a = float(self.tmpopslist.pop())\n        b = float(self.tmpopslist.pop())\n        return b / a\n\n    def fsin(self):\n        a = float(self.tmpopslist.pop())\n        return math.sin(a)\n\n    def fcos(self):\n        a = float(self.tmpopslist.pop())\n        return math.cos(a)\n\n    def ftan(self):\n        a = float(self.tmpopslist.pop())\n        return math.tan(a)\n\n    def sqrt(self):\n        a = float(self.tmpopslist.pop())\n        return math.sqrt(a)\n\n    def __str__(self):\n        return ' '.join(reversed(self.opslist))\n\n    @classmethod\n    def solve_rpn(cls, istr):\n        \"\"\" solve rpn expression\n\n            USAGE: solve_rpn(rpnstr)\n            :param rpnstr: rpn string\n            return: calculated result\n        \"\"\"\n        return cls(istr).solve()\n\n    def solve(self):\n        popflag = True\n        self.tmpopslist = []\n        while len(self.opslist) > 1:\n\n            while popflag:\n                try:\n                    op = self.opslist.pop()\n                    self.tmpopslist.append(op)\n                    try:\n                        float(op)\n                    except:\n                        popflag = False\n                except IndexError:\n                    return None\n\n            try:\n                oprt = self.tmpopslist.pop()\n                tmpr = self.opdic[oprt]()\n            except (IndexError, ValueError, KeyError):\n                return None\n            self.opslist.append('{result:.20f}'.format(result = tmpr))\n\n            popflag = True\n\n        try:\n            return float(self.opslist[0])\n        except:\n            return None\n                \ndef test():\n    istr1 = '1 2 + 3 * sin'\n    rpnins1 = Rpn(istr1)\n    print(rpnins1)\n    print(rpnins1.solve())\n\n    istr2 = '1 2 + 3 * cos'\n    rpnins2 = Rpn(istr2)\n    print(rpnins2)\n    print(rpnins2.solve())\n\n    istr3 = '10,3,1,2,/,*,-,tan'\n    rpnins3 = Rpn(istr3, ',')\n    print(rpnins3)\n    print(rpnins3.solve())\n\n    istr4 = '0.2 10.24 pi * 180 / * 10.24 pi * 180 / sin /'\n    rpnins4 = Rpn(istr4)\n    print(rpnins4)\n    print(rpnins4.solve())\n\n    istr5 = '0.2 10.24 pi * 180 / * 10.24 pi * 180'\n    rpnins5 = Rpn(istr5)\n    print(rpnins5)\n    print(rpnins5.solve())\n\ndef main():\n    test()\n\nif __name__ == '__main__':\n    main()\n",
+        "setup.py": "#!/usr/bin/env python\n\nfrom setuptools import find_packages, setup\nimport os\n\nappScriptsName = ['pyrpn']\nappScripts = [os.path.join('scripts', scriptname) for scriptname in appScriptsName]\n\nsetup(\n        name = \"pyrpn\",\n        version = \"1.0.3\",\n        description = \"rpn calculator\",\n        long_description = \"solve reverse polish notation expression\\n\" + \n        \"shell command: 'pyrpn' could be called to do rpn calculation.\",\n        platforms = ['Linux'],\n        author = \"Tong Zhang\",\n        author_email = \"zhangtong@sinap.ac.cn\",\n        license = \"MIT\",\n        url = 'https://github.com/Archman/pyrpn',\n        packages = find_packages(exclude=['tests*']),\n        scripts = appScripts,\n        classifiers=[\n            \"Programming Language :: Python\",\n        ],\n)\n",
+        "tests/test_main.py": "# -*- coding: utf-8 -*-\n\nimport unittest\nimport math\n\nfrom pyrpn.rpn import Rpn\n\n\nNPRC = 12\n\nclass TestRpn(unittest.TestCase):\n    def test_repr(self):\n        istr1 = '1 2 + 3 * sin'\n        rpnins1 = Rpn(istr1)\n        self.assertEqual(istr1, str(rpnins1))\n\n    def test_rpn_simple1(self):\n        self.assertAlmostEqual(2, Rpn('1 1 +').solve(), places=NPRC)\n\n    def test_rpn_simple2(self):\n        self.assertAlmostEqual(1.5, Rpn('0.5 1 2 + *').solve(), places=NPRC)\n\n    def test_rpn_func1(self):\n        istr1 = '1 2 + 3 * sin'\n        rpnins1 = Rpn(istr1)\n        self.assertAlmostEqual(rpnins1.solve(), math.sin(3*3), places=NPRC)\n\n    def test_rpn_func2(self):\n        istr3 = '10 3 1 2 / * - tan'\n        rpnins3 = Rpn(istr3)\n        self.assertAlmostEqual(rpnins3.solve(), math.tan(10-3*(1.0/2.0)), places=NPRC)\n\n    def test_rpn_sep(self):\n        istr3 = '10,3,1,2,/,*,-,tan'\n        rpnins3 = Rpn(istr3, ',')\n        self.assertAlmostEqual(rpnins3.solve(), math.tan(10-3*(1.0/2.0)), places=NPRC)\n\n    def test_rpn_complex(self):\n        istr4 = '0.2 10.24 pi * 180 / * 10.24 pi * 180 / sin /'\n        rpnins4 = Rpn(istr4)\n        self.assertAlmostEqual(rpnins4.solve(),\n                0.2*(10.24*math.pi)/180/math.sin(10.24*math.pi/180), places=NPRC)\n\n    def test_rpn_const_pi(self):\n        self.assertAlmostEqual(Rpn('pi').solve(), 3.14159265359, places=NPRC)\n        self.assertAlmostEqual(Rpn('PI').solve(), 3.14159265359, places=NPRC)\n\n    def test_rpn_solve_str(self):\n        self.assertAlmostEqual(Rpn.solve_rpn('2 cos'), math.cos(2), places=NPRC)\n\n    def test_rpn_sqrt(self):\n        self.assertAlmostEqual(Rpn('4.0 sqrt').solve(), math.sqrt(4.0), places=NPRC)\n        self.assertAlmostEqual(Rpn('2.0 sqrt').solve(), math.sqrt(2.0), places=NPRC)\n        self.assertIsNone(Rpn('-1.0 sqrt').solve())\n",
+        "tests/testing/test.py": "from __future__ import print_function\nfrom pyrpn.rpn import Rpn\n\n\ndef test():\n    istr1 = '1 2 + 3 * sin'\n    rpnins1 = Rpn(istr1)\n    print(rpnins1)\n    print(rpnins1.solve())\n\n    istr2 = '1 2 + 3 * cos'\n    rpnins2 = Rpn(istr2)\n    print(rpnins2)\n    print(rpnins2.solve())\n\n    istr3 = '10,3,1,2,/,*,-,tan'\n    rpnins3 = Rpn(istr3, ',')\n    print(rpnins3)\n    print(rpnins3.solve())\n\n    istr4 = '0.2 10.24 pi * 180 / * 10.24 pi * 180 / sin /'\n    rpnins4 = Rpn(istr4)\n    print(rpnins4.solve())\n\n    istr5 = '0.2 10.24 pi * 180 / * 10.24 pi * 180 / sin /'\n    print(Rpn.solve_rpn(istr5))\n\ntest()\n"
+      }
+    },
+    "head": {
+      "files": {
+        "pyrpn/__init__.py": "from . import rpn\n",
+        "pyrpn/rpn.py": "#!/usr/bin/env python\n\n#\n# -*- coding: utf-8 -*-\n#\n# 2016-02-01\n# Author: Tong Zhang\n#\nfrom __future__ import division, print_function\nfrom decimal import *\ngetcontext().prec = 16\n\n\"\"\"\npython package to handle RPN issues\nRPN: Reverse Polish Notation\n\nUSAGE:\n    rpnstr = '10 1 2 + sin *'\n    rpnins = Rpn(rpnstr)\n    result = rpnins.solve()\n\n    Or:\n    result = Rpn.solve_rpn(rpnstr)\n\"\"\"\n__AUTHOR__ = \"Tong Zhang\"\n__VERSION__ = \"1.0.0\"\n\n\nimport math\n\nclass Rpn(object):\n    def __init__(self, istr, delimiter = None):\n        self.opslist = istr.lower().replace('pi',str(math.pi)).split(delimiter)\n        self.opslist.reverse()\n\n        oprts = ['+', '-', '*', '/', 'sin', 'cos', 'tan', 'sqrt']\n        opfun = [self.fadd, self.fsub, self.fmul, self.fdiv,\n                 self.fsin, self.fcos, self.ftan, self.sqrt]\n        self.opdic = dict(zip(oprts, opfun))\n\n    def fadd(self):\n        a = float(self.tmpopslist.pop())\n        b = float(self.tmpopslist.pop())\n        return b + a\n\n    def fsub(self):\n        a = float(self.tmpopslist.pop())\n        b = float(self.tmpopslist.pop())\n        return b - a\n\n    def fmul(self):\n        a = float(self.tmpopslist.pop())\n        b = float(self.tmpopslist.pop())\n        return  b * a\n\n    def fdiv(self):\n        a = float(self.tmpopslist.pop())\n        b = float(self.tmpopslist.pop())\n        if a == 0:\n            print(\"The dividend must not be zero.\")\n        return b / a\n\n    def fsin(self):\n        a = float(self.tmpopslist.pop())\n        return math.sin(a)\n\n    def fcos(self):\n        a = float(self.tmpopslist.pop())\n        return math.cos(a)\n\n    def ftan(self):\n        a = float(self.tmpopslist.pop())\n        return math.tan(a)\n\n    def sqrt(self):\n        a = float(self.tmpopslist.pop())\n        if a < 0:\n            print('Input of sqrt must be a positive number.')\n        return math.sqrt(a)\n\n    def __str__(self):\n        return ' '.join(reversed(self.opslist))\n\n    @classmethod\n    def solve_rpn(cls, istr):\n        \"\"\" solve rpn expression\n\n            USAGE: solve_rpn(rpnstr)\n            :param rpnstr: rpn string\n            return: calculated result\n        \"\"\"\n        return cls(istr).solve()\n\n    def solve(self):\n        popflag = True\n        self.tmpopslist = []\n        while len(self.opslist) > 1:\n\n            while popflag:\n                try:\n                    op = self.opslist.pop()\n                    self.tmpopslist.append(op)\n                    try:\n                        float(op)\n                    except:\n                        popflag = False\n                except IndexError:\n                    return None\n\n            try:\n                oprt = self.tmpopslist.pop()\n                tmpr = self.opdic[oprt]()\n            except (IndexError, ValueError, KeyError, ZeroDivisionError):\n                return None\n            self.opslist.append('{result:.20f}'.format(result = tmpr))\n\n            popflag = True\n\n        try:\n            return float(self.opslist[0])\n        except:\n            return None\n                \ndef test():\n    istr1 = '1 2 + 3 * sin'\n    rpnins1 = Rpn(istr1)\n    print(rpnins1)\n    print(rpnins1.solve())\n\n    istr2 = '1 2 + 3 * cos'\n    rpnins2 = Rpn(istr2)\n    print(rpnins2)\n    print(rpnins2.solve())\n\n    istr3 = '10,3,1,2,/,*,-,tan'\n    rpnins3 = Rpn(istr3, ',')\n    print(rpnins3)\n    print(rpnins3.solve())\n\n    istr4 = '0.2 10.24 pi * 180 / * 10.24 pi * 180 / sin /'\n    rpnins4 = Rpn(istr4)\n    print(rpnins4)\n    print(rpnins4.solve())\n\n    istr5 = '0.2 10.24 pi * 180 / * 10.24 pi * 180'\n    rpnins5 = Rpn(istr5)\n    print(rpnins5)\n    print(rpnins5.solve())\n\ndef main():\n    test()\n\nif __name__ == '__main__':\n    main()\n",
+        "setup.py": "#!/usr/bin/env python\n\nfrom setuptools import find_packages, setup\nimport os\n\nappScriptsName = ['pyrpn']\nappScripts = [os.path.join('scripts', scriptname) for scriptname in appScriptsName]\n\nsetup(\n        name = \"pyrpn\",\n        version = \"1.0.3\",\n        description = \"rpn calculator\",\n        long_description = \"solve reverse polish notation expression\\n\" + \n        \"shell command: 'pyrpn' could be called to do rpn calculation.\",\n        platforms = ['Linux'],\n        author = \"Tong Zhang\",\n        author_email = \"zhangtong@sinap.ac.cn\",\n        license = \"MIT\",\n        url = 'https://github.com/Archman/pyrpn',\n        packages = find_packages(exclude=['tests*']),\n        scripts = appScripts,\n        classifiers=[\n            \"Programming Language :: Python\",\n        ],\n)\n",
+        "tests/test_main.py": "# -*- coding: utf-8 -*-\n\nimport unittest\nimport math\n\nfrom pyrpn.rpn import Rpn\n\n\nNPRC = 12\n\nclass TestRpn(unittest.TestCase):\n    def test_repr(self):\n        istr1 = '1 2 + 3 * sin'\n        rpnins1 = Rpn(istr1)\n        self.assertEqual(istr1, str(rpnins1))\n\n    def test_rpn_simple1(self):\n        self.assertAlmostEqual(2, Rpn('1 1 +').solve(), places=NPRC)\n\n    def test_rpn_simple2(self):\n        self.assertAlmostEqual(1.5, Rpn('0.5 1 2 + *').solve(), places=NPRC)\n\n    def test_rpn_func1(self):\n        istr1 = '1 2 + 3 * sin'\n        rpnins1 = Rpn(istr1)\n        self.assertAlmostEqual(rpnins1.solve(), math.sin(3*3), places=NPRC)\n\n    def test_rpn_func2(self):\n        istr3 = '10 3 1 2 / * - tan'\n        rpnins3 = Rpn(istr3)\n        self.assertAlmostEqual(rpnins3.solve(), math.tan(10-3*(1.0/2.0)), places=NPRC)\n\n    def test_rpn_sep(self):\n        istr3 = '10,3,1,2,/,*,-,tan'\n        rpnins3 = Rpn(istr3, ',')\n        self.assertAlmostEqual(rpnins3.solve(), math.tan(10-3*(1.0/2.0)), places=NPRC)\n\n    def test_rpn_complex(self):\n        istr4 = '0.2 10.24 pi * 180 / * 10.24 pi * 180 / sin /'\n        rpnins4 = Rpn(istr4)\n        self.assertAlmostEqual(rpnins4.solve(),\n                0.2*(10.24*math.pi)/180/math.sin(10.24*math.pi/180), places=NPRC)\n\n    def test_rpn_const_pi(self):\n        self.assertAlmostEqual(Rpn('pi').solve(), 3.14159265359, places=NPRC)\n        self.assertAlmostEqual(Rpn('PI').solve(), 3.14159265359, places=NPRC)\n\n    def test_rpn_solve_str(self):\n        self.assertAlmostEqual(Rpn.solve_rpn('2 cos'), math.cos(2), places=NPRC)\n\n    def test_rpn_sqrt(self):\n        self.assertAlmostEqual(Rpn('4.0 sqrt').solve(), math.sqrt(4.0), places=NPRC)\n        self.assertAlmostEqual(Rpn('2.0 sqrt').solve(), math.sqrt(2.0), places=NPRC)\n        self.assertIsNone(Rpn('-1.0 sqrt').solve())\n",
+        "tests/testing/test.py": "from __future__ import print_function\nfrom pyrpn.rpn import Rpn\n\n\ndef test():\n    istr1 = '1 2 + 3 * sin'\n    rpnins1 = Rpn(istr1)\n    print(rpnins1)\n    print(rpnins1.solve())\n\n    istr2 = '1 2 + 3 * cos'\n    rpnins2 = Rpn(istr2)\n    print(rpnins2)\n    print(rpnins2.solve())\n\n    istr3 = '10,3,1,2,/,*,-,tan'\n    rpnins3 = Rpn(istr3, ',')\n    print(rpnins3)\n    print(rpnins3.solve())\n\n    istr4 = '0.2 10.24 pi * 180 / * 10.24 pi * 180 / sin /'\n    rpnins4 = Rpn(istr4)\n    print(rpnins4.solve())\n\n    istr5 = '0.2 10.24 pi * 180 / * 10.24 pi * 180 / sin /'\n    print(Rpn.solve_rpn(istr5))\n\ntest()\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "zhangt58/pyrpn",
+  "repository_url": "https://github.com/zhangt58/pyrpn",
+  "review_data": {
+    "base": {
+      "requirements-dev.txt": "nose\nnose-exclude\ncoverage\n"
+    },
+    "head": {
+      "requirements-dev.txt": "nose\nnose-exclude\ncoverage\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBkM2YzODkxZWY0MjBjZDljZWM3NTRiNDdhYzFlMzkxZTA3MzY5MDc3CnBhcmVudCA2ZmJjYjUyN2JlOTgwMWE5MWVjOTFmZmM1YmQyMTU1ZTRhZGM2NGM2CmF1dGhvciBUb25nIFpoYW5nIDx6aGFuZ3RAZnJpYi5tc3UuZWR1PiAxNTE1NjA5ODcxIC0wNTAwCmNvbW1pdHRlciBUb25nIFpoYW5nIDx6aGFuZ3RAZnJpYi5tc3UuZWR1PiAxNTE1NjA5ODcxIC0wNTAwCgpVcGRhdGUgUkVBRE1FLgo=",
+      "receipt": {
+        "commit": {
+          "message": "Update README.\n",
+          "parents": [
+            {
+              "sha": "6fbcb527be9801a91ec91ffc5bd2155e4adc64c6"
+            }
+          ],
+          "sha": "6a7f66fcc2d9184aec8ab52e8f7c538d717d9838",
+          "tree": {
+            "sha": "d3f3891ef420cd9cec754b47ac1e391e07369077"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "0056472619bbc0d398141a8a6f3c9b9198380341077b09a313d13e87feea0699",
+          "spdx": "MIT",
+          "text": "The MIT License (MIT)\n\nCopyright (c) 2016 Tong Zhang\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "pyrpn/__init__.py": "fd154539773da9f473d4393ce5453c7b6624535bfc0aa0a81e373e01ba15e019",
+          "pyrpn/rpn.py": "7098c315296c35cdd0a5c6e32b144077ddf78ed1fd6cc27fc9c14299f78efac5",
+          "setup.py": "8bd13e22fc2e97ffb1efc5d0078325f9b7116d7ef15b2e88027996ca55068947",
+          "tests/test_main.py": "6e22e48f3237c1e90103c39c2bc099888dd5fafee49b7a8e612944eb282fb523",
+          "tests/testing/test.py": "ec8b350173fb4d168c227c559befe8b002afdd4e8a3eb1f753cdc1cfeb605b38"
+        },
+        "tree": {
+          "sha": "d3f3891ef420cd9cec754b47ac1e391e07369077",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "1ae186227e5d74c4c172df8fb49b8f56b0286e41",
+              "size": 64,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "03f1fe8478718d3769cd2f04ea5a467ba1de8ae5",
+              "size": 154,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "d4b75c5fa7d23a375f9b53401e66ad7d9fef1b8a",
+              "size": 1077,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "5b727ed8dbd9c217fb375911fd8e57d10682d2ec",
+              "size": 990,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "pyrpn",
+              "sha": "5cb146d651291131f73e55fd9e3c20257324386d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "pyrpn/__init__.py",
+              "sha": "1cf372f9a30dcd5e7bb32b5cd7b483532ffeb44d",
+              "size": 18,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyrpn/rpn.py",
+              "sha": "d8ed347ba6834eb4ebb60dd5fe6d65af322ca6b4",
+              "size": 3515,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements-dev.txt",
+              "sha": "c455739bf6086af4471a3c37b60ce7cf3e6f15a4",
+              "size": 27,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "scripts",
+              "sha": "f75530daaa4d49629b6c09d21a8497db36a0397c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100755",
+              "path": "scripts/pyrpn",
+              "sha": "c52489eba95be100eeb120b01c656dac0b8d7fd1",
+              "size": 862,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "e77d7ab027f9b8a2042ce344797c2acf264fa069",
+              "size": 786,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "e9f1ae009355499391d9ca0d67e656f24e421b34",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/.coverage",
+              "sha": "6821e129f66f18912290f887565f6167a1d02f5a",
+              "size": 463,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/.noseids",
+              "sha": "5034cb2103cac1d913f4a5de50a53af4f90561df",
+              "size": 981,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/Makefile",
+              "sha": "3bfa9e32c617db605d1de885c78597938f1ddb83",
+              "size": 175,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/skiptests",
+              "sha": "038d718da6a1ebbc6a7780a96ed75a70cc2ad6e2",
+              "size": 8,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_main.py",
+              "sha": "4cd2c7003f1aae5d606b7ba121ba486811a28cda",
+              "size": 1824,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/testing",
+              "sha": "31a00b7df677ceaefbad308e8daf42e93eb2ffeb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/testing/.test.py.swp",
+              "sha": "669293308eaaa0167087a9c21adaa8191114ab47",
+              "size": 12288,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/testing/test.py",
+              "sha": "e768c53bbab85bed8fc6be57ec548ed62175da47",
+              "size": 601,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBjNjc4YWU4MmUzMjgyYWI1ODRlM2I3ZGNjNzczZjM0Y2JlZGVkMDc0CnBhcmVudCA2YTdmNjZmY2MyZDkxODRhZWM4YWI1MmU4ZjdjNTM4ZDcxN2Q5ODM4CmF1dGhvciBUb25nIFpoYW5nIDx6aGFuZ3RAZnJpYi5tc3UuZWR1PiAxNTE1NjkzODA0IC0wNTAwCmNvbW1pdHRlciBUb25nIFpoYW5nIDx6aGFuZ3RAZnJpYi5tc3UuZWR1PiAxNTE1NjkzODA0IC0wNTAwCgpBZGQgZXJyb3IgbWVzc2FnZXMgZm9yIGludmFsaWQgb3BlcmF0aW9ucy4K",
+      "receipt": {
+        "commit": {
+          "message": "Add error messages for invalid operations.\n",
+          "parents": [
+            {
+              "sha": "6a7f66fcc2d9184aec8ab52e8f7c538d717d9838"
+            }
+          ],
+          "sha": "a3a1a4b8dd8962f2932fe6790a89ec56e824dcf3",
+          "tree": {
+            "sha": "c678ae82e3282ab584e3b7dcc773f34cbeded074"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "0056472619bbc0d398141a8a6f3c9b9198380341077b09a313d13e87feea0699",
+          "spdx": "MIT",
+          "text": "The MIT License (MIT)\n\nCopyright (c) 2016 Tong Zhang\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "pyrpn/__init__.py": "fd154539773da9f473d4393ce5453c7b6624535bfc0aa0a81e373e01ba15e019",
+          "pyrpn/rpn.py": "0fd60cb3b6d0394494cbeb205fa86c244726ab6ab9d896e2a93616af646bc2b4",
+          "setup.py": "8bd13e22fc2e97ffb1efc5d0078325f9b7116d7ef15b2e88027996ca55068947",
+          "tests/test_main.py": "6e22e48f3237c1e90103c39c2bc099888dd5fafee49b7a8e612944eb282fb523",
+          "tests/testing/test.py": "ec8b350173fb4d168c227c559befe8b002afdd4e8a3eb1f753cdc1cfeb605b38"
+        },
+        "tree": {
+          "sha": "c678ae82e3282ab584e3b7dcc773f34cbeded074",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "1ae186227e5d74c4c172df8fb49b8f56b0286e41",
+              "size": 64,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "03f1fe8478718d3769cd2f04ea5a467ba1de8ae5",
+              "size": 154,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "d4b75c5fa7d23a375f9b53401e66ad7d9fef1b8a",
+              "size": 1077,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "5b727ed8dbd9c217fb375911fd8e57d10682d2ec",
+              "size": 990,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "pyrpn",
+              "sha": "a063acb445390bc1b2083a3a36dc5385cc305d87",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "pyrpn/__init__.py",
+              "sha": "1cf372f9a30dcd5e7bb32b5cd7b483532ffeb44d",
+              "size": 18,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyrpn/rpn.py",
+              "sha": "9e5d8b52c46d53804613b543ed00a797dfb9c36e",
+              "size": 3685,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements-dev.txt",
+              "sha": "c455739bf6086af4471a3c37b60ce7cf3e6f15a4",
+              "size": 27,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "scripts",
+              "sha": "f75530daaa4d49629b6c09d21a8497db36a0397c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100755",
+              "path": "scripts/pyrpn",
+              "sha": "c52489eba95be100eeb120b01c656dac0b8d7fd1",
+              "size": 862,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "e77d7ab027f9b8a2042ce344797c2acf264fa069",
+              "size": 786,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "e9f1ae009355499391d9ca0d67e656f24e421b34",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/.coverage",
+              "sha": "6821e129f66f18912290f887565f6167a1d02f5a",
+              "size": 463,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/.noseids",
+              "sha": "5034cb2103cac1d913f4a5de50a53af4f90561df",
+              "size": 981,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/Makefile",
+              "sha": "3bfa9e32c617db605d1de885c78597938f1ddb83",
+              "size": 175,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/skiptests",
+              "sha": "038d718da6a1ebbc6a7780a96ed75a70cc2ad6e2",
+              "size": 8,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_main.py",
+              "sha": "4cd2c7003f1aae5d606b7ba121ba486811a28cda",
+              "size": 1824,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/testing",
+              "sha": "31a00b7df677ceaefbad308e8daf42e93eb2ffeb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/testing/.test.py.swp",
+              "sha": "669293308eaaa0167087a9c21adaa8191114ab47",
+              "size": 12288,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/testing/test.py",
+              "sha": "e768c53bbab85bed8fc6be57ec548ed62175da47",
+              "size": 601,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

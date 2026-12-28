@@ -3,8 +3,8 @@
 This is the repository guide as of the semantic-flow study. The [current
 overview](../README.md), [lifecycle report](../datasets/lifecycle-flow-v1/README.md),
 [Safe Runner](../datasets/safe-runner-v1/README.md),
-[Atlas](../datasets/atlas-v1/README.md) and
-[Horizon](../datasets/horizon-v1/README.md) cover subsequent work.
+[Atlas](../datasets/atlas-v1/README.md),
+[Horizon](../datasets/horizon-v1/README.md) and the [Prism case study](PRISM_CASE_STUDY.md) cover subsequent work.
 Commands below run from the repository root.
 Historical validation numbers, scope and next steps describe their respective studies.
 

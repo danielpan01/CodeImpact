@@ -76,6 +76,7 @@ export type Comparison = Record<Side, string> & {
     lifecycle?: boolean;
     atlas?: boolean;
     horizon?: boolean;
+    prism?: boolean;
     questions?: import("./atlas-comparison").Step[];
     coverage?: string | null;
     inputs_sha256: string;

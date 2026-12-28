@@ -1,0 +1,390 @@
+{
+  "change_url": "https://github.com/sivakov512/python-markdown-full-yaml-metadata/commit/47901809db5ee1db7750bed96ada369c93a2f0a7",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_loaders.py::test_custom_loader",
+        "tests/test_metadata_parsing.py::test_meta_is_acceccable_before_parsing",
+        "tests/test_metadata_parsing.py::test_metadata_with_dicts",
+        "tests/test_metadata_parsing.py::test_metadata_with_lists",
+        "tests/test_metadata_parsing.py::test_plain_metadata",
+        "tests/test_metadata_parsing.py::test_without_metadata"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 6,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_loaders.py::test_custom_loader",
+        "tests/test_metadata_parsing.py::test_meta_is_acceccable_before_parsing",
+        "tests/test_metadata_parsing.py::test_metadata_with_dicts",
+        "tests/test_metadata_parsing.py::test_metadata_with_lists",
+        "tests/test_metadata_parsing.py::test_plain_metadata",
+        "tests/test_metadata_parsing.py::test_should_support_space_after_metadata_delimiter",
+        "tests/test_metadata_parsing.py::test_without_metadata"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 7,
+      "unparseable_files": []
+    }
+  },
+  "id": "prism_068",
+  "inputs": {
+    "base": {
+      "files": {
+        "full_yaml_metadata.py": "from typing import Any, Dict, List, Tuple\n\nimport yaml\nfrom markdown import Extension, Markdown\nfrom markdown.preprocessors import Preprocessor\n\n\nclass FullYamlMetadataExtension(Extension):\n    \"\"\"Extension for parsing YAML metadata part with Python-Markdown.\"\"\"\n\n    def __init__(self, **kwargs: Any):\n        self.config = {\n            \"yaml_loader\": [\n                yaml.FullLoader,\n                \"YAML loader to use. Default: yaml.FullLoader\",\n            ],\n        }\n        super().__init__(**kwargs)\n\n    def extendMarkdown(self, md: Markdown, *args: Any, **kwargs: Any) -> None:\n        md.registerExtension(self)\n        md.Meta = None  # type: ignore\n        md.preprocessors.register(\n            FullYamlMetadataPreprocessor(md, self.getConfigs()),\n            \"full_yaml_metadata\",\n            1,\n        )\n\n\nclass FullYamlMetadataPreprocessor(Preprocessor):\n    \"\"\"Preprocess markdown content with YAML metadata parsing.\n\n    YAML block is delimited by '---' at start and '...' or '---' at end.\n\n    \"\"\"\n\n    def __init__(self, md: Markdown, config: Dict[str, Any]):\n        super().__init__(md)\n        self.config = config\n\n    def run(self, lines: List[str]) -> List[str]:\n        meta_lines, lines = self.split_by_meta_and_content(lines)\n\n        loader = self.config.get(\"yaml_loader\", yaml.FullLoader)\n        self.md.Meta = yaml.load(\"\\n\".join(meta_lines), Loader=loader)\n        return lines\n\n    def split_by_meta_and_content(\n        self, lines: List[str]\n    ) -> Tuple[List[str], List[str]]:\n        meta_lines: List[str] = []\n        if lines[0] != \"---\":\n            return meta_lines, lines\n\n        lines.pop(0)\n        for line in lines:  # type: str\n            if line in (\"---\", \"...\"):\n                content_starts_at = lines.index(line) + 1\n                lines = lines[content_starts_at:]\n                break\n\n            meta_lines.append(line)\n\n        return meta_lines, lines\n\n\ndef makeExtension(*args: Any, **kwargs: Any) -> FullYamlMetadataExtension:\n    return FullYamlMetadataExtension(*args, **kwargs)\n",
+        "setup.py": "#!/usr/bin/env python3\nimport os\n\nfrom setuptools import setup\n\n\ndef read(fname: str) -> str:\n    with open(os.path.join(os.path.dirname(__file__), fname)) as _f:\n        return _f.read()\n\n\nsetup(\n    author=\"Nikita Sivakov\",\n    author_email=\"sivakov512@gmail.com\",\n    description=\"YAML metadata extension for Python-Markdown\",\n    install_requires=[\"Markdown~=3.0\", \"PyYAML~=5.0\"],\n    keywords=\"markdown yaml meta metadata\",\n    license=\"MIT\",\n    long_description=read(\"README.md\"),\n    long_description_content_type=\"text/markdown\",\n    name=\"markdown-full-yaml-metadata\",\n    py_modules=[\"full_yaml_metadata\"],\n    python_requires=\">=3.6\",\n    version=\"2.1.0\",\n    url=\"https://github.com/sivakov512/python-markdown-full-yaml-metadata\",\n    classifiers=[\n        \"Programming Language :: Python\",\n        \"Programming Language :: Python :: 3.6\",\n        \"Programming Language :: Python :: 3.7\",\n        \"Programming Language :: Python :: 3.8\",\n        \"Programming Language :: Python :: 3.9\",\n    ],\n)\n",
+        "tests/test_loaders.py": "import datetime\nimport typing\n\nimport markdown\nimport pytest\nimport yaml\n\nSOURCE = \"\"\"---\ntitle: What is Lorem Ipsum?\ncategory: Lorem Ipsum\ndate: 2020-01-01 10:00:00\nnum_comments: 5\n...\n\nLorem Ipsum is simply dummy text.\n\"\"\"\n\n\n@pytest.mark.parametrize(\n    \"loader, expected_meta\",\n    (\n        [\n            # Only loads the most basic YAML. All scalars are loaded as strings.\n            yaml.BaseLoader,\n            {\n                \"title\": \"What is Lorem Ipsum?\",\n                \"category\": \"Lorem Ipsum\",\n                \"date\": \"2020-01-01 10:00:00\",\n                \"num_comments\": \"5\",\n            },\n        ],\n        [\n            # Loads a subset of the YAML language, safely. This is recommended\n            # for loading untrusted input.\n            yaml.SafeLoader,\n            {\n                \"title\": \"What is Lorem Ipsum?\",\n                \"category\": \"Lorem Ipsum\",\n                \"date\": datetime.datetime(2020, 1, 1, 10, 0, 0),\n                \"num_comments\": 5,\n            },\n        ],\n        [\n            # Loads the full YAML language. Avoids arbitrary code execution,\n            # but still trivially exploitable. Do not use for untrusted data\n            # input.\n            yaml.FullLoader,\n            {\n                \"title\": \"What is Lorem Ipsum?\",\n                \"category\": \"Lorem Ipsum\",\n                \"date\": datetime.datetime(2020, 1, 1, 10, 0, 0),\n                \"num_comments\": 5,\n            },\n        ],\n    ),\n)\ndef test_custom_loader(\n    loader: typing.Any,\n    expected_meta: typing.Dict[str, typing.Any],\n) -> None:\n    md = markdown.Markdown(\n        extensions=[\"full_yaml_metadata\"],\n        extension_configs={\n            \"full_yaml_metadata\": {\n                \"yaml_loader\": loader,\n            }\n        },\n    )\n\n    md.convert(SOURCE)\n    assert md.Meta == expected_meta\n",
+        "tests/test_metadata_parsing.py": "import markdown\nimport pytest\n\n\n@pytest.mark.parametrize(\n    \"source, expected_meta, expected_body\",\n    (\n        [\n            \"\"\"---\ntitle: What is Lorem Ipsum?\ncategory: Lorem Ipsum\n...\n\nLorem Ipsum is simply dummy text.\n\"\"\",\n            {\"title\": \"What is Lorem Ipsum?\", \"category\": \"Lorem Ipsum\"},\n            \"<p>Lorem Ipsum is simply dummy text.</p>\",\n        ],\n        [\n            \"\"\"---\nTITLE: Where does it come from?\nAuthor: Sivakov Nikita\n---\n\nContrary to popular belief, Lorem Ipsum is...\n\"\"\",\n            {\"TITLE\": \"Where does it come from?\", \"Author\": \"Sivakov Nikita\"},\n            \"<p>Contrary to popular belief, Lorem Ipsum is...</p>\",\n        ],\n    ),\n)\ndef test_plain_metadata(source, expected_meta, expected_body):\n    md = markdown.Markdown(extensions=[\"full_yaml_metadata\"])\n\n    assert md.convert(source) == expected_body\n    assert md.Meta == expected_meta\n\n\n@pytest.mark.parametrize(\n    \"source, expected_meta, expected_body\",\n    (\n        [\n            \"\"\"---\ntitle: What is Lorem Ipsum?\ncategories:\n    - Lorem Ipsum\n    - Stupid posts\n...\n\nLorem Ipsum is simply dummy text.\n\"\"\",\n            {\n                \"title\": \"What is Lorem Ipsum?\",\n                \"categories\": [\"Lorem Ipsum\", \"Stupid posts\"],\n            },\n            \"<p>Lorem Ipsum is simply dummy text.</p>\",\n        ],\n        [\n            \"\"\"---\nTITLE: Where does it come from?\nAuthors:\n    - Sivakov Nikita\n    - Another Guy\n---\n\nContrary to popular belief, Lorem Ipsum is...\n\"\"\",\n            {\n                \"TITLE\": \"Where does it come from?\",\n                \"Authors\": [\"Sivakov Nikita\", \"Another Guy\"],\n            },\n            \"<p>Contrary to popular belief, Lorem Ipsum is...</p>\",\n        ],\n    ),\n)\ndef test_metadata_with_lists(source, expected_meta, expected_body):\n    md = markdown.Markdown(extensions=[\"full_yaml_metadata\"])\n\n    assert md.convert(source) == expected_body\n    assert md.Meta == expected_meta\n\n\n@pytest.mark.parametrize(\n    \"source, expected_meta, expected_body\",\n    (\n        [\n            \"\"\"---\ntitle: What is Lorem Ipsum?\ncategories:\n    first: Lorem Ipsum\n    second: Stupid posts\n...\n\nLorem Ipsum is simply dummy text.\n\"\"\",\n            {\n                \"title\": \"What is Lorem Ipsum?\",\n                \"categories\": {\n                    \"first\": \"Lorem Ipsum\",\n                    \"second\": \"Stupid posts\",\n                },\n            },\n            \"<p>Lorem Ipsum is simply dummy text.</p>\",\n        ],\n        [\n            \"\"\"---\nTITLE: Where does it come from?\nAuthors:\n    first: CryptoManiac\n    second: Another Guy\n---\n\nContrary to popular belief, Lorem Ipsum is...\n\"\"\",\n            {\n                \"TITLE\": \"Where does it come from?\",\n                \"Authors\": {\"first\": \"CryptoManiac\", \"second\": \"Another Guy\"},\n            },\n            \"<p>Contrary to popular belief, Lorem Ipsum is...</p>\",\n        ],\n    ),\n)\ndef test_metadata_with_dicts(source, expected_meta, expected_body):\n    md = markdown.Markdown(extensions=[\"full_yaml_metadata\"])\n\n    assert md.convert(source) == expected_body\n    assert md.Meta == expected_meta\n\n\n@pytest.mark.parametrize(\n    \"source, expected_body\",\n    (\n        [\n            \"Lorem Ipsum is simply dummy text.\",\n            \"<p>Lorem Ipsum is simply dummy text.</p>\",\n        ],\n        [\n            \"Contrary to popular belief, Lorem Ipsum is...\",\n            \"<p>Contrary to popular belief, Lorem Ipsum is...</p>\",\n        ],\n    ),\n)\ndef test_without_metadata(source, expected_body):\n    md = markdown.Markdown(extensions=[\"full_yaml_metadata\"])\n\n    assert md.convert(source) == expected_body\n    assert md.Meta is None\n\n\ndef test_meta_is_acceccable_before_parsing():\n    md = markdown.Markdown(extensions=[\"full_yaml_metadata\"])\n\n    assert md.Meta is None\n"
+      }
+    },
+    "head": {
+      "files": {
+        "full_yaml_metadata.py": "from typing import Any, Dict, List, Tuple\n\nimport yaml\nfrom markdown import Extension, Markdown\nfrom markdown.preprocessors import Preprocessor\n\n\nclass FullYamlMetadataExtension(Extension):\n    \"\"\"Extension for parsing YAML metadata part with Python-Markdown.\"\"\"\n\n    def __init__(self, **kwargs: Any):\n        self.config = {\n            \"yaml_loader\": [\n                yaml.FullLoader,\n                \"YAML loader to use. Default: yaml.FullLoader\",\n            ],\n        }\n        super().__init__(**kwargs)\n\n    def extendMarkdown(self, md: Markdown, *args: Any, **kwargs: Any) -> None:\n        md.registerExtension(self)\n        md.Meta = None  # type: ignore\n        md.preprocessors.register(\n            FullYamlMetadataPreprocessor(md, self.getConfigs()),\n            \"full_yaml_metadata\",\n            1,\n        )\n\n\nclass FullYamlMetadataPreprocessor(Preprocessor):\n    \"\"\"Preprocess markdown content with YAML metadata parsing.\n\n    YAML block is delimited by '---' at start and '...' or '---' at end.\n\n    \"\"\"\n\n    def __init__(self, md: Markdown, config: Dict[str, Any]):\n        super().__init__(md)\n        self.config = config\n\n    def run(self, lines: List[str]) -> List[str]:\n        meta_lines, lines = self.split_by_meta_and_content(lines)\n\n        loader = self.config.get(\"yaml_loader\", yaml.FullLoader)\n        self.md.Meta = yaml.load(\"\\n\".join(meta_lines), Loader=loader)\n        return lines\n\n    def split_by_meta_and_content(\n        self, lines: List[str]\n    ) -> Tuple[List[str], List[str]]:\n        meta_lines: List[str] = []\n        if lines[0].rstrip(\" \") != \"---\":\n            return meta_lines, lines\n\n        lines.pop(0)\n        for line in lines:  # type: str\n            if line.rstrip(\" \") in (\"---\", \"...\"):\n                content_starts_at = lines.index(line) + 1\n                lines = lines[content_starts_at:]\n                break\n\n            meta_lines.append(line)\n\n        return meta_lines, lines\n\n\ndef makeExtension(*args: Any, **kwargs: Any) -> FullYamlMetadataExtension:\n    return FullYamlMetadataExtension(*args, **kwargs)\n",
+        "setup.py": "#!/usr/bin/env python3\nimport os\n\nfrom setuptools import setup\n\n\ndef read(fname: str) -> str:\n    with open(os.path.join(os.path.dirname(__file__), fname)) as _f:\n        return _f.read()\n\n\nsetup(\n    author=\"Nikita Sivakov\",\n    author_email=\"sivakov512@gmail.com\",\n    description=\"YAML metadata extension for Python-Markdown\",\n    install_requires=[\"Markdown~=3.0\", \"PyYAML~=5.0\"],\n    keywords=\"markdown yaml meta metadata\",\n    license=\"MIT\",\n    long_description=read(\"README.md\"),\n    long_description_content_type=\"text/markdown\",\n    name=\"markdown-full-yaml-metadata\",\n    py_modules=[\"full_yaml_metadata\"],\n    python_requires=\">=3.6\",\n    version=\"2.1.0\",\n    url=\"https://github.com/sivakov512/python-markdown-full-yaml-metadata\",\n    classifiers=[\n        \"Programming Language :: Python\",\n        \"Programming Language :: Python :: 3.6\",\n        \"Programming Language :: Python :: 3.7\",\n        \"Programming Language :: Python :: 3.8\",\n        \"Programming Language :: Python :: 3.9\",\n    ],\n)\n",
+        "tests/test_loaders.py": "import datetime\nimport typing\n\nimport markdown\nimport pytest\nimport yaml\n\nSOURCE = \"\"\"---\ntitle: What is Lorem Ipsum?\ncategory: Lorem Ipsum\ndate: 2020-01-01 10:00:00\nnum_comments: 5\n...\n\nLorem Ipsum is simply dummy text.\n\"\"\"\n\n\n@pytest.mark.parametrize(\n    \"loader, expected_meta\",\n    (\n        [\n            # Only loads the most basic YAML. All scalars are loaded as strings.\n            yaml.BaseLoader,\n            {\n                \"title\": \"What is Lorem Ipsum?\",\n                \"category\": \"Lorem Ipsum\",\n                \"date\": \"2020-01-01 10:00:00\",\n                \"num_comments\": \"5\",\n            },\n        ],\n        [\n            # Loads a subset of the YAML language, safely. This is recommended\n            # for loading untrusted input.\n            yaml.SafeLoader,\n            {\n                \"title\": \"What is Lorem Ipsum?\",\n                \"category\": \"Lorem Ipsum\",\n                \"date\": datetime.datetime(2020, 1, 1, 10, 0, 0),\n                \"num_comments\": 5,\n            },\n        ],\n        [\n            # Loads the full YAML language. Avoids arbitrary code execution,\n            # but still trivially exploitable. Do not use for untrusted data\n            # input.\n            yaml.FullLoader,\n            {\n                \"title\": \"What is Lorem Ipsum?\",\n                \"category\": \"Lorem Ipsum\",\n                \"date\": datetime.datetime(2020, 1, 1, 10, 0, 0),\n                \"num_comments\": 5,\n            },\n        ],\n    ),\n)\ndef test_custom_loader(\n    loader: typing.Any,\n    expected_meta: typing.Dict[str, typing.Any],\n) -> None:\n    md = markdown.Markdown(\n        extensions=[\"full_yaml_metadata\"],\n        extension_configs={\n            \"full_yaml_metadata\": {\n                \"yaml_loader\": loader,\n            }\n        },\n    )\n\n    md.convert(SOURCE)\n    assert md.Meta == expected_meta\n",
+        "tests/test_metadata_parsing.py": "import markdown\nimport pytest\n\n\n@pytest.mark.parametrize(\n    \"source, expected_meta, expected_body\",\n    (\n        [\n            \"\"\"---\ntitle: What is Lorem Ipsum?\ncategory: Lorem Ipsum\n...\n\nLorem Ipsum is simply dummy text.\n\"\"\",\n            {\"title\": \"What is Lorem Ipsum?\", \"category\": \"Lorem Ipsum\"},\n            \"<p>Lorem Ipsum is simply dummy text.</p>\",\n        ],\n        [\n            \"\"\"---\nTITLE: Where does it come from?\nAuthor: Sivakov Nikita\n---\n\nContrary to popular belief, Lorem Ipsum is...\n\"\"\",\n            {\"TITLE\": \"Where does it come from?\", \"Author\": \"Sivakov Nikita\"},\n            \"<p>Contrary to popular belief, Lorem Ipsum is...</p>\",\n        ],\n    ),\n)\ndef test_plain_metadata(source, expected_meta, expected_body):\n    md = markdown.Markdown(extensions=[\"full_yaml_metadata\"])\n\n    assert md.convert(source) == expected_body\n    assert md.Meta == expected_meta\n\n\n@pytest.mark.parametrize(\n    \"source, expected_meta, expected_body\",\n    (\n        [\n            \"\"\"---\ntitle: What is Lorem Ipsum?\ncategories:\n    - Lorem Ipsum\n    - Stupid posts\n...\n\nLorem Ipsum is simply dummy text.\n\"\"\",\n            {\n                \"title\": \"What is Lorem Ipsum?\",\n                \"categories\": [\"Lorem Ipsum\", \"Stupid posts\"],\n            },\n            \"<p>Lorem Ipsum is simply dummy text.</p>\",\n        ],\n        [\n            \"\"\"---\nTITLE: Where does it come from?\nAuthors:\n    - Sivakov Nikita\n    - Another Guy\n---\n\nContrary to popular belief, Lorem Ipsum is...\n\"\"\",\n            {\n                \"TITLE\": \"Where does it come from?\",\n                \"Authors\": [\"Sivakov Nikita\", \"Another Guy\"],\n            },\n            \"<p>Contrary to popular belief, Lorem Ipsum is...</p>\",\n        ],\n    ),\n)\ndef test_metadata_with_lists(source, expected_meta, expected_body):\n    md = markdown.Markdown(extensions=[\"full_yaml_metadata\"])\n\n    assert md.convert(source) == expected_body\n    assert md.Meta == expected_meta\n\n\n@pytest.mark.parametrize(\n    \"source, expected_meta, expected_body\",\n    (\n        [\n            \"\"\"---\ntitle: What is Lorem Ipsum?\ncategories:\n    first: Lorem Ipsum\n    second: Stupid posts\n...\n\nLorem Ipsum is simply dummy text.\n\"\"\",\n            {\n                \"title\": \"What is Lorem Ipsum?\",\n                \"categories\": {\n                    \"first\": \"Lorem Ipsum\",\n                    \"second\": \"Stupid posts\",\n                },\n            },\n            \"<p>Lorem Ipsum is simply dummy text.</p>\",\n        ],\n        [\n            \"\"\"---\nTITLE: Where does it come from?\nAuthors:\n    first: CryptoManiac\n    second: Another Guy\n---\n\nContrary to popular belief, Lorem Ipsum is...\n\"\"\",\n            {\n                \"TITLE\": \"Where does it come from?\",\n                \"Authors\": {\"first\": \"CryptoManiac\", \"second\": \"Another Guy\"},\n            },\n            \"<p>Contrary to popular belief, Lorem Ipsum is...</p>\",\n        ],\n    ),\n)\ndef test_metadata_with_dicts(source, expected_meta, expected_body):\n    md = markdown.Markdown(extensions=[\"full_yaml_metadata\"])\n\n    assert md.convert(source) == expected_body\n    assert md.Meta == expected_meta\n\n\n@pytest.mark.parametrize(\n    \"source, expected_body\",\n    (\n        [\n            \"Lorem Ipsum is simply dummy text.\",\n            \"<p>Lorem Ipsum is simply dummy text.</p>\",\n        ],\n        [\n            \"Contrary to popular belief, Lorem Ipsum is...\",\n            \"<p>Contrary to popular belief, Lorem Ipsum is...</p>\",\n        ],\n    ),\n)\ndef test_without_metadata(source, expected_body):\n    md = markdown.Markdown(extensions=[\"full_yaml_metadata\"])\n\n    assert md.convert(source) == expected_body\n    assert md.Meta is None\n\n\n@pytest.mark.parametrize(\n    \"source, expected_meta, expected_body\",\n    (\n        [\n            \"---\\n\"\n            \"title: What is Lorem Ipsum?\\n\"\n            \"---        \\n\"\n            \"Lorem Ipsum is simply dummy text.\\n\",\n            {\"title\": \"What is Lorem Ipsum?\"},\n            \"<p>Lorem Ipsum is simply dummy text.</p>\",\n        ],\n        [\n            \"---     \\n\"\n            \"title: What is Lorem Ipsum?\\n\"\n            \"---\\n\"\n            \"Lorem Ipsum is simply dummy text.\\n\",\n            {\"title\": \"What is Lorem Ipsum?\"},\n            \"<p>Lorem Ipsum is simply dummy text.</p>\",\n        ],\n    ),\n)\ndef test_should_support_space_after_metadata_delimiter(\n    source, expected_meta, expected_body\n):\n    md = markdown.Markdown(extensions=[\"full_yaml_metadata\"])\n\n    assert md.convert(source) == expected_body\n    assert md.Meta == expected_meta\n\n\ndef test_meta_is_acceccable_before_parsing():\n    md = markdown.Markdown(extensions=[\"full_yaml_metadata\"])\n\n    assert md.Meta is None\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "sivakov512/python-markdown-full-yaml-metadata",
+  "repository_url": "https://github.com/sivakov512/python-markdown-full-yaml-metadata",
+  "review_data": {
+    "base": {
+      "requirements.txt": "appdirs==1.4.4\nattrs==21.2.0\nblack==21.7b0\nclick==8.0.1\ncoverage==5.5\nfancycompleter==0.9.1\nflake8==3.9.2\nflake8-debugger==4.0.0\nflake8-isort==4.0.0\nflake8-print==4.0.0\nflake8-quotes==3.2.0\niniconfig==1.1.1\nisort==5.9.2\njedi==0.17.2\nMarkdown==3.3.4\nmccabe==0.6.1\nmypy==0.910\nmypy-extensions==0.4.3\npackaging==21.0\nparso==0.7.1\npathspec==0.9.0\npdbpp==0.10.3\npluggy==0.13.1\npy==1.10.0\npycodestyle==2.7.0\npyflakes==2.3.1\nPygments==2.9.0\npyparsing==2.4.7\npyrepl==0.9.0\npytest==6.2.4\npytest-cov==2.12.1\npython-jsonrpc-server==0.4.0\npython-language-server==0.36.2\nPyYAML==5.4.1\nregex==2021.7.6\nsix==1.16.0\ntestfixtures==6.18.0\ntoml==0.10.2\ntomli==1.0.4\ntypes-Markdown==3.3.0\ntypes-PyYAML==5.4.3\ntyping-extensions==3.10.0.0\nujson==4.0.2\nwmctrl==0.4\n"
+    },
+    "head": {
+      "requirements.txt": "appdirs==1.4.4\nattrs==21.2.0\nblack==21.7b0\nclick==8.0.1\ncoverage==5.5\nfancycompleter==0.9.1\nflake8==3.9.2\nflake8-debugger==4.0.0\nflake8-isort==4.0.0\nflake8-print==4.0.0\nflake8-quotes==3.2.0\niniconfig==1.1.1\nisort==5.9.2\njedi==0.17.2\nMarkdown==3.3.4\nmccabe==0.6.1\nmypy==0.910\nmypy-extensions==0.4.3\npackaging==21.0\nparso==0.7.1\npathspec==0.9.0\npdbpp==0.10.3\npluggy==0.13.1\npy==1.10.0\npycodestyle==2.7.0\npyflakes==2.3.1\nPygments==2.9.0\npyparsing==2.4.7\npyrepl==0.9.0\npytest==6.2.4\npytest-cov==2.12.1\npython-jsonrpc-server==0.4.0\npython-language-server==0.36.2\nPyYAML==5.4.1\nregex==2021.7.6\nsix==1.16.0\ntestfixtures==6.18.0\ntoml==0.10.2\ntomli==1.0.4\ntypes-Markdown==3.3.0\ntypes-PyYAML==5.4.3\ntyping-extensions==3.10.0.0\nujson==4.0.2\nwmctrl==0.4\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA2MGY2MzFjMDYxODlmNTliZTliNDA3YmEyYWJiZTU0MTE2YjU2YmVlCnBhcmVudCBkNTdmZDAzNmRjYjQwZDIwYWViZTQ2NzQzMDk4MWVjN2EwY2ZkOTY0CmF1dGhvciBOaWtpdGEgU2l2YWtvdiA8c2l2YWtvdjUxMkBnbWFpbC5jb20+IDE2Mjc2ODMzMzggKzAzMDAKY29tbWl0dGVyIE5pa2l0YSBTaXZha292IDxzaXZha292NTEyQGdtYWlsLmNvbT4gMTYyNzY4MzMzOCArMDMwMAoKVXBncmFkZQo=",
+      "receipt": {
+        "commit": {
+          "message": "Upgrade\n",
+          "parents": [
+            {
+              "sha": "d57fd036dcb40d20aebe467430981ec7a0cfd964"
+            }
+          ],
+          "sha": "6f844908a00779c7979d284949b86fac2d931d47",
+          "tree": {
+            "sha": "60f631c06189f59be9b407ba2abbe54116b56bee"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "1bc3176c4560a2bdaff91dd038e38d6f9487665438a121d6765eeb3c0ec3954d",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2017 Nikita Sivakov\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "full_yaml_metadata.py": "f783b983c305e6d6296dae1516a2613a96d6461834cdfd2ae17a2f4805cbdc65",
+          "setup.py": "da2eb0981394ea596dd38c91c4f2818c289234a1be4e67b74f428da0fc2c4b2c",
+          "tests/test_loaders.py": "e14b79419d20bf9e4abdf7350c3789821948c7a622f6146b72c95b7ab53f5291",
+          "tests/test_metadata_parsing.py": "65b8ec6c5a77caa4b8539446ff96899839430291292445fd9ed9810464b2ff96"
+        },
+        "tree": {
+          "sha": "60f631c06189f59be9b407ba2abbe54116b56bee",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".flake8",
+              "sha": "c26b4348435524a4e5d6bfd4c1d9e3c77c73d759",
+              "size": 114,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "add376f34a5a4eb3197f17d3ca8f9fdb126269d2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "d1107c69b23a82ad7339e76464248f3bf61a70cb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/publish.yml",
+              "sha": "08a8ee8d7bf4deb9bf5a1ff9c2bea4211446dd32",
+              "size": 589,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/test.yml",
+              "sha": "2adafc049ec60d357d8bfb6dc932dd226ef424d5",
+              "size": 2184,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "d5bbd13a13bad92366568d7b3cadc606116f9796",
+              "size": 100,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".isort.cfg",
+              "sha": "5ebb9ef1e2cd14e29055857797f4ec22a5c1a53d",
+              "size": 121,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".mypy.ini",
+              "sha": "240e48f546fc12e83e4cb265bbd8388eabfc00b4",
+              "size": 69,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "20c9ee29bbf4f0346698ad24dd864465c5614d57",
+              "size": 1071,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "4fae91089a53f4470aebfd44833e36dcdba75971",
+              "size": 43,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "e5c860ed66bebb560ca5aab2278743cc5c437ee4",
+              "size": 2440,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "full_yaml_metadata.py",
+              "sha": "ef281a0baf5bc8679027c1bf8d6f5946b96b8fe4",
+              "size": 2060,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "cece72fb5934f43e838216e95c85e190434d3f03",
+              "size": 742,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "setup.py",
+              "sha": "2e08b9e6f31f8eea76b50e84d1231914d89953fd",
+              "size": 1009,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "shell.nix",
+              "sha": "3a6d216a107b59c89e4a124b97da78996a9bc1b6",
+              "size": 154,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "15263d634cef88240d8654a0c8229962f57bad70",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_loaders.py",
+              "sha": "abd27589218a996aba2601b5f43fc21d11486fde",
+              "size": 1845,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_metadata_parsing.py",
+              "sha": "058714b5d002b7dd325b16ba045d56251d24b249",
+              "size": 3770,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSAxNTM5ZTVhNmVkODBkNmUzZmE3Y2RiMDhjYmU1NDVmM2JlOTVhNjUzCnBhcmVudCA2Zjg0NDkwOGEwMDc3OWM3OTc5ZDI4NDk0OWI4NmZhYzJkOTMxZDQ3CmF1dGhvciBSZW15IExhdmFpbm5lIDxybGF2YWlubmVAYW50aWRvdC5uZXQ+IDE2Njk2NDQ4ODEgKzAxMDAKY29tbWl0dGVyIE5pa2l0YSBTaXZha292IDxzaXZha292NTEyQGljbG91ZC5jb20+IDE2NzMxMjUzMjggKzAxMDAKClN1cHBvcnQgc3BhY2UgYWZ0ZXIgbWV0YWRhdGEgZGVsaW1pdGF0aW9uCg==",
+      "receipt": {
+        "commit": {
+          "message": "Support space after metadata delimitation\n",
+          "parents": [
+            {
+              "sha": "6f844908a00779c7979d284949b86fac2d931d47"
+            }
+          ],
+          "sha": "47901809db5ee1db7750bed96ada369c93a2f0a7",
+          "tree": {
+            "sha": "1539e5a6ed80d6e3fa7cdb08cbe545f3be95a653"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "1bc3176c4560a2bdaff91dd038e38d6f9487665438a121d6765eeb3c0ec3954d",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2017 Nikita Sivakov\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "full_yaml_metadata.py": "194a8e6525afc7bbf7064e49e0e2e3b696894d48ccbb1d185d16bfa6bfa14aaa",
+          "setup.py": "da2eb0981394ea596dd38c91c4f2818c289234a1be4e67b74f428da0fc2c4b2c",
+          "tests/test_loaders.py": "e14b79419d20bf9e4abdf7350c3789821948c7a622f6146b72c95b7ab53f5291",
+          "tests/test_metadata_parsing.py": "2dddbc626fa87c6e69d3aaccb0ed41315d43f23bae9f26518b103bd8350f61de"
+        },
+        "tree": {
+          "sha": "1539e5a6ed80d6e3fa7cdb08cbe545f3be95a653",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".flake8",
+              "sha": "c26b4348435524a4e5d6bfd4c1d9e3c77c73d759",
+              "size": 114,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "add376f34a5a4eb3197f17d3ca8f9fdb126269d2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "d1107c69b23a82ad7339e76464248f3bf61a70cb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/publish.yml",
+              "sha": "08a8ee8d7bf4deb9bf5a1ff9c2bea4211446dd32",
+              "size": 589,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/test.yml",
+              "sha": "2adafc049ec60d357d8bfb6dc932dd226ef424d5",
+              "size": 2184,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "d5bbd13a13bad92366568d7b3cadc606116f9796",
+              "size": 100,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".isort.cfg",
+              "sha": "5ebb9ef1e2cd14e29055857797f4ec22a5c1a53d",
+              "size": 121,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".mypy.ini",
+              "sha": "240e48f546fc12e83e4cb265bbd8388eabfc00b4",
+              "size": 69,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "20c9ee29bbf4f0346698ad24dd864465c5614d57",
+              "size": 1071,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "4fae91089a53f4470aebfd44833e36dcdba75971",
+              "size": 43,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "e5c860ed66bebb560ca5aab2278743cc5c437ee4",
+              "size": 2440,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "full_yaml_metadata.py",
+              "sha": "41883e9cee8e563a43a460853d122d5fe7101da0",
+              "size": 2084,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "cece72fb5934f43e838216e95c85e190434d3f03",
+              "size": 742,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "setup.py",
+              "sha": "2e08b9e6f31f8eea76b50e84d1231914d89953fd",
+              "size": 1009,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "shell.nix",
+              "sha": "3a6d216a107b59c89e4a124b97da78996a9bc1b6",
+              "size": 154,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "049409c7990352bedb4cf2a49fc1734767635e72",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_loaders.py",
+              "sha": "abd27589218a996aba2601b5f43fc21d11486fde",
+              "size": 1845,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_metadata_parsing.py",
+              "sha": "9128c729d3f6d9c4d142f11681ada1cf4147a67e",
+              "size": 4634,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

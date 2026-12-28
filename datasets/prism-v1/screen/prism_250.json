@@ -1,0 +1,431 @@
+{
+  "change_url": "https://github.com/and-semakin/flake8-pytestrail/commit/2dd9b0e583e2dd7693a91b2452f8a4d7609949d1",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_tr001.py::TestTR001.test_it_checks_file_for_tr001",
+        "tests/test_tr002.py::TestTR002.test_it_checks_file_for_tr002",
+        "tests/test_tr003.py::TestTR003.test_it_checks_file_for_tr003"
+      ],
+      "outside_discovery": {
+        "tests/samples/tr001.py::TestTR001.test_method_with_pytestrail_decorator": "unsupported_filename",
+        "tests/samples/tr001.py::TestTR001.test_method_with_pytestrail_decorator_with_another_decorators": "unsupported_filename",
+        "tests/samples/tr001.py::TestTR001.test_method_with_testrail_decorator": "unsupported_filename",
+        "tests/samples/tr001.py::TestTR001.test_method_without_pytestrail_decorator": "unsupported_filename",
+        "tests/samples/tr001.py::test_with_pytestrail_decorator": "unsupported_filename",
+        "tests/samples/tr001.py::test_with_pytestrail_decorator_with_another_decorators": "unsupported_filename",
+        "tests/samples/tr001.py::test_with_testrail_decorator": "unsupported_filename",
+        "tests/samples/tr001.py::test_without_pytestrail_decorator": "unsupported_filename",
+        "tests/samples/tr002.py::test_with_multiple_pytestrail_decorator": "unsupported_filename",
+        "tests/samples/tr002.py::test_with_multiple_testrail_decorator": "unsupported_filename",
+        "tests/samples/tr002.py::test_with_testrail_and_pytestrail_decorators": "unsupported_filename",
+        "tests/samples/tr003.py::test_with_empty_pytestrail_decorator": "unsupported_filename",
+        "tests/samples/tr003.py::test_with_empty_str_pytestrail_decorator": "unsupported_filename",
+        "tests/samples/tr003.py::test_with_empty_str_testrail_decorator": "unsupported_filename",
+        "tests/samples/tr003.py::test_with_empty_testrail_decorator": "unsupported_filename",
+        "tests/samples/tr003.py::test_with_int_pytestrail_decorator": "unsupported_filename",
+        "tests/samples/tr003.py::test_with_int_testrail_decorator": "unsupported_filename",
+        "tests/samples/tr003.py::test_with_numeric_str_pytestrail_decorator": "unsupported_filename",
+        "tests/samples/tr003.py::test_with_numeric_str_testrail_decorator": "unsupported_filename",
+        "tests/samples/tr003.py::test_with_two_str_pytestrail_decorator": "unsupported_filename",
+        "tests/samples/tr003.py::test_with_two_str_testrail_decorator": "unsupported_filename"
+      },
+      "test_shaped_definition_count": 24,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_tr001.py::TestTR001.test_it_checks_file_for_tr001",
+        "tests/test_tr002.py::TestTR002.test_it_checks_file_for_tr002",
+        "tests/test_tr003.py::TestTR003.test_it_checks_file_for_tr003"
+      ],
+      "outside_discovery": {
+        "tests/samples/tr001.py::TestTR001.test_method_with_pytestrail_decorator": "unsupported_filename",
+        "tests/samples/tr001.py::TestTR001.test_method_with_pytestrail_decorator_with_another_decorators": "unsupported_filename",
+        "tests/samples/tr001.py::TestTR001.test_method_with_testrail_decorator": "unsupported_filename",
+        "tests/samples/tr001.py::TestTR001.test_method_without_pytestrail_decorator": "unsupported_filename",
+        "tests/samples/tr001.py::test_with_pytestrail_decorator": "unsupported_filename",
+        "tests/samples/tr001.py::test_with_pytestrail_decorator_with_another_decorators": "unsupported_filename",
+        "tests/samples/tr001.py::test_with_testrail_decorator": "unsupported_filename",
+        "tests/samples/tr001.py::test_without_pytestrail_decorator": "unsupported_filename",
+        "tests/samples/tr002.py::test_with_multiple_pytestrail_decorator": "unsupported_filename",
+        "tests/samples/tr002.py::test_with_multiple_testrail_decorator": "unsupported_filename",
+        "tests/samples/tr002.py::test_with_testrail_and_pytestrail_decorators": "unsupported_filename",
+        "tests/samples/tr003.py::test_with_empty_pytestrail_decorator": "unsupported_filename",
+        "tests/samples/tr003.py::test_with_empty_str_pytestrail_decorator": "unsupported_filename",
+        "tests/samples/tr003.py::test_with_empty_str_testrail_decorator": "unsupported_filename",
+        "tests/samples/tr003.py::test_with_empty_testrail_decorator": "unsupported_filename",
+        "tests/samples/tr003.py::test_with_int_pytestrail_decorator": "unsupported_filename",
+        "tests/samples/tr003.py::test_with_int_testrail_decorator": "unsupported_filename",
+        "tests/samples/tr003.py::test_with_numeric_str_pytestrail_decorator": "unsupported_filename",
+        "tests/samples/tr003.py::test_with_numeric_str_testrail_decorator": "unsupported_filename",
+        "tests/samples/tr003.py::test_with_two_str_pytestrail_decorator": "unsupported_filename",
+        "tests/samples/tr003.py::test_with_two_str_testrail_decorator": "unsupported_filename"
+      },
+      "test_shaped_definition_count": 24,
+      "unparseable_files": []
+    }
+  },
+  "id": "prism_250",
+  "inputs": {
+    "base": {
+      "files": {
+        "flake8_pytestrail.py": "import ast\nimport re\nfrom functools import partial\nfrom typing import Any, Iterable, Iterator, NamedTuple, Tuple, cast\n\nimport attr\nimport pycodestyle\n\nTEST_FILE_PATTERN = \"test_[A-z0-9_]*.py$\"\nTEST_FUNCTION_PATTERN = \"test_\"\nTEST_CASE_PATTERN = r\"^C\\d+$\"\nEXPECTED_DECORATORS = {\"pytestrail.case\", \"testrail\"}\n\n\n__version__ = \"0.1.1\"\n\n\nFlake8Error = Tuple[int, int, str, Any]\n\n\n@attr.s(hash=False)\nclass PyTestRailChecker:\n    name = \"flake8-pytestrail\"\n    version = __version__\n\n    tree = attr.ib(default=None)\n    filename = attr.ib(default=\"(none)\")\n    lines = attr.ib(default=None)\n    visitor = attr.ib(init=False, default=attr.Factory(lambda: PyTestRailVisitor))\n\n    def run(self) -> Iterator[Flake8Error]:\n        if not re.search(TEST_FILE_PATTERN, self.filename):\n            return\n\n        if not self.tree or not self.lines:\n            self.load_file()\n        visitor = self.visitor(filename=self.filename, lines=self.lines)\n        visitor.visit(self.tree)\n        for e in visitor.errors:\n            if pycodestyle.noqa(self.lines[e.lineno - 1]):\n                continue\n\n            yield self.adapt_error(e)\n\n    @classmethod\n    def adapt_error(cls, e: \"ExtendedError\") -> Flake8Error:\n        \"\"\"Adapts the extended error namedtuple to be compatible with Flake8.\"\"\"\n        return e._replace(message=e.message.format(*e.vars))[:4]\n\n    def load_file(self) -> None:\n        \"\"\"Loads the file in a way that auto-detects source encoding and deals\n        with broken terminal encodings for stdin.\n\n        Stolen from flake8_import_order because it's good.\n        \"\"\"\n\n        if self.filename in (\"stdin\", \"-\", None):\n            self.filename = \"stdin\"\n            self.lines = pycodestyle.stdin_get_value().splitlines(True)\n        else:\n            self.lines = pycodestyle.readlines(self.filename)\n\n        if not self.tree:\n            self.tree = ast.parse(\"\".join(self.lines))\n\n\ndef _to_name_str(node: ast.AST) -> str:\n    # Turn Name and Attribute nodes to strings, e.g \"ValueError\" or\n    # \"pkg.mod.error\", handling any depth of attribute accesses.\n    if isinstance(node, ast.Name):\n        return node.id\n    assert isinstance(node, ast.Attribute)\n    return _to_name_str(node.value) + \".\" + node.attr\n\n\n@attr.s\nclass PyTestRailVisitor(ast.NodeVisitor):\n    filename = attr.ib()\n    lines = attr.ib()\n    node_stack = attr.ib(default=attr.Factory(list))\n    node_window = attr.ib(default=attr.Factory(list))\n    errors = attr.ib(default=attr.Factory(list))\n    futures = attr.ib(default=attr.Factory(set))\n\n    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:\n        # if function is not a test, skip it\n        if re.match(TEST_FUNCTION_PATTERN, node.name):\n            pytestrail_decorators = [\n                dec\n                for dec in cast(Iterable[ast.Call], node.decorator_list)\n                if _to_name_str(dec.func) in EXPECTED_DECORATORS\n            ]\n            if not pytestrail_decorators:\n                self.errors.append(TR001(node.lineno, node.col_offset))\n            elif len(pytestrail_decorators) > 1:\n                self.errors.append(TR002(node.lineno, node.col_offset))\n            else:\n                dec = pytestrail_decorators[0]\n                if dec.args:\n                    for arg in dec.args:\n                        if (\n                            not isinstance(arg, ast.Constant)\n                            or not isinstance(arg.value, str)\n                            or not re.match(TEST_CASE_PATTERN, arg.value)\n                        ):\n                            self.errors.append(\n                                TR003(\n                                    node.lineno,\n                                    node.col_offset,\n                                    vars=(TEST_CASE_PATTERN,),\n                                )\n                            )\n                else:\n                    self.errors.append(\n                        TR003(node.lineno, node.col_offset, vars=(TEST_CASE_PATTERN,))\n                    )\n\n        self.generic_visit(node)\n\n\nclass ExtendedError(NamedTuple):\n    lineno: int\n    col: int\n    message: str\n    type: Any\n    vars: Tuple[Any, ...]\n\n\nError = partial(partial, ExtendedError, type=PyTestRailChecker, vars=())\n\n\nTR001 = Error(message=\"TR001 Missing `@pytestrail.case()` decorator\")\nTR002 = Error(message=\"TR002 Multiple `@pytestrail.case()` decorators\")\nTR003 = Error(message='TR003 Test case ID should match \"{0}\" pattern')\n",
+        "tests/conftest.py": "import tempfile\nfrom pathlib import Path\nfrom typing import Iterator\n\nimport pytest\n\nfrom flake8_pytestrail import PyTestRailChecker\n\n\n@pytest.fixture(scope=\"module\")\ndef checker(request) -> Iterator[PyTestRailChecker]:\n    with tempfile.TemporaryDirectory() as d:\n        sample_name = request.module.sample_name\n        source_file = Path(\"tests/samples\") / sample_name\n        test_file = Path(d) / f\"test_{sample_name}\"\n\n        with source_file.open(\"r\") as src:\n            with test_file.open(\"w\") as dst:\n                dst.write(src.read())\n\n        c = PyTestRailChecker(filename=str(test_file))\n        yield c\n",
+        "tests/samples/tr001.py": "import pytest\n\nfrom pytest_testrail.plugin import pytestrail, testrail\n\n\ndef test_without_pytestrail_decorator() -> None:\n    assert True\n\n\n@pytestrail.case(\"C1\")\ndef test_with_pytestrail_decorator() -> None:\n    assert True\n\n\n@testrail(\"C1\")\ndef test_with_testrail_decorator() -> None:\n    assert True\n\n\n@pytestrail.case(\"C1\")\n@pytest.mark.parametrize()\n@pytest.mark.skip()\ndef test_with_pytestrail_decorator_with_another_decorators() -> None:\n    assert True\n\n\nclass TestTR001:\n    def test_method_without_pytestrail_decorator(self) -> None:\n        assert True\n\n    @pytestrail.case(\"C1\")\n    def test_method_with_pytestrail_decorator(self) -> None:\n        assert True\n\n    @testrail(\"C1\")\n    def test_method_with_testrail_decorator(self) -> None:\n        assert True\n\n    @pytestrail.case(\"C1\")\n    @pytest.mark.parametrize()\n    @pytest.mark.skip()\n    def test_method_with_pytestrail_decorator_with_another_decorators(self) -> None:\n        assert True\n",
+        "tests/samples/tr002.py": "from pytest_testrail.plugin import pytestrail, testrail\n\n\n@pytestrail.case(\"C1\")\n@pytestrail.case(\"C1\")\ndef test_with_multiple_pytestrail_decorator() -> None:\n    assert True\n\n\n@testrail(\"C1\")\n@testrail(\"C1\")\ndef test_with_multiple_testrail_decorator() -> None:\n    assert True\n\n\n@testrail(\"C1\")\n@pytestrail.case(\"C1\")\ndef test_with_testrail_and_pytestrail_decorators() -> None:\n    assert True\n",
+        "tests/samples/tr003.py": "from pytest_testrail.plugin import pytestrail, testrail\n\n\n@pytestrail.case()\ndef test_with_empty_pytestrail_decorator() -> None:\n    assert True\n\n\n@testrail()\ndef test_with_empty_testrail_decorator() -> None:\n    assert True\n\n\n@pytestrail.case(123)\ndef test_with_int_pytestrail_decorator() -> None:\n    assert True\n\n\n@testrail(123)\ndef test_with_int_testrail_decorator() -> None:\n    assert True\n\n\n@pytestrail.case(\"\")\ndef test_with_empty_str_pytestrail_decorator() -> None:\n    assert True\n\n\n@testrail(\"\")\ndef test_with_empty_str_testrail_decorator() -> None:\n    assert True\n\n\n@pytestrail.case(\"123\")\ndef test_with_numeric_str_pytestrail_decorator() -> None:\n    assert True\n\n\n@testrail(\"123\")\ndef test_with_numeric_str_testrail_decorator() -> None:\n    assert True\n\n\n@pytestrail.case(\"C123\", \"\")\ndef test_with_two_str_pytestrail_decorator() -> None:\n    assert True\n\n\n@testrail(\"C123\", \"\")\ndef test_with_two_str_testrail_decorator() -> None:\n    assert True\n",
+        "tests/test_tr001.py": "from flake8_pytestrail import PyTestRailChecker\n\nsample_name = \"tr001.py\"\n\n\nclass TestTR001:\n    def test_it_checks_file_for_tr001(self, checker: PyTestRailChecker) -> None:\n        r = checker.run()\n        errors = list(r)\n        assert len(errors) == 2\n        assert all(e[2].startswith(\"TR001\") for e in errors)\n        assert errors[0][0] == 6\n        assert errors[1][0] == 28\n",
+        "tests/test_tr002.py": "from flake8_pytestrail import PyTestRailChecker\n\nsample_name = \"tr002.py\"\n\n\nclass TestTR002:\n    def test_it_checks_file_for_tr002(self, checker: PyTestRailChecker) -> None:\n        r = checker.run()\n        errors = list(r)\n        assert len(errors) == 3\n        assert all(e[2].startswith(\"TR002\") for e in errors)\n        assert errors[0][0] == 6\n        assert errors[1][0] == 12\n        assert errors[2][0] == 18\n",
+        "tests/test_tr003.py": "from flake8_pytestrail import PyTestRailChecker\n\nsample_name = \"tr003.py\"\n\n\nclass TestTR003:\n    def test_it_checks_file_for_tr003(self, checker: PyTestRailChecker) -> None:\n        r = checker.run()\n        errors = list(r)\n        assert len(errors) == 10\n        assert all(e[2].startswith(\"TR003\") for e in errors)\n        assert errors[0][0] == 5\n        assert errors[1][0] == 10\n        assert errors[2][0] == 15\n        assert errors[3][0] == 20\n        assert errors[4][0] == 25\n        assert errors[5][0] == 30\n        assert errors[6][0] == 35\n        assert errors[7][0] == 40\n        assert errors[8][0] == 45\n        assert errors[9][0] == 50\n"
+      }
+    },
+    "head": {
+      "files": {
+        "flake8_pytestrail.py": "import ast\nimport re\nfrom functools import partial\nfrom typing import Any, Iterable, Iterator, NamedTuple, Tuple, cast\n\nimport attr\nimport pycodestyle\n\nTEST_FILE_PATTERN = \"test_[A-z0-9_]*.py$\"\nTEST_FUNCTION_PATTERN = \"test_\"\nTEST_CASE_PATTERN = r\"^C\\d+$\"\nEXPECTED_DECORATORS = {\"pytestrail.case\", \"testrail\"}\n\n\n__version__ = \"0.1.1\"\n\n\nFlake8Error = Tuple[int, int, str, Any]\n\n\n@attr.s(hash=False)\nclass PyTestRailChecker:\n    name = \"flake8-pytestrail\"\n    version = __version__\n\n    tree = attr.ib(default=None)\n    filename = attr.ib(default=\"(none)\")\n    lines = attr.ib(default=None)\n    visitor = attr.ib(init=False, default=attr.Factory(lambda: PyTestRailVisitor))\n\n    def run(self) -> Iterator[Flake8Error]:\n        if not re.search(TEST_FILE_PATTERN, self.filename):\n            return\n\n        if not self.tree or not self.lines:\n            self.load_file()\n        visitor = self.visitor(filename=self.filename, lines=self.lines)\n        visitor.visit(self.tree)\n        for e in visitor.errors:\n            if pycodestyle.noqa(self.lines[e.lineno - 1]):\n                continue\n\n            yield self.adapt_error(e)\n\n    @classmethod\n    def adapt_error(cls, e: \"ExtendedError\") -> Flake8Error:\n        \"\"\"Adapts the extended error namedtuple to be compatible with Flake8.\"\"\"\n        return e._replace(message=e.message.format(*e.vars))[:4]\n\n    def load_file(self) -> None:\n        \"\"\"Loads the file in a way that auto-detects source encoding and deals\n        with broken terminal encodings for stdin.\n\n        Stolen from flake8_import_order because it's good.\n        \"\"\"\n\n        if self.filename in (\"stdin\", \"-\", None):\n            self.filename = \"stdin\"\n            self.lines = pycodestyle.stdin_get_value().splitlines(True)\n        else:\n            self.lines = pycodestyle.readlines(self.filename)\n\n        if not self.tree:\n            self.tree = ast.parse(\"\".join(self.lines))\n\n\ndef _to_name_str(node: ast.AST) -> str:\n    # Turn Name and Attribute nodes to strings, e.g \"ValueError\" or\n    # \"pkg.mod.error\", handling any depth of attribute accesses.\n    if isinstance(node, ast.Name):\n        return node.id\n    assert isinstance(node, ast.Attribute)\n    return _to_name_str(node.value) + \".\" + node.attr\n\n\n@attr.s\nclass PyTestRailVisitor(ast.NodeVisitor):\n    filename = attr.ib()\n    lines = attr.ib()\n    node_stack = attr.ib(default=attr.Factory(list))\n    node_window = attr.ib(default=attr.Factory(list))\n    errors = attr.ib(default=attr.Factory(list))\n    futures = attr.ib(default=attr.Factory(set))\n\n    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:\n        # if function is not a test, skip it\n        if re.match(TEST_FUNCTION_PATTERN, node.name):\n            pytestrail_decorators = [\n                dec\n                for dec in cast(Iterable[ast.Call], node.decorator_list)\n                if _to_name_str(dec.func) in EXPECTED_DECORATORS\n            ]\n            if not pytestrail_decorators:\n                self.errors.append(TR001(node.lineno, node.col_offset))\n            elif len(pytestrail_decorators) > 1:\n                self.errors.append(TR002(node.lineno, node.col_offset))\n            else:\n                dec = pytestrail_decorators[0]\n                if dec.args:\n                    for arg in dec.args:\n                        if not (\n                            isinstance(arg, ast.Constant)\n                            and isinstance(arg.value, str)\n                            and re.match(TEST_CASE_PATTERN, arg.value)\n                        ) and not (\n                            isinstance(arg, ast.Str)\n                            and re.match(TEST_CASE_PATTERN, arg.s)\n                        ):\n                            self.errors.append(\n                                TR003(\n                                    node.lineno,\n                                    node.col_offset,\n                                    vars=(TEST_CASE_PATTERN,),\n                                )\n                            )\n                else:\n                    self.errors.append(\n                        TR003(node.lineno, node.col_offset, vars=(TEST_CASE_PATTERN,))\n                    )\n\n        self.generic_visit(node)\n\n\nclass ExtendedError(NamedTuple):\n    lineno: int\n    col: int\n    message: str\n    type: Any\n    vars: Tuple[Any, ...]\n\n\nError = partial(partial, ExtendedError, type=PyTestRailChecker, vars=())\n\n\nTR001 = Error(message=\"TR001 Missing `@pytestrail.case()` decorator\")\nTR002 = Error(message=\"TR002 Multiple `@pytestrail.case()` decorators\")\nTR003 = Error(message='TR003 Test case ID should match \"{0}\" pattern')\n",
+        "tests/conftest.py": "import tempfile\nfrom pathlib import Path\nfrom typing import Iterator\n\nimport pytest\n\nfrom flake8_pytestrail import PyTestRailChecker\n\n\n@pytest.fixture(scope=\"module\")\ndef checker(request) -> Iterator[PyTestRailChecker]:\n    with tempfile.TemporaryDirectory() as d:\n        sample_name = request.module.sample_name\n        source_file = Path(\"tests/samples\") / sample_name\n        test_file = Path(d) / f\"test_{sample_name}\"\n\n        with source_file.open(\"r\") as src:\n            with test_file.open(\"w\") as dst:\n                dst.write(src.read())\n\n        c = PyTestRailChecker(filename=str(test_file))\n        yield c\n",
+        "tests/samples/tr001.py": "import pytest\n\nfrom pytest_testrail.plugin import pytestrail, testrail\n\n\ndef test_without_pytestrail_decorator() -> None:\n    assert True\n\n\n@pytestrail.case(\"C1\")\ndef test_with_pytestrail_decorator() -> None:\n    assert True\n\n\n@testrail(\"C1\")\ndef test_with_testrail_decorator() -> None:\n    assert True\n\n\n@pytestrail.case(\"C1\")\n@pytest.mark.parametrize()\n@pytest.mark.skip()\ndef test_with_pytestrail_decorator_with_another_decorators() -> None:\n    assert True\n\n\nclass TestTR001:\n    def test_method_without_pytestrail_decorator(self) -> None:\n        assert True\n\n    @pytestrail.case(\"C1\")\n    def test_method_with_pytestrail_decorator(self) -> None:\n        assert True\n\n    @testrail(\"C1\")\n    def test_method_with_testrail_decorator(self) -> None:\n        assert True\n\n    @pytestrail.case(\"C1\")\n    @pytest.mark.parametrize()\n    @pytest.mark.skip()\n    def test_method_with_pytestrail_decorator_with_another_decorators(self) -> None:\n        assert True\n",
+        "tests/samples/tr002.py": "from pytest_testrail.plugin import pytestrail, testrail\n\n\n@pytestrail.case(\"C1\")\n@pytestrail.case(\"C1\")\ndef test_with_multiple_pytestrail_decorator() -> None:\n    assert True\n\n\n@testrail(\"C1\")\n@testrail(\"C1\")\ndef test_with_multiple_testrail_decorator() -> None:\n    assert True\n\n\n@testrail(\"C1\")\n@pytestrail.case(\"C1\")\ndef test_with_testrail_and_pytestrail_decorators() -> None:\n    assert True\n",
+        "tests/samples/tr003.py": "from pytest_testrail.plugin import pytestrail, testrail\n\n\n@pytestrail.case()\ndef test_with_empty_pytestrail_decorator() -> None:\n    assert True\n\n\n@testrail()\ndef test_with_empty_testrail_decorator() -> None:\n    assert True\n\n\n@pytestrail.case(123)\ndef test_with_int_pytestrail_decorator() -> None:\n    assert True\n\n\n@testrail(123)\ndef test_with_int_testrail_decorator() -> None:\n    assert True\n\n\n@pytestrail.case(\"\")\ndef test_with_empty_str_pytestrail_decorator() -> None:\n    assert True\n\n\n@testrail(\"\")\ndef test_with_empty_str_testrail_decorator() -> None:\n    assert True\n\n\n@pytestrail.case(\"123\")\ndef test_with_numeric_str_pytestrail_decorator() -> None:\n    assert True\n\n\n@testrail(\"123\")\ndef test_with_numeric_str_testrail_decorator() -> None:\n    assert True\n\n\n@pytestrail.case(\"C123\", \"\")\ndef test_with_two_str_pytestrail_decorator() -> None:\n    assert True\n\n\n@testrail(\"C123\", \"\")\ndef test_with_two_str_testrail_decorator() -> None:\n    assert True\n",
+        "tests/test_tr001.py": "from flake8_pytestrail import PyTestRailChecker\n\nsample_name = \"tr001.py\"\n\n\nclass TestTR001:\n    def test_it_checks_file_for_tr001(self, checker: PyTestRailChecker) -> None:\n        r = checker.run()\n        errors = list(r)\n        assert len(errors) == 2\n        assert all(e[2].startswith(\"TR001\") for e in errors)\n        assert errors[0][0] == 6\n        assert errors[1][0] == 28\n",
+        "tests/test_tr002.py": "from flake8_pytestrail import PyTestRailChecker\n\nsample_name = \"tr002.py\"\n\n\nclass TestTR002:\n    def test_it_checks_file_for_tr002(self, checker: PyTestRailChecker) -> None:\n        r = checker.run()\n        errors = list(r)\n        assert len(errors) == 3\n        assert all(e[2].startswith(\"TR002\") for e in errors)\n        assert errors[0][0] == 6\n        assert errors[1][0] == 12\n        assert errors[2][0] == 18\n",
+        "tests/test_tr003.py": "from flake8_pytestrail import PyTestRailChecker\n\nsample_name = \"tr003.py\"\n\n\nclass TestTR003:\n    def test_it_checks_file_for_tr003(self, checker: PyTestRailChecker) -> None:\n        r = checker.run()\n        errors = list(r)\n        assert len(errors) == 10\n        assert all(e[2].startswith(\"TR003\") for e in errors)\n        assert errors[0][0] == 5\n        assert errors[1][0] == 10\n        assert errors[2][0] == 15\n        assert errors[3][0] == 20\n        assert errors[4][0] == 25\n        assert errors[5][0] == 30\n        assert errors[6][0] == 35\n        assert errors[7][0] == 40\n        assert errors[8][0] == 45\n        assert errors[9][0] == 50\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "and-semakin/flake8-pytestrail",
+  "repository_url": "https://github.com/and-semakin/flake8-pytestrail",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[build-system]\nrequires = [\"poetry>=1.0\"]\nbuild-backend = \"poetry.masonry.api\"\n\n[tool.poetry]\nname = \"flake8-pytestrail\"\nversion = \"0.1.1\"\ndescription = \"Flake8 plugin to check for missing or wrong TestRail test identifiers\"\nauthors = [\"Andrey Semakin <and-semakin@ya.ru>\"]\nlicense = \"MIT\"\nreadme = \"README.md\"\nrepository = \"https://github.com/and-semakin/flake8-pytestrail\"\nhomepage = \"https://github.com/and-semakin/flake8-pytestrail\"\nkeywords = [\n  \"flake8\",\n  \"flake8-plugin\",\n  \"linting\",\n  \"linter\",\n  \"code quality\",\n  \"test\",\n  \"tests\",\n  \"testrail\",\n  \"pytest\"\n]\nclassifiers = [\n  \"Development Status :: 4 - Beta\",\n  \"Environment :: Console\",\n  \"Framework :: Flake8\",\n  \"License :: OSI Approved :: MIT License\",\n  \"Intended Audience :: Developers\",\n  \"Operating System :: OS Independent\",\n  \"Programming Language :: Python\",\n  \"Programming Language :: Python :: 3\",\n  \"Programming Language :: Python :: 3.6\",\n  \"Programming Language :: Python :: 3.7\",\n  \"Programming Language :: Python :: 3.8\",\n  \"Programming Language :: Python :: 3 :: Only\",\n  \"Topic :: Software Development :: Libraries :: Python Modules\",\n  \"Topic :: Software Development :: Quality Assurance\",\n]\n\n[tool.poetry.plugins.\"flake8.extension\"]\nTR = \"flake8_pytestrail:PyTestRailChecker\"\n\n[tool.poetry.dependencies]\npython = \"^3.6\"\nflake8 = \">=3.0.0\"\nattrs = \">=19.2.0\"\n\n[tool.poetry.dev-dependencies]\nblack = \"^19.10b0\"\nisort = \"^4.3.21\"\npytest = \"^5.4.1\"\nmypy = \"^0.770\"\n",
+      "setup.cfg": "[mypy]\nignore_missing_imports = True\n"
+    },
+    "head": {
+      "pyproject.toml": "[build-system]\nrequires = [\"poetry>=1.0\"]\nbuild-backend = \"poetry.masonry.api\"\n\n[tool.poetry]\nname = \"flake8-pytestrail\"\nversion = \"0.1.1\"\ndescription = \"Flake8 plugin to check for missing or wrong TestRail test identifiers\"\nauthors = [\"Andrey Semakin <and-semakin@ya.ru>\"]\nlicense = \"MIT\"\nreadme = \"README.md\"\nrepository = \"https://github.com/and-semakin/flake8-pytestrail\"\nhomepage = \"https://github.com/and-semakin/flake8-pytestrail\"\nkeywords = [\n  \"flake8\",\n  \"flake8-plugin\",\n  \"linting\",\n  \"linter\",\n  \"code quality\",\n  \"test\",\n  \"tests\",\n  \"testrail\",\n  \"pytest\"\n]\nclassifiers = [\n  \"Development Status :: 4 - Beta\",\n  \"Environment :: Console\",\n  \"Framework :: Flake8\",\n  \"License :: OSI Approved :: MIT License\",\n  \"Intended Audience :: Developers\",\n  \"Operating System :: OS Independent\",\n  \"Programming Language :: Python\",\n  \"Programming Language :: Python :: 3\",\n  \"Programming Language :: Python :: 3.6\",\n  \"Programming Language :: Python :: 3.7\",\n  \"Programming Language :: Python :: 3.8\",\n  \"Programming Language :: Python :: 3 :: Only\",\n  \"Topic :: Software Development :: Libraries :: Python Modules\",\n  \"Topic :: Software Development :: Quality Assurance\",\n]\n\n[tool.poetry.plugins.\"flake8.extension\"]\nTR = \"flake8_pytestrail:PyTestRailChecker\"\n\n[tool.poetry.dependencies]\npython = \"^3.6\"\nflake8 = \">=3.0.0\"\nattrs = \">=19.2.0\"\n\n[tool.poetry.dev-dependencies]\nblack = \"^19.10b0\"\nisort = \"^4.3.21\"\npytest = \"^5.4.1\"\nmypy = \"^0.770\"\n",
+      "setup.cfg": "[mypy]\nignore_missing_imports = True\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBkYThkYTQxNjBhNTBmYjkxN2ZkNTA2Yzc1OTczOTdkMjNmZjk0MjJjCnBhcmVudCBmZmI2ZjAyNWVjMTQ0Y2IxMmE5NTM2NjFhMWQyMzc4N2E1ZGE3ZTA2CmF1dGhvciBBbmRyZXkgU2VtYWtpbiA8YW5kLXNlbWFraW5AeWEucnU+IDE1ODY0MTkxOTcgKzA1MDAKY29tbWl0dGVyIEFuZHJleSBTZW1ha2luIDxhbmQtc2VtYWtpbkB5YS5ydT4gMTU4NjQxOTE5NyArMDUwMAoKUmVuYW1lIHRlc3QgdG8gdGVzdHMK",
+      "receipt": {
+        "commit": {
+          "message": "Rename test to tests\n",
+          "parents": [
+            {
+              "sha": "ffb6f025ec144cb12a953661a1d23787a5da7e06"
+            }
+          ],
+          "sha": "fecc5ea7e041cc151a0f4454996ccbb210741365",
+          "tree": {
+            "sha": "da8da4160a50fb917fd506c7597397d23ff9422c"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "3bb3426ebe1aa4d4a1f49cd92b1ddd161053a5f22a50f8497fe0f6e822eff1be",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2020 Andrey Semakin\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "flake8_pytestrail.py": "9ba489bbab87bb1175a698611271074cd73ad25f7a06e69894647a2258fc4ad6",
+          "tests/conftest.py": "e355e478ac7fc28e9fc76084c332b1824c25f26419b1e4817893a4f093779eda",
+          "tests/samples/tr001.py": "5787ff630a8b801e63ba83e8f77be54ae6b1a5098903196ef616c66101cd1140",
+          "tests/samples/tr002.py": "fb2283a3cc95fe62d2c02e859babc55ff276d37440b49fee77c72f64447f5a2f",
+          "tests/samples/tr003.py": "20072093ac8c1f0f6c54355b4f455ac6a468a69c0f55b14c6a5e545c86fff69c",
+          "tests/test_tr001.py": "66f2d2f5178fc6bd98deb217e3b0ed7e1c92b92f8bbc59e1e254389643f02282",
+          "tests/test_tr002.py": "5f1e33759c0b1602ed9446837d37becd234b64fcb22d899fa1f5315c90a3efb5",
+          "tests/test_tr003.py": "c72977348bd421f638a80a41b52bdf02d266272f475577bff869cddbed5cb885"
+        },
+        "tree": {
+          "sha": "da8da4160a50fb917fd506c7597397d23ff9422c",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "5b21ae1890ef2265651cbfafe7ca5c5e3a0895c6",
+              "size": 1822,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".isort.cfg",
+              "sha": "ba2778dc8ca7ca3268816639a2ea3c69df3405d8",
+              "size": 113,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "108a58b1d5de62db7566252a2fbe2c0c052c64e4",
+              "size": 1071,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "520fe95d19e571f41f1bb2cec643e41db27eb469",
+              "size": 794,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "flake8_pytestrail.py",
+              "sha": "fdc1a35df6c28627ac0a12befd9f3fc16792626c",
+              "size": 4474,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "56a2cb28563f50d8ad62450a6b397f59d025c7a6",
+              "size": 22922,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "4e1961f0c374f52fe82c21198eef94777e570cf1",
+              "size": 1447,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "976ba0294638950e865be3934cbeee3b6305ffd6",
+              "size": 37,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "051ad211ab83b68947da00852b950403e5516e31",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "fa034d7cbf699e23f3b0a8d825708ec49a27f76f",
+              "size": 623,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/samples",
+              "sha": "919dfe4fc831607a798b1a880c3fb2f0de472906",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/samples/tr001.py",
+              "sha": "e6678ef571f48a5c3fcacd35ac28670c83625460",
+              "size": 961,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/samples/tr002.py",
+              "sha": "411f6dc90b9bde54e6c9cfc8e8183447f1993b6f",
+              "size": 395,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/samples/tr003.py",
+              "sha": "ac3b448e783f348f7c0bf3a131a84808160a82ac",
+              "size": 961,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_tr001.py",
+              "sha": "d19d395ea2e9b060562bca32f3371e09ad10e551",
+              "size": 385,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_tr002.py",
+              "sha": "51e040f07ae46c68c1e9d4b8ad6eba8502f64207",
+              "size": 419,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_tr003.py",
+              "sha": "c31d2540323492228b7041f17ba6f6b5a343eeec",
+              "size": 658,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA4YThiMmEzMmZhNWVlNmI3NjAwZTNhOWRkNDZlMzVmOTI3ZjNkNTQ0CnBhcmVudCBmZWNjNWVhN2UwNDFjYzE1MWEwZjQ0NTQ5OTZjY2JiMjEwNzQxMzY1CmF1dGhvciBBbmRyZXkgU2VtYWtpbiA8YW5kLXNlbWFraW5AeWEucnU+IDE1ODY0NDgyNDYgKzA1MDAKY29tbWl0dGVyIEFuZHJleSBTZW1ha2luIDxhbmQtc2VtYWtpbkB5YS5ydT4gMTU4NjQ0ODI0NiArMDUwMAoKRml4IEFTVCBub2RlcyBmb3IgUHl0aG9uIDMuNiBhbmQgMy43Cg==",
+      "receipt": {
+        "commit": {
+          "message": "Fix AST nodes for Python 3.6 and 3.7\n",
+          "parents": [
+            {
+              "sha": "fecc5ea7e041cc151a0f4454996ccbb210741365"
+            }
+          ],
+          "sha": "2dd9b0e583e2dd7693a91b2452f8a4d7609949d1",
+          "tree": {
+            "sha": "8a8b2a32fa5ee6b7600e3a9dd46e35f927f3d544"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "3bb3426ebe1aa4d4a1f49cd92b1ddd161053a5f22a50f8497fe0f6e822eff1be",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2020 Andrey Semakin\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "flake8_pytestrail.py": "2644e695458b4920e6474cd21e5f7727900f3c584076070346d81f92dad83e15",
+          "tests/conftest.py": "e355e478ac7fc28e9fc76084c332b1824c25f26419b1e4817893a4f093779eda",
+          "tests/samples/tr001.py": "5787ff630a8b801e63ba83e8f77be54ae6b1a5098903196ef616c66101cd1140",
+          "tests/samples/tr002.py": "fb2283a3cc95fe62d2c02e859babc55ff276d37440b49fee77c72f64447f5a2f",
+          "tests/samples/tr003.py": "20072093ac8c1f0f6c54355b4f455ac6a468a69c0f55b14c6a5e545c86fff69c",
+          "tests/test_tr001.py": "66f2d2f5178fc6bd98deb217e3b0ed7e1c92b92f8bbc59e1e254389643f02282",
+          "tests/test_tr002.py": "5f1e33759c0b1602ed9446837d37becd234b64fcb22d899fa1f5315c90a3efb5",
+          "tests/test_tr003.py": "c72977348bd421f638a80a41b52bdf02d266272f475577bff869cddbed5cb885"
+        },
+        "tree": {
+          "sha": "8a8b2a32fa5ee6b7600e3a9dd46e35f927f3d544",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "5b21ae1890ef2265651cbfafe7ca5c5e3a0895c6",
+              "size": 1822,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".isort.cfg",
+              "sha": "ba2778dc8ca7ca3268816639a2ea3c69df3405d8",
+              "size": 113,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "108a58b1d5de62db7566252a2fbe2c0c052c64e4",
+              "size": 1071,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "520fe95d19e571f41f1bb2cec643e41db27eb469",
+              "size": 794,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "flake8_pytestrail.py",
+              "sha": "75f555bdcce3438bf924e19448f1c03aa3f0e47d",
+              "size": 4624,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "56a2cb28563f50d8ad62450a6b397f59d025c7a6",
+              "size": 22922,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "4e1961f0c374f52fe82c21198eef94777e570cf1",
+              "size": 1447,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "976ba0294638950e865be3934cbeee3b6305ffd6",
+              "size": 37,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "051ad211ab83b68947da00852b950403e5516e31",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "fa034d7cbf699e23f3b0a8d825708ec49a27f76f",
+              "size": 623,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/samples",
+              "sha": "919dfe4fc831607a798b1a880c3fb2f0de472906",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/samples/tr001.py",
+              "sha": "e6678ef571f48a5c3fcacd35ac28670c83625460",
+              "size": 961,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/samples/tr002.py",
+              "sha": "411f6dc90b9bde54e6c9cfc8e8183447f1993b6f",
+              "size": 395,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/samples/tr003.py",
+              "sha": "ac3b448e783f348f7c0bf3a131a84808160a82ac",
+              "size": 961,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_tr001.py",
+              "sha": "d19d395ea2e9b060562bca32f3371e09ad10e551",
+              "size": 385,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_tr002.py",
+              "sha": "51e040f07ae46c68c1e9d4b8ad6eba8502f64207",
+              "size": 419,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_tr003.py",
+              "sha": "c31d2540323492228b7041f17ba6f6b5a343eeec",
+              "size": 658,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

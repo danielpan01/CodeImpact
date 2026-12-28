@@ -37,7 +37,11 @@ const shortcuts = [
 ] as const;
 const pageSize = 40;
 const engines = (view: Comparison) =>
-  view.experiment?.horizon ? ["Atlas", "Horizon"] : ["Safe Runner", "Atlas"];
+  view.experiment?.prism
+    ? ["Horizon", "Prism"]
+    : view.experiment?.horizon
+      ? ["Atlas", "Horizon"]
+      : ["Safe Runner", "Atlas"];
 const rank = (d: ComparisonDetail) => (d.rank ? "#" + d.rank : "—");
 const fallback = (d: ComparisonDetail) =>
   !d.atlas && d.witness?.reason === "Conservative module/import dependency";
@@ -209,7 +213,13 @@ function Investigation({
             : "Without the listed assumption, this path does not support a new selection."}
         </p>
       )}
-      {atlas && <AtlasTimeline proof={atlas} />}
+      {atlas && (
+        <AtlasTimeline
+          proof={atlas}
+          prism={view.experiment?.prism}
+          changed={item.matches.added || item.matches.removed}
+        />
+      )}
       {candidate.routes && (
         <details className="horizon-cut">
           <summary>All bypassed operations</summary>
@@ -253,7 +263,13 @@ function Investigation({
             <ComparisonProof
               key={side}
               side={side}
-              engine={view[side]}
+              engine={
+                view.experiment?.prism
+                  ? engines(view)[side === "reference" ? 0 : 1] +
+                    " · " +
+                    view.candidate
+                  : view[side]
+              }
               detail={item.row[side]}
               budget={budget}
             />
@@ -381,6 +397,22 @@ export function AtlasInvestigation({
         </p>
         {fileInfo(budget)}
       </div>
+      {view.experiment?.prism && (
+        <details className="horizon-boundary">
+          <summary>Prism v1 · Projection matched · Offline only</summary>
+          <p>
+            Both engines use the {view.candidate} comparison. Prism keeps the
+            order of retained tests and appends new recommendations. A
+            withdrawal preserves the Horizon path under Compare engine records.
+          </p>
+          <p>
+            The reader checked the file against the bundled study, including
+            ranks and source ranges. Use offline replay to check the source.
+            Conditional paths require every listed assumption. Static paths
+            cannot establish execution or failure.
+          </p>
+        </details>
+      )}
       {view.experiment?.horizon && (
         <details className="horizon-boundary">
           <summary>Horizon v1 · Projection matched · Offline only</summary>

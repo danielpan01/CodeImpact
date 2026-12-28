@@ -1,0 +1,524 @@
+{
+  "change_url": "https://github.com/temmyzeus/text_explore/commit/7641e7cbc0efe705b294af7cf36c0337a6caeeb9",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_counts.py::test_count_chars",
+        "tests/test_counts.py::test_count_sentences",
+        "tests/test_counts.py::test_count_stopwords",
+        "tests/test_counts.py::test_count_syllables",
+        "tests/test_counts.py::test_count_words",
+        "tests/test_readability.py::test_flesch_kincaid_grade",
+        "tests/test_readability.py::test_flesch_reading_ease"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 7,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_counts.py::test_count_chars",
+        "tests/test_counts.py::test_count_sentences",
+        "tests/test_counts.py::test_count_stopwords",
+        "tests/test_counts.py::test_count_syllables",
+        "tests/test_counts.py::test_count_words",
+        "tests/test_readability.py::test_flesch_kincaid_grade",
+        "tests/test_readability.py::test_flesch_reading_ease"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 7,
+      "unparseable_files": []
+    }
+  },
+  "id": "prism_270",
+  "inputs": {
+    "base": {
+      "files": {
+        "tests/__init__.py": "",
+        "tests/config.py": "ERROR_RATE: int = 5\nTEST_UTILS_FILES_DIR: str = \"files\"\n",
+        "tests/test_counts.py": "\"\"\"Test's for the Counts Module.\"\"\"\n\nfrom pathlib import Path\n\nimport pytest\nfrom nltk.corpus import stopwords\nfrom nltk.tokenize import WordPunctTokenizer\n\nfrom text_explore.counts import (\n    count_words,\n    count_chars,\n    count_stopwords,\n    count_syllables,\n    count_sentences,\n)\nfrom . import config\n\n\ndef test_count_words():\n    sample_text_1 = \"It's a new day, get up and work.\"\n\n    sample_text_2 = (\n        \"Lorem ipsum dolor sit amet, et debet \"\n        \"errem nec. Sed labores maiorum abhorreant \"\n        \"ei. Vim mentitum explicari id, tota postulant \"\n        \"ullamcorper eos ei. Reque iriure detracto quo ne, \"\n        \"his dicat nulla salutandi ne. Est at malis nostrud \"\n        \"intellegebat, posse epicurei mea ut.\"\n    )\n\n    sample_text_3 = r\"\"\"\n            thanks undeletion was more than i'd hoped for i'm researching the \\\n            status of texas government including local government copyright \\\n            status but it's slow going apparently works of the florida government \\\n            are usually public domain but we don't have a similar article on \\\n            texas so i guess i'll have to research the old fashioned non lazy \\\n            actually reliable way or ask the copyright help desk like you \\\n            suggested in the meantime i'm using the fair use rationale since \\\n            it's valid while the image is used in an article thanks again.\n            \"\"\"\n\n    sample_text_4 = 211\n    tokenizer = WordPunctTokenizer()\n    assert count_words(sample_text_1) == 8\n    assert count_words(sample_text_2) == 42\n    assert count_words(sample_text_3, WordPunctTokenizer) == 111\n    assert count_words(sample_text_3, tokenizer) == 111\n\n    # assert TypeError is raised for invalid data type.\n    with pytest.raises(TypeError):\n        count_words(sample_text_4)\n\n    # assert AttributeError is raised for object with no .tokenize() method\n    with pytest.raises(AttributeError):\n        count_words(sample_text_1, object)\n\n\ndef test_count_chars():\n    sample_text_1 = \"Programmers love Hello World!!\"\n    sample_text_2 = [\"Hello\", \"World\"]\n    assert count_chars(sample_text_1) == 27\n    assert count_chars(sample_text_1, include_spaces=True) == 30\n\n    with pytest.raises(TypeError):\n        count_chars(sample_text_2)\n\n\ndef test_count_stopwords():\n    sample_text_1 = r\"\"\"\n                thanks undeletion was more than i'd hoped for i'm researching the \\\n                status of texas government including local government copyright \\\n                status but it's slow going apparently works of the florida government \\\n                are usually public domain but we don't have a similar article on \\\n                texas so i guess i'll have to research the old fashioned non lazy \\\n                actually reliable way or ask the copyright help desk like you \\\n                suggested in the meantime i'm using the fair use rationale since \\\n                it's valid while the image is used in an article thanks again.\n                \"\"\"\n\n    # test while using an iterable\n    def stopwords_gen():\n        stopwords_set = stopwords.words(\"english\")\n        for word in stopwords_set:\n            yield word\n\n    assert count_stopwords(sample_text_1) == 34\n\n\ndef test_count_syllables():\n    sample_syllable_counts = {\n        \"epidemic\": 4,\n        \"plagiarism\": 3,\n        \"bootlegging\": 3,\n        21: 23,\n        (1, 65, 34): 89,\n        546.7: 67,\n    }\n\n    for word, count in sample_syllable_counts.items():\n        if not isinstance(word, str):\n            with pytest.raises(TypeError):\n                syl_count = count_syllables(word)\n            continue  # make sure this `continue` keyword isn't under the context manager above.\n\n        syl_count = count_syllables(word)\n        assert syl_count == count\n\n\ndef test_count_sentences():\n    files_dir = Path(config.TEST_UTILS_FILES_DIR)\n    file_type = \"*.txt\"\n    error_rate = config.ERROR_RATE  # use error rate as +- 5\n\n    # counted manually\n    true_sentence_counts: dict[str, int] = {\n        \"article\": 26,\n        \"fiction_novel\": 267,\n        \"movie_review\": 32,\n        \"news_article\": 21,\n        \"young_adult_novel\": 40,\n    }\n\n    for file in files_dir.glob(file_type):\n        filename = file.stem\n        true_count = true_sentence_counts[filename]\n\n        with open(file, mode=\"r\") as f:\n            text = f.read()\n        assert (\n            (count_sentences(text) - error_rate)\n            <= true_count\n            <= (count_sentences(text) + error_rate)\n        )\n",
+        "tests/test_readability.py": "\"\"\"Test's for the Readability module.\"\"\"\n\nfrom pathlib import Path\n\nimport pytest\n\nfrom text_explore.readability import flesch_reading_ease, flesch_kincaid_grade\n\nfiles_dir = Path(\"files/\")\n\n\n@pytest.fixture(scope=\"module\")\ndef load_texts(files_dir: str = files_dir):\n    all_text = dict()\n\n    for file in files_dir.glob(\"*.txt\"):\n        with open(file, mode=\"r\") as f:\n            all_text[file.stem] = f.read()\n\n    return all_text\n\n\ndef test_flesch_reading_ease(load_texts):\n    error_rate = 3  # score should be +- error_rate\n    for name, text in load_texts.items():\n        score = flesch_reading_ease(text)\n        print(name, score)\n\n\ndef test_flesch_kincaid_grade(load_texts):\n    error_rate = 3  # score should be +- error_rate\n    for name, text in load_texts.items():\n        score = flesch_kincaid_grade(text)\n        print(name, score)\n",
+        "text_explore/__init__.py": "from .counts import (\n    count_words,\n    count_chars,\n    count_stopwords,\n    count_syllables,\n    count_sentences,\n)\nfrom .readability import flesch_reading_ease, flesch_kincaid_grade\n\n__version__ = \"0.0.1\"\n\nall = [\"counts\", \"readability\"]\n\n\nclass TextExplore:\n    def __init__(self, text: str) -> None:\n        self.text = text\n\n    def count_words(self):\n        return count_words(self.text)\n\n    def count_chars(self):\n        return count_chars(self.text)\n\n    def count_stopwords(self):\n        return count_stopwords(self.text)\n\n    def count_syllables(self):\n        return count_syllables(self.text)\n\n    def count_sentences(self):\n        return count_sentences(self.text)\n\n    def flesch_reading_ease(self):\n        return flesch_reading_ease(self.text)\n\n    def flesch_kincaid_grade(self):\n        return flesch_kincaid_grade(self.text)\n",
+        "text_explore/counts.py": "import re\nfrom typing import Iterable\n\nfrom nltk.corpus import stopwords\nfrom nltk.tokenize import sent_tokenize\nfrom tqdm import tqdm\n\n\ndef count_words(text: str, tokenizer=None) -> int:\n    \"\"\"\n    Count number of words in a text.\n\n    Arguments:\n    ---------\n    text: str\n        Text whose words are to be counted.\n    tokenizer: default=None\n        Object with a tokenize method. Either instantiated or not works. \\\n        If tokenizer is available, it is used to tokenize words before counted.\n\n    Returns:\n    -------\n    Number of Words: int\n        Length of words in text.\n    \"\"\"\n    # should text input be a text, or should it accept it as long as it can be changed to text??\n    if not isinstance(text, str):\n        raise TypeError(\"Text must be in string format not {}\".format(type(text)))\n\n    if tokenizer:\n        # assert hasattr(tokenizer, 'tokenize'), 'Tokenizer object must has a `tokenize` method!!'\n        # if tokenize object doesn't have a  tokenize method\n        if not hasattr(tokenizer, \"tokenize\"):\n            raise AttributeError(\"Tokenizer object must has a `tokenize` method!!\")\n\n        # ensure it works if class is instantiated or not\n        try:\n            text_tokens = tokenizer().tokenize(text)\n        except TypeError:\n            text_tokens = tokenizer.tokenize(text)\n        finally:\n            return len(text_tokens)\n    else:\n        text_tokens = text.split()\n\n    return len(text_tokens)\n\n\ndef count_chars(text: str, include_spaces=False) -> int:\n    \"\"\"\n    Count number of characters in a text.\n\n    Arguments:\n    ---------\n    text: str\n        Text whose words are to be counted.\n    include_spaces: bool, default=False\n        Count spaces as characters.\n\n    Returns:\n    -------\n    Number of Characters: int\n        Length of words in text.\n    \"\"\"\n    if not isinstance(text, str):\n        raise TypeError(\"Text must be in string format not {}\".format(type(text)))\n\n    if not include_spaces:\n        text = text.replace(\" \", \"\")  # replace space with no space\n\n    return len(text)\n\n\ndef count_stopwords(\n    text: str, language: str = \"english\", tokenizer=None, stopwords_set: Iterable = None\n) -> int:\n    \"\"\"\n    Count number of stopwords in a text.\n\n    Arguments:\n    ---------\n    text: str\n        Text whose words are to be counted.\n    language: str, default='english'\n        Language stopwords to use, this depends on the nltk available stopwords languages\n    tokenizer: default=None\n        Object with a tokenize method. Either instantiated or not works. \\\n        If tokenizer is available, it is used to tokenize words before counted.\n    stopwords_set: Iterable, default=None\n        An iterable (preferably a set) containing stopwords to use incase of using custom stopwords.\n\n    Returns:\n    -------\n    Number of Stopwords: int\n        Length of stopwords in text.\n    \"\"\"\n    if not isinstance(text, str):\n        raise TypeError(\"Text must be in string format not {}\".format(type(text)))\n\n    # nltk has an option of selecting the langauge, selecting english directly in code\n    # will make it segregated only for english language\n    if stopwords_set:\n        stopwords_set = set(\n            stopwords_set\n        )  # convert iterable to set eliminating duplicates and making it faster\n    else:\n        stopwords_set = set(stopwords.words(language))\n\n    if tokenizer:\n        # if tokenize object doesn't have a  tokenize method\n        if not hasattr(tokenizer, \"tokenize\"):\n            raise AttributeError(\"Tokenizer object must has a `tokenize` method!!\")\n\n        # ensure it works if class is instantiated or not\n        try:\n            text_tokens = tokenizer().tokenize(text)\n        except TypeError:\n            text_tokens = tokenizer.tokenize(text)\n        finally:\n            return len(text_tokens)\n    else:\n        text_tokens = text.split()\n\n    stopwords_count = len([word for word in tqdm(text_tokens) if word in stopwords_set])\n    return stopwords_count\n\n\ndef count_syllables(word: str) -> int:\n    \"\"\"Count number of syllables in a word.\n\n    Parameters:\n    ----------\n    word: str\n        Word to count syllables in.\n\n    Returns:\n    --------\n    syllables_count: int\n        Number of syllables in word\n    \"\"\"\n    if not isinstance(word, str):\n        raise TypeError(f\"Word should be a string, not a {type(word)}\")\n\n    word = word.lower()\n    count = 0\n    vowels = \"aeiouy\"\n    if word[0] in vowels:\n        count += 1\n    for index in range(1, len(word)):\n        if word[index] in vowels and word[index - 1] not in vowels:\n            count += 1\n    if word.endswith(\"e\"):\n        count -= 1\n    if count == 0:\n        count += 1\n    return count\n\n\ndef count_sentences(text: str) -> int:\n    \"\"\"\n    Count number of Sentences in a text.\n\n    Arguments:\n    ---------\n    text: str\n        Text to count sentences in.\n\n    Returns:\n    -------\n    n_sentences: int\n        Number of Sentences in text.\n    \"\"\"\n\n    sentence_tokens: list = sent_tokenize(text)\n    n_sentences = len(sentence_tokens)\n    return n_sentences\n",
+        "text_explore/readability.py": "\"\"\"Text explore `readability` module\"\"\"\n\nfrom typing import Union\n\nfrom .counts import count_syllables, count_sentences\nfrom .utils import _clip_scores\n\n\ndef flesch_reading_ease(text: str, tokenizer=None) -> float:\n    \"\"\"Get's the Flesch Reading Ease test score for text.\n\n    The Flesch-Kincaid Readability Tests are readability tests designed to \\\n    indicate how difficult a passage in English is to understand.\\\n    It was developed Rudolf Flesch in the year 1948.\n\n    Parameters:\n    ----------\n    text: str\n        Text to run test on.\n    tokenizer: default = None\n        Object with a tokenizer method to tokenize the text.\n\n    Returns:\n    -------\n    flesch_score: float\n    \"\"\"\n    assert isinstance(text, str), f\"Text must be a  string, not a {type(text)}\"\n\n    if tokenizer:\n        word_tokens = tokenizer.tokenize(text)\n        total_words: int = len(word_tokens)\n    else:\n        word_tokens = text.split()\n        total_words: int = len(word_tokens)\n\n    total_sentences: int = count_sentences(text)\n\n    total_syllables: int = sum([count_syllables(word) for word in word_tokens])\n\n    score = (\n        206.835\n        - (1.015 * (total_words / total_sentences))\n        - (84.6 * (total_syllables / total_words))\n    )\n    flesh_reading_ease_score = round(score, 1)\n    return _clip_scores(flesh_reading_ease_score, 100, 0)\n\n\ndef flesch_kincaid_grade(text: str, tokenizer=None) -> float:\n    \"\"\"Get's the Flesch-Kincaid Grade Level test score for text.\n\n    The Flesch-Kincaid Readability Tests are readability tests designed to \\\n    indicate how difficult a passage in English is to understand.\\\n    It was developed Rudolf Flesch in the year 1948.\n\n    Parameters:\n    ----------\n    text: str\n        Text to run test on\n    tokenizer: default = None\n        Object with a tokenizer method to tokenize the text.\n\n    Returns:\n    --------\n    flesch-kincaid grade level score: float\n    \"\"\"\n    assert isinstance(text, str), f\"Text must be a  string, not a {type(text)}\"\n\n    if tokenizer:\n        word_tokens = tokenizer.tokenize(text)\n        total_words: int = len(word_tokens)\n    else:\n        word_tokens = text.split()\n        total_words: int = len(word_tokens)\n\n    total_sentences: int = count_sentences(text)\n\n    total_syllables: int = sum([count_syllables(word) for word in word_tokens])\n\n    score = (\n        (0.39 * (total_words / total_sentences))\n        + (11.8 * (total_syllables / total_words))\n        - 15.59\n    )\n    flesch_kincaid_score = round(score, 1)\n    return flesch_kincaid_score\n",
+        "text_explore/utils.py": "def _clip_scores(score: float, max_: float, min_: float) -> float:\n    \"\"\"\n    Clip scores within range.\n\n    Arguments:\n    ---------\n    score: float\n        Score to ensure it's within range\n    max_: float\n        Maximum value possible\n    min_: float\n        Minimum value possible\n\n    Returns:\n    --------\n    clipped_score: float\n    \"\"\"\n    if score > max_:\n        return float(max_)\n    elif score < min_:\n        return float(min_)\n    else:\n        return float(score)\n"
+      }
+    },
+    "head": {
+      "files": {
+        "tests/__init__.py": "",
+        "tests/config.py": "ERROR_RATE: int = 5\nTEST_UTILS_FILES_DIR: str = \"files\"\n",
+        "tests/test_counts.py": "\"\"\"Test's for the Counts Module.\"\"\"\n\nfrom pathlib import Path\n\nimport pytest\nfrom nltk.corpus import stopwords\nfrom nltk.tokenize import WordPunctTokenizer\n\nfrom text_explore.counts import (\n    count_words,\n    count_chars,\n    count_stopwords,\n    count_syllables,\n    count_sentences,\n)\nfrom . import config\n\n\ndef test_count_words():\n    sample_text_1 = \"It's a new day, get up and work.\"\n\n    sample_text_2 = (\n        \"Lorem ipsum dolor sit amet, et debet \"\n        \"errem nec. Sed labores maiorum abhorreant \"\n        \"ei. Vim mentitum explicari id, tota postulant \"\n        \"ullamcorper eos ei. Reque iriure detracto quo ne, \"\n        \"his dicat nulla salutandi ne. Est at malis nostrud \"\n        \"intellegebat, posse epicurei mea ut.\"\n    )\n\n    sample_text_3 = r\"\"\"\n            thanks undeletion was more than i'd hoped for i'm researching the \\\n            status of texas government including local government copyright \\\n            status but it's slow going apparently works of the florida government \\\n            are usually public domain but we don't have a similar article on \\\n            texas so i guess i'll have to research the old fashioned non lazy \\\n            actually reliable way or ask the copyright help desk like you \\\n            suggested in the meantime i'm using the fair use rationale since \\\n            it's valid while the image is used in an article thanks again.\n            \"\"\"\n\n    sample_text_4 = 211\n    tokenizer = WordPunctTokenizer()\n    assert count_words(sample_text_1) == 8\n    assert count_words(sample_text_2) == 42\n    assert count_words(sample_text_3, WordPunctTokenizer) == 111\n    assert count_words(sample_text_3, tokenizer) == 111\n\n    # assert TypeError is raised for invalid data type.\n    with pytest.raises(TypeError):\n        count_words(sample_text_4)\n\n    # assert AttributeError is raised for object with no .tokenize() method\n    with pytest.raises(AttributeError):\n        count_words(sample_text_1, object)\n\n\ndef test_count_chars():\n    sample_text_1 = \"Programmers love Hello World!!\"\n    sample_text_2 = [\"Hello\", \"World\"]\n    assert count_chars(sample_text_1) == 27\n    assert count_chars(sample_text_1, include_spaces=True) == 30\n\n    with pytest.raises(TypeError):\n        count_chars(sample_text_2)\n\n\ndef test_count_stopwords():\n    sample_text_1 = r\"\"\"\n                thanks undeletion was more than i'd hoped for i'm researching the \\\n                status of texas government including local government copyright \\\n                status but it's slow going apparently works of the florida government \\\n                are usually public domain but we don't have a similar article on \\\n                texas so i guess i'll have to research the old fashioned non lazy \\\n                actually reliable way or ask the copyright help desk like you \\\n                suggested in the meantime i'm using the fair use rationale since \\\n                it's valid while the image is used in an article thanks again.\n                \"\"\"\n\n    # test while using an iterable\n    def stopwords_gen():\n        stopwords_set = stopwords.words(\"english\")\n        for word in stopwords_set:\n            yield word\n\n    assert count_stopwords(sample_text_1) == 34\n\n\ndef test_count_syllables():\n    sample_syllable_counts = {\n        \"epidemic\": 4,\n        \"plagiarism\": 3,\n        \"bootlegging\": 3,\n        21: 23,\n        (1, 65, 34): 89,\n        546.7: 67,\n    }\n\n    for word, count in sample_syllable_counts.items():\n        if not isinstance(word, str):\n            with pytest.raises(TypeError):\n                syl_count = count_syllables(word)\n            continue  # make sure this `continue` keyword isn't under the context manager above.\n\n        syl_count = count_syllables(word)\n        assert syl_count == count\n\n\ndef test_count_sentences():\n    files_dir = Path(config.TEST_UTILS_FILES_DIR)\n    file_type = \"*.txt\"\n    error_rate = config.ERROR_RATE  # use error rate as +- 5\n\n    # counted manually\n    true_sentence_counts: dict[str, int] = {\n        \"article\": 26,\n        \"fiction_novel\": 267,\n        \"movie_review\": 32,\n        \"news_article\": 21,\n        \"young_adult_novel\": 40,\n    }\n\n    for file in files_dir.glob(file_type):\n        filename = file.stem\n        true_count = true_sentence_counts[filename]\n\n        with open(file, mode=\"r\") as f:\n            text = f.read()\n        assert (\n            (count_sentences(text) - error_rate)\n            <= true_count\n            <= (count_sentences(text) + error_rate)\n        )\n",
+        "tests/test_readability.py": "\"\"\"Test's for the Readability module.\"\"\"\n\nfrom pathlib import Path\n\nimport pytest\n\nfrom text_explore.readability import flesch_reading_ease, flesch_kincaid_grade\n\nfiles_dir = Path(\"files/\")\n\n\n@pytest.fixture(scope=\"module\")\ndef load_texts(files_dir: str = files_dir):\n    all_text = dict()\n\n    for file in files_dir.glob(\"*.txt\"):\n        with open(file, mode=\"r\") as f:\n            all_text[file.stem] = f.read()\n\n    return all_text\n\n\ndef test_flesch_reading_ease(load_texts):\n    error_rate = 3  # score should be +- error_rate\n    for name, text in load_texts.items():\n        score = flesch_reading_ease(text)\n        print(name, score)\n\n\ndef test_flesch_kincaid_grade(load_texts):\n    error_rate = 3  # score should be +- error_rate\n    for name, text in load_texts.items():\n        score = flesch_kincaid_grade(text)\n        print(name, score)\n",
+        "text_explore/__init__.py": "from .counts import (\n    count_words,\n    count_chars,\n    count_stopwords,\n    count_syllables,\n    count_sentences,\n)\nfrom .readability import flesch_reading_ease, flesch_kincaid_grade\n\n__version__ = \"0.0.1\"\n\nall = [\"counts\", \"readability\"]\n\n\nclass TextExplore:\n    def __init__(self, text: str) -> None:\n        self.text = text\n\n    def count_words(self):\n        return count_words(self.text)\n\n    def count_chars(self):\n        return count_chars(self.text)\n\n    def count_stopwords(self):\n        return count_stopwords(self.text)\n\n    def count_syllables(self):\n        return count_syllables(self.text)\n\n    def count_sentences(self):\n        return count_sentences(self.text)\n\n    def flesch_reading_ease(self):\n        return flesch_reading_ease(self.text)\n\n    def flesch_kincaid_grade(self):\n        return flesch_kincaid_grade(self.text)\n",
+        "text_explore/counts.py": "import re\nfrom typing import Iterable\n\nfrom nltk.corpus import stopwords\nfrom nltk.tokenize import sent_tokenize\nfrom tqdm import tqdm\n\n\ndef count_words(text: str, tokenizer=None) -> int:\n    \"\"\"\n    Count number of words in a text.\n\n    Arguments:\n    ---------\n    text: str\n        Text whose words are to be counted.\n    tokenizer: default=None\n        Object with a tokenize method. Either instantiated or not works. \\\n        If tokenizer is available, it is used to tokenize words before counted.\n\n    Returns:\n    -------\n    Number of Words: int\n        Length of words in text.\n    \"\"\"\n    # should text input be a text, or should it accept it as long as it can be changed to text??\n    if not isinstance(text, str):\n        raise TypeError(\"Text must be in string format not {}\".format(type(text)))\n\n    if tokenizer:\n        # assert hasattr(tokenizer, 'tokenize'), 'Tokenizer object must has a `tokenize` method!!'\n        # if tokenize object doesn't have a  tokenize method\n        if not hasattr(tokenizer, \"tokenize\"):\n            raise AttributeError(\"Tokenizer object must has a `tokenize` method!!\")\n\n        # ensure it works if class is instantiated or not\n        try:\n            text_tokens = tokenizer().tokenize(text)\n        except TypeError:\n            text_tokens = tokenizer.tokenize(text)\n        finally:\n            return len(text_tokens)\n    else:\n        text_tokens = text.split()\n\n    return len(text_tokens)\n\n\ndef count_chars(text: str, include_spaces=False) -> int:\n    \"\"\"\n    Count number of characters in a text.\n\n    Arguments:\n    ---------\n    text: str\n        Text whose words are to be counted.\n    include_spaces: bool, default=False\n        Count spaces as characters.\n\n    Returns:\n    -------\n    Number of Characters: int\n        Length of words in text.\n    \"\"\"\n    if not isinstance(text, str):\n        raise TypeError(\"Text must be in string format not {}\".format(type(text)))\n\n    if not include_spaces:\n        text = text.replace(\" \", \"\")  # replace space with no space\n\n    return len(text)\n\n\ndef count_stopwords(\n    text: str, language: str = \"english\", tokenizer=None, stopwords_set: Iterable = None\n) -> int:\n    \"\"\"\n    Count number of stopwords in a text.\n\n    Arguments:\n    ---------\n    text: str\n        Text whose words are to be counted.\n    language: str, default='english'\n        Language stopwords to use, this depends on the nltk available stopwords languages\n    tokenizer: default=None\n        Object with a tokenize method. Either instantiated or not works. \\\n        If tokenizer is available, it is used to tokenize words before counted.\n    stopwords_set: Iterable, default=None\n        An iterable (preferably a set) containing stopwords to use incase of using custom stopwords.\n\n    Returns:\n    -------\n    Number of Stopwords: int\n        Length of stopwords in text.\n    \"\"\"\n    if not isinstance(text, str):\n        raise TypeError(\"Text must be in string format not {}\".format(type(text)))\n\n    # nltk has an option of selecting the langauge, selecting english directly in code\n    # will make it segregated only for english language\n    if stopwords_set:\n        stopwords_set = set(\n            stopwords_set\n        )  # convert iterable to set eliminating duplicates and making it faster\n    else:\n        stopwords_set = set(stopwords.words(language))\n\n    if tokenizer:\n        # if tokenize object doesn't have a  tokenize method\n        if not hasattr(tokenizer, \"tokenize\"):\n            raise AttributeError(\"Tokenizer object must has a `tokenize` method!!\")\n\n        # ensure it works if class is instantiated or not\n        try:\n            text_tokens = tokenizer().tokenize(text)\n        except TypeError:\n            text_tokens = tokenizer.tokenize(text)\n        finally:\n            return len(text_tokens)\n    else:\n        text_tokens = text.split()\n\n    stopwords_count = len([word for word in tqdm(text_tokens) if word in stopwords_set])\n    return stopwords_count\n\n\ndef count_syllables(word: str) -> int:\n    \"\"\"Count number of syllables in a word.\n\n    Parameters:\n    ----------\n    word: str\n        Word to count syllables in.\n\n    Returns:\n    --------\n    syllables_count: int\n        Number of syllables in word\n    \"\"\"\n    if not isinstance(word, str):\n        raise TypeError(f\"Word should be a string, not a {type(word)}\")\n\n    word = word.lower()\n    count = 0\n    vowels = \"aeiouy\"\n    if word[0] in vowels:\n        count += 1\n    for index in range(1, len(word)):\n        former_char = word[index - 1]\n        latter_char = word[index]\n\n        if (latter_char in vowels) and (former_char not in vowels):\n            count += 1\n    if word.endswith(\"e\"):\n        count -= 1\n    if count == 0:\n        count += 1\n    return count\n\n\ndef count_sentences(text: str) -> int:\n    \"\"\"\n    Count number of Sentences in a text.\n\n    Arguments:\n    ---------\n    text: str\n        Text to count sentences in.\n\n    Returns:\n    -------\n    n_sentences: int\n        Number of Sentences in text.\n    \"\"\"\n\n    sentence_tokens: list = sent_tokenize(text)\n    n_sentences = len(sentence_tokens)\n    return n_sentences\n",
+        "text_explore/readability.py": "\"\"\"Text explore `readability` module\"\"\"\n\nfrom typing import Union\n\nfrom .counts import count_syllables, count_sentences\nfrom .utils import _clip_scores\n\n\ndef flesch_reading_ease(text: str, tokenizer=None) -> float:\n    \"\"\"Get's the Flesch Reading Ease test score for text.\n\n    The Flesch-Kincaid Readability Tests are readability tests designed to \\\n    indicate how difficult a passage in English is to understand.\\\n    It was developed Rudolf Flesch in the year 1948.\n\n    Parameters:\n    ----------\n    text: str\n        Text to run test on.\n    tokenizer: default = None\n        Object with a tokenizer method to tokenize the text.\n\n    Returns:\n    -------\n    flesch_score: float\n    \"\"\"\n    assert isinstance(text, str), f\"Text must be a  string, not a {type(text)}\"\n\n    if tokenizer:\n        word_tokens = tokenizer.tokenize(text)\n        total_words: int = len(word_tokens)\n    else:\n        word_tokens = text.split()\n        total_words: int = len(word_tokens)\n\n    total_sentences: int = count_sentences(text)\n\n    total_syllables: int = sum([count_syllables(word) for word in word_tokens])\n\n    score = (\n        206.835\n        - (1.015 * (total_words / total_sentences))\n        - (84.6 * (total_syllables / total_words))\n    )\n    flesh_reading_ease_score = round(score, 1)\n    return _clip_scores(flesh_reading_ease_score, 100, 0)\n\n\ndef flesch_kincaid_grade(text: str, tokenizer=None) -> float:\n    \"\"\"Get's the Flesch-Kincaid Grade Level test score for text.\n\n    The Flesch-Kincaid Readability Tests are readability tests designed to \\\n    indicate how difficult a passage in English is to understand.\\\n    It was developed Rudolf Flesch in the year 1948.\n\n    Parameters:\n    ----------\n    text: str\n        Text to run test on\n    tokenizer: default = None\n        Object with a tokenizer method to tokenize the text.\n\n    Returns:\n    --------\n    flesch-kincaid grade level score: float\n    \"\"\"\n    assert isinstance(text, str), f\"Text must be a  string, not a {type(text)}\"\n\n    if tokenizer:\n        word_tokens = tokenizer.tokenize(text)\n        total_words: int = len(word_tokens)\n    else:\n        word_tokens = text.split()\n        total_words: int = len(word_tokens)\n\n    total_sentences: int = count_sentences(text)\n\n    total_syllables: int = sum([count_syllables(word) for word in word_tokens])\n\n    score = (\n        (0.39 * (total_words / total_sentences))\n        + (11.8 * (total_syllables / total_words))\n        - 15.59\n    )\n    flesch_kincaid_score = round(score, 1)\n    return flesch_kincaid_score\n",
+        "text_explore/utils.py": "def _clip_scores(score: float, max_: float, min_: float) -> float:\n    \"\"\"\n    Clip scores within range.\n\n    Arguments:\n    ---------\n    score: float\n        Score to ensure it's within range\n    max_: float\n        Maximum value possible\n    min_: float\n        Minimum value possible\n\n    Returns:\n    --------\n    clipped_score: float\n    \"\"\"\n    if score > max_:\n        return float(max_)\n    elif score < min_:\n        return float(min_)\n    else:\n        return float(score)\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "temmyzeus/text_explore",
+  "repository_url": "https://github.com/temmyzeus/text_explore",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[tool.poetry]\nname = \"text_explore\"\nversion = \"0.0.2\"\ndescription = \"A Python Package to perform Exploratory Data Analysis on Text Data.\"\nauthors = [\"Temiloluwa Awoyele <awoyeletemiloluwa@gmail.com>\"]\nreadme = \"README.md\"\nlicense = \"MIT\"\nhomepage = \"https://github.com/temmyzeus/text_explore\"\nrepository = \"https://github.com/temmyzeus/text_explore\"\ninclude = [\n    \"LICENSE\",\n]\n\n[tool.poetry.dependencies]\npython = \"^3.7\"\nnltk = \"3.6.6\"\n\n[tool.poetry.dev-dependencies]\nblack = \"^22.1.0\"\npytest = \"^7.1.1\"\n\n[build-system]\nrequires = [\"poetry-core @ git+https://github.com/python-poetry/poetry-core.git@master\"]\nbuild-backend = \"poetry.core.masonry.api\"\n",
+      "requirements.txt": "attrs==21.4.0\nblack==22.1.0\nclick==8.0.4\niniconfig==1.1.1\njoblib==1.1.0\nmypy-extensions==0.4.3\nnltk==3.6.6\npackaging==21.3\npathspec==0.9.0\npip==21.3.1\nplatformdirs==2.5.1\npluggy==1.0.0\npy==1.11.0\npyparsing==3.0.7\npytest==7.1.1\nregex==2022.3.15\nsetuptools==59.6.0\ntomli==2.0.1\ntqdm==4.63.0\ntyping_extensions==4.1.1\nwheel==0.37.0\n"
+    },
+    "head": {
+      "pyproject.toml": "[tool.poetry]\nname = \"text_explore\"\nversion = \"0.0.2\"\ndescription = \"A Python Package to perform Exploratory Data Analysis on Text Data.\"\nauthors = [\"Temiloluwa Awoyele <awoyeletemiloluwa@gmail.com>\"]\nreadme = \"README.md\"\nlicense = \"MIT\"\nhomepage = \"https://github.com/temmyzeus/text_explore\"\nrepository = \"https://github.com/temmyzeus/text_explore\"\ninclude = [\n    \"LICENSE\",\n]\n\n[tool.poetry.dependencies]\npython = \"^3.7\"\nnltk = \"3.6.6\"\n\n[tool.poetry.dev-dependencies]\nblack = \"^22.1.0\"\npytest = \"^7.1.1\"\n\n[build-system]\nrequires = [\"poetry-core @ git+https://github.com/python-poetry/poetry-core.git@master\"]\nbuild-backend = \"poetry.core.masonry.api\"\n",
+      "requirements.txt": "attrs==21.4.0\nblack==22.1.0\nclick==8.0.4\niniconfig==1.1.1\njoblib==1.1.0\nmypy-extensions==0.4.3\nnltk==3.6.6\npackaging==21.3\npathspec==0.9.0\npip==21.3.1\nplatformdirs==2.5.1\npluggy==1.0.0\npy==1.11.0\npyparsing==3.0.7\npytest==7.1.1\nregex==2022.3.15\nsetuptools==59.6.0\ntomli==2.0.1\ntqdm==4.63.0\ntyping_extensions==4.1.1\nwheel==0.37.0\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBhZTQ3N2IyNDdlNGYxNWNmOTVkODhjYjJjM2IzMjY1YmQ5N2JiYjEzCnBhcmVudCAwODBlNzllMmFjNDRhNzkxZTdhYTUwMTY1YzcwZTdlNGFmZmRiMDA0CmF1dGhvciBUZW1pbG9sdXdhIEF3b3llbGUgPGF3b3llbGV0ZW1pbG9sdXdhQGdtYWlsLmNvbT4gMTY0ODI0MTAyNyArMDEwMApjb21taXR0ZXIgVGVtaWxvbHV3YSBBd295ZWxlIDxhd295ZWxldGVtaWxvbHV3YUBnbWFpbC5jb20+IDE2NDgyNDEwMjcgKzAxMDAKCkNoYW5nZSBjb3VudF9zeWxsYWJsZXMgdG8gd29yZCBzcGVjaWZpYyBmdW5jdGlvbiBpbiBkb2MK",
+      "receipt": {
+        "commit": {
+          "message": "Change count_syllables to word specific function in doc\n",
+          "parents": [
+            {
+              "sha": "080e79e2ac44a791e7aa50165c70e7e4affdb004"
+            }
+          ],
+          "sha": "0d63d050111a1dbdbdefb86428422ca44dece096",
+          "tree": {
+            "sha": "ae477b247e4f15cf95d88cb2c3b3265bd97bbb13"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "1cfbe22a4db1d0cf4f2ada858925002629b9c886a7e104a7356bd181d7c82fc7",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2021 Temiloluwa Awoyele\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/config.py": "28aa77833b160fa07beef465134836c50cdf32070bdd6426f529844ab4052026",
+          "tests/test_counts.py": "98329bdbc8a3e1e1509d60fe5045f8ff86ea52598ee2aa2db572908bf0ba78ab",
+          "tests/test_readability.py": "4e532fdfc71904e9f82159b2ec91dae4f114c573c1084d10032125b9a2e9bd33",
+          "text_explore/__init__.py": "684be7d676abcba25968cccd6afc5f17c0c496138aae00a1418cd6f4fae7f135",
+          "text_explore/counts.py": "fcc84d6db25f2b5ff1ffd57708a8abd7b8fccd3b15f83895f34ef7b0cc5c8e3f",
+          "text_explore/readability.py": "9f462e3664f19633408662d3b0f93aa90389a5995188ffaf042540634b3ba005",
+          "text_explore/utils.py": "b28252de251e37366d28be6598f539c81ab71b26c823e1f645133550baa24f50"
+        },
+        "tree": {
+          "sha": "ae477b247e4f15cf95d88cb2c3b3265bd97bbb13",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "f9e302a8c925412b7504f2a56e41449b2d76c1db",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "890ac00b89dcd8fc263554bfd1af34930e1c7847",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/publish.yml",
+              "sha": "20d43fa04034c251966c579fd40917614ac0af30",
+              "size": 502,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/run-tests.yml",
+              "sha": "13eccd18ea4392cb9f6f148b7845d5f58082d11e",
+              "size": 494,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "ed8ebf583f771da9150c35db3955987b7d757904",
+              "size": 11,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "ba54454374162786e4c5a46a011528591b141b05",
+              "size": 1075,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "73c9ae0173746ebe9688bc496b48313ccaa55c2c",
+              "size": 2919,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "files",
+              "sha": "9b1519632069cd53d50ff88cebeff4dff0144024",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "files/article.txt",
+              "sha": "56684df7ca1eed435d64805fcacaa7a591fc6522",
+              "size": 3340,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "files/fiction_novel.txt",
+              "sha": "63fe687383cf85005a0c013955100146bb05cd85",
+              "size": 20139,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "files/movie_review.txt",
+              "sha": "ff98630345d6d1ebfb1385d04a64517a809449d7",
+              "size": 5127,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "files/news_article.txt",
+              "sha": "61a1494ff884e6bdd9857eb73eee0f8b31c41e88",
+              "size": 3236,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "files/young_adult_novel.txt",
+              "sha": "04385cf18783e723ca680e07937044e0d20c5033",
+              "size": 3758,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "a1126d2d5f18e2862703934f1e263d0b0f7eed1a",
+              "size": 26411,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "66cf820bfc73a2bf692da9380b58dd1f0519ab3f",
+              "size": 653,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "a47a0a03f26e979a0fe684f228c943be568e04ed",
+              "size": 328,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "270156413407fd9d6ade3ac6efe290a19e6841c1",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/config.py",
+              "sha": "afa517e280d28a7e706c368917940d85065d066a",
+              "size": 56,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_counts.py",
+              "sha": "b697fb639ca6f52e5a7da9512c1e540b21748805",
+              "size": 4526,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_readability.py",
+              "sha": "de3a3161780e03d54fc515a08e8ba09dc39d1281",
+              "size": 852,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "text_explore",
+              "sha": "66893572fc32a3bb90634fbe4f2c5f65be9cd625",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "text_explore/__init__.py",
+              "sha": "7a696c5f93e5efc90e3d3296ce67155821923e38",
+              "size": 853,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "text_explore/counts.py",
+              "sha": "cadfba8cce691411859b2e8379c96f970275c924",
+              "size": 5056,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "text_explore/readability.py",
+              "sha": "a6cc7872aad7d0754cd3c9cbbb2415a89629f794",
+              "size": 2543,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "text_explore/utils.py",
+              "sha": "72c15c6429adf44ab8d3717b68dc5136b797d6d9",
+              "size": 484,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSAwY2U3Y2EwOTU3MTBhZjNkMTE1MDQ5ZDRlZGZmMWU1NjQ5NjUwNWQyCnBhcmVudCAwZDYzZDA1MDExMWExZGJkYmRlZmI4NjQyODQyMmNhNDRkZWNlMDk2CnBhcmVudCAwYTM2Yzg2OTQyZGMzMmYyODkzOWQ3NGNiODY5OTQ4NmRkZWI0YjI2CmF1dGhvciBUZW1pbG9sdXdhIEF3b3llbGUgPGF3b3llbGV0ZW1pbG9sdXdhQGdtYWlsLmNvbT4gMTY0ODU1NTAyOCArMDEwMApjb21taXR0ZXIgVGVtaWxvbHV3YSBBd295ZWxlIDxhd295ZWxldGVtaWxvbHV3YUBnbWFpbC5jb20+IDE2NDg1NTUwMjggKzAxMDAKCk1lcmdlIGJyYW5jaCAnZml4X2NvdW50X3N5bGxhYmxlc19pc3N1ZXMnCg==",
+      "receipt": {
+        "commit": {
+          "message": "Merge branch 'fix_count_syllables_issues'\n",
+          "parents": [
+            {
+              "sha": "0d63d050111a1dbdbdefb86428422ca44dece096"
+            },
+            {
+              "sha": "0a36c86942dc32f28939d74cb8699486ddeb4b26"
+            }
+          ],
+          "sha": "7641e7cbc0efe705b294af7cf36c0337a6caeeb9",
+          "tree": {
+            "sha": "0ce7ca095710af3d115049d4edff1e56496505d2"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "1cfbe22a4db1d0cf4f2ada858925002629b9c886a7e104a7356bd181d7c82fc7",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2021 Temiloluwa Awoyele\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/config.py": "28aa77833b160fa07beef465134836c50cdf32070bdd6426f529844ab4052026",
+          "tests/test_counts.py": "98329bdbc8a3e1e1509d60fe5045f8ff86ea52598ee2aa2db572908bf0ba78ab",
+          "tests/test_readability.py": "4e532fdfc71904e9f82159b2ec91dae4f114c573c1084d10032125b9a2e9bd33",
+          "text_explore/__init__.py": "684be7d676abcba25968cccd6afc5f17c0c496138aae00a1418cd6f4fae7f135",
+          "text_explore/counts.py": "23755d12c73f8be38fcb3cd89cac4c1d19a54697499862e65700d01c3733816f",
+          "text_explore/readability.py": "9f462e3664f19633408662d3b0f93aa90389a5995188ffaf042540634b3ba005",
+          "text_explore/utils.py": "b28252de251e37366d28be6598f539c81ab71b26c823e1f645133550baa24f50"
+        },
+        "tree": {
+          "sha": "0ce7ca095710af3d115049d4edff1e56496505d2",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "f9e302a8c925412b7504f2a56e41449b2d76c1db",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "890ac00b89dcd8fc263554bfd1af34930e1c7847",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/publish.yml",
+              "sha": "20d43fa04034c251966c579fd40917614ac0af30",
+              "size": 502,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/run-tests.yml",
+              "sha": "13eccd18ea4392cb9f6f148b7845d5f58082d11e",
+              "size": 494,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "ed8ebf583f771da9150c35db3955987b7d757904",
+              "size": 11,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "ba54454374162786e4c5a46a011528591b141b05",
+              "size": 1075,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "73c9ae0173746ebe9688bc496b48313ccaa55c2c",
+              "size": 2919,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "files",
+              "sha": "9b1519632069cd53d50ff88cebeff4dff0144024",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "files/article.txt",
+              "sha": "56684df7ca1eed435d64805fcacaa7a591fc6522",
+              "size": 3340,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "files/fiction_novel.txt",
+              "sha": "63fe687383cf85005a0c013955100146bb05cd85",
+              "size": 20139,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "files/movie_review.txt",
+              "sha": "ff98630345d6d1ebfb1385d04a64517a809449d7",
+              "size": 5127,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "files/news_article.txt",
+              "sha": "61a1494ff884e6bdd9857eb73eee0f8b31c41e88",
+              "size": 3236,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "files/young_adult_novel.txt",
+              "sha": "04385cf18783e723ca680e07937044e0d20c5033",
+              "size": 3758,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "a1126d2d5f18e2862703934f1e263d0b0f7eed1a",
+              "size": 26411,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "66cf820bfc73a2bf692da9380b58dd1f0519ab3f",
+              "size": 653,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "a47a0a03f26e979a0fe684f228c943be568e04ed",
+              "size": 328,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "270156413407fd9d6ade3ac6efe290a19e6841c1",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/config.py",
+              "sha": "afa517e280d28a7e706c368917940d85065d066a",
+              "size": 56,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_counts.py",
+              "sha": "b697fb639ca6f52e5a7da9512c1e540b21748805",
+              "size": 4526,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_readability.py",
+              "sha": "de3a3161780e03d54fc515a08e8ba09dc39d1281",
+              "size": 852,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "text_explore",
+              "sha": "b4b592b702ab0fa9b3e55a9c6c4790080eee35f7",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "text_explore/__init__.py",
+              "sha": "7a696c5f93e5efc90e3d3296ce67155821923e38",
+              "size": 853,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "text_explore/counts.py",
+              "sha": "64c2096ba4d121c505e32e232df601f5351883de",
+              "size": 5129,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "text_explore/readability.py",
+              "sha": "a6cc7872aad7d0754cd3c9cbbb2415a89629f794",
+              "size": 2543,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "text_explore/utils.py",
+              "sha": "72c15c6429adf44ab8d3717b68dc5136b797d6d9",
+              "size": 484,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

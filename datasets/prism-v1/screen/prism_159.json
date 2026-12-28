@@ -1,0 +1,311 @@
+{
+  "change_url": "https://github.com/GeorgesAlkhouri/l3wtransformer/commit/da4a6023b9bd7d44d334fe62f43f182ecd8ba9b3",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_basic.py::Testl3wtransformerMethods.test_empty",
+        "tests/test_basic.py::Testl3wtransformerMethods.test_max_ngrams",
+        "tests/test_basic.py::Testl3wtransformerMethods.test_save_and_load",
+        "tests/test_basic.py::Testl3wtransformerMethods.test_scan_paragraphs",
+        "tests/test_basic.py::Testl3wtransformerMethods.test_texts_to_sequences",
+        "tests/test_basic.py::Testl3wtransformerMethods.test_word_to_ngrams",
+        "tests/test_benchmark.py::Testl3wtransformerBenchmark.test_benchmark"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 7,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_basic.py::Testl3wtransformerMethods.test_empty",
+        "tests/test_basic.py::Testl3wtransformerMethods.test_max_ngrams",
+        "tests/test_basic.py::Testl3wtransformerMethods.test_save_and_load",
+        "tests/test_basic.py::Testl3wtransformerMethods.test_scan_paragraphs",
+        "tests/test_basic.py::Testl3wtransformerMethods.test_texts_to_sequences",
+        "tests/test_basic.py::Testl3wtransformerMethods.test_word_to_ngrams",
+        "tests/test_benchmark.py::Testl3wtransformerBenchmark.test_benchmark"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 7,
+      "unparseable_files": []
+    }
+  },
+  "id": "prism_159",
+  "inputs": {
+    "base": {
+      "files": {
+        "l3wtransformer/__init__.py": "from .l3wtransformer import L3wTransformer\n",
+        "l3wtransformer/l3wtransformer.py": "import operator\nimport logging\nimport pickle\nfrom functools import reduce\n\nfrom pathos.multiprocessing import ProcessingPool as Pool\nfrom nltk.util import ngrams\n\n\nclass L3wTransformer:\n    \"\"\"\n    Parameters\n    ----------\n    max_ngrams : The upper bound of the top n most frequent ngrams to be used. If None use all containing ngrams.\n    ngram_size : The size of the ngrams.\n    lower : Should the ngrams be treated as lower char ngrams.\n    split_char : Delimeter for splitting strings into a list of words.\n    \"\"\"\n\n    def __init__(self, max_ngrams=50000, ngram_size=3, lower=True, split_char=None, parallelize=False):\n        self.ngram_size = ngram_size\n        self.lower = lower\n        self.split_char = split_char\n        self.max_ngrams = max_ngrams\n        self.indexed_lookup_table = {}\n        self.parallelize = parallelize\n\n    @staticmethod\n    def load(path):\n        with open(path, 'rb') as f:\n            dump_dict = pickle.load(f)\n\n        l3wt = L3wTransformer(\n            max_ngrams=dump_dict['max_ngrams'],\n            ngram_size=dump_dict['ngram_size'],\n            lower=dump_dict['lower'],\n            split_char=dump_dict['split_char'],\n            parallelize=dump_dict['parallelize']\n        )\n\n        l3wt.indexed_lookup_table = dump_dict['indexed_lookup_table']\n        return l3wt\n\n    ### Helper Start ###\n\n    def __flags_from_word(self, word):\n\n        # flags = []\n        #\n        # isIc = word[0].isupper()\n        # isUp = word.isupper()\n        # isLo = word.islower()\n        # isMc = not isIc or (not isUp and not isLo)\n        #\n        # if isIc and not isUp:\n        #     flags.append('ic')\n        # elif isIc and isUp:\n        #     flags.append('up')\n        # elif isLo:\n        #     flags.append('lo')\n        #\n        # if not word[1:].islower() and not word[1:].isupper() and word.isalpha():\n        #     # 'aB-' does not count as mixed word, only pure words which containing mixed cased chars are counting\n        #     flags.append('mc')\n\n        if word.lower() == word:\n            return ['lo']\n        elif word.upper() == word:\n            return ['up']\n        elif word[0].upper() == word[0]:\n            return ['ic']\n        else:\n            return ['mc']\n\n    def __flags_to_sequence(self, flags, base_value=0):\n        flag_seq = []\n\n        for flag in flags:\n            if flag == 'ic':\n                flag_seq.append(base_value + 1)\n            elif flag == 'up':\n                flag_seq.append(base_value + 2)\n            elif flag == 'lo':\n                flag_seq.append(base_value + 3)\n            elif flag == 'mc':\n                flag_seq.append(base_value + 4)\n            else:\n                raise Exception('Unkown flag value')\n\n        return flag_seq\n\n    ### Helper End ###\n\n    def save(self, path):\n        dump_dict = {\n            'ngram_size': self.ngram_size,\n            'lower': self.lower,\n            'split_char': self.split_char,\n            'max_ngrams': self.max_ngrams,\n            'indexed_lookup_table': self.indexed_lookup_table,\n            'parallelize': self.parallelize\n        }\n        with open(path, 'wb') as f:\n            pickle.dump(dump_dict, f)\n\n    def word_to_ngrams(self, word):\n        \"\"\"Returns a list of all n-gram possibilities of the given word.\"\"\"\n        if self.lower:\n            word = word.lower()\n        word = '<' + word + '>'\n        return list(map(lambda x: ''.join(x), list(ngrams(word, self.ngram_size))))\n\n    def scan_paragraphs(self, paragraphs):\n        \"\"\"Creates a lookup table from the given paragraphs, containing all\n        n-gram frequencies.\"\"\"\n        lookup_table = {}\n        paras_len = len(paragraphs)\n\n        if self.parallelize:\n            with Pool(None) as p:\n                paragraphs = p.map(lambda para: para.split(\n                    self.split_char), paragraphs)\n        else:\n            paragraphs = map(lambda para: para.split(\n                self.split_char), paragraphs)\n\n        def fill_lookup_table(lookup_table, words):\n            for w in words:\n                ngrams_w = self.word_to_ngrams(w)\n                for n in ngrams_w:\n                    if n in lookup_table:\n                        lookup_table[n] = lookup_table[n] + 1\n                    else:\n                        lookup_table[n] = 1\n            return lookup_table\n\n        lookup_table = reduce(fill_lookup_table, paragraphs, {})\n\n        return lookup_table\n\n    def text_to_sequence(self, text, indexed_lookup_table):\n        \"\"\"Transforms a list of strings into a list of integer sequences from\n        indexed lookup table.\"\"\"\n        trigrams = []\n\n        for word in text.split(self.split_char):\n            ngrams_w = self.word_to_ngrams(word)\n            flags = self.__flags_to_sequence(\n                self.__flags_from_word(word), base_value=self.max_ngrams)\n            trigrams.append((ngrams_w, flags))\n\n        seq = []\n        for trigram_tuple in trigrams:\n            for trigram in trigram_tuple[0]:\n                if trigram in indexed_lookup_table:\n                    seq.append(indexed_lookup_table[trigram])\n                else:\n                    logging.info(str(trigram) +\n                                 ' not in indexed lookup table.')\n            if seq:\n                for flag in trigram_tuple[1]:\n                    seq.append(flag)\n        return seq\n\n    def texts_to_sequences(self, texts):\n        \"\"\"Convenient method to tansform new texts into integer sequences.\"\"\"\n        if not texts:\n            return []\n\n        if self.parallelize:\n            with Pool(None) as p:\n                res = p.map(lambda text: self.text_to_sequence(\n                    text, self.indexed_lookup_table), texts)\n        res = list(map(lambda text: self.text_to_sequence(\n            text, self.indexed_lookup_table), texts))\n\n        return res\n\n    def fit_on_texts(self, texts):\n        \"\"\"Convenient method for creating a indexed lookup table,\n        necessary to transform text into a integer sequence. Always call this before\n        texts_to_sequences method to get results.\n        Returns the indexed lookup table.\"\"\"\n        if not texts:\n            return []\n\n        lookup_table = self.scan_paragraphs(texts)\n\n        if not lookup_table:\n            return {}\n\n        if not self.max_ngrams:\n            self.max_ngrams = len(lookup_table)\n\n        # before cutted_lookup_table.items() are sorted by their counts, sort cutted_lookup_table.items() alphabetical\n        # to preserve same order by items with same count.\n        # Example: cutted_lookup_table.items() could by [('aa', 1), ('a', 1)] or [('a', 1), ('aa', 1)]\n        sorted_lookup = sorted(lookup_table.items(),\n                               key=operator.itemgetter(0), reverse=False)\n        cutted_lookup_table = dict(sorted_lookup[:self.max_ngrams])\n\n        indexed_lookup_table = dict(\n            zip(list(zip(*sorted_lookup[:self.max_ngrams]))[0],  # get only the max_ngrams frequent tri grams\n                list(range(1, self.max_ngrams + 1)))\n        )\n\n        self.indexed_lookup_table = indexed_lookup_table\n        return self.indexed_lookup_table\n",
+        "setup.py": "# Always prefer setuptools over distutils\nfrom setuptools import setup, find_packages\n# To use a consistent encoding\nfrom codecs import open\nfrom os import path\n\nhere = path.abspath(path.dirname(__file__))\n\n# Get the long description from the README file\nwith open(path.join(here, 'README.md'), encoding='utf-8') as f:\n    long_description = f.read()\n\nsetup(\n    name='l3wtransformer',\n\n    # Versions should comply with PEP440.  For a discussion on single-sourcing\n    # the version across setup.py and the project code, see\n    # https://packaging.python.org/en/latest/single_source_version.html\n    version='0.3.0',\n\n    description='A word hashing method based on vectors of letter n-grams. Currently transforms text into sequences of numbers.',\n    long_description=long_description,\n\n    # The project's main homepage.\n    url='https://github.com/GeorgesAlkhouri/l3wtransformer',\n\n    # Author details\n    author='Georges Alkhouri',\n    author_email='georges.alkhouri@gmail.com',\n\n    # Choose your license\n    license='MIT',\n\n    # See https://pypi.python.org/pypi?%3Aaction=list_classifiers\n    # classifiers=[\n    #     # How mature is this project? Common values are\n    #     #   3 - Alpha\n    #     #   4 - Beta\n    #     #   5 - Production/Stable\n    #     'Development Status :: 3 - Alpha',\n    #\n    #     # Indicate who your project is intended for\n    #     'Intended Audience :: Developers',\n    #     'Topic :: Software Development :: Build Tools',\n    #\n    #     # Pick your license as you wish (should match \"license\" above)\n    #     'License :: OSI Approved :: MIT License',\n    #\n    #     # Specify the Python versions you support here. In particular, ensure\n    #     # that you indicate whether you support Python 2, Python 3 or both.\n    #     'Programming Language :: Python :: 2',\n    #     'Programming Language :: Python :: 2.7',\n    #     'Programming Language :: Python :: 3',\n    #     'Programming Language :: Python :: 3.3',\n    #     'Programming Language :: Python :: 3.4',\n    #     'Programming Language :: Python :: 3.5',\n    # ],\n\n    # What does your project relate to?\n    keywords='machine-learning natural-language-processing preprocessing',\n\n    # You can just specify the packages manually here if your project is\n    # simple. Or you can use find_packages().\n    packages=find_packages(exclude=['tests']),\n\n    # Alternatively, if you want to distribute just a my_module.py, uncomment\n    # this:\n    #   py_modules=[\"my_module\"],\n\n    # List run-time dependencies here.  These will be installed by pip when\n    # your project is installed. For an analysis of \"install_requires\" vs pip's\n    # requirements files see:\n    # https://packaging.python.org/en/latest/requirements.html\n    install_requires=['nltk'],\n\n    # List additional groups of dependencies here (e.g. development\n    # dependencies). You can install these using the following syntax,\n    # for example:\n    # $ pip install -e .[dev,test]\n    # extras_require={\n    #     'dev': ['check-manifest'],\n    #     'test': ['coverage'],\n    # },\n\n    # If there are data files included in your packages that need to be\n    # installed, specify them here.  If using Python 2.6 or less, then these\n    # have to be included in MANIFEST.in as well.\n    # package_data={\n    #     'sample': ['package_data.dat'],\n    # },\n\n    # Although 'package_data' is the preferred approach, in some case you may\n    # need to place data files outside of your packages. See:\n    # http://docs.python.org/3.4/distutils/setupscript.html#installing-additional-files # noqa\n    # In this case, 'data_file' will be installed into '<sys.prefix>/my_data'\n    # data_files=[('my_data', ['data/data_file'])],\n\n    # To provide executable scripts, use entry points in preference to the\n    # \"scripts\" keyword. Entry points provide cross-platform support and allow\n    # pip to create the appropriate form of executable for the target platform.\n    # entry_points={\n    #     'console_scripts': [\n    #         'letter-trigram-word-hashing=letter-trigram-word-hashing:main',\n    #     ],\n    # },\n)\n",
+        "tests/context.py": "import os\nimport sys\n\nsys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))\n\nimport l3wtransformer\n",
+        "tests/test_basic.py": "import unittest\nimport numpy as np\nfrom context import l3wtransformer\n\nimport os\n\n\nclass Testl3wtransformerMethods(unittest.TestCase):\n\n    def tearDown(self):\n        path = './tests/temp_l3wt_dict'\n        os.remove(path) if os.path.exists(path) else None\n\n    def test_max_ngrams(self):\n        l3wt = l3wtransformer.L3wTransformer(max_ngrams=2)\n        lookup_table = l3wt.fit_on_texts(['aaa bbb ccc acb'])\n        self.assertEqual(len(lookup_table), 2)\n        self.assertEqual(l3wt.max_ngrams, 2)\n\n        l3wt = l3wtransformer.L3wTransformer(max_ngrams=None)\n        lookup_table = l3wt.fit_on_texts(['abcdef'])\n        self.assertEqual(len(lookup_table), 6)\n        self.assertEqual(l3wt.max_ngrams, 6)\n\n        l3wt = l3wtransformer.L3wTransformer(max_ngrams=3)\n        lookup_table = l3wt.fit_on_texts(['abc'])\n\n        self.assertEqual(lookup_table, {'<ab': 1, 'bc>': 3, 'abc': 2})\n\n        l3wt = l3wtransformer.L3wTransformer(max_ngrams=4)\n        lookup_table = l3wt.fit_on_texts(['abc'])\n\n        self.assertEqual(lookup_table, {'<ab': 1, 'bc>': 3, 'abc': 2})\n\n        l3wt = l3wtransformer.L3wTransformer(max_ngrams=2)\n        lookup_table = l3wt.fit_on_texts(['abcd'])\n\n        self.assertEqual(lookup_table, {'<ab': 1, 'abc': 2})\n\n        l3wt = l3wtransformer.L3wTransformer(max_ngrams=4)\n        lookup_table = l3wt.fit_on_texts(['abc adc'])\n\n        self.assertEqual(\n            lookup_table, {'<ab': 1, '<ad': 2, 'abc': 3, 'adc': 4})\n\n    def test_word_to_ngrams(self):\n\n        l3wt = l3wtransformer.L3wTransformer(ngram_size=3)\n        self.assertEqual(l3wt.word_to_ngrams(''), [])\n        self.assertEqual(l3wt.word_to_ngrams('aa'), ['<aa', 'aa>'])\n\n    def test_scan_paragraphs(self):\n        l3wt = l3wtransformer.L3wTransformer()\n        self.assertEqual(l3wt.scan_paragraphs([]), {})\n        self.assertEqual(l3wt.scan_paragraphs(\n            ['a', 'b']), {'<a>': 1, '<b>': 1})\n        self.assertEqual(l3wt.scan_paragraphs(['a', 'a']), {'<a>': 2})\n        self.assertEqual(l3wt.scan_paragraphs(['a b']), {'<a>': 1, '<b>': 1})\n\n        l3wt = l3wtransformer.L3wTransformer(split_char='ö')\n        self.assertEqual(l3wt.scan_paragraphs(['aöb']), {'<a>': 1, '<b>': 1})\n\n        with self.assertRaises(Exception):\n            l3wt = l3wtransformer.L3wTransformer()\n            l3wt.scan_paragraphs(5)\n            l3wt.scan_paragraphs([4])\n            l3wt.scan_paragraphs('s')\n            l3wt.scan_paragraphs(['a', 5])\n\n    def test_empty(self):\n        l3wt = l3wtransformer.L3wTransformer(max_ngrams=3)\n\n        lookup_table = l3wt.fit_on_texts(['', ''])\n        self.assertEqual(l3wt.texts_to_sequences(['']), [[]])\n\n        lookup_table = l3wt.fit_on_texts(['', 'addsd'])\n        self.assertEqual(l3wt.texts_to_sequences(['']), [[]])\n\n        lookup_table = l3wt.fit_on_texts([''])\n        self.assertEqual(l3wt.texts_to_sequences(['', '']), [[], []])\n\n    def test_texts_to_sequences(self):\n        l3wt = l3wtransformer.L3wTransformer()\n        self.assertEqual(l3wt.texts_to_sequences(\n            ['Aaa aAa aaa AAA', 'Abb aba BbB']), [[], []])\n\n        lookup_table = l3wt.fit_on_texts(['aaa'])\n        self.assertEqual(l3wt.texts_to_sequences(['Aaa aAa aaa AAA', 'Abb aba BbB']), [\n                         [1, 3, 2, 50001, 1, 3, 2, 50004, 1, 3, 2, 50003, 1, 3, 2, 50002], []])\n\n        with self.assertRaises(Exception):\n            l3wt = l3wtransformer.L3wTransformer()\n            l3wt.texts_to_sequences([[], []])\n            l3wt.texts_to_sequences([5, 1])\n\n    # def test_numpy_input(self):\n    #     l3wt = l3wtransformer.L3wTransformer()\n    #     self.assertEqual(l3wt.texts_to_sequences(\n    #         np.array(['Aaa aAa aaa AAA', 'Abb aba BbB'])), [[], []])\n    #\n    #     lookup_table = l3wt.fit_on_texts(np.array(['aaa']))\n    #     self.assertEqual(l3wt.texts_to_sequences(['Aaa aAa aaa AAA', 'Abb aba BbB']), [\n    #                      [1, 3, 2, 50001, 1, 3, 2, 50004, 1, 3, 2, 50003, 1, 3, 2, 50002], []])\n    #\n    #     with self.assertRaises(Exception):\n    #         l3wt = l3wtransformer.L3wTransformer()\n    #         l3wt.texts_to_sequences([[], []])\n    #         l3wt.texts_to_sequences([5, 1])\n\n    def test_save_and_load(self):\n\n        path = './tests/temp_l3wt_dict'\n\n        test_indexed_lookup_table = {'<ab': 1, 'abc': 2, 'bc>': 3}\n        ngram_size = 3\n        lower = True\n        split_char = None\n        max_ngrams = 100\n        parallelize = True\n\n        l3wt = l3wtransformer.L3wTransformer(\n            ngram_size=3, lower=True, split_char=None, max_ngrams=100, parallelize=parallelize)\n        l3wt.fit_on_texts(['abc'])\n\n        l3wt.save(path)\n        self.assertEqual(os.path.exists(path), True)\n\n        loaded_l3wt = l3wtransformer.L3wTransformer.load(path)\n        self.assertEqual(isinstance(\n            loaded_l3wt, l3wtransformer.L3wTransformer), True)\n        self.assertEqual(ngram_size, loaded_l3wt.ngram_size)\n        self.assertEqual(lower, loaded_l3wt.lower)\n        self.assertEqual(split_char, loaded_l3wt.split_char)\n        self.assertEqual(max_ngrams, loaded_l3wt.max_ngrams)\n        self.assertEqual(parallelize, loaded_l3wt.parallelize)\n        self.assertEqual(test_indexed_lookup_table,\n                         loaded_l3wt.indexed_lookup_table)\n        self.assertEqual(loaded_l3wt.texts_to_sequences(['ab']), [[1, 103]])\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+        "tests/test_benchmark.py": "import unittest\nimport time\n\nfrom context import l3wtransformer\nfrom sklearn.datasets import fetch_20newsgroups\n\nclass Testl3wtransformerBenchmark(unittest.TestCase):\n\n    def test_benchmark(self):\n        newsgroups_train = fetch_20newsgroups(subset='train')\n        l3wt = l3wtransformer.L3wTransformer(max_ngrams=None)\n\n        print('')\n        print('Starting benchmark')\n\n        start = time.time()\n        lookup_table = l3wt.fit_on_texts(newsgroups_train.data)\n        end = time.time()\n\n        print('Execution time - fit_on_texts:', end - start, 's')\n\n        start = time.time()\n        lookup_table = l3wt.texts_to_sequences(newsgroups_train.data)\n        end = time.time()\n\n        print('Execution time - texts_to_sequences:', end - start, 's')\n\n\nif __name__ == '__main__':\n    unittest.main()\n"
+      }
+    },
+    "head": {
+      "files": {
+        "l3wtransformer/__init__.py": "from .l3wtransformer import L3wTransformer\n",
+        "l3wtransformer/l3wtransformer.py": "import operator\nimport logging\nimport pickle\nfrom functools import reduce\n\nfrom pathos.multiprocessing import ProcessingPool as Pool\nfrom nltk.util import ngrams\n\n\nclass L3wTransformer:\n    \"\"\"\n    Parameters\n    ----------\n    max_ngrams : The upper bound of the top n most frequent ngrams to be used. If None use all containing ngrams.\n    ngram_size : The size of the ngrams.\n    lower : Should the ngrams be treated as lower char ngrams.\n    split_char : Delimeter for splitting strings into a list of words.\n    \"\"\"\n\n    def __init__(self, max_ngrams=50000, ngram_size=3, lower=True, split_char=None, parallelize=False):\n        self.ngram_size = ngram_size\n        self.lower = lower\n        self.split_char = split_char\n        self.max_ngrams = max_ngrams\n        self.indexed_lookup_table = {}\n        self.parallelize = parallelize\n\n    @staticmethod\n    def load(path):\n        with open(path, 'rb') as f:\n            dump_dict = pickle.load(f)\n\n        l3wt = L3wTransformer(\n            max_ngrams=dump_dict['max_ngrams'],\n            ngram_size=dump_dict['ngram_size'],\n            lower=dump_dict['lower'],\n            split_char=dump_dict['split_char'],\n            parallelize=dump_dict['parallelize']\n        )\n\n        l3wt.indexed_lookup_table = dump_dict['indexed_lookup_table']\n        return l3wt\n\n    ### Helper Start ###\n\n    def __flags_from_word(self, word):\n\n        # flags = []\n        #\n        # isIc = word[0].isupper()\n        # isUp = word.isupper()\n        # isLo = word.islower()\n        # isMc = not isIc or (not isUp and not isLo)\n        #\n        # if isIc and not isUp:\n        #     flags.append('ic')\n        # elif isIc and isUp:\n        #     flags.append('up')\n        # elif isLo:\n        #     flags.append('lo')\n        #\n        # if not word[1:].islower() and not word[1:].isupper() and word.isalpha():\n        #     # 'aB-' does not count as mixed word, only pure words which containing mixed cased chars are counting\n        #     flags.append('mc')\n\n        if word.lower() == word:\n            return ['lo']\n        elif word.upper() == word:\n            return ['up']\n        elif word[0].upper() == word[0]:\n            return ['ic']\n        else:\n            return ['mc']\n\n    def __flags_to_sequence(self, flags, base_value=0):\n        flag_seq = []\n\n        for flag in flags:\n            if flag == 'ic':\n                flag_seq.append(base_value + 1)\n            elif flag == 'up':\n                flag_seq.append(base_value + 2)\n            elif flag == 'lo':\n                flag_seq.append(base_value + 3)\n            elif flag == 'mc':\n                flag_seq.append(base_value + 4)\n            elif flag == 'unk':\n                flag_seq.append(base_value + 5)\n            else:\n                raise Exception('Unknown flag value')\n\n        return flag_seq\n\n    ### Helper End ###\n\n    def save(self, path):\n        dump_dict = {\n            'ngram_size': self.ngram_size,\n            'lower': self.lower,\n            'split_char': self.split_char,\n            'max_ngrams': self.max_ngrams,\n            'indexed_lookup_table': self.indexed_lookup_table,\n            'parallelize': self.parallelize\n        }\n        with open(path, 'wb') as f:\n            pickle.dump(dump_dict, f)\n\n    def word_to_ngrams(self, word):\n        \"\"\"Returns a list of all n-gram possibilities of the given word.\"\"\"\n        if self.lower:\n            word = word.lower()\n        word = '<' + word + '>'\n        return list(map(lambda x: ''.join(x), list(ngrams(word, self.ngram_size))))\n\n    def scan_paragraphs(self, paragraphs):\n        \"\"\"Creates a lookup table from the given paragraphs, containing all\n        n-gram frequencies.\"\"\"\n        lookup_table = {}\n        paras_len = len(paragraphs)\n\n        if self.parallelize:\n            with Pool(None) as p:\n                paragraphs = p.map(lambda para: para.split(\n                    self.split_char), paragraphs)\n        else:\n            paragraphs = map(lambda para: para.split(\n                self.split_char), paragraphs)\n\n        def fill_lookup_table(lookup_table, words):\n            for w in words:\n                ngrams_w = self.word_to_ngrams(w)\n                for n in ngrams_w:\n                    if n in lookup_table:\n                        lookup_table[n] = lookup_table[n] + 1\n                    else:\n                        lookup_table[n] = 1\n            return lookup_table\n\n        lookup_table = reduce(fill_lookup_table, paragraphs, {})\n\n        return lookup_table\n\n    def text_to_sequence(self, text, indexed_lookup_table):\n        \"\"\"Transforms a list of strings into a list of integer sequences from\n        indexed lookup table.\n        Relaces unknown trigrams with self.max_ngrams + 5.\n        \"\"\"\n\n        def word_to_ngrams_and_flags(word):\n            ngrams_w = self.word_to_ngrams(word)\n            flags = self.__flags_to_sequence(\n                self.__flags_from_word(word), base_value=self.max_ngrams)\n            return ngrams_w, flags\n\n        trigrams = list(map(word_to_ngrams_and_flags,\n                            text.split(self.split_char)))\n\n        seq = []\n        unknown = self.max_ngrams + 5\n        for ngrams_w, flags in trigrams:\n            for trigram in ngrams_w:\n                if trigram in indexed_lookup_table:\n                    seq.append(indexed_lookup_table[trigram])\n                else:\n                    seq.append(unknown)\n                    logging.info(str(trigram) +\n                                 ' not in indexed lookup table.')\n            if len(list(filter(lambda x: x != unknown, seq))) > 0:\n                for flag in flags:\n                    seq.append(flag)\n        return seq\n\n    def texts_to_sequences(self, texts):\n        \"\"\"Convenient method to tansform new texts into integer sequences.\"\"\"\n        if not texts:\n            return []\n\n        if self.parallelize:\n            with Pool(None) as p:\n                res = p.map(lambda text: self.text_to_sequence(\n                    text, self.indexed_lookup_table), texts)\n        res = list(map(lambda text: self.text_to_sequence(\n            text, self.indexed_lookup_table), texts))\n\n        return res\n\n    def fit_on_texts(self, texts):\n        \"\"\"Convenient method for creating a indexed lookup table,\n        necessary to transform text into a integer sequence. Always call this before\n        texts_to_sequences method to get results.\n        Returns the indexed lookup table.\"\"\"\n        if not texts:\n            return []\n\n        lookup_table = self.scan_paragraphs(texts)\n\n        if not lookup_table:\n            return {}\n\n        if not self.max_ngrams:\n            self.max_ngrams = len(lookup_table)\n\n        # before cutted_lookup_table.items() are sorted by their counts, sort cutted_lookup_table.items() alphabetical\n        # to preserve same order by items with same count.\n        # Example: cutted_lookup_table.items() could by [('aa', 1), ('a', 1)] or [('a', 1), ('aa', 1)]\n        sorted_lookup = sorted(lookup_table.items(),\n                               key=operator.itemgetter(0), reverse=False)\n        cutted_lookup_table = dict(sorted_lookup[:self.max_ngrams])\n\n        indexed_lookup_table = dict(\n            zip(list(zip(*sorted_lookup[:self.max_ngrams]))[0],  # get only the max_ngrams frequent tri grams\n                list(range(1, self.max_ngrams + 1)))\n        )\n\n        self.indexed_lookup_table = indexed_lookup_table\n        return self.indexed_lookup_table\n",
+        "setup.py": "# Always prefer setuptools over distutils\nfrom setuptools import setup, find_packages\n# To use a consistent encoding\nfrom codecs import open\nfrom os import path\n\nhere = path.abspath(path.dirname(__file__))\n\n# Get the long description from the README file\nwith open(path.join(here, 'README.md'), encoding='utf-8') as f:\n    long_description = f.read()\n\nsetup(\n    name='l3wtransformer',\n\n    # Versions should comply with PEP440.  For a discussion on single-sourcing\n    # the version across setup.py and the project code, see\n    # https://packaging.python.org/en/latest/single_source_version.html\n    version='0.3.0',\n\n    description='A word hashing method based on vectors of letter n-grams. Currently transforms text into sequences of numbers.',\n    long_description=long_description,\n\n    # The project's main homepage.\n    url='https://github.com/GeorgesAlkhouri/l3wtransformer',\n\n    # Author details\n    author='Georges Alkhouri',\n    author_email='georges.alkhouri@gmail.com',\n\n    # Choose your license\n    license='MIT',\n\n    # See https://pypi.python.org/pypi?%3Aaction=list_classifiers\n    # classifiers=[\n    #     # How mature is this project? Common values are\n    #     #   3 - Alpha\n    #     #   4 - Beta\n    #     #   5 - Production/Stable\n    #     'Development Status :: 3 - Alpha',\n    #\n    #     # Indicate who your project is intended for\n    #     'Intended Audience :: Developers',\n    #     'Topic :: Software Development :: Build Tools',\n    #\n    #     # Pick your license as you wish (should match \"license\" above)\n    #     'License :: OSI Approved :: MIT License',\n    #\n    #     # Specify the Python versions you support here. In particular, ensure\n    #     # that you indicate whether you support Python 2, Python 3 or both.\n    #     'Programming Language :: Python :: 2',\n    #     'Programming Language :: Python :: 2.7',\n    #     'Programming Language :: Python :: 3',\n    #     'Programming Language :: Python :: 3.3',\n    #     'Programming Language :: Python :: 3.4',\n    #     'Programming Language :: Python :: 3.5',\n    # ],\n\n    # What does your project relate to?\n    keywords='machine-learning natural-language-processing preprocessing',\n\n    # You can just specify the packages manually here if your project is\n    # simple. Or you can use find_packages().\n    packages=find_packages(exclude=['tests']),\n\n    # Alternatively, if you want to distribute just a my_module.py, uncomment\n    # this:\n    #   py_modules=[\"my_module\"],\n\n    # List run-time dependencies here.  These will be installed by pip when\n    # your project is installed. For an analysis of \"install_requires\" vs pip's\n    # requirements files see:\n    # https://packaging.python.org/en/latest/requirements.html\n    install_requires=['nltk'],\n\n    # List additional groups of dependencies here (e.g. development\n    # dependencies). You can install these using the following syntax,\n    # for example:\n    # $ pip install -e .[dev,test]\n    # extras_require={\n    #     'dev': ['check-manifest'],\n    #     'test': ['coverage'],\n    # },\n\n    # If there are data files included in your packages that need to be\n    # installed, specify them here.  If using Python 2.6 or less, then these\n    # have to be included in MANIFEST.in as well.\n    # package_data={\n    #     'sample': ['package_data.dat'],\n    # },\n\n    # Although 'package_data' is the preferred approach, in some case you may\n    # need to place data files outside of your packages. See:\n    # http://docs.python.org/3.4/distutils/setupscript.html#installing-additional-files # noqa\n    # In this case, 'data_file' will be installed into '<sys.prefix>/my_data'\n    # data_files=[('my_data', ['data/data_file'])],\n\n    # To provide executable scripts, use entry points in preference to the\n    # \"scripts\" keyword. Entry points provide cross-platform support and allow\n    # pip to create the appropriate form of executable for the target platform.\n    # entry_points={\n    #     'console_scripts': [\n    #         'letter-trigram-word-hashing=letter-trigram-word-hashing:main',\n    #     ],\n    # },\n)\n",
+        "tests/context.py": "import os\nimport sys\n\nsys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))\n\nimport l3wtransformer\n",
+        "tests/test_basic.py": "import unittest\nimport numpy as np\nfrom context import l3wtransformer\n\nimport os\n\n\nclass Testl3wtransformerMethods(unittest.TestCase):\n\n    def tearDown(self):\n        path = './tests/temp_l3wt_dict'\n        os.remove(path) if os.path.exists(path) else None\n\n    def test_max_ngrams(self):\n        l3wt = l3wtransformer.L3wTransformer(max_ngrams=2)\n        lookup_table = l3wt.fit_on_texts(['aaa bbb ccc acb'])\n        self.assertEqual(len(lookup_table), 2)\n        self.assertEqual(l3wt.max_ngrams, 2)\n\n        l3wt = l3wtransformer.L3wTransformer(max_ngrams=None)\n        lookup_table = l3wt.fit_on_texts(['abcdef'])\n        self.assertEqual(len(lookup_table), 6)\n        self.assertEqual(l3wt.max_ngrams, 6)\n\n        l3wt = l3wtransformer.L3wTransformer(max_ngrams=3)\n        lookup_table = l3wt.fit_on_texts(['abc'])\n\n        self.assertEqual(lookup_table, {'<ab': 1, 'bc>': 3, 'abc': 2})\n\n        l3wt = l3wtransformer.L3wTransformer(max_ngrams=4)\n        lookup_table = l3wt.fit_on_texts(['abc'])\n\n        self.assertEqual(lookup_table, {'<ab': 1, 'bc>': 3, 'abc': 2})\n\n        l3wt = l3wtransformer.L3wTransformer(max_ngrams=2)\n        lookup_table = l3wt.fit_on_texts(['abcd'])\n\n        self.assertEqual(lookup_table, {'<ab': 1, 'abc': 2})\n\n        l3wt = l3wtransformer.L3wTransformer(max_ngrams=4)\n        lookup_table = l3wt.fit_on_texts(['abc adc'])\n\n        self.assertEqual(\n            lookup_table, {'<ab': 1, '<ad': 2, 'abc': 3, 'adc': 4})\n\n    def test_word_to_ngrams(self):\n\n        l3wt = l3wtransformer.L3wTransformer(ngram_size=3)\n        self.assertEqual(l3wt.word_to_ngrams(''), [])\n        self.assertEqual(l3wt.word_to_ngrams('aa'), ['<aa', 'aa>'])\n\n    def test_scan_paragraphs(self):\n        l3wt = l3wtransformer.L3wTransformer()\n        self.assertEqual(l3wt.scan_paragraphs([]), {})\n        self.assertEqual(l3wt.scan_paragraphs(\n            ['a', 'b']), {'<a>': 1, '<b>': 1})\n        self.assertEqual(l3wt.scan_paragraphs(['a', 'a']), {'<a>': 2})\n        self.assertEqual(l3wt.scan_paragraphs(['a b']), {'<a>': 1, '<b>': 1})\n\n        l3wt = l3wtransformer.L3wTransformer(split_char='ö')\n        self.assertEqual(l3wt.scan_paragraphs(['aöb']), {'<a>': 1, '<b>': 1})\n\n        with self.assertRaises(Exception):\n            l3wt = l3wtransformer.L3wTransformer()\n            l3wt.scan_paragraphs(5)\n            l3wt.scan_paragraphs([4])\n            l3wt.scan_paragraphs('s')\n            l3wt.scan_paragraphs(['a', 5])\n\n    def test_empty(self):\n        l3wt = l3wtransformer.L3wTransformer(max_ngrams=3)\n\n        lookup_table = l3wt.fit_on_texts(['', ''])\n        self.assertEqual(l3wt.texts_to_sequences(['']), [[]])\n\n        lookup_table = l3wt.fit_on_texts(['', 'addsd'])\n        self.assertEqual(l3wt.texts_to_sequences(['']), [[]])\n\n        lookup_table = l3wt.fit_on_texts([''])\n        self.assertEqual(l3wt.texts_to_sequences(['', '']), [[], []])\n\n    def test_texts_to_sequences(self):\n        l3wt = l3wtransformer.L3wTransformer()\n\n        self.assertEqual(l3wt.texts_to_sequences(\n            ['a', 'b']), [[50005], [50005]])\n\n        lookup_table = l3wt.fit_on_texts(['aaa'])\n        self.assertEqual(l3wt.texts_to_sequences(['Aaa aAa aaa AAA', 'Abb aba BbB']), [\n                         [1, 3, 2, 50001, 1, 3, 2, 50004, 1, 3, 2, 50003, 1, 3, 2, 50002], [50005, 50005, 50005, 50005, 50005, 50005, 50005, 50005, 50005]])\n\n        with self.assertRaises(Exception):\n            l3wt = l3wtransformer.L3wTransformer()\n            l3wt.texts_to_sequences([[], []])\n            l3wt.texts_to_sequences([5, 1])\n\n    # def test_unknown_word(self):\n    #     max_ngrams = 50000\n    #     l3wt = l3wtransformer.L3wTransformer(max_ngrams=max_ngrams)\n    #     unknown_flag = max_ngrams + 5\n    #     l3wt.fit_on_texts(['a'])\n    #     self.assertEqual(l3wt.texts_to_sequences(['b']), [[unknown_flag]])\n    # def test_numpy_input(self):\n    #     l3wt = l3wtransformer.L3wTransformer()\n    #     self.assertEqual(l3wt.texts_to_sequences(\n    #         np.array(['Aaa aAa aaa AAA', 'Abb aba BbB'])), [[], []])\n    #\n    #     lookup_table = l3wt.fit_on_texts(np.array(['aaa']))\n    #     self.assertEqual(l3wt.texts_to_sequences(['Aaa aAa aaa AAA', 'Abb aba BbB']), [\n    #                      [1, 3, 2, 50001, 1, 3, 2, 50004, 1, 3, 2, 50003, 1, 3, 2, 50002], []])\n    #\n    #     with self.assertRaises(Exception):\n    #         l3wt = l3wtransformer.L3wTransformer()\n    #         l3wt.texts_to_sequences([[], []])\n    #         l3wt.texts_to_sequences([5, 1])\n\n    def test_save_and_load(self):\n\n        path = './tests/temp_l3wt_dict'\n\n        test_indexed_lookup_table = {'<ab': 1, 'abc': 2, 'bc>': 3}\n        ngram_size = 3\n        lower = True\n        split_char = None\n        max_ngrams = 100\n        parallelize = True\n\n        unknown = 105\n\n        l3wt = l3wtransformer.L3wTransformer(\n            ngram_size=3, lower=True, split_char=None, max_ngrams=100, parallelize=parallelize)\n        l3wt.fit_on_texts(['abc'])\n\n        l3wt.save(path)\n        self.assertEqual(os.path.exists(path), True)\n\n        loaded_l3wt = l3wtransformer.L3wTransformer.load(path)\n        self.assertEqual(isinstance(\n            loaded_l3wt, l3wtransformer.L3wTransformer), True)\n        self.assertEqual(ngram_size, loaded_l3wt.ngram_size)\n        self.assertEqual(lower, loaded_l3wt.lower)\n        self.assertEqual(split_char, loaded_l3wt.split_char)\n        self.assertEqual(max_ngrams, loaded_l3wt.max_ngrams)\n        self.assertEqual(parallelize, loaded_l3wt.parallelize)\n        self.assertEqual(test_indexed_lookup_table,\n                         loaded_l3wt.indexed_lookup_table)\n        self.assertEqual(loaded_l3wt.texts_to_sequences(\n            ['ab']), [[1, unknown, 103]])\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+        "tests/test_benchmark.py": "import unittest\nimport time\n\nfrom context import l3wtransformer\nfrom sklearn.datasets import fetch_20newsgroups\n\nclass Testl3wtransformerBenchmark(unittest.TestCase):\n\n    def test_benchmark(self):\n        newsgroups_train = fetch_20newsgroups(subset='train')\n        l3wt = l3wtransformer.L3wTransformer(max_ngrams=None)\n\n        print('')\n        print('Starting benchmark')\n\n        start = time.time()\n        lookup_table = l3wt.fit_on_texts(newsgroups_train.data)\n        end = time.time()\n\n        print('Execution time - fit_on_texts:', end - start, 's')\n\n        start = time.time()\n        lookup_table = l3wt.texts_to_sequences(newsgroups_train.data)\n        end = time.time()\n\n        print('Execution time - texts_to_sequences:', end - start, 's')\n\n\nif __name__ == '__main__':\n    unittest.main()\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "GeorgesAlkhouri/l3wtransformer",
+  "repository_url": "https://github.com/GeorgesAlkhouri/l3wtransformer",
+  "review_data": {
+    "base": {},
+    "head": {}
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSAxNzk5YWJiMDA5Yjc4ZTkwNTc5NDQxY2U5ZGMzMTc3NGMzMmNhMmI4CnBhcmVudCA0NWE2ZWNjYTNlNjgxOGM2MmRhYWYzMDE4MzBhNjM3NTUzYzk0MzM0CmF1dGhvciBHZW9yZ2VzIEFsa2hvdXJpIDxnZW9yZ2VzLmFsa2hvdXJpQGdtYWlsLmNvbT4gMTUxMjEzMDA3OCArMDEwMApjb21taXR0ZXIgR2VvcmdlcyBBbGtob3VyaSA8Z2Vvcmdlcy5hbGtob3VyaUBnbWFpbC5jb20+IDE1MTIxMzAwNzggKzAxMDAKCltDSEFOR0VdIFJlbW92ZWQgbWFyayBjaGFyIGFuZCBpbnRyb2R1Y2VkICc8JyBhbmQgJz4nCg==",
+      "receipt": {
+        "commit": {
+          "message": "[CHANGE] Removed mark char and introduced '<' and '>'\n",
+          "parents": [
+            {
+              "sha": "45a6ecca3e6818c62daaf301830a637553c94334"
+            }
+          ],
+          "sha": "777abb2fc9a527cad5b131349277ce8f8525e27b",
+          "tree": {
+            "sha": "1799abb009b78e90579441ce9dc31774c32ca2b8"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "3166895d9c781bd0e5512cf28ceb2b9f592f14f4715e7b8c1b3d505080721610",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2017 Georges\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "l3wtransformer/__init__.py": "74c05d76c23d58824491ad91a37c67aa284cd140b2fb58a8b1bf57f0a89e4931",
+          "l3wtransformer/l3wtransformer.py": "987ba4c7e0c2bb7bb1c8ef414f6567680b2bbdf079d23539d9fc4d176dcd9f7a",
+          "setup.py": "e6524949f1dbd3b7dfc4fe94f04ac2a9fed47874cb749eb0dcc8271a65ea9ce5",
+          "tests/context.py": "015eb0f3fa3d2cb4d6e26e902cda94cbde91fe59bf700b7689dc6cd96b270060",
+          "tests/test_basic.py": "ab1a1e751a55f1d9c4b1dc522878e82cf94ee21b8ca47109f11a22514da6f07b",
+          "tests/test_benchmark.py": "388cb73aeb9322629155deafee3db9d8b1e723f10e2eaf9d2bcb6a7fc7f657fe"
+        },
+        "tree": {
+          "sha": "1799abb009b78e90579441ce9dc31774c32ca2b8",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "7bbc71c09205c78d790739d246bbe4f9f1881c17",
+              "size": 1157,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "f928bfa949500b52250ee08e9e705cb1c4c7e2fa",
+              "size": 1064,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "1c5a3bc92b11380aac33b1eb8f94c6e166f6b07a",
+              "size": 231,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "3030ade04cca19ad3fc265809d009c73339db9f5",
+              "size": 1368,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "l3wtransformer",
+              "sha": "040f32dc26d6949d74b664496ff4a9d805f1a258",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "l3wtransformer/__init__.py",
+              "sha": "c651745782322a9dbcf7a9f45041891991cb3160",
+              "size": 43,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "l3wtransformer/l3wtransformer.py",
+              "sha": "742b92d1b8a509696ae06d071b92dd35b6a3633d",
+              "size": 7145,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "79cf2050403f6e990bc1f2262ddf01d172f81a29",
+              "size": 4085,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "4f2ee92566f3417581e38badfb18e8bf04de488a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/context.py",
+              "sha": "572c893bc4ed55c9dc736b93e391115f5882215e",
+              "size": 125,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_basic.py",
+              "sha": "fb615c25a11c254d6e6b4f18b1a0e58c908a301c",
+              "size": 5383,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_benchmark.py",
+              "sha": "be9f58131c5f0cb5d99bb8fe09ed2a29c44f58d6",
+              "size": 810,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA2YWU3ZTE1YjRjZDMwZTE1ZDk3YjFiNjFiMjVhZmExMjZmMzQ4NGNhCnBhcmVudCA3NzdhYmIyZmM5YTUyN2NhZDViMTMxMzQ5Mjc3Y2U4Zjg1MjVlMjdiCmF1dGhvciBHZW9yZ2VzIEFsa2hvdXJpIDxnZW9yZ2VzLmFsa2hvdXJpQGdtYWlsLmNvbT4gMTUxMjMxMDc3NSArMDEwMApjb21taXR0ZXIgR2VvcmdlcyBBbGtob3VyaSA8Z2Vvcmdlcy5hbGtob3VyaUBnbWFpbC5jb20+IDE1MTIzMTA3NzUgKzAxMDAKCltDSEFOR0VdIEFkZCB1bmtub3duIGZsYWcK",
+      "receipt": {
+        "commit": {
+          "message": "[CHANGE] Add unknown flag\n",
+          "parents": [
+            {
+              "sha": "777abb2fc9a527cad5b131349277ce8f8525e27b"
+            }
+          ],
+          "sha": "da4a6023b9bd7d44d334fe62f43f182ecd8ba9b3",
+          "tree": {
+            "sha": "6ae7e15b4cd30e15d97b1b61b25afa126f3484ca"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "3166895d9c781bd0e5512cf28ceb2b9f592f14f4715e7b8c1b3d505080721610",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2017 Georges\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "l3wtransformer/__init__.py": "74c05d76c23d58824491ad91a37c67aa284cd140b2fb58a8b1bf57f0a89e4931",
+          "l3wtransformer/l3wtransformer.py": "86139166dfe901b17f41d1e3347330da8f9dfc4fc40fb7f791bfe6d0fdabda6d",
+          "setup.py": "e6524949f1dbd3b7dfc4fe94f04ac2a9fed47874cb749eb0dcc8271a65ea9ce5",
+          "tests/context.py": "015eb0f3fa3d2cb4d6e26e902cda94cbde91fe59bf700b7689dc6cd96b270060",
+          "tests/test_basic.py": "d18d572c0a40ba5f0f2e760b6d7ed3a00ac791412ba9903ccf7fac6ad17037af",
+          "tests/test_benchmark.py": "388cb73aeb9322629155deafee3db9d8b1e723f10e2eaf9d2bcb6a7fc7f657fe"
+        },
+        "tree": {
+          "sha": "6ae7e15b4cd30e15d97b1b61b25afa126f3484ca",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "7bbc71c09205c78d790739d246bbe4f9f1881c17",
+              "size": 1157,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "f928bfa949500b52250ee08e9e705cb1c4c7e2fa",
+              "size": 1064,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "1c5a3bc92b11380aac33b1eb8f94c6e166f6b07a",
+              "size": 231,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "3030ade04cca19ad3fc265809d009c73339db9f5",
+              "size": 1368,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "l3wtransformer",
+              "sha": "13b307c14ea92bc226283d5556796dbe30da9bae",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "l3wtransformer/__init__.py",
+              "sha": "c651745782322a9dbcf7a9f45041891991cb3160",
+              "size": 43,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "l3wtransformer/l3wtransformer.py",
+              "sha": "157cdfb1918b0500245833bf615017c49e377915",
+              "size": 7476,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "79cf2050403f6e990bc1f2262ddf01d172f81a29",
+              "size": 4085,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "c4f49bf879441bfdb6c503d73308943ad60dc8c6",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/context.py",
+              "sha": "572c893bc4ed55c9dc736b93e391115f5882215e",
+              "size": 125,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_basic.py",
+              "sha": "b7782a18f4aceb0ccf5302e4b2c1980453aec442",
+              "size": 5762,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_benchmark.py",
+              "sha": "be9f58131c5f0cb5d99bb8fe09ed2a29c44f58d6",
+              "size": 810,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

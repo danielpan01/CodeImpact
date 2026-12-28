@@ -345,3 +345,36 @@ jobs:
           make verify-horizon-comparisons
       - name: Compare eight fresh processes against the Horizon materialization
         run: make verify-horizon-determinism
+      - name: Pass only the verified Horizon projection to Prism
+        uses: actions/upload-artifact@v4
+        with:
+          name: horizon-reference
+          path: reports/horizon-v1.json
+          if-no-files-found: error
+          retention-days: 1
+  prism:
+    needs: lifecycle-flow
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: make setup-python
+      - uses: actions/download-artifact@v4
+        with:
+          name: horizon-reference
+          path: reports
+      - name: Check Prism sources and safety controls
+        run: make verify-prism-source verify-prism-safety review-prism
+      - name: Authenticate Horizon and rebuild the original draft study
+        run: make evaluate-prism audit-prism
+      - name: Check cold resource identities and stream both comparisons
+        timeout-minutes: 40
+        run: make verify-prism-resources verify-prism-comparisons
+      - name: Verify all eight independent reconstructions
+        run: make verify-prism-determinism

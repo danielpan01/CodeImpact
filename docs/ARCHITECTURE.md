@@ -20,6 +20,39 @@ flowchart LR
     G --> I[CLI JSON export]
 ```
 
+## Prism experimental boundary
+
+The [Prism study](../datasets/prism-v1/README.md) runs entirely outside
+the API and production CLI. Its input adapter authenticates both source
+inventories and the frozen comparison. It hands the analyzer stable test
+IDs and prior graph witnesses without evaluation judgments. Layout
+preflight reports both competitors if paths collapse to one production
+identity. Selection stays unavailable for that input.
+
+```mermaid
+flowchart LR
+    A[Verified snapshot pair] --> B[Per-revision binding timeline]
+    B --> C[Prefix, process or bypass claim]
+    A --> D[Independent namespace and use checks]
+    C --> D
+    E[Historic order and directed graph] --> D
+    D --> F[Audited projections]
+    F --> G[Join draft labels and compute review budgets]
+    F --> H[Read-only comparison]
+```
+
+A name can acquire a different owner during another import. The loader
+records those transitions, while the checker reconstructs package state
+using suspended requests. A second forward trace and reverse-use analysis
+check an exclusion. A source observation can veto it even without a call
+edge. The process layer builds literal argument vectors in memory. Its
+results identify the assumptions about interpreter or command delivery.
+See [limits and supported syntax](../datasets/prism-v1/CONTRACTS.md) and
+[review data integrity](DASHBOARD_REVIEW.md#prism-comparisons).
+Both passes can still omit the same prerequisite. A separate
+[adversarial safety check](../datasets/prism-v1/REVIEW.md) can veto
+release without changing the original observations.
+
 ## Symbols and semantic comparison
 
 Each node has an ID `repository/path.py::qualified.name`, source lines and a kind:

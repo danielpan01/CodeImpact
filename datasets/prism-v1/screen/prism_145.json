@@ -1,0 +1,375 @@
+{
+  "change_url": "https://github.com/dgzlopes/tcp-latency/commit/1b19ed7333ae87a48e03fedd555e669580f44a70",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/tcp_latency_test.py::test_latencyPoint_return_is_float",
+        "tests/tcp_latency_test.py::test_latencyPoint_unreachable_host",
+        "tests/tcp_latency_test.py::test_tcpLatency_multiple_runs",
+        "tests/tcp_latency_test.py::test_tcpLatency_negative_runs",
+        "tests/tcp_latency_test.py::test_tcpLatency_valid_list_return"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 5,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/tcp_latency_test.py::test_latencyPoint_return_is_float",
+        "tests/tcp_latency_test.py::test_latencyPoint_unreachable_host",
+        "tests/tcp_latency_test.py::test_tcpLatency_multiple_runs",
+        "tests/tcp_latency_test.py::test_tcpLatency_negative_runs",
+        "tests/tcp_latency_test.py::test_tcpLatency_valid_list_return"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 5,
+      "unparseable_files": []
+    }
+  },
+  "id": "prism_145",
+  "inputs": {
+    "base": {
+      "files": {
+        "setup.py": "from distutils.core import setup\n\nimport setuptools\n\nwith open('README.md') as f:\n    long_description = f.read()\n\nsetup(\n    name='tcp-latency',\n    version='0.0.11',\n    description='Measure latency using TCP.',\n    long_description=long_description,\n    long_description_content_type='text/markdown',\n    url='https://github.com/dgzlopes/tcp-latency',\n    license='MIT',\n    classifiers=[\n        'Development Status :: 3 - Alpha',\n        'Intended Audience :: Developers',\n        'Natural Language :: English',\n        'Programming Language :: Python :: 3.6',\n        'Programming Language :: Python :: 3.7',\n        'Programming Language :: Python :: 3.8',\n        'License :: OSI Approved :: MIT License',\n        'Topic :: System :: Networking',\n    ],\n    author='Daniel Gonzalez Lopes',\n    author_email='danielgonzalezlopes@gmail.com',\n    packages=setuptools.find_packages(),\n    python_requires='>=3.6',\n    entry_points={\n        'console_scripts': [\n            'tcp-latency = tcp_latency.tcp_latency:_main',\n        ],\n    },\n)\n",
+        "tcp_latency/__init__.py": "from tcp_latency.tcp_latency import *  # noqa: F403 F401\n",
+        "tcp_latency/tcp_latency.py": "#!/usr/bin/python\nimport argparse\nimport socket\nfrom statistics import mean\nfrom time import sleep, monotonic\nfrom typing import Optional\n\n\ndef _parse_arguments():\n    '''Argument parsing for the console_script'''\n    parser = argparse.ArgumentParser(\n        description='Measure latency using TCP.',\n    )\n    parser.add_argument(\n        'host',\n        metavar='host',\n    )\n    parser.add_argument(\n        '-p',\n        '--port',\n        metavar='p',\n        nargs='?',\n        default=443,\n        type=int,\n        help='(default: %(default)s)',\n    )\n    parser.add_argument(\n        '-t',\n        '--timeout',\n        metavar='t',\n        nargs='?',\n        default=5,\n        type=float,\n        help='(seconds, %(type)s, default: %(default)s)',\n    )\n    parser.add_argument(\n        '-r',\n        '--runs',\n        metavar='r',\n        nargs='?',\n        default=5,\n        type=int,\n        help='number of latency points (%(type)s, default: %(default)s)',\n    )\n    parser.add_argument(\n        '-w',\n        '--wait',\n        metavar='w',\n        nargs='?',\n        default=1,\n        type=float,\n        help='between each run (seconds, %(type)s, default: %(default)s)',\n    )\n\n    return parser.parse_args()\n\n\ndef measure_latency(\n        host: str,\n        port: int = 443,\n        timeout: float = 5,\n        runs: int = 1,\n        wait:\n        float = 1,\n        human_output: bool = False,\n) -> list:\n    '''\n    :rtype: list\n    Builds a list composed of latency_points\n    '''\n    latency_points = []\n\n    for i in range(runs):\n        sleep(wait)\n        last_latency_point = latency_point(\n            host=host, port=port, timeout=timeout,\n        )\n        if human_output:\n            if i == 0:\n                print('tcp-latency {}'.format(host))\n            _human_output(\n                host=host, port=port, timeout=timeout,\n                latency_point=last_latency_point, seq_number=i,\n            )\n            if i == len(range(runs)) - 1:\n                print(f'--- {host} tcp-latency statistics ---')\n                if latency_points:\n                    print(\n                        f'{len(latency_points)} out of {i + 1} packets transmitted successfully',\n                    )\n                    print(\n                        f'rtt min/avg/max = {min(latency_points)}/{mean(latency_points)}/{max(latency_points)} ms',\n                    # noqa: E501\n                    )\n                else:\n                    print(f'All {runs} transmissions failed')\n\n        if last_latency_point is not None:\n            latency_points.append(last_latency_point)\n\n    return latency_points\n\n\ndef latency_point(host: str, port: int = 443, timeout: float = 5) -> Optional[float]:\n    '''\n    :rtype: Returns float if possible\n    Calculate a latency point using sockets. If something bad happens the point returned is None\n    '''\n    # New Socket and Time out\n    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\n    s.settimeout(timeout)\n\n    # Start a timer\n    s_start = monotonic()\n\n    # Try to Connect\n    try:\n        s.connect((host, int(port)))\n        s.shutdown(socket.SHUT_RD)\n\n    # If something bad happens, the latency_point is None\n    except socket.timeout:\n        pass\n        return None\n    except OSError:\n        pass\n        return None\n\n    # Stop Timer\n    s_runtime = (monotonic() - s_start) * 1000\n\n    return float(s_runtime)\n\n\ndef _human_output(host: str, port: int, timeout: int, latency_point: float, seq_number: int):\n    '''fstring based output for the console_script'''\n    # In case latency_point is None\n    if latency_point:\n        print(\n            f'{host}: tcp seq={seq_number} port={port} timeout={timeout} time={latency_point} ms',\n        )\n    else:\n        print(f'{host}: tcp seq={seq_number} port={port} timeout={timeout} failed')\n\n\ndef _main():\n    args = _parse_arguments()\n    measure_latency(\n        host=args.host,\n        port=args.port,\n        timeout=args.timeout,\n        runs=args.runs,\n        human_output=True,\n        wait=args.wait,\n    )\n\n\nif __name__ == '__main__':\n    _main()\n",
+        "tests/tcp_latency_test.py": "from tcp_latency import latency_point\nfrom tcp_latency import measure_latency\n\n\ndef test_latencyPoint_unreachable_host():\n    non_existent_latency = latency_point(host='nonexistenthost')\n    assert not non_existent_latency\n\n\ndef test_latencyPoint_return_is_float():\n    latency_run = latency_point(host='google.com')\n    assert isinstance(latency_run, float)\n\n\ndef test_tcpLatency_negative_runs():\n    negative_runs = measure_latency(host='google.com', runs=-1)\n    assert not negative_runs\n\n\ndef test_tcpLatency_multiple_runs():\n    number_of_iterations = 10\n    multiple_runs = measure_latency(\n        host='google.com', runs=number_of_iterations,\n    )\n    assert len(multiple_runs) is number_of_iterations\n\n\ndef test_tcpLatency_valid_list_return():\n    latency_run = measure_latency(host='google.com')\n    assert isinstance(latency_run, list)\n\n    for element in latency_run:\n        assert isinstance(element, float) or None\n"
+      }
+    },
+    "head": {
+      "files": {
+        "setup.py": "from distutils.core import setup\n\nimport setuptools\n\nwith open('README.md') as f:\n    long_description = f.read()\n\nsetup(\n    name='tcp-latency',\n    version='0.0.11',\n    description='Measure latency using TCP.',\n    long_description=long_description,\n    long_description_content_type='text/markdown',\n    url='https://github.com/dgzlopes/tcp-latency',\n    license='MIT',\n    classifiers=[\n        'Development Status :: 3 - Alpha',\n        'Intended Audience :: Developers',\n        'Natural Language :: English',\n        'Programming Language :: Python :: 3.6',\n        'Programming Language :: Python :: 3.7',\n        'Programming Language :: Python :: 3.8',\n        'License :: OSI Approved :: MIT License',\n        'Topic :: System :: Networking',\n    ],\n    author='Daniel Gonzalez Lopes',\n    author_email='danielgonzalezlopes@gmail.com',\n    packages=setuptools.find_packages(),\n    python_requires='>=3.6',\n    entry_points={\n        'console_scripts': [\n            'tcp-latency = tcp_latency.tcp_latency:_main',\n        ],\n    },\n)\n",
+        "tcp_latency/__init__.py": "from tcp_latency.tcp_latency import *  # noqa: F403 F401\n",
+        "tcp_latency/tcp_latency.py": "#!/usr/bin/python\nimport argparse\nimport socket\nfrom statistics import mean\nfrom time import sleep, monotonic\nfrom typing import Optional\n\n\ndef _parse_arguments():\n    '''Argument parsing for the console_script'''\n    parser = argparse.ArgumentParser(\n        description='Measure latency using TCP.',\n    )\n    parser.add_argument(\n        'host',\n        metavar='host',\n    )\n    parser.add_argument(\n        '-p',\n        '--port',\n        metavar='p',\n        nargs='?',\n        default=443,\n        type=int,\n        help='(default: %(default)s)',\n    )\n    parser.add_argument(\n        '-t',\n        '--timeout',\n        metavar='t',\n        nargs='?',\n        default=5,\n        type=float,\n        help='(seconds, %(type)s, default: %(default)s)',\n    )\n    parser.add_argument(\n        '-r',\n        '--runs',\n        metavar='r',\n        nargs='?',\n        default=5,\n        type=int,\n        help='number of latency points (%(type)s, default: %(default)s)',\n    )\n    parser.add_argument(\n        '-w',\n        '--wait',\n        metavar='w',\n        nargs='?',\n        default=1,\n        type=float,\n        help='between each run (seconds, %(type)s, default: %(default)s)',\n    )\n\n    return parser.parse_args()\n\n\ndef measure_latency(\n        host: str,\n        port: int = 443,\n        timeout: float = 5,\n        runs: int = 1,\n        wait:\n        float = 1,\n        human_output: bool = False,\n) -> list:\n    '''\n    :rtype: list\n    Builds a list composed of latency_points\n    '''\n    latency_points = []\n\n    for i in range(runs):\n        sleep(wait)\n        last_latency_point = latency_point(\n            host=host, port=port, timeout=timeout,\n        )\n        if human_output:\n            if i == 0:\n                print('tcp-latency {}'.format(host))\n            _human_output(\n                host=host, port=port, timeout=timeout,\n                latency_point=last_latency_point, seq_number=i,\n            )\n            if i == len(range(runs)) - 1:\n                print(f'--- {host} tcp-latency statistics ---')\n                if latency_points:\n                    print(\n                        f'{len(latency_points)} out of {i + 1} packets transmitted successfully',\n                    )\n                    print(\n                        f'rtt min/avg/max = {min(latency_points)}/{mean(latency_points)}/{max(latency_points)} ms',\n                    # noqa: E501\n                    )\n                else:\n                    print(f'All {runs} transmissions failed')\n\n        if last_latency_point is not None:\n            latency_points.append(last_latency_point)\n\n    return latency_points\n\n\ndef latency_point(host: str, port: int = 443, timeout: float = 5) -> Optional[float]:\n    '''\n    :rtype: Returns float if possible\n    Calculate a latency point using sockets. If something bad happens the point returned is None\n    '''\n\n    # Start a timer\n    s_start = monotonic()\n\n    # Try to Connect\n    try:\n        s = socket.create_connection((host,port), timeout = timeout)\n        s.shutdown(socket.SHUT_RD)\n\n    # If something bad happens, the latency_point is None\n    except socket.timeout:\n        pass\n        return None\n    except OSError:\n        pass\n        return None\n\n    # Stop Timer\n    s_runtime = (monotonic() - s_start) * 1000\n\n    return float(s_runtime)\n\n\ndef _human_output(host: str, port: int, timeout: int, latency_point: float, seq_number: int):\n    '''fstring based output for the console_script'''\n    # In case latency_point is None\n    if latency_point:\n        print(\n            f'{host}: tcp seq={seq_number} port={port} timeout={timeout} time={latency_point} ms',\n        )\n    else:\n        print(f'{host}: tcp seq={seq_number} port={port} timeout={timeout} failed')\n\n\ndef _main():\n    args = _parse_arguments()\n    measure_latency(\n        host=args.host,\n        port=args.port,\n        timeout=args.timeout,\n        runs=args.runs,\n        human_output=True,\n        wait=args.wait,\n    )\n\n\nif __name__ == '__main__':\n    _main()\n",
+        "tests/tcp_latency_test.py": "from tcp_latency import latency_point\nfrom tcp_latency import measure_latency\n\n\ndef test_latencyPoint_unreachable_host():\n    non_existent_latency = latency_point(host='nonexistenthost')\n    assert not non_existent_latency\n\n\ndef test_latencyPoint_return_is_float():\n    latency_run = latency_point(host='google.com')\n    assert isinstance(latency_run, float)\n\n\ndef test_tcpLatency_negative_runs():\n    negative_runs = measure_latency(host='google.com', runs=-1)\n    assert not negative_runs\n\n\ndef test_tcpLatency_multiple_runs():\n    number_of_iterations = 10\n    multiple_runs = measure_latency(\n        host='google.com', runs=number_of_iterations,\n    )\n    assert len(multiple_runs) is number_of_iterations\n\n\ndef test_tcpLatency_valid_list_return():\n    latency_run = measure_latency(host='google.com')\n    assert isinstance(latency_run, list)\n\n    for element in latency_run:\n        assert isinstance(element, float) or None\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "dgzlopes/tcp-latency",
+  "repository_url": "https://github.com/dgzlopes/tcp-latency",
+  "review_data": {
+    "base": {
+      "requirements-dev.txt": "pytest\ntox>=3.8\npre-commit\ncoverage\n",
+      "tox.ini": "[tox]\nenvlist = py36,py37,py38,pre-commit,coverage\nskip_missing_interpreters = true\ntox_pip_extensions_ext_venv_update = true\n\n[testenv]\ndeps = -rrequirements-dev.txt\ncommands =\n    pytest tests/\n    pre-commit install\n\n[testenv:pre-commit]\nskip_install = true\ndeps = pre-commit\ncommands = pre-commit run --all-files\n\n[testenv:coverage]\nwhitelist_externals = coverage\ncommands =\n    coverage erase\n    coverage run -m pytest tests\n    coverage report --show-missing\n\n[gh-actions]\npython =\n    3.6: py36\n    3.7: py37\n"
+    },
+    "head": {
+      "requirements-dev.txt": "pytest\ntox>=3.8\npre-commit\ncoverage\n",
+      "tox.ini": "[tox]\nenvlist = py36,py37,py38,pre-commit,coverage\nskip_missing_interpreters = true\ntox_pip_extensions_ext_venv_update = true\n\n[testenv]\ndeps = -rrequirements-dev.txt\ncommands =\n    pytest tests/\n    pre-commit install\n\n[testenv:pre-commit]\nskip_install = true\ndeps = pre-commit\ncommands = pre-commit run --all-files\n\n[testenv:coverage]\nwhitelist_externals = coverage\ncommands =\n    coverage erase\n    coverage run -m pytest tests\n    coverage report --show-missing\n\n[gh-actions]\npython =\n    3.6: py36\n    3.7: py37\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBjNDU0YjZhZmEyMTU5ZGFjNjI2NzJkMGJjY2E0Y2M4YTM2MDMwYjBjCnBhcmVudCAzMmE3NTc1ODhkZTllZTA5NGE1NzVhYjIzODdjOTJkZTIxYmFlZWY4CmF1dGhvciBBVG9sa2FjaGV2IDxhbGV4YW5kZXIuZS50b2xrYWNoZXZAZ21haWwuY29tPiAxNjU3NTQ0OTI5ICswMzAwCmNvbW1pdHRlciBHaXRIdWIgPG5vcmVwbHlAZ2l0aHViLmNvbT4gMTY1NzU0NDkyOSArMDIwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogd3NCY0JBQUJDQUFRQlFKaXpDRGhDUkJLN2hqNE92M3JJd0FBSDZrSUFLKzAzeGRoalRta3lZWDNiUnQ0K1dycwogRFh4NkJYSmN5cm9jRmNVTDlRZkd5eE0zR1VFZDRpbzZ2WEhkMU9zNThmM3o4WkRDdllHR1ZZNjVpSXZSMEtCQwogU2cyVFlKRmgyclZSaElFU2ZoTnN5c3dFY2J1d0NsVmxIYXpabjFMeC9ta3VTSGFqOEt6MmJaZ0twVU83RlM3SwogdVFMeWtqS05iSXFTSjdtb0dsTlllbXlGY3NQdkg5Z01nZFVKZEpqeWoyZXZ6L3RZdGRTWWNBZ2ZsUEtrUHZVRAogTlBZejYzdndIeGE4QStPQ1hhYVFZUjB4YjNLTEJpVkRTdURFR2FLcXZUTE4xbWI5NUxDYjJVQ3p0djBLak9TZgogZVVINVY0L2c0cTFVaDNDanpFL0V5dktHc3dYSjVWK3B2YXVCb0xwdVkweDhQL3JJY1RrYWUzaVM0enp5Y3J3PQogPXF6UXkKIC0tLS0tRU5EIFBHUCBTSUdOQVRVUkUtLS0tLQogCgpVc2UgdGltZS5tb25vdG9uaWMoKSBpbnN0ZWFkIG9mIHRpbWUudGltZSgpICgjMjApCgpTaWduZWQtb2ZmLWJ5OiBBbGVrc2FuZHIgVG9sa2FjaGV2IDxhbGVrc2FuZHJfdG9sa2FjaGV2QGVwYW0uY29tPg0KDQpDby1hdXRob3JlZC1ieTogQWxla3NhbmRyIFRvbGthY2hldiA8YWxla3NhbmRyX3RvbGthY2hldkBlcGFtLmNvbT4=",
+      "receipt": {
+        "commit": {
+          "message": "Use time.monotonic() instead of time.time() (#20)\n\nSigned-off-by: Aleksandr Tolkachev <aleksandr_tolkachev@epam.com>\r\n\r\nCo-authored-by: Aleksandr Tolkachev <aleksandr_tolkachev@epam.com>",
+          "parents": [
+            {
+              "sha": "32a757588de9ee094a575ab2387c92de21baeef8"
+            }
+          ],
+          "sha": "4dad0ea966288638e43b17a596f836956f7ba79d",
+          "tree": {
+            "sha": "c454b6afa2159dac62672d0bcca4cc8a36030b0c"
+          }
+        },
+        "license": {
+          "path": "LICENSE.md",
+          "sha256": "6a6f4da6e10d0e918283c20573f6767538d48c0291eef8b1c3165ca5ed39038d",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2019 Daniel González Lopes\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "setup.py": "8ee35dfb55261d449450b7eea29b272711fdbbcab25bdb01b34f6571700c2b19",
+          "tcp_latency/__init__.py": "b33a4dc6138802193f3b14eba101f829ac8430a70545ad62bf400010d0c14c44",
+          "tcp_latency/tcp_latency.py": "e612e240078f1a0608044f1c4e33db379c9ccb5c5986bbd79ff10dfb0bbbfa68",
+          "tests/tcp_latency_test.py": "5a702857698312d7689a1fb4c69d95274043207e381a510a4f0603ff7b0de71d"
+        },
+        "tree": {
+          "sha": "c454b6afa2159dac62672d0bcca4cc8a36030b0c",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".coveragerc",
+              "sha": "07047fea5ed69e819670f22ccb56549dc7f168fc",
+              "size": 557,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "1f0c94cf9b12f067d326a668b8ae46d92530cc8d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "fad4dcfdf7e83f50c5b005f5289f03ad7b7e319d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/toxtest.yml",
+              "sha": "55e389998cfe7eea74529025c5e9229bbf15449b",
+              "size": 1097,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "984a6dee5c681d91a883402b5b6f0587a78fa16c",
+              "size": 138,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "9c25eaae3530f894a0a51ee9eb929a9fff31f3ba",
+              "size": 826,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE.md",
+              "sha": "c32507250c17e34333e244b28fb29bb2c5c8d50f",
+              "size": 1079,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "01bc622508641d8c72fe46d6ca8dfa651906eb55",
+              "size": 479,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "5f215ff8fed08cf89e40237b5420f749844bbe76",
+              "size": 4314,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements-dev.txt",
+              "sha": "3df7ac672144601b30f51af2500fbf1a39e90eb1",
+              "size": 36,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "370731f25f993a0438c2a723d66c19224a7d5267",
+              "size": 1045,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tcp_latency",
+              "sha": "32bd83d437c18dd0f88c1f2e53309e619089829f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tcp_latency/__init__.py",
+              "sha": "f1b453c78217a604ac386b3a4431f175a2428db8",
+              "size": 57,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tcp_latency/tcp_latency.py",
+              "sha": "80aa1a1a186646d086a41923f8dbb819aff17fb2",
+              "size": 4095,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "dde9a88f471511c3426c7211da47141e6665f9a0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/tcp_latency_test.py",
+              "sha": "3c9193bd100f622d74958d72a7a4b14076e0738d",
+              "size": 931,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "fefa3bc0395929abe8b5b5cd5c0abfcd923a9845",
+              "size": 517,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBjMjE3YTFmYTEzZDJkY2M2NDFlZDVjYjIyODI1ODc1NmZiMjU1OTUwCnBhcmVudCA0ZGFkMGVhOTY2Mjg4NjM4ZTQzYjE3YTU5NmY4MzY5NTZmN2JhNzlkCmF1dGhvciBrcm9uaWNkIDxrcm9uaWNkQGtyb25pY2QubmV0PiAxNjU3NTQ0OTcyICswODAwCmNvbW1pdHRlciBHaXRIdWIgPG5vcmVwbHlAZ2l0aHViLmNvbT4gMTY1NzU0NDk3MiArMDIwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogd3NCY0JBQUJDQUFRQlFKaXpDRU1DUkJLN2hqNE92M3JJd0FBQWlNSUFCVDlEQVRobXAyemk3akxUU0Q1SFE4MwogYWJoVFZrZHlOa0RCMXlGWXBNa01xRzZGMVpmSkRpbmpBYmdxZ25pRWluN2xkZU1ZWkozblRrd2c0MzhjSHlrSwogZ1BOOWpVWGNXL1ViRkUyS2JTeWFTOWEyVmpxUy9CTnNVMkVaTmlEQUgyTXhLNldRWVFBS0xVZFZzV0tGQ0s2agogTGhhbEZ4SzJqRlNYVEhqQmdFTnp4TWhxbk9tanJwQXRKbC9yV3RYYzJVTlJVY0M3Q05zYTZmUzZ4K0svSURDTAogc1F3ZDYxWnRnY3p3aWh2UnN0UlRCRUNGdGkvTGt4S3E0RElERE9lWEprMzFmd3QwTTE0QkZOVmJFZGRyaUdhUAogOGV3SW5MVnEwcGpzVm1jT1dPQkp2bjJYVjQ4Si90RHlaOVgva1ZvTlczbE9MYkhOcWM5TGxvYkVpUlkwSXRjPQogPWw5QWkKIC0tLS0tRU5EIFBHUCBTSUdOQVRVUkUtLS0tLQogCgpBZGRlZCBJUFY2IHN1cHBvcnQgYnkgbWFraW5nIHVzZSBvZiBbc29ja2V0LmNyZWF0ZV9jb25uZWN0aW9uXShodHRwczovL2RvY3MucHl0aG9uLm9yZy8zL2xpYnJhcnkvc29ja2V0Lmh0bWwjc29ja2V0LmNyZWF0ZV9jb25uZWN0aW9uKSAoIzIyKQoKQ28tYXV0aG9yZWQtYnk6IGFhIDxhYWE+",
+      "receipt": {
+        "commit": {
+          "message": "Added IPV6 support by making use of [socket.create_connection](https://docs.python.org/3/library/socket.html#socket.create_connection) (#22)\n\nCo-authored-by: aa <aaa>",
+          "parents": [
+            {
+              "sha": "4dad0ea966288638e43b17a596f836956f7ba79d"
+            }
+          ],
+          "sha": "1b19ed7333ae87a48e03fedd555e669580f44a70",
+          "tree": {
+            "sha": "c217a1fa13d2dcc641ed5cb228258756fb255950"
+          }
+        },
+        "license": {
+          "path": "LICENSE.md",
+          "sha256": "6a6f4da6e10d0e918283c20573f6767538d48c0291eef8b1c3165ca5ed39038d",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2019 Daniel González Lopes\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "setup.py": "8ee35dfb55261d449450b7eea29b272711fdbbcab25bdb01b34f6571700c2b19",
+          "tcp_latency/__init__.py": "b33a4dc6138802193f3b14eba101f829ac8430a70545ad62bf400010d0c14c44",
+          "tcp_latency/tcp_latency.py": "bb01a51f0399d92f587b958f248587d89fba47e1a166c43f5a93c1cf8e0c4c4d",
+          "tests/tcp_latency_test.py": "5a702857698312d7689a1fb4c69d95274043207e381a510a4f0603ff7b0de71d"
+        },
+        "tree": {
+          "sha": "c217a1fa13d2dcc641ed5cb228258756fb255950",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".coveragerc",
+              "sha": "07047fea5ed69e819670f22ccb56549dc7f168fc",
+              "size": 557,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "1f0c94cf9b12f067d326a668b8ae46d92530cc8d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "fad4dcfdf7e83f50c5b005f5289f03ad7b7e319d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/toxtest.yml",
+              "sha": "55e389998cfe7eea74529025c5e9229bbf15449b",
+              "size": 1097,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "984a6dee5c681d91a883402b5b6f0587a78fa16c",
+              "size": 138,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "9c25eaae3530f894a0a51ee9eb929a9fff31f3ba",
+              "size": 826,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE.md",
+              "sha": "c32507250c17e34333e244b28fb29bb2c5c8d50f",
+              "size": 1079,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "01bc622508641d8c72fe46d6ca8dfa651906eb55",
+              "size": 479,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "5f215ff8fed08cf89e40237b5420f749844bbe76",
+              "size": 4314,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements-dev.txt",
+              "sha": "3df7ac672144601b30f51af2500fbf1a39e90eb1",
+              "size": 36,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "370731f25f993a0438c2a723d66c19224a7d5267",
+              "size": 1045,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tcp_latency",
+              "sha": "5daab809682d0174569b2e978de3a197387ae103",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tcp_latency/__init__.py",
+              "sha": "f1b453c78217a604ac386b3a4431f175a2428db8",
+              "size": 57,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tcp_latency/tcp_latency.py",
+              "sha": "b58e0faaf274e2572ac19030f808ea5bb550e727",
+              "size": 4013,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "dde9a88f471511c3426c7211da47141e6665f9a0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/tcp_latency_test.py",
+              "sha": "3c9193bd100f622d74958d72a7a4b14076e0738d",
+              "size": 931,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "fefa3bc0395929abe8b5b5cd5c0abfcd923a9845",
+              "size": 517,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

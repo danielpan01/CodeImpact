@@ -1,0 +1,456 @@
+{
+  "change_url": "https://github.com/harrison-broadbent/libgen-api/commit/afc417fddaad79698362575d94ea1b530cae51a0",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "test/test_pytest.py::TestBasicSearching.test_author_filtering",
+        "test/test_pytest.py::TestBasicSearching.test_author_search",
+        "test/test_pytest.py::TestBasicSearching.test_exact_filtering",
+        "test/test_pytest.py::TestBasicSearching.test_exact_partial_filtering",
+        "test/test_pytest.py::TestBasicSearching.test_non_exact_filtering",
+        "test/test_pytest.py::TestBasicSearching.test_non_exact_partial_filtering",
+        "test/test_pytest.py::TestBasicSearching.test_raise_error_on_short_search",
+        "test/test_pytest.py::TestBasicSearching.test_resolve_download_links",
+        "test/test_pytest.py::TestBasicSearching.test_title_filtering",
+        "test/test_pytest.py::TestBasicSearching.test_title_search"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 10,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "test/test_pytest.py::TestBasicSearching.test_author_filtering",
+        "test/test_pytest.py::TestBasicSearching.test_author_search",
+        "test/test_pytest.py::TestBasicSearching.test_exact_filtering",
+        "test/test_pytest.py::TestBasicSearching.test_exact_partial_filtering",
+        "test/test_pytest.py::TestBasicSearching.test_non_exact_filtering",
+        "test/test_pytest.py::TestBasicSearching.test_non_exact_partial_filtering",
+        "test/test_pytest.py::TestBasicSearching.test_raise_error_on_short_search",
+        "test/test_pytest.py::TestBasicSearching.test_resolve_download_links",
+        "test/test_pytest.py::TestBasicSearching.test_title_filtering",
+        "test/test_pytest.py::TestBasicSearching.test_title_search"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 10,
+      "unparseable_files": []
+    }
+  },
+  "id": "prism_071",
+  "inputs": {
+    "base": {
+      "files": {
+        "libgen_api/__init__.py": "from .search_request import SearchRequest\nfrom .libgen_search import LibgenSearch\n",
+        "libgen_api/libgen_api_helpers.py": "",
+        "libgen_api/libgen_search.py": "from .search_request import SearchRequest\nimport requests\nfrom bs4 import BeautifulSoup\n\nMIRROR_SOURCES = [\"GET\", \"Cloudflare\", \"IPFS.io\", \"Infura\"]\n\n\nclass LibgenSearch:\n    def search_title(self, query):\n        search_request = SearchRequest(query, search_type=\"title\")\n        return search_request.aggregate_request_data()\n\n    def search_author(self, query):\n        search_request = SearchRequest(query, search_type=\"author\")\n        return search_request.aggregate_request_data()\n\n    def search_title_filtered(self, query, filters, exact_match=True):\n        search_request = SearchRequest(query, search_type=\"title\")\n        results = search_request.aggregate_request_data()\n        filtered_results = filter_results(\n            results=results, filters=filters, exact_match=exact_match\n        )\n        return filtered_results\n\n    def search_author_filtered(self, query, filters, exact_match=True):\n        search_request = SearchRequest(query, search_type=\"author\")\n        results = search_request.aggregate_request_data()\n        filtered_results = filter_results(\n            results=results, filters=filters, exact_match=exact_match\n        )\n        return filtered_results\n\n    def resolve_download_links(self, item):\n        mirror_1 = item[\"Mirror_1\"]\n        page = requests.get(mirror_1)\n        soup = BeautifulSoup(page.text, \"html.parser\")\n        links = soup.find_all(\"a\", string=MIRROR_SOURCES)\n        download_links = {link.string: link[\"href\"] for link in links}\n        return download_links\n\n\ndef filter_results(results, filters, exact_match):\n    \"\"\"\n    Returns a list of results that match the given filter criteria.\n    When exact_match = true, we only include results that exactly match\n    the filters (ie. the filters are an exact subset of the result).\n\n    When exact-match = false,\n    we run a case-insensitive check between each filter field and each result.\n\n    exact_match defaults to TRUE -\n    this is to maintain consistency with older versions of this library.\n    \"\"\"\n\n    filtered_list = []\n    if exact_match:\n        for result in results:\n            # check whether a candidate result matches the given filters\n            if filters.items() <= result.items():\n                filtered_list.append(result)\n\n    else:\n        filter_matches_result = False\n        for result in results:\n            for field, query in filters.items():\n                if query.casefold() in result[field].casefold():\n                    filter_matches_result = True\n                else:\n                    filter_matches_result = False\n                    break\n            if filter_matches_result:\n                filtered_list.append(result)\n    return filtered_list\n",
+        "libgen_api/search_request.py": "import requests\nfrom bs4 import BeautifulSoup\n\n# WHY\n# The SearchRequest module contains all the internal logic for the library.\n#\n# This encapsulates the logic,\n# ensuring users can work at a higher level of abstraction.\n\n# USAGE\n# req = search_request.SearchRequest(\"[QUERY]\", search_type=\"[title]\")\n\n\nclass SearchRequest:\n\n    col_names = [\n        \"ID\",\n        \"Author\",\n        \"Title\",\n        \"Publisher\",\n        \"Year\",\n        \"Pages\",\n        \"Language\",\n        \"Size\",\n        \"Extension\",\n        \"Mirror_1\",\n        \"Mirror_2\",\n        \"Mirror_3\",\n        \"Mirror_4\",\n        \"Mirror_5\",\n        \"Edit\",\n    ]\n\n    def __init__(self, query, search_type=\"title\"):\n        self.query = query\n        self.search_type = search_type\n\n        if len(self.query) < 3:\n            raise Exception(\"Query is too short\")\n\n    def strip_i_tag_from_soup(self, soup):\n        subheadings = soup.find_all(\"i\")\n        for subheading in subheadings:\n            subheading.decompose()\n\n    def get_search_page(self):\n        query_parsed = \"%20\".join(self.query.split(\" \"))\n        if self.search_type.lower() == \"title\":\n            search_url = (\n                f\"http://gen.lib.rus.ec/search.php?req={query_parsed}&column=title\"\n            )\n        elif self.search_type.lower() == \"author\":\n            search_url = (\n                f\"http://gen.lib.rus.ec/search.php?req={query_parsed}&column=author\"\n            )\n        search_page = requests.get(search_url)\n        return search_page\n\n    def aggregate_request_data(self):\n        search_page = self.get_search_page()\n        soup = BeautifulSoup(search_page.text, \"lxml\")\n        self.strip_i_tag_from_soup(soup)\n\n        # Libgen results contain 3 tables\n        # Table2: Table of data to scrape.\n        information_table = soup.find_all(\"table\")[2]\n\n        # Determines whether the link url (for the mirror)\n        # or link text (for the title) should be preserved.\n        # Both the book title and mirror links have a \"title\" attribute,\n        # but only the mirror links have it filled.(title vs title=\"libgen.io\")\n        raw_data = [\n            [\n                td.a[\"href\"]\n                if td.find(\"a\")\n                and td.find(\"a\").has_attr(\"title\")\n                and td.find(\"a\")[\"title\"] != \"\"\n                else \"\".join(td.stripped_strings)\n                for td in row.find_all(\"td\")\n            ]\n            for row in information_table.find_all(\"tr\")[\n                1:\n            ]  # Skip row 0 as it is the headings row\n        ]\n\n        output_data = [dict(zip(self.col_names, row)) for row in raw_data]\n        return output_data\n",
+        "setup.py": "import setuptools\n\nwith open(\"README.md\", \"r\") as fh:\n    long_description = fh.read()\n\nsetuptools.setup(\n    name=\"libgen_api\",\n    packages=[\"libgen_api\"],\n    version=\"1.0.0\",\n    description=\"Search Library genesis by Title or Author\",\n    long_description_content_type=\"text/markdown\",\n    long_description=long_description,\n    url=\"https://github.com/harrison-broadbent/libgen-api\",\n    download_url=\"https://github.com/harrison-broadbent/libgen-api/archive/v1.0.0.tar.gz\",\n    author=\"Harrison Broadbent\",\n    author_email=\"mail@harrisonbroadbent.com\",\n    license=\"MIT\",\n    classifiers=[\n        \"Intended Audience :: Developers\",\n        \"Topic :: Software Development :: Libraries\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Programming Language :: Python :: 3\",\n    ],\n    keywords=[\"libgen search\", \"libgen api\", \"search libgen\", \"search library genesis\"],\n    install_requires=[\"bs4\", \"requests\", \"lxml\"],\n)\n",
+        "test/manualtesting.py": "\"\"\"\n\nBasic testing script for libgen-api.\nRuns through a number of searches using different parameters, outputs results to terminal.\n\nRun -\npython3 test.py\n\n\"\"\"\n\n\nfrom libgen_api.libgen_search import LibgenSearch\nimport json\n\ntitle = \"Pride and Prejudice\"\nauthor = \"Agatha Christie\"\n\n\n# helper function to print first title if it exists.\ndef print_results(titles_array):\n    print(json.dumps(titles_array[0], indent=1) if len(titles_array) else \"No results.\")\n    print(\"\\n\\n--- END OF OUTPUT ---\\n\\n\")\n\n\n# test title search\n# should print a result for the book specified at the top of the file.\nt = LibgenSearch()\nprint(\"\\n>>>\\tSearching for title: \" + title)\n\ntitles = t.search_title(title)\nprint_results(titles)\n\n\n# test author search\n# should print a result for the author specified at the top of the file.\na = LibgenSearch()\nprint(\"\\n>>>\\tSearching for author: \" + author)\n\ntitles = a.search_author(author)\nprint_results(titles)\n\n\n# test title filtering\n# should print a result for the book specified at the top of the file,\n# conforming to the title_filters below.\ntf = LibgenSearch()\ntitle_filters = {\"Year\": \"2007\", \"Extension\": \"epub\"}\nprint(\n    \"\\n>>>\\tSearching for title: \"\n    + title\n    + \" with filters --- \"\n    + \", \".join([\":\".join(i) for i in title_filters.items()])\n)\n\ntitles = tf.search_title_filtered(title, title_filters, exact_match=True)\nprint_results(titles)\n\n\n# test author filtering\n# should print a result for the author specified at the top of the file,\n# conforming to the title_filters below.\naf = LibgenSearch()\nauthor_filters = {\"Language\": \"German\", \"Year\": \"2009\"}\nprint(\n    \"\\n>>>\\tSearching for author: \"\n    + author\n    + \" with filters --- \"\n    + \", \".join([\":\".join(i) for i in author_filters.items()])\n)\n\ntitles = af.search_author_filtered(author, author_filters, exact_match=True)\nprint_results(titles)\n\n\n# test exact filtering explicitly (using an Author search)\n# should print no results as the filter exclude all results.\nafe = LibgenSearch()\nexact_filters = {\n    \"Extension\": \"PDF\"\n}  # if exact_match = True, all results get filtered as \"pdf\" is always written lower case\nprint(\n    \"\\n>>>\\tSearching for author: \"\n    + author\n    + \" with filters --- \"\n    + \", \".join([\":\".join(i) for i in exact_filters.items()])\n    + \" & exact_match == True\"\n)\n\ntitles = afe.search_author_filtered(author, exact_filters, exact_match=True)\nprint_results(titles)\n\n\n# test non-exact filtering (using an Author search)\n# should print a result for the author specified at the top of the file,\n# conforming to the title_filters below.\nafne = LibgenSearch()\nnon_exact_filters = {\n    \"Extension\": \"PDF\"\n}  # if exact_match = True, all results get filtered as \"pdf\" is always written lower case\nprint(\n    \"\\n>>>\\tSearching for author: \"\n    + author\n    + \" with filters --- \"\n    + \", \".join([\":\".join(i) for i in non_exact_filters.items()])\n    + \" & exact_match == FALSE\"\n)\n\ntitles = afne.search_author_filtered(author, non_exact_filters, exact_match=False)\nprint_results(titles)\n\n\n# test partial filtering (using a Title)\n# should print a result for the title specified at the top of the file,\n# conforming to the non_exact_filter below, with non-exact matching.\ntfpne = LibgenSearch()\npartial_filters = {\"Extension\": \"p\", \"Year\": \"200\"}\nprint(\n    \"\\n>>>\\tSearching for title: \"\n    + title\n    + \" with filters --- \"\n    + \", \".join([\":\".join(i) for i in partial_filters.items()])\n    + \" & exact_match == False\"\n)\n\ntitles = tfpne.search_title_filtered(title, partial_filters, exact_match=False)\nprint_results(titles)\n\n\n# test partial filtering (using a Title)\n# should return nothing as the extension is not an exact match to an existing one (ie. \"pdf\")\ntfpe = LibgenSearch()\nexact_partial_filters = {\"Extension\": \"p\"}\nprint(\n    \"\\n>>>\\tSearching for title: \"\n    + title\n    + \" with filters --- \"\n    + \", \".join([\":\".join(i) for i in exact_partial_filters.items()])\n    + \" & exact_match == True\"\n)\n\ntitles = tfpe.search_title_filtered(title, exact_partial_filters, exact_match=True)\nprint_results(titles)\n\n\n# test resolving of mirror links\n# should print a populated hash of source:download_link pairs\narml = LibgenSearch()\nprint(\"\\n>>>\\tSearching for title: \" + title + \" and resolving download links\")\n\n# Author hard-coded so that it pairs with title (currently pride and prejudice)\ntitles = arml.search_author(\"Jane Austen\")\nitem_to_download = titles[0]\ndownload_links = arml.resolve_download_links(item_to_download)\nprint_results([download_links])\n",
+        "test/test_pytest.py": "import pytest\nfrom libgen_api.libgen_search import LibgenSearch\n\ntitle = \"Pride and Prejudice\"\nauthor = \"Agatha Christie\"\n\nls = LibgenSearch()\n\n\nclass TestBasicSearching:\n    def test_title_search(self):\n        titles = ls.search_title(title)\n        first_result = titles[0]\n\n        assert title in first_result[\"Title\"]\n\n    def test_author_search(self):\n        titles = ls.search_author(author)\n        first_result = titles[0]\n\n        assert author in first_result[\"Author\"]\n\n    def test_title_filtering(self):\n        title_filters = {\"Year\": \"2007\", \"Extension\": \"epub\"}\n        titles = ls.search_title_filtered(title, title_filters, exact_match=True)\n        first_result = titles[0]\n\n        assert (title in first_result[\"Title\"]) & fields_match(\n            title_filters, first_result\n        )\n\n    def test_author_filtering(self):\n        author_filters = {\"Language\": \"German\", \"Year\": \"2009\"}\n        titles = ls.search_author_filtered(author, author_filters, exact_match=True)\n        first_result = titles[0]\n\n        assert (author in first_result[\"Author\"]) & fields_match(\n            author_filters, first_result\n        )\n\n    # explicit test of exact filtering\n    # should return no results as they will all get filtered out\n    def test_exact_filtering(self):\n        exact_filters = {\"Extension\": \"PDF\"}\n        # if exact_match = True, this will filter out all results as\n        # \"pdf\" is always written lower case on Library Genesis\n        titles = ls.search_author_filtered(author, exact_filters, exact_match=True)\n\n        assert len(titles) == 0\n\n    def test_non_exact_filtering(self):\n        non_exact_filters = {\"Extension\": \"PDF\"}\n        titles = ls.search_author_filtered(author, non_exact_filters, exact_match=False)\n        first_result = titles[0]\n\n        assert (author in first_result[\"Author\"]) & fields_match(\n            non_exact_filters, first_result, exact=False\n        )\n\n    def test_non_exact_partial_filtering(self):\n        partial_filters = {\"Extension\": \"p\", \"Year\": \"200\"}\n        titles = ls.search_title_filtered(title, partial_filters, exact_match=False)\n        first_result = titles[0]\n\n        assert (title in first_result[\"Title\"]) & fields_match(\n            partial_filters, first_result, exact=False\n        )\n\n    def test_exact_partial_filtering(self):\n        exact_partial_filters = {\"Extension\": \"p\"}\n        titles = ls.search_title_filtered(\n            title, exact_partial_filters, exact_match=True\n        )\n\n        assert len(titles) == 0\n\n    def test_resolve_download_links(self):\n        titles = ls.search_author(author)\n        title_to_download = titles[0]\n        dl_links = ls.resolve_download_links(title_to_download)\n\n        # ensure each host is in the results and that they each have a url\n        assert ([\"GET\", \"Cloudflare\", \"IPFS.io\", \"Infura\"] == list(dl_links.keys())) & (\n            False not in [len(link) > 0 for key, link in dl_links.items()]\n        )\n\n    # should return an error if search query is less than 3 characters long\n    def test_raise_error_on_short_search(self):\n        with pytest.raises(Exception):\n            titles = ls.search_title(title[0:2])\n\n####################\n# Helper Functions #\n####################\n\n# Check object fields for equality -\n# -> Returns True if they match.\n# -> Returns False otherwise.\n#\n# when exact-True, fields are checked strictly (==).\n#\n# when exact=False, fields are normalized to lower case,\n# and checked whether filter value is a subset of the response.\ndef fields_match(filter_obj, response_obj, exact=True):\n    for key, value in filter_obj.items():\n\n        if exact is False:\n            value = value.lower()\n            response_obj[key] = response_obj[key].lower()\n            if value not in response_obj[key]:\n                return False\n\n        elif response_obj[key] != value:\n            return False\n    return True\n"
+      }
+    },
+    "head": {
+      "files": {
+        "libgen_api/__init__.py": "from .search_request import SearchRequest\nfrom .libgen_search import LibgenSearch\n",
+        "libgen_api/libgen_api_helpers.py": "",
+        "libgen_api/libgen_search.py": "from .search_request import SearchRequest\nimport requests\nfrom bs4 import BeautifulSoup\n\nMIRROR_SOURCES = [\"GET\", \"Cloudflare\", \"IPFS.io\", \"Infura\"]\n\n\nclass LibgenSearch:\n    def search_title(self, query):\n        search_request = SearchRequest(query, search_type=\"title\")\n        return search_request.aggregate_request_data()\n\n    def search_author(self, query):\n        search_request = SearchRequest(query, search_type=\"author\")\n        return search_request.aggregate_request_data()\n\n    def search_title_filtered(self, query, filters, exact_match=True):\n        search_request = SearchRequest(query, search_type=\"title\")\n        results = search_request.aggregate_request_data()\n        filtered_results = filter_results(\n            results=results, filters=filters, exact_match=exact_match\n        )\n        return filtered_results\n\n    def search_author_filtered(self, query, filters, exact_match=True):\n        search_request = SearchRequest(query, search_type=\"author\")\n        results = search_request.aggregate_request_data()\n        filtered_results = filter_results(\n            results=results, filters=filters, exact_match=exact_match\n        )\n        return filtered_results\n\n    def resolve_download_links(self, item):\n        mirror_1 = item[\"Mirror_1\"]\n        page = requests.get(mirror_1)\n        soup = BeautifulSoup(page.text, \"html.parser\")\n        links = soup.find_all(\"a\", string=MIRROR_SOURCES)\n        download_links = {link.string: link[\"href\"] for link in links}\n        return download_links\n\n\ndef filter_results(results, filters, exact_match):\n    \"\"\"\n    Returns a list of results that match the given filter criteria.\n    When exact_match = true, we only include results that exactly match\n    the filters (ie. the filters are an exact subset of the result).\n\n    When exact-match = false,\n    we run a case-insensitive check between each filter field and each result.\n\n    exact_match defaults to TRUE -\n    this is to maintain consistency with older versions of this library.\n    \"\"\"\n\n    filtered_list = []\n    if exact_match:\n        for result in results:\n            # check whether a candidate result matches the given filters\n            if filters.items() <= result.items():\n                filtered_list.append(result)\n\n    else:\n        filter_matches_result = False\n        for result in results:\n            for field, query in filters.items():\n                if query.casefold() in result[field].casefold():\n                    filter_matches_result = True\n                else:\n                    filter_matches_result = False\n                    break\n            if filter_matches_result:\n                filtered_list.append(result)\n    return filtered_list\n",
+        "libgen_api/search_request.py": "import requests\nfrom bs4 import BeautifulSoup\n\n# WHY\n# The SearchRequest module contains all the internal logic for the library.\n#\n# This encapsulates the logic,\n# ensuring users can work at a higher level of abstraction.\n\n# USAGE\n# req = search_request.SearchRequest(\"[QUERY]\", search_type=\"[title]\")\n\n\nclass SearchRequest:\n\n    col_names = [\n        \"ID\",\n        \"Author\",\n        \"Title\",\n        \"Publisher\",\n        \"Year\",\n        \"Pages\",\n        \"Language\",\n        \"Size\",\n        \"Extension\",\n        \"Mirror_1\",\n        \"Mirror_2\",\n        \"Mirror_3\",\n        \"Mirror_4\",\n        \"Mirror_5\",\n        \"Edit\",\n    ]\n\n    def __init__(self, query, search_type=\"title\"):\n        self.query = query\n        self.search_type = search_type\n\n        if len(self.query) < 3:\n            raise Exception(\"Query is too short\")\n\n    def strip_i_tag_from_soup(self, soup):\n        subheadings = soup.find_all(\"i\")\n        for subheading in subheadings:\n            subheading.decompose()\n\n    def get_search_page(self):\n        query_parsed = \"%20\".join(self.query.split(\" \"))\n        if self.search_type.lower() == \"title\":\n            search_url = (\n                f\"https://libgen.is/search.php?req={query_parsed}&column=title\"\n            )\n        elif self.search_type.lower() == \"author\":\n            search_url = (\n                f\"https://libgen.is/search.php?req={query_parsed}&column=author\"\n            )\n        search_page = requests.get(search_url)\n        return search_page\n\n    def aggregate_request_data(self):\n        search_page = self.get_search_page()\n        soup = BeautifulSoup(search_page.text, \"lxml\")\n        self.strip_i_tag_from_soup(soup)\n\n        # Libgen results contain 3 tables\n        # Table2: Table of data to scrape.\n        information_table = soup.find_all(\"table\")[2]\n\n        # Determines whether the link url (for the mirror)\n        # or link text (for the title) should be preserved.\n        # Both the book title and mirror links have a \"title\" attribute,\n        # but only the mirror links have it filled.(title vs title=\"libgen.io\")\n        raw_data = [\n            [\n                td.a[\"href\"]\n                if td.find(\"a\")\n                and td.find(\"a\").has_attr(\"title\")\n                and td.find(\"a\")[\"title\"] != \"\"\n                else \"\".join(td.stripped_strings)\n                for td in row.find_all(\"td\")\n            ]\n            for row in information_table.find_all(\"tr\")[\n                1:\n            ]  # Skip row 0 as it is the headings row\n        ]\n\n        output_data = [dict(zip(self.col_names, row)) for row in raw_data]\n        return output_data\n",
+        "setup.py": "import setuptools\n\nwith open(\"README.md\", \"r\", errors=\"replace\") as fh:\n    long_description = fh.read()\n\nsetuptools.setup(\n    name=\"libgen_api\",\n    packages=[\"libgen_api\"],\n    version=\"1.0.0\",\n    description=\"Search Library genesis by Title or Author\",\n    long_description_content_type=\"text/markdown\",\n    long_description=long_description,\n    url=\"https://github.com/harrison-broadbent/libgen-api\",\n    author=\"Harrison Broadbent\",\n    author_email=\"mail@harrisonbroadbent.com\",\n    license=\"MIT\",\n    classifiers=[\n        \"Intended Audience :: Developers\",\n        \"Topic :: Software Development :: Libraries\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Programming Language :: Python :: 3\",\n    ],\n    keywords=[\"libgen search\", \"libgen api\", \"search libgen\", \"search library genesis\"],\n    install_requires=[\"bs4\", \"requests\", \"lxml\"],\n)\n",
+        "test/manualtesting.py": "\"\"\"\n\nBasic testing script for libgen-api.\nRuns through a number of searches using different parameters, outputs results to terminal.\n\nRun -\npython3 test.py\n\n\"\"\"\n\n\nfrom libgen_api.libgen_search import LibgenSearch\nimport json\n\ntitle = \"Pride and Prejudice\"\nauthor = \"Agatha Christie\"\n\n\n# helper function to print first title if it exists.\ndef print_results(titles_array):\n    print(json.dumps(titles_array[0], indent=1) if len(titles_array) else \"No results.\")\n    print(\"\\n\\n--- END OF OUTPUT ---\\n\\n\")\n\n\n# test title search\n# should print a result for the book specified at the top of the file.\nt = LibgenSearch()\nprint(\"\\n>>>\\tSearching for title: \" + title)\n\ntitles = t.search_title(title)\nprint_results(titles)\n\n\n# test author search\n# should print a result for the author specified at the top of the file.\na = LibgenSearch()\nprint(\"\\n>>>\\tSearching for author: \" + author)\n\ntitles = a.search_author(author)\nprint_results(titles)\n\n\n# test title filtering\n# should print a result for the book specified at the top of the file,\n# conforming to the title_filters below.\ntf = LibgenSearch()\ntitle_filters = {\"Year\": \"2007\", \"Extension\": \"epub\"}\nprint(\n    \"\\n>>>\\tSearching for title: \"\n    + title\n    + \" with filters --- \"\n    + \", \".join([\":\".join(i) for i in title_filters.items()])\n)\n\ntitles = tf.search_title_filtered(title, title_filters, exact_match=True)\nprint_results(titles)\n\n\n# test author filtering\n# should print a result for the author specified at the top of the file,\n# conforming to the title_filters below.\naf = LibgenSearch()\nauthor_filters = {\"Language\": \"German\", \"Year\": \"2009\"}\nprint(\n    \"\\n>>>\\tSearching for author: \"\n    + author\n    + \" with filters --- \"\n    + \", \".join([\":\".join(i) for i in author_filters.items()])\n)\n\ntitles = af.search_author_filtered(author, author_filters, exact_match=True)\nprint_results(titles)\n\n\n# test exact filtering explicitly (using an Author search)\n# should print no results as the filter exclude all results.\nafe = LibgenSearch()\nexact_filters = {\n    \"Extension\": \"PDF\"\n}  # if exact_match = True, all results get filtered as \"pdf\" is always written lower case\nprint(\n    \"\\n>>>\\tSearching for author: \"\n    + author\n    + \" with filters --- \"\n    + \", \".join([\":\".join(i) for i in exact_filters.items()])\n    + \" & exact_match == True\"\n)\n\ntitles = afe.search_author_filtered(author, exact_filters, exact_match=True)\nprint_results(titles)\n\n\n# test non-exact filtering (using an Author search)\n# should print a result for the author specified at the top of the file,\n# conforming to the title_filters below.\nafne = LibgenSearch()\nnon_exact_filters = {\n    \"Extension\": \"PDF\"\n}  # if exact_match = True, all results get filtered as \"pdf\" is always written lower case\nprint(\n    \"\\n>>>\\tSearching for author: \"\n    + author\n    + \" with filters --- \"\n    + \", \".join([\":\".join(i) for i in non_exact_filters.items()])\n    + \" & exact_match == FALSE\"\n)\n\ntitles = afne.search_author_filtered(author, non_exact_filters, exact_match=False)\nprint_results(titles)\n\n\n# test partial filtering (using a Title)\n# should print a result for the title specified at the top of the file,\n# conforming to the non_exact_filter below, with non-exact matching.\ntfpne = LibgenSearch()\npartial_filters = {\"Extension\": \"p\", \"Year\": \"200\"}\nprint(\n    \"\\n>>>\\tSearching for title: \"\n    + title\n    + \" with filters --- \"\n    + \", \".join([\":\".join(i) for i in partial_filters.items()])\n    + \" & exact_match == False\"\n)\n\ntitles = tfpne.search_title_filtered(title, partial_filters, exact_match=False)\nprint_results(titles)\n\n\n# test partial filtering (using a Title)\n# should return nothing as the extension is not an exact match to an existing one (ie. \"pdf\")\ntfpe = LibgenSearch()\nexact_partial_filters = {\"Extension\": \"p\"}\nprint(\n    \"\\n>>>\\tSearching for title: \"\n    + title\n    + \" with filters --- \"\n    + \", \".join([\":\".join(i) for i in exact_partial_filters.items()])\n    + \" & exact_match == True\"\n)\n\ntitles = tfpe.search_title_filtered(title, exact_partial_filters, exact_match=True)\nprint_results(titles)\n\n\n# test resolving of mirror links\n# should print a populated hash of source:download_link pairs\narml = LibgenSearch()\nprint(\"\\n>>>\\tSearching for title: \" + title + \" and resolving download links\")\n\n# Author hard-coded so that it pairs with title (currently pride and prejudice)\ntitles = arml.search_author(\"Jane Austen\")\nitem_to_download = titles[0]\ndownload_links = arml.resolve_download_links(item_to_download)\nprint_results([download_links])\n",
+        "test/test_pytest.py": "import pytest\nfrom libgen_api.libgen_search import LibgenSearch\n\ntitle = \"Pride and Prejudice\"\nauthor = \"Agatha Christie\"\n\nls = LibgenSearch()\n\n\nclass TestBasicSearching:\n    def test_title_search(self):\n        titles = ls.search_title(title)\n        first_result = titles[0]\n\n        assert title in first_result[\"Title\"]\n\n    def test_author_search(self):\n        titles = ls.search_author(author)\n        first_result = titles[0]\n\n        assert author in first_result[\"Author\"]\n\n    def test_title_filtering(self):\n        title_filters = {\"Year\": \"2007\", \"Extension\": \"epub\"}\n        titles = ls.search_title_filtered(title, title_filters, exact_match=True)\n        first_result = titles[0]\n\n        assert (title in first_result[\"Title\"]) & fields_match(\n            title_filters, first_result\n        )\n\n    def test_author_filtering(self):\n        author_filters = {\"Language\": \"German\", \"Year\": \"2009\"}\n        titles = ls.search_author_filtered(author, author_filters, exact_match=True)\n        first_result = titles[0]\n\n        assert (author in first_result[\"Author\"]) & fields_match(\n            author_filters, first_result\n        )\n\n    # explicit test of exact filtering\n    # should return no results as they will all get filtered out\n    def test_exact_filtering(self):\n        exact_filters = {\"Extension\": \"PDF\"}\n        # if exact_match = True, this will filter out all results as\n        # \"pdf\" is always written lower case on Library Genesis\n        titles = ls.search_author_filtered(author, exact_filters, exact_match=True)\n\n        assert len(titles) == 0\n\n    def test_non_exact_filtering(self):\n        non_exact_filters = {\"Extension\": \"PDF\"}\n        titles = ls.search_author_filtered(author, non_exact_filters, exact_match=False)\n        first_result = titles[0]\n\n        assert (author in first_result[\"Author\"]) & fields_match(\n            non_exact_filters, first_result, exact=False\n        )\n\n    def test_non_exact_partial_filtering(self):\n        partial_filters = {\"Extension\": \"p\", \"Year\": \"200\"}\n        titles = ls.search_title_filtered(title, partial_filters, exact_match=False)\n        first_result = titles[0]\n\n        assert (title in first_result[\"Title\"]) & fields_match(\n            partial_filters, first_result, exact=False\n        )\n\n    def test_exact_partial_filtering(self):\n        exact_partial_filters = {\"Extension\": \"p\"}\n        titles = ls.search_title_filtered(\n            title, exact_partial_filters, exact_match=True\n        )\n\n        assert len(titles) == 0\n\n    def test_resolve_download_links(self):\n        titles = ls.search_author(author)\n        title_to_download = titles[0]\n        dl_links = ls.resolve_download_links(title_to_download)\n\n        # ensure each host is in the results and that they each have a url\n        assert ([\"GET\", \"Cloudflare\", \"IPFS.io\"] == list(dl_links.keys())) & (\n            False not in [len(link) > 0 for key, link in dl_links.items()]\n        )\n\n    # should return an error if search query is less than 3 characters long\n    def test_raise_error_on_short_search(self):\n        with pytest.raises(Exception):\n            titles = ls.search_title(title[0:2])\n\n####################\n# Helper Functions #\n####################\n\n# Check object fields for equality -\n# -> Returns True if they match.\n# -> Returns False otherwise.\n#\n# when exact-True, fields are checked strictly (==).\n#\n# when exact=False, fields are normalized to lower case,\n# and checked whether filter value is a subset of the response.\ndef fields_match(filter_obj, response_obj, exact=True):\n    for key, value in filter_obj.items():\n\n        if exact is False:\n            value = value.lower()\n            response_obj[key] = response_obj[key].lower()\n            if value not in response_obj[key]:\n                return False\n\n        elif response_obj[key] != value:\n            return False\n    return True\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "harrison-broadbent/libgen-api",
+  "repository_url": "https://github.com/harrison-broadbent/libgen-api",
+  "review_data": {
+    "base": {
+      "Pipfile": "[[source]]\nname = \"pypi\"\nurl = \"https://pypi.org/simple\"\nverify_ssl = true\n\n[dev-packages]\nblack = \"*\"\n\n[packages]\nbs4 = \"*\"\nrequests = \"*\"\ntwine = \"*\"\nwheel = \"*\"\nlxml = \"*\"\nblack = \"*\"\nlibgen-api = \"*\"\npytest = \"*\"\nflake8 = \"*\"\n\n[requires]\npython_version = \"3\"\n\n[pipenv]\nallow_prereleases = true\n",
+      "setup.cfg": "[flake8]\nmax-line-length = 100"
+    },
+    "head": {
+      "Pipfile": "[[source]]\nname = \"pypi\"\nurl = \"https://pypi.org/simple\"\nverify_ssl = true\n\n[dev-packages]\nblack = \"*\"\n\n[packages]\nbs4 = \"*\"\nrequests = \"*\"\ntwine = \"*\"\nwheel = \"*\"\nlxml = \"*\"\nblack = \"*\"\nlibgen-api = \"*\"\npytest = \"*\"\nflake8 = \"*\"\n\n[requires]\npython_version = \"3\"\n\n[pipenv]\nallow_prereleases = true\n",
+      "setup.cfg": "[flake8]\nmax-line-length = 100"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA5YTJiYzFlMTEyNTg1YTRiMWQ5MDI1Yzg3ZTBiNzFjNGEzY2Q3OTZiCnBhcmVudCAwM2U3MzNkYWI0NTliOWQ2MzRjOThkZTU3NzBkNzA4MzI2N2E5ZWIxCmF1dGhvciBIYXJyaXNvbiBCcm9hZGJlbnQgPGhhcnJpc29uYnJvYWRiZW50QGdtYWlsLmNvbT4gMTY0MTcxNTkzNCArMTEwMApjb21taXR0ZXIgSGFycmlzb24gQnJvYWRiZW50IDxoYXJyaXNvbmJyb2FkYmVudEBnbWFpbC5jb20+IDE2NDE3MTU5MzQgKzExMDAKCnNldCB2ZXJzaW9uIHRvIDEuMAo=",
+      "receipt": {
+        "commit": {
+          "message": "set version to 1.0\n",
+          "parents": [
+            {
+              "sha": "03e733dab459b9d634c98de5770d7083267a9eb1"
+            }
+          ],
+          "sha": "bc8fb996c5a8c11ff1c5ddcaae53f2dd850ee766",
+          "tree": {
+            "sha": "9a2bc1e112585a4b1d9025c87e0b71c4a3cd796b"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "2babdad506c11becea3e3d8b1cc2fd7ed24cc8ee1e27ef6c843b8dddd46fd65c",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2020 Harrison Broadbent\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "libgen_api/__init__.py": "5744a49b6bcc3ffb9bbf73ff7fc27088495863eb92d7ced28e433d60b3dd5142",
+          "libgen_api/libgen_api_helpers.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "libgen_api/libgen_search.py": "8472abf71af75a928abe39d44557679b87e2b534fd7ac56d54974d18d332a44c",
+          "libgen_api/search_request.py": "34acb5bd423041605327c0a8a13f5d92df87edb1da25916c1f101efc71c3ad5d",
+          "setup.py": "ff3ae7337d61bf70a57c224ee7b110487ba65e634b2384aa13a61ce22903da83",
+          "test/manualtesting.py": "139cd8ffdf0f1cd25737f7099a27c07ffada106e2dd4ea44c7bb4e9e55b6d114",
+          "test/test_pytest.py": "a60a17c134b70b6a1bb8bc1c3e034960eb0565735380260cc9c0af2bc22ce2f6"
+        },
+        "tree": {
+          "sha": "9a2bc1e112585a4b1d9025c87e0b71c4a3cd796b",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "d0b64599edd33733e64f3367f273da9718728f96",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "4c9ba7ff41dd9a0ca8fd64f0a78b95e62c9b808d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/libgen-CI.yaml",
+              "sha": "ec16cebae1ba15071c8a11ba83a7fcad1c0a168c",
+              "size": 1114,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "37953d25b7d358a61b57d092a7c7dc591d5856d4",
+              "size": 2085,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "e8bb9bc7f6f7ef2773891c25290d6cc92f1fbd06",
+              "size": 1075,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Pipfile",
+              "sha": "e017d87d3f9a68909504df48b42d012ccc03dd4b",
+              "size": 298,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "8453fdc9085483fa30d58aa52244352f26b655b0",
+              "size": 6456,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "libgen_api.egg-info",
+              "sha": "296d02c89bb957ea382171a9f5085100d5b2b5d1",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "libgen_api.egg-info/PKG-INFO",
+              "sha": "0c9ad258da895ea45d4f496cbaaca8f01bb1553c",
+              "size": 9185,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "libgen_api",
+              "sha": "8d8ad1b0a3547492af21031b39bf69dfef1d0f4f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "libgen_api/__init__.py",
+              "sha": "4f148d535d75da39ac840e5e5ecbd8937dfff78e",
+              "size": 82,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "libgen_api/libgen_api_helpers.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "libgen_api/libgen_search.py",
+              "sha": "94a848330566dd38721f7bfc551ef15051cb141c",
+              "size": 2716,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "libgen_api/search_request.py",
+              "sha": "f61972af35092f64ac4cc3171d34da1b83c582cf",
+              "size": 2640,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "libgen_api/setup.cfg",
+              "sha": "224a77957f5db48dfa25c8bb4a35f535202da203",
+              "size": 39,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "logo.png",
+              "sha": "055a27c0c63009d2c7d3dfec085d1b208af97693",
+              "size": 10127,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "51b50a0465baf354d5f08c76e1bffeaa9cbf1780",
+              "size": 30,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "c2dc5f2d7eee36a3f558725a2b3c1ddacae29cd7",
+              "size": 940,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "test",
+              "sha": "c1659ee64d899b0c67fc48403c216f617b0b1db2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "test/manualtesting.py",
+              "sha": "1786b85bacb340e6b2e82f335fef918a1b98de7c",
+              "size": 4500,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test/test_pytest.py",
+              "sha": "53530f31494c8273a0c9df9b6572181e0765dbad",
+              "size": 3901,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBhYzAwZWU5NTgxMzIyZTBhMjJlMDM2ODgxZTQzMDJmZDIwZjY1M2M4CnBhcmVudCBiYzhmYjk5NmM1YThjMTFmZjFjNWRkY2FhZTUzZjJkZDg1MGVlNzY2CnBhcmVudCBhOGEyYWNlMmZiNGFhMWQ2ZjYwZWFkNjEyMzIyYjcyZGM4NzUwOTQ3CmF1dGhvciBIYXJyaXNvbiBCcm9hZGJlbnQgPGhhcnJpc29uYnJvYWRiZW50QGdtYWlsLmNvbT4gMTY5NTAyMTEyMiArMTAwMApjb21taXR0ZXIgR2l0SHViIDxub3JlcGx5QGdpdGh1Yi5jb20+IDE2OTUwMjExMjIgKzEwMDAKZ3Bnc2lnIC0tLS0tQkVHSU4gUEdQIFNJR05BVFVSRS0tLS0tCiAKIHdzQmNCQUFCQ0FBUUJRSmxCL2hDQ1JCSzdoajRPdjNySXdBQW96NElBQ013NFNXS2lVeHNKNzJXdTBlbjZXTmYKIGdpQkdhNHVKYzEyN2NxUWJNcGN4QzN6aWdENGkzcEVQWDROc1VzSXNpT2tnUUlOTFZSOXk2MEV4YThEZnZxMzAKIENxVHBDdDdrZll3Zml1SWhtZ0VLSzFmSjNrYWM5SlE4M3BtdEFwczEwTnBnNHB1eGYrc1V5d0l5T2k0dnUrMEMKIDd3ZHFXZzlEMGJBZmdYL0g4QmVjVjk5UEZnTFJvNGovYVVaOGZOVDQzMXdsZjR2VWh4TE5lL3NOV0dwOU93VmkKIFRZamMrL0pFY2RrZm8yb0NoMmdsRE9xYkZYZGYxT1pURTNEMEQ3eGlWK05GK2trTHVqUGlGV0EyL0tmVEhkbXUKIDdvZEo5RDJUeTEvL3pmbmMycDFEaUZKN0hySk5CdTN1SDNSem1vcG1vZERubnQwbGNvendOT0Z6cWxOeG1EWT0KID14eTZJCiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KIAoKTWVyZ2UgcHVsbCByZXF1ZXN0ICMzOCBmcm9tIEhFTlJZTUFSVElONS9tYXN0ZXIKClVwZGF0ZSBtaXJyb3IgdG8gbm8gbG9uZ2VyIGJlIGJyb2tlbg==",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #38 from HENRYMARTIN5/master\n\nUpdate mirror to no longer be broken",
+          "parents": [
+            {
+              "sha": "bc8fb996c5a8c11ff1c5ddcaae53f2dd850ee766"
+            },
+            {
+              "sha": "a8a2ace2fb4aa1d6f60ead612322b72dc8750947"
+            }
+          ],
+          "sha": "afc417fddaad79698362575d94ea1b530cae51a0",
+          "tree": {
+            "sha": "ac00ee9581322e0a22e036881e4302fd20f653c8"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "2babdad506c11becea3e3d8b1cc2fd7ed24cc8ee1e27ef6c843b8dddd46fd65c",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2020 Harrison Broadbent\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "libgen_api/__init__.py": "5744a49b6bcc3ffb9bbf73ff7fc27088495863eb92d7ced28e433d60b3dd5142",
+          "libgen_api/libgen_api_helpers.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "libgen_api/libgen_search.py": "8472abf71af75a928abe39d44557679b87e2b534fd7ac56d54974d18d332a44c",
+          "libgen_api/search_request.py": "11b17a8b285cfea1e9edceb4b268f927e8dda23bbc5313e163bdf70593469a64",
+          "setup.py": "7d4268789cb692ad645ae8319744539b11cefcb9af47514c44bc7c4dd4a8fc27",
+          "test/manualtesting.py": "139cd8ffdf0f1cd25737f7099a27c07ffada106e2dd4ea44c7bb4e9e55b6d114",
+          "test/test_pytest.py": "915634fe95686af8f2a4bd9995eeaea1aca55e70b80c0d4aae9a24d2ae46b7ad"
+        },
+        "tree": {
+          "sha": "ac00ee9581322e0a22e036881e4302fd20f653c8",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "d0b64599edd33733e64f3367f273da9718728f96",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "4c9ba7ff41dd9a0ca8fd64f0a78b95e62c9b808d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/libgen-CI.yaml",
+              "sha": "ec16cebae1ba15071c8a11ba83a7fcad1c0a168c",
+              "size": 1114,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "37953d25b7d358a61b57d092a7c7dc591d5856d4",
+              "size": 2085,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "e8bb9bc7f6f7ef2773891c25290d6cc92f1fbd06",
+              "size": 1075,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Pipfile",
+              "sha": "e017d87d3f9a68909504df48b42d012ccc03dd4b",
+              "size": 298,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "8453fdc9085483fa30d58aa52244352f26b655b0",
+              "size": 6456,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "libgen_api.egg-info",
+              "sha": "296d02c89bb957ea382171a9f5085100d5b2b5d1",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "libgen_api.egg-info/PKG-INFO",
+              "sha": "0c9ad258da895ea45d4f496cbaaca8f01bb1553c",
+              "size": 9185,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "libgen_api",
+              "sha": "5a61c1d8e3da52606b55ee67f13258ad7d563101",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "libgen_api/__init__.py",
+              "sha": "4f148d535d75da39ac840e5e5ecbd8937dfff78e",
+              "size": 82,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "libgen_api/libgen_api_helpers.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "libgen_api/libgen_search.py",
+              "sha": "94a848330566dd38721f7bfc551ef15051cb141c",
+              "size": 2716,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "libgen_api/search_request.py",
+              "sha": "6fb1338063ced7025e31717a40b5846c26e6aa0f",
+              "size": 2632,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "libgen_api/setup.cfg",
+              "sha": "224a77957f5db48dfa25c8bb4a35f535202da203",
+              "size": 39,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "logo.png",
+              "sha": "055a27c0c63009d2c7d3dfec085d1b208af97693",
+              "size": 10127,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "51b50a0465baf354d5f08c76e1bffeaa9cbf1780",
+              "size": 30,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "6d8c0457557927139b3e9eb05506e955b285f2db",
+              "size": 867,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "test",
+              "sha": "8a6f4a58a18a64c4e6c1373f24677a51e469a337",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "test/manualtesting.py",
+              "sha": "1786b85bacb340e6b2e82f335fef918a1b98de7c",
+              "size": 4500,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test/test_pytest.py",
+              "sha": "f17d4ce158eedd506da029e0aeb4dc7d5f7f462f",
+              "size": 3891,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

@@ -1,0 +1,300 @@
+{
+  "change_url": "https://github.com/monomonedula/nvelope/commit/81d5a3622985433fa5aa99ef160984fb233a2b15",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_nvelope.py::test_array_of_objects_from_json",
+        "tests/test_nvelope.py::test_array_to_json",
+        "tests/test_nvelope.py::test_asdict_fix",
+        "tests/test_nvelope.py::test_datetime_iso_conv",
+        "tests/test_nvelope.py::test_mapping_conv",
+        "tests/test_nvelope.py::test_maybe_missing_field",
+        "tests/test_nvelope.py::test_obj_from_json",
+        "tests/test_nvelope.py::test_obj_to_json",
+        "tests/test_nvelope.py::test_obj_with_aliases",
+        "tests/test_nvelope.py::test_optional_conv"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 10,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_nvelope.py::test_array_of_objects_from_json",
+        "tests/test_nvelope.py::test_array_to_json",
+        "tests/test_nvelope.py::test_asdict_fix",
+        "tests/test_nvelope.py::test_datetime_iso_conv",
+        "tests/test_nvelope.py::test_inheritance",
+        "tests/test_nvelope.py::test_mapping_conv",
+        "tests/test_nvelope.py::test_maybe_missing_field",
+        "tests/test_nvelope.py::test_obj_from_json",
+        "tests/test_nvelope.py::test_obj_to_json",
+        "tests/test_nvelope.py::test_obj_with_aliases",
+        "tests/test_nvelope.py::test_optional_conv"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 11,
+      "unparseable_files": []
+    }
+  },
+  "id": "prism_306",
+  "inputs": {
+    "base": {
+      "files": {
+        "nvelope/__init__.py": "__version__ = \"0.2.0\"\n\nfrom nvelope.nvelope import *\n",
+        "nvelope/nvelope.py": "import datetime\nimport inspect\nfrom abc import ABC, abstractmethod\nfrom dataclasses import fields\nfrom typing import (\n    TypeVar,\n    Union,\n    Dict,\n    Any,\n    List,\n    Generic,\n    Type,\n    Optional,\n    Callable,\n    cast,\n    Mapping,\n)\n\nT = TypeVar(\"T\")\nJSON = Union[Dict[str, Any], List[Any], int, str, float, bool, None]\n\n\ndef asdict(obj):\n    return {f.name: getattr(obj, f.name) for f in fields(obj)}\n\n\nclass MaybeMissing(Generic[T], ABC):\n    @abstractmethod\n    def value(self) -> T:\n        pass  # pragma: no cover\n\n    @abstractmethod\n    def has(self) -> bool:\n        pass  # pragma: no cover\n\n\nclass Jst(MaybeMissing[T]):\n    def __init__(self, v: T):\n        self._val: T = v\n\n    def value(self) -> T:\n        return self._val\n\n    def has(self) -> bool:\n        return True\n\n    def __repr__(self):\n        return f\"{self.__class__.__name__}[{self._val!r}]\"  # type: ignore\n\n    def __eq__(self, other):\n        if isinstance(other, self.__class__):\n            return self._val == other._val\n        return False\n\n\nclass Miss(MaybeMissing[T]):\n    def has(self) -> bool:\n        return False\n\n    def value(self) -> T:\n        raise ValueError(\"Missing value\")\n\n    def __repr__(self):\n        return f\"{self.__class__.__name__}\"\n\n    def __eq__(self, other):\n        return isinstance(other, self.__class__)\n\n\nclass Conversion(Generic[T], ABC):\n    @abstractmethod\n    def to_json(self, value: T) -> JSON:\n        pass\n\n    @abstractmethod\n    def from_json(self, obj: JSON) -> T:\n        pass\n\n\nclass Compound(ABC):\n    @abstractmethod\n    def as_json(self) -> JSON:\n        pass\n\n    @classmethod\n    @abstractmethod\n    def from_json(cls, parsed: JSON) -> \"Compound\":\n        pass\n\n\nclass Obj(Compound):\n    _conversion: Dict[str, Conversion]\n\n    def as_json(self) -> JSON:\n        obj = {}\n        for name, item in asdict(self).items():\n            field: Conversion = self._conversion[name]\n            if isinstance(item, MaybeMissing):\n                if item.has():\n                    obj[name] = field.to_json(item.value())\n            else:\n                obj[name] = field.to_json(item)\n        return obj\n\n    @classmethod\n    def from_json(cls, parsed: JSON) -> \"Obj\":\n        assert isinstance(parsed, dict)\n        kwargs = {}\n        for name, t in cls.__annotations__.items():\n            field: Conversion = cls._conversion[name]\n            if (\n                hasattr(t, \"__origin__\")\n                and inspect.isclass(t.__origin__)\n                and issubclass(t.__origin__, MaybeMissing)\n            ):\n                kwargs[name] = (\n                    Jst(field.from_json(parsed[name])) if name in parsed else Miss()\n                )\n            else:\n                kwargs[name] = field.from_json(parsed[name])\n        return cls(**kwargs)  # type: ignore\n\n\nclass Arr(Compound, Generic[T]):\n    conversion: Conversion[T]\n\n    _items: List[T]\n\n    def __init__(self, items: List[T]):\n        self._items: List[T] = items\n\n    def __iter__(self):\n        return iter(self._items)\n\n    def __getitem__(self, item):\n        return self._items[item]\n\n    def __eq__(self, other):\n        if isinstance(other, self.__class__):\n            return self._items == other._items\n        return False\n\n    def as_json(self) -> JSON:\n        return [self.conversion.to_json(i) for i in self._items]\n\n    @classmethod\n    def from_json(cls, parsed: JSON) -> \"Compound\":\n        assert isinstance(parsed, list)\n        return cls([cls.conversion.from_json(i) for i in parsed])\n\n    def __repr__(self):\n        return f\"{self.__class__.__name__}{self._items!r}\"\n\n\nclass ObjWithAliases(Compound):\n    _alias_to_actual: Dict[str, str]\n    _conversion: Dict[str, Conversion]\n\n    def as_json(self) -> JSON:\n        obj = {}\n        for name, item in asdict(self).items():\n            field: Conversion = self._conversion[name]\n            if isinstance(item, MaybeMissing):\n                if item.has():\n                    obj[self._maybe_renamed(name)] = field.to_json(item.value())\n            else:\n                obj[self._maybe_renamed(name)] = field.to_json(item)\n        return obj\n\n    @classmethod\n    def from_json(cls, parsed: JSON) -> \"Obj\":\n        assert isinstance(parsed, dict)\n        kwargs = {}\n        for name, t in cls.__annotations__.items():\n            field: Conversion = cls._conversion[name]\n            maybe_unescaped_name = cls._maybe_renamed(name)\n            if (\n                hasattr(t, \"__origin__\")\n                and inspect.isclass(t.__origin__)\n                and issubclass(t.__origin__, MaybeMissing)\n            ):\n                kwargs[name] = (\n                    Jst(field.from_json(parsed[maybe_unescaped_name]))\n                    if maybe_unescaped_name in parsed\n                    else Miss()\n                )\n            else:\n                kwargs[name] = field.from_json(parsed[maybe_unescaped_name])\n        return cls(**kwargs)  # type:  ignore\n\n    @classmethod\n    def _maybe_renamed(cls, name: str) -> str:\n        if name in cls._alias_to_actual:\n            return cls._alias_to_actual[name]\n        return name\n\n\nclass OptionalConv(Conversion[Optional[T]]):\n    def __init__(self, f: Conversion[T]):\n        self._f: Conversion[T] = f\n\n    def to_json(self, value: Optional[T]) -> JSON:\n        if value is None:\n            return None\n        return self._f.to_json(value)\n\n    def from_json(self, obj: JSON) -> Optional[T]:\n        if obj is None:\n            return None\n        return self._f.from_json(obj)\n\n\nclass CompoundConv(Conversion[Compound]):\n    def __init__(self, obj: Type[Compound]):\n        self._obj: Type[Compound] = obj\n\n    def to_json(self, value: Compound) -> JSON:\n        return self._obj.as_json(value)\n\n    def from_json(self, obj: JSON) -> Compound:\n        return self._obj.from_json(obj)\n\n\nclass ConversionOf(Conversion[T]):\n    def __init__(self, to_json: Callable[[T], JSON], from_json: Callable[[JSON], T]):\n        self._to_json: Callable[[T], JSON] = to_json\n        self._from_json: Callable[[JSON], T] = from_json\n\n    def to_json(self, value: T) -> JSON:\n        return self._to_json(value)\n\n    def from_json(self, obj: JSON) -> T:\n        return self._from_json(obj)\n\n\nclass WithTypeCheck(Conversion[T]):\n    def __init__(self, t: Type[T], c: Conversion[T]):\n        self._t: Type[T] = t\n        self._c: Conversion[T] = c\n\n    def to_json(self, value: T) -> JSON:\n        assert isinstance(value, self._t), f\"Value {value!r} is not of type {self._t!r}\"\n        return self._c.to_json(value)\n\n    def from_json(self, obj: JSON) -> T:\n        return self._c.from_json(obj)\n\n\ndef identity(obj: T) -> T:\n    return obj\n\n\ndatetime_iso_format_conv = WithTypeCheck(\n    datetime.datetime,\n    ConversionOf(\n        to_json=lambda v: v.isoformat(),\n        from_json=lambda s: datetime.datetime.fromisoformat(cast(str, s)),\n    ),\n)\n\nidentity_conv: Conversion[JSON] = ConversionOf(to_json=identity, from_json=identity)\n\nstring_conv = WithTypeCheck(\n    str,\n    identity_conv,\n)\n\nfloat_conv = WithTypeCheck(float, identity_conv)\n\nint_conv = WithTypeCheck(\n    int,\n    identity_conv,\n)\n\nbool_conv = WithTypeCheck(\n    bool,\n    identity_conv,\n)\n\n\nclass ListConversion(Conversion[List[T]]):\n    def __init__(self, item_conv: Conversion[T]):\n        self._conv: Conversion[T] = item_conv\n\n    def to_json(self, value: List[T]) -> JSON:\n        assert isinstance(value, list)\n        return [self._conv.to_json(v) for v in value]\n\n    def from_json(self, obj: JSON) -> List[T]:\n        assert isinstance(obj, list)\n        return [self._conv.from_json(v) for v in obj]\n\n\nK = TypeVar(\"K\")\nV = TypeVar(\"V\")\n\n\nclass MappingConv(Conversion[Mapping[K, V]]):\n    def __init__(self, key_conv: Conversion[K], val_conv: Conversion[V]):\n        self._key_conv: Conversion[K] = key_conv\n        self._val_conv: Conversion[V] = val_conv\n\n    def to_json(self, value: Mapping[K, V]) -> JSON:\n        d = {}\n        for k, v in value.items():\n            key = self._key_conv.to_json(k)\n            assert isinstance(key, str)\n            d[key] = self._val_conv.to_json(v)\n        return d\n\n    def from_json(self, obj: JSON) -> Mapping[K, V]:\n        assert isinstance(obj, dict)\n        return {\n            self._key_conv.from_json(k): self._val_conv.from_json(v)\n            for k, v in obj.items()\n        }\n",
+        "tests/__init__.py": "",
+        "tests/test_nvelope.py": "import datetime\nfrom dataclasses import dataclass\nfrom typing import Optional, List, Dict\n\nfrom nvelope.nvelope import (\n    Obj,\n    CompoundConv,\n    int_conv,\n    string_conv,\n    MaybeMissing,\n    Jst,\n    Arr,\n    ObjWithAliases,\n    datetime_iso_format_conv,\n    Miss,\n    OptionalConv,\n    ListConversion,\n    MappingConv,\n    ConversionOf,\n)\n\n\n@dataclass\nclass User(Obj):\n    _conversion = {\n        \"id\": int_conv,\n        \"language_code\": string_conv,\n        \"username\": string_conv,\n    }\n\n    id: int\n    language_code: Optional[str]\n    username: Optional[str]\n\n\n@dataclass\nclass Message(Obj):\n    _conversion = {\n        \"message_id\": int_conv,\n        \"from_\": CompoundConv(User),\n        \"text\": string_conv,\n    }\n    from_: MaybeMissing[User]\n    text: MaybeMissing[str]\n    message_id: int\n\n\n@dataclass\nclass Update(Obj):\n    _conversion = {\n        \"update_id\": int_conv,\n        \"message\": CompoundConv(Message),\n    }\n\n    update_id: int\n    message: MaybeMissing[Message]\n\n\nclass ArrayOfUpdate(Arr):\n    conversion = CompoundConv(Update)\n\n\ndef test_obj_from_json():\n    raw = {\n        \"update_id\": 91120013,\n        \"message\": {\n            \"message_id\": 5,\n            \"from_\": {\n                \"id\": 530716123,\n                \"is_bot\": False,\n                \"first_name\": \"monedu1a\",\n                \"username\": \"be_patient_i_have_autism\",\n                \"language_code\": \"en\",\n            },\n            \"chat\": {\n                \"id\": 530716123,\n                \"first_name\": \"monedu1a\",\n                \"username\": \"be_patient_i_have_autism\",\n                \"type\": \"private\",\n            },\n            \"date\": 1632911451,\n            \"text\": \"foo\",\n        },\n    }\n    assert Update.from_json(raw) == Update(\n        update_id=91120013,\n        message=Jst(\n            Message(\n                from_=Jst(\n                    User(\n                        id=530716123,\n                        language_code=\"en\",\n                        username=\"be_patient_i_have_autism\",\n                    ),\n                ),\n                text=Jst(\"foo\"),\n                message_id=5,\n            )\n        ),\n    )\n\n\ndef test_array_of_objects_from_json():\n    raw = [\n        {\n            \"update_id\": 91120013,\n            \"message\": {\n                \"message_id\": 5,\n                \"from_\": {\n                    \"id\": 530716123,\n                    \"is_bot\": False,\n                    \"first_name\": \"monedu1a\",\n                    \"username\": \"be_patient_i_have_autism\",\n                    \"language_code\": \"en\",\n                },\n                \"date\": 1632911451,\n                \"text\": \"foo\",\n            },\n        },\n        {\n            \"update_id\": 91120015,\n            \"message\": {\n                \"message_id\": 6,\n                \"from_\": {\n                    \"id\": 530716166,\n                    \"is_bot\": False,\n                    \"first_name\": \"Joe\",\n                    \"username\": \"joerogan\",\n                    \"language_code\": \"en\",\n                },\n                \"date\": 1632911452,\n                \"text\": \"foo\",\n            },\n        },\n    ]\n    assert ArrayOfUpdate.from_json(raw) == ArrayOfUpdate(\n        [\n            Update(\n                update_id=91120013,\n                message=Jst(\n                    Message(\n                        from_=Jst(\n                            User(\n                                id=530716123,\n                                language_code=\"en\",\n                                username=\"be_patient_i_have_autism\",\n                            )\n                        ),\n                        text=Jst(\"foo\"),\n                        message_id=5,\n                    ),\n                ),\n            ),\n            Update(\n                update_id=91120015,\n                message=Jst(\n                    Message(\n                        from_=Jst(\n                            User(id=530716166, language_code=\"en\", username=\"joerogan\")\n                        ),\n                        text=Jst(\"foo\"),\n                        message_id=6,\n                    )\n                ),\n            ),\n        ]\n    )\n\n\ndef test_obj_to_json():\n    raw = {\n        \"update_id\": 91120013,\n        \"message\": {\n            \"message_id\": 5,\n            \"from_\": {\n                \"id\": 530716123,\n                \"username\": \"be_patient_i_have_autism\",\n                \"language_code\": \"en\",\n            },\n            \"text\": \"foo\",\n        },\n    }\n    assert (\n        Update(\n            update_id=91120013,\n            message=Jst(\n                Message(\n                    from_=Jst(\n                        User(\n                            id=530716123,\n                            language_code=\"en\",\n                            username=\"be_patient_i_have_autism\",\n                        )\n                    ),\n                    text=Jst(\"foo\"),\n                    message_id=5,\n                ),\n            ),\n        ).as_json()\n        == raw\n    )\n\n\ndef test_array_to_json():\n    raw = [\n        {\n            \"update_id\": 91120013,\n            \"message\": {\n                \"message_id\": 5,\n                \"from_\": {\n                    \"id\": 530716123,\n                    \"username\": \"be_patient_i_have_autism\",\n                    \"language_code\": \"en\",\n                },\n                \"text\": \"foo\",\n            },\n        },\n        {\n            \"update_id\": 91120020,\n            \"message\": {\n                \"message_id\": 9,\n                \"from_\": {\n                    \"id\": 530716135,\n                    \"username\": \"be_patient_i_have_autism\",\n                    \"language_code\": \"en\",\n                },\n                \"text\": \"foo bar\",\n            },\n        },\n    ]\n    assert ArrayOfUpdate.from_json(raw).as_json() == raw\n\n\ndef test_maybe_missing_field():\n    assert (\n        Message(\n            from_=Miss(),\n            text=Jst(\"foooo\"),\n            message_id=4322,\n        ).as_json()\n        == {\"message_id\": 4322, \"text\": \"foooo\"}\n    )\n    assert Message.from_json({\"message_id\": 4322, \"text\": \"foooo\"}) == Message(\n        from_=Miss(),\n        text=Jst(\"foooo\"),\n        message_id=4322,\n    )\n\n\ndef test_optional_conv():\n    assert OptionalConv(CompoundConv(User)).from_json(None) is None\n    assert OptionalConv(CompoundConv(User)).to_json(None) is None\n    assert (\n        OptionalConv(CompoundConv(User)).from_json(\n            {\n                \"language_code\": \"en\",\n                \"id\": 435424,\n                \"username\": \"joerogan\",\n            }\n        )\n        == User(language_code=\"en\", id=435424, username=\"joerogan\")\n    )\n    assert OptionalConv(CompoundConv(User)).to_json(\n        User(language_code=\"en\", id=435424, username=\"joerogan\")\n    ) == {\n        \"language_code\": \"en\",\n        \"id\": 435424,\n        \"username\": \"joerogan\",\n    }\n\n\ndef test_obj_with_aliases():\n    @dataclass\n    class Bar(Obj):\n        _conversion = {\"txt\": string_conv}\n        txt: str\n\n    @dataclass\n    class Foo(ObjWithAliases):\n        _conversion = {\n            \"foo\": string_conv,\n            \"from_\": int_conv,\n            \"bar\": CompoundConv(Bar),\n            \"baz\": CompoundConv(Bar),\n        }\n\n        _alias_to_actual = {\n            \"from_\": \"from\",\n        }\n\n        foo: str\n        from_: int\n        bar: MaybeMissing[Bar]\n        baz: MaybeMissing[Bar]\n\n    raw = {\"foo\": \"some string\", \"from\": 12345, \"baz\": {\"txt\": \"hello there\"}}\n    assert Foo.from_json(raw) == Foo(\n        foo=\"some string\", from_=12345, bar=Miss(), baz=Jst(Bar(\"hello there\"))\n    )\n    assert Foo.from_json(raw).as_json() == raw\n\n\ndef test_datetime_iso_conv():\n    now = datetime.datetime.now()\n    assert datetime_iso_format_conv.from_json(now.isoformat()) == now\n    assert datetime_iso_format_conv.to_json(now) == now.isoformat()\n\n\ndef test_asdict_fix():\n    @dataclass\n    class Inner(Obj):\n        _conversion = {\n            \"list_field\": ListConversion(string_conv),\n        }\n\n        list_field: List[str]\n\n    @dataclass\n    class Dummy(Obj):\n        _conversion = {\n            \"bl\": CompoundConv(Inner),\n        }\n        bl: Inner\n\n    assert Dummy(Inner([\"111.33.33.33\"])).as_json() == {\n        \"bl\": {\"list_field\": [\"111.33.33.33\"]}\n    }\n\n\ndef test_mapping_conv():\n    @dataclass\n    class Data(Obj):\n        _conversion = {\n            \"mapping_field\": MappingConv(\n                key_conv=ConversionOf(\n                    str,\n                    int,\n                ),\n                val_conv=string_conv,\n            )\n        }\n        mapping_field: Dict[int, str]\n\n    assert Data({443: \"hello there\"}).as_json() == {\n        \"mapping_field\": {\"443\": \"hello there\"}\n    }\n"
+      }
+    },
+    "head": {
+      "files": {
+        "nvelope/__init__.py": "__version__ = \"0.3.0\"\n\nfrom nvelope.nvelope import *\n",
+        "nvelope/nvelope.py": "import datetime\nimport inspect\nfrom abc import ABC, abstractmethod\nfrom dataclasses import fields\nfrom typing import (\n    TypeVar,\n    Union,\n    Dict,\n    Any,\n    List,\n    Generic,\n    Type,\n    Optional,\n    Callable,\n    cast,\n    Mapping,\n)\n\nT = TypeVar(\"T\")\nJSON = Union[Dict[str, Any], List[Any], int, str, float, bool, None]\n\n\ndef asdict(obj):\n    return {f.name: getattr(obj, f.name) for f in fields(obj)}\n\n\nclass MaybeMissing(Generic[T], ABC):\n    @abstractmethod\n    def value(self) -> T:\n        pass  # pragma: no cover\n\n    @abstractmethod\n    def has(self) -> bool:\n        pass  # pragma: no cover\n\n\nclass Jst(MaybeMissing[T]):\n    def __init__(self, v: T):\n        self._val: T = v\n\n    def value(self) -> T:\n        return self._val\n\n    def has(self) -> bool:\n        return True\n\n    def __repr__(self):\n        return f\"{self.__class__.__name__}[{self._val!r}]\"  # type: ignore\n\n    def __eq__(self, other):\n        if isinstance(other, self.__class__):\n            return self._val == other._val\n        return False\n\n\nclass Miss(MaybeMissing[T]):\n    def has(self) -> bool:\n        return False\n\n    def value(self) -> T:\n        raise ValueError(\"Missing value\")\n\n    def __repr__(self):\n        return f\"{self.__class__.__name__}\"\n\n    def __eq__(self, other):\n        return isinstance(other, self.__class__)\n\n\nclass Conversion(Generic[T], ABC):\n    @abstractmethod\n    def to_json(self, value: T) -> JSON:\n        pass\n\n    @abstractmethod\n    def from_json(self, obj: JSON) -> T:\n        pass\n\n\nclass Compound(ABC):\n    @abstractmethod\n    def as_json(self) -> JSON:\n        pass\n\n    @classmethod\n    @abstractmethod\n    def from_json(cls, parsed: JSON) -> \"Compound\":\n        pass\n\n\nclass Obj(Compound):\n    _conversion: Dict[str, Conversion]\n\n    def as_json(self) -> JSON:\n        obj = {}\n        for name, item in asdict(self).items():\n            field: Conversion = self._conversion[name]\n            if isinstance(item, MaybeMissing):\n                if item.has():\n                    obj[name] = field.to_json(item.value())\n            else:\n                obj[name] = field.to_json(item)\n        return obj\n\n    @classmethod\n    def from_json(cls, parsed: JSON) -> \"Obj\":\n        assert isinstance(parsed, dict)\n        kwargs = {}\n        for f in fields(cls):\n            conv: Conversion = cls._conversion[f.name]\n            if (\n                hasattr(f.type, \"__origin__\")\n                and inspect.isclass(f.type.__origin__)\n                and issubclass(f.type.__origin__, MaybeMissing)\n            ):\n                kwargs[f.name] = (\n                    Jst(conv.from_json(parsed[f.name])) if f.name in parsed else Miss()\n                )\n            else:\n                kwargs[f.name] = conv.from_json(parsed[f.name])\n        return cls(**kwargs)  # type: ignore\n\n\nclass Arr(Compound, Generic[T]):\n    conversion: Conversion[T]\n\n    _items: List[T]\n\n    def __init__(self, items: List[T]):\n        self._items: List[T] = items\n\n    def __iter__(self):\n        return iter(self._items)\n\n    def __getitem__(self, item):\n        return self._items[item]\n\n    def __eq__(self, other):\n        if isinstance(other, self.__class__):\n            return self._items == other._items\n        return False\n\n    def as_json(self) -> JSON:\n        return [self.conversion.to_json(i) for i in self._items]\n\n    @classmethod\n    def from_json(cls, parsed: JSON) -> \"Compound\":\n        assert isinstance(parsed, list)\n        return cls([cls.conversion.from_json(i) for i in parsed])\n\n    def __repr__(self):\n        return f\"{self.__class__.__name__}{self._items!r}\"\n\n\nclass ObjWithAliases(Compound):\n    _alias_to_actual: Dict[str, str]\n    _conversion: Dict[str, Conversion]\n\n    def as_json(self) -> JSON:\n        obj = {}\n        for name, item in asdict(self).items():\n            field: Conversion = self._conversion[name]\n            if isinstance(item, MaybeMissing):\n                if item.has():\n                    obj[self._maybe_renamed(name)] = field.to_json(item.value())\n            else:\n                obj[self._maybe_renamed(name)] = field.to_json(item)\n        return obj\n\n    @classmethod\n    def from_json(cls, parsed: JSON) -> \"Obj\":\n        assert isinstance(parsed, dict)\n        kwargs = {}\n        for field in fields(cls):\n            conv: Conversion = cls._conversion[field.name]\n            maybe_unescaped_name = cls._maybe_renamed(field.name)\n            if (\n                hasattr(field.type, \"__origin__\")\n                and inspect.isclass(field.type.__origin__)\n                and issubclass(field.type.__origin__, MaybeMissing)\n            ):\n                kwargs[field.name] = (\n                    Jst(conv.from_json(parsed[maybe_unescaped_name]))\n                    if maybe_unescaped_name in parsed\n                    else Miss()\n                )\n            else:\n                kwargs[field.name] = conv.from_json(parsed[maybe_unescaped_name])\n        return cls(**kwargs)  # type:  ignore\n\n    @classmethod\n    def _maybe_renamed(cls, name: str) -> str:\n        if name in cls._alias_to_actual:\n            return cls._alias_to_actual[name]\n        return name\n\n\nclass OptionalConv(Conversion[Optional[T]]):\n    def __init__(self, f: Conversion[T]):\n        self._f: Conversion[T] = f\n\n    def to_json(self, value: Optional[T]) -> JSON:\n        if value is None:\n            return None\n        return self._f.to_json(value)\n\n    def from_json(self, obj: JSON) -> Optional[T]:\n        if obj is None:\n            return None\n        return self._f.from_json(obj)\n\n\nclass CompoundConv(Conversion[Compound]):\n    def __init__(self, obj: Type[Compound]):\n        self._obj: Type[Compound] = obj\n\n    def to_json(self, value: Compound) -> JSON:\n        return self._obj.as_json(value)\n\n    def from_json(self, obj: JSON) -> Compound:\n        return self._obj.from_json(obj)\n\n\nclass ConversionOf(Conversion[T]):\n    def __init__(self, to_json: Callable[[T], JSON], from_json: Callable[[JSON], T]):\n        self._to_json: Callable[[T], JSON] = to_json\n        self._from_json: Callable[[JSON], T] = from_json\n\n    def to_json(self, value: T) -> JSON:\n        return self._to_json(value)\n\n    def from_json(self, obj: JSON) -> T:\n        return self._from_json(obj)\n\n\nclass WithTypeCheck(Conversion[T]):\n    def __init__(self, t: Type[T], c: Conversion[T]):\n        self._t: Type[T] = t\n        self._c: Conversion[T] = c\n\n    def to_json(self, value: T) -> JSON:\n        assert isinstance(value, self._t), f\"Value {value!r} is not of type {self._t!r}\"\n        return self._c.to_json(value)\n\n    def from_json(self, obj: JSON) -> T:\n        return self._c.from_json(obj)\n\n\ndef identity(obj: T) -> T:\n    return obj\n\n\ndatetime_iso_format_conv = WithTypeCheck(\n    datetime.datetime,\n    ConversionOf(\n        to_json=lambda v: v.isoformat(),\n        from_json=lambda s: datetime.datetime.fromisoformat(cast(str, s)),\n    ),\n)\n\nidentity_conv: Conversion[JSON] = ConversionOf(to_json=identity, from_json=identity)\n\nstring_conv = WithTypeCheck(\n    str,\n    identity_conv,\n)\n\nfloat_conv = WithTypeCheck(float, identity_conv)\n\nint_conv = WithTypeCheck(\n    int,\n    identity_conv,\n)\n\nbool_conv = WithTypeCheck(\n    bool,\n    identity_conv,\n)\n\n\nclass ListConversion(Conversion[List[T]]):\n    def __init__(self, item_conv: Conversion[T]):\n        self._conv: Conversion[T] = item_conv\n\n    def to_json(self, value: List[T]) -> JSON:\n        assert isinstance(value, list)\n        return [self._conv.to_json(v) for v in value]\n\n    def from_json(self, obj: JSON) -> List[T]:\n        assert isinstance(obj, list)\n        return [self._conv.from_json(v) for v in obj]\n\n\nK = TypeVar(\"K\")\nV = TypeVar(\"V\")\n\n\nclass MappingConv(Conversion[Mapping[K, V]]):\n    def __init__(self, key_conv: Conversion[K], val_conv: Conversion[V]):\n        self._key_conv: Conversion[K] = key_conv\n        self._val_conv: Conversion[V] = val_conv\n\n    def to_json(self, value: Mapping[K, V]) -> JSON:\n        d = {}\n        for k, v in value.items():\n            key = self._key_conv.to_json(k)\n            assert isinstance(key, str)\n            d[key] = self._val_conv.to_json(v)\n        return d\n\n    def from_json(self, obj: JSON) -> Mapping[K, V]:\n        assert isinstance(obj, dict)\n        return {\n            self._key_conv.from_json(k): self._val_conv.from_json(v)\n            for k, v in obj.items()\n        }\n",
+        "tests/__init__.py": "",
+        "tests/test_nvelope.py": "import datetime\nfrom dataclasses import dataclass\nfrom typing import Optional, List, Dict\n\nfrom nvelope.nvelope import (\n    Obj,\n    CompoundConv,\n    int_conv,\n    string_conv,\n    MaybeMissing,\n    Jst,\n    Arr,\n    ObjWithAliases,\n    datetime_iso_format_conv,\n    Miss,\n    OptionalConv,\n    ListConversion,\n    MappingConv,\n    ConversionOf,\n    JSON,\n)\n\n\n@dataclass\nclass User(Obj):\n    _conversion = {\n        \"id\": int_conv,\n        \"language_code\": string_conv,\n        \"username\": string_conv,\n    }\n\n    id: int\n    language_code: Optional[str]\n    username: Optional[str]\n\n\n@dataclass\nclass Message(Obj):\n    _conversion = {\n        \"message_id\": int_conv,\n        \"from_\": CompoundConv(User),\n        \"text\": string_conv,\n    }\n    from_: MaybeMissing[User]\n    text: MaybeMissing[str]\n    message_id: int\n\n\n@dataclass\nclass Update(Obj):\n    _conversion = {\n        \"update_id\": int_conv,\n        \"message\": CompoundConv(Message),\n    }\n\n    update_id: int\n    message: MaybeMissing[Message]\n\n\nclass ArrayOfUpdate(Arr):\n    conversion = CompoundConv(Update)\n\n\ndef test_obj_from_json():\n    raw = {\n        \"update_id\": 91120013,\n        \"message\": {\n            \"message_id\": 5,\n            \"from_\": {\n                \"id\": 530716123,\n                \"is_bot\": False,\n                \"first_name\": \"monedu1a\",\n                \"username\": \"be_patient_i_have_autism\",\n                \"language_code\": \"en\",\n            },\n            \"chat\": {\n                \"id\": 530716123,\n                \"first_name\": \"monedu1a\",\n                \"username\": \"be_patient_i_have_autism\",\n                \"type\": \"private\",\n            },\n            \"date\": 1632911451,\n            \"text\": \"foo\",\n        },\n    }\n    assert Update.from_json(raw) == Update(\n        update_id=91120013,\n        message=Jst(\n            Message(\n                from_=Jst(\n                    User(\n                        id=530716123,\n                        language_code=\"en\",\n                        username=\"be_patient_i_have_autism\",\n                    ),\n                ),\n                text=Jst(\"foo\"),\n                message_id=5,\n            )\n        ),\n    )\n\n\ndef test_array_of_objects_from_json():\n    raw = [\n        {\n            \"update_id\": 91120013,\n            \"message\": {\n                \"message_id\": 5,\n                \"from_\": {\n                    \"id\": 530716123,\n                    \"is_bot\": False,\n                    \"first_name\": \"monedu1a\",\n                    \"username\": \"be_patient_i_have_autism\",\n                    \"language_code\": \"en\",\n                },\n                \"date\": 1632911451,\n                \"text\": \"foo\",\n            },\n        },\n        {\n            \"update_id\": 91120015,\n            \"message\": {\n                \"message_id\": 6,\n                \"from_\": {\n                    \"id\": 530716166,\n                    \"is_bot\": False,\n                    \"first_name\": \"Joe\",\n                    \"username\": \"joerogan\",\n                    \"language_code\": \"en\",\n                },\n                \"date\": 1632911452,\n                \"text\": \"foo\",\n            },\n        },\n    ]\n    assert ArrayOfUpdate.from_json(raw) == ArrayOfUpdate(\n        [\n            Update(\n                update_id=91120013,\n                message=Jst(\n                    Message(\n                        from_=Jst(\n                            User(\n                                id=530716123,\n                                language_code=\"en\",\n                                username=\"be_patient_i_have_autism\",\n                            )\n                        ),\n                        text=Jst(\"foo\"),\n                        message_id=5,\n                    ),\n                ),\n            ),\n            Update(\n                update_id=91120015,\n                message=Jst(\n                    Message(\n                        from_=Jst(\n                            User(id=530716166, language_code=\"en\", username=\"joerogan\")\n                        ),\n                        text=Jst(\"foo\"),\n                        message_id=6,\n                    )\n                ),\n            ),\n        ]\n    )\n\n\ndef test_obj_to_json():\n    raw = {\n        \"update_id\": 91120013,\n        \"message\": {\n            \"message_id\": 5,\n            \"from_\": {\n                \"id\": 530716123,\n                \"username\": \"be_patient_i_have_autism\",\n                \"language_code\": \"en\",\n            },\n            \"text\": \"foo\",\n        },\n    }\n    assert (\n        Update(\n            update_id=91120013,\n            message=Jst(\n                Message(\n                    from_=Jst(\n                        User(\n                            id=530716123,\n                            language_code=\"en\",\n                            username=\"be_patient_i_have_autism\",\n                        )\n                    ),\n                    text=Jst(\"foo\"),\n                    message_id=5,\n                ),\n            ),\n        ).as_json()\n        == raw\n    )\n\n\ndef test_array_to_json():\n    raw = [\n        {\n            \"update_id\": 91120013,\n            \"message\": {\n                \"message_id\": 5,\n                \"from_\": {\n                    \"id\": 530716123,\n                    \"username\": \"be_patient_i_have_autism\",\n                    \"language_code\": \"en\",\n                },\n                \"text\": \"foo\",\n            },\n        },\n        {\n            \"update_id\": 91120020,\n            \"message\": {\n                \"message_id\": 9,\n                \"from_\": {\n                    \"id\": 530716135,\n                    \"username\": \"be_patient_i_have_autism\",\n                    \"language_code\": \"en\",\n                },\n                \"text\": \"foo bar\",\n            },\n        },\n    ]\n    assert ArrayOfUpdate.from_json(raw).as_json() == raw\n\n\ndef test_maybe_missing_field():\n    assert (\n        Message(\n            from_=Miss(),\n            text=Jst(\"foooo\"),\n            message_id=4322,\n        ).as_json()\n        == {\"message_id\": 4322, \"text\": \"foooo\"}\n    )\n    assert Message.from_json({\"message_id\": 4322, \"text\": \"foooo\"}) == Message(\n        from_=Miss(),\n        text=Jst(\"foooo\"),\n        message_id=4322,\n    )\n\n\ndef test_optional_conv():\n    assert OptionalConv(CompoundConv(User)).from_json(None) is None\n    assert OptionalConv(CompoundConv(User)).to_json(None) is None\n    assert (\n        OptionalConv(CompoundConv(User)).from_json(\n            {\n                \"language_code\": \"en\",\n                \"id\": 435424,\n                \"username\": \"joerogan\",\n            }\n        )\n        == User(language_code=\"en\", id=435424, username=\"joerogan\")\n    )\n    assert OptionalConv(CompoundConv(User)).to_json(\n        User(language_code=\"en\", id=435424, username=\"joerogan\")\n    ) == {\n        \"language_code\": \"en\",\n        \"id\": 435424,\n        \"username\": \"joerogan\",\n    }\n\n\ndef test_obj_with_aliases():\n    @dataclass\n    class Bar(Obj):\n        _conversion = {\"txt\": string_conv}\n        txt: str\n\n    @dataclass\n    class Foo(ObjWithAliases):\n        _conversion = {\n            \"foo\": string_conv,\n            \"from_\": int_conv,\n            \"bar\": CompoundConv(Bar),\n            \"baz\": CompoundConv(Bar),\n        }\n\n        _alias_to_actual = {\n            \"from_\": \"from\",\n        }\n\n        foo: str\n        from_: int\n        bar: MaybeMissing[Bar]\n        baz: MaybeMissing[Bar]\n\n    raw = {\"foo\": \"some string\", \"from\": 12345, \"baz\": {\"txt\": \"hello there\"}}\n    assert Foo.from_json(raw) == Foo(\n        foo=\"some string\", from_=12345, bar=Miss(), baz=Jst(Bar(\"hello there\"))\n    )\n    assert Foo.from_json(raw).as_json() == raw\n\n\ndef test_datetime_iso_conv():\n    now = datetime.datetime.now()\n    assert datetime_iso_format_conv.from_json(now.isoformat()) == now\n    assert datetime_iso_format_conv.to_json(now) == now.isoformat()\n\n\ndef test_asdict_fix():\n    @dataclass\n    class Inner(Obj):\n        _conversion = {\n            \"list_field\": ListConversion(string_conv),\n        }\n\n        list_field: List[str]\n\n    @dataclass\n    class Dummy(Obj):\n        _conversion = {\n            \"bl\": CompoundConv(Inner),\n        }\n        bl: Inner\n\n    assert Dummy(Inner([\"111.33.33.33\"])).as_json() == {\n        \"bl\": {\"list_field\": [\"111.33.33.33\"]}\n    }\n\n\ndef test_mapping_conv():\n    @dataclass\n    class Data(Obj):\n        _conversion = {\n            \"mapping_field\": MappingConv(\n                key_conv=ConversionOf(\n                    str,\n                    int,\n                ),\n                val_conv=string_conv,\n            )\n        }\n        mapping_field: Dict[int, str]\n\n    assert Data({443: \"hello there\"}).as_json() == {\n        \"mapping_field\": {\"443\": \"hello there\"}\n    }\n\n\ndef test_inheritance():\n    @dataclass\n    class Human(Obj):\n        _conversion = {\n            \"name\": string_conv,\n            \"age\": int_conv,\n        }\n\n        name: str\n        age: int\n\n    @dataclass\n    class Employee(Human):\n        _conversion = {\n            **Human._conversion,\n            \"experience\": int_conv,\n        }\n\n        experience: int\n\n        @classmethod\n        def from_json(cls, j: JSON):\n            return super(Employee, cls).from_json(j)\n\n    j = Employee(\"Boris\", 42, 20).as_json()\n    assert Employee.from_json(j) == Employee(\"Boris\", 42, 20)\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "monomonedula/nvelope",
+  "repository_url": "https://github.com/monomonedula/nvelope",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[tool.poetry]\nname = \"nvelope\"\nversion = \"0.2.0\"\ndescription = \"Painless JSON marshalling and unmarshalling\"\nauthors = [\"monomonedula <valh@tuta.io>\"]\nreadme = 'README.md'\nlicense = \"MIT\"\nrepository = \"https://github.com/monomonedula/nvelope\"\nhomepage = \"https://github.com/monomonedula/nvelope\"\nkeywords = [\n    \"serialization\",\n    \"deserialization\",\n    \"json\",\n    \"marshalling\",\n    \"unmarshalling\",\n    \"utility\",\n]\nclassifiers = [\n    \"Programming Language :: Python :: 3.8\",\n    \"Programming Language :: Python :: 3.9\",\n    \"License :: OSI Approved :: MIT License\",\n]\n\n[tool.poetry.dependencies]\npython = \"^3.8\"\n\n[tool.poetry.dev-dependencies]\npytest = \"^5.2\"\npytest-cov = \"^3.0.0\"\nblack = \"^21.9b0\"\nmypy = \"^0.910\"\n\n[build-system]\nrequires = [\"poetry-core>=1.0.0\"]\nbuild-backend = \"poetry.core.masonry.api\"\n"
+    },
+    "head": {
+      "pyproject.toml": "[tool.poetry]\nname = \"nvelope\"\nversion = \"0.3.0\"\ndescription = \"Painless JSON marshalling and unmarshalling\"\nauthors = [\"monomonedula <valh@tuta.io>\"]\nreadme = 'README.md'\nlicense = \"MIT\"\nrepository = \"https://github.com/monomonedula/nvelope\"\nhomepage = \"https://github.com/monomonedula/nvelope\"\nkeywords = [\n    \"serialization\",\n    \"deserialization\",\n    \"json\",\n    \"marshalling\",\n    \"unmarshalling\",\n    \"utility\",\n]\nclassifiers = [\n    \"Programming Language :: Python :: 3.8\",\n    \"Programming Language :: Python :: 3.9\",\n    \"License :: OSI Approved :: MIT License\",\n]\n\n[tool.poetry.dependencies]\npython = \"^3.8\"\n\n[tool.poetry.dev-dependencies]\npytest = \"^5.2\"\npytest-cov = \"^3.0.0\"\nblack = \"^21.9b0\"\nmypy = \"^0.910\"\n\n[build-system]\nrequires = [\"poetry-core>=1.0.0\"]\nbuild-backend = \"poetry.core.masonry.api\"\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSAyYzZhMGM0OWMyYTI3NzBmNzEwMWMyOTc1MzE3NzY5MTRjYzRjNDFkCnBhcmVudCAxOTg4MmUwNjc3YzUxNDkwZjVhMzhmYzgxYWU4YjlkMDkwOTA3Yzk2CmF1dGhvciBtb25vbW9uZWR1bGEgPDU0MzI5NDg1K21vbm9tb25lZHVsYUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE2MzU0MTAzMTggKzAzMDAKY29tbWl0dGVyIEdpdEh1YiA8bm9yZXBseUBnaXRodWIuY29tPiAxNjM1NDEwMzE4ICswMzAwCmdwZ3NpZyAtLS0tLUJFR0lOIFBHUCBTSUdOQVRVUkUtLS0tLQogCiB3c0JjQkFBQkNBQVFCUUpoZW1HT0NSQks3aGo0T3Yzckl3QUEySnNJQUJRNDYrQVZGOVdSUC9hY3gvWVJzMWUvCiBTUGhRTXZvamdleStubjg5ZTlIdkR5dHFILzBXVERnaXZTUHh5Uis4NklTSU5valN3dkhzVks0ZllKc3BCM2U5CiBKVko4eHlSdUNpNXZuRFVsWXNVOUVGaytRMVQ3M2ZVQ3NGZnVZZUhMOWRxL3pEdVBYREFPSmhsUVdaTXpEdWlNCiBqTHkyZytjWjdKSmRRMlNaUHBSNEJGT3lvajRvYUQzSnQrZG1Id2dyK2oyWXFwaEwzWlhFWC9OSmdkZmR6UHVECiBkKzJYZGs4WC9udjFtVFg4STNDMVN4ZVorRUF4cmdENzhEaS9LTjJINnY2a3NCVTVLTjZSUHJDYUNiazJnYnBSCiBFYVNGZllCdjNIcG0vSzdmSlRKMWpjenFUSTA0K1JDWjZXbk04WmlwQnlhWWpNT2NtRitBTS9KQmY1b2lQOEk9CiA9eld5TwogLS0tLS1FTkQgUEdQIFNJR05BVFVSRS0tLS0tCiAKClVwZGF0ZSBSRUFETUUubWQ=",
+      "receipt": {
+        "commit": {
+          "message": "Update README.md",
+          "parents": [
+            {
+              "sha": "19882e0677c51490f5a38fc81ae8b9d090907c96"
+            }
+          ],
+          "sha": "97be6a4a3b54d9ee1c49d264af6d8ddc3dffe3bf",
+          "tree": {
+            "sha": "2c6a0c49c2a2770f7101c297531776914cc4c41d"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "d6841554c4a4e93a35fbac6a2ab5cd1d7d5e9b5e30a2b176931453ac42c92973",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2021 monomonedula\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "nvelope/__init__.py": "f37ec02c44e96e6efda876567cf223effdfe891c5adaa649f0a75d9626de30a9",
+          "nvelope/nvelope.py": "a9c830882b769de68f2282ecfe8a60f7194fef9b22fd4d0d10ed79e50b2f62aa",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_nvelope.py": "903f41f9f3fa80e2f1ed2c9777438302c294c9c62a1ee227d3e94dec57c8d01f"
+        },
+        "tree": {
+          "sha": "2c6a0c49c2a2770f7101c297531776914cc4c41d",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "144490c3981d51595e5e992595488e65a1a4cecf",
+              "size": 254,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "5dbbb0529c4034f171a90b8b56e86e5bf897888e",
+              "size": 1069,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "53c181bdc40216d5c71260f35fc22a153eab15f9",
+              "size": 7198,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "nvelope",
+              "sha": "c89bb52be8206cb9fb3d397a46b7fbb9da463847",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "nvelope/__init__.py",
+              "sha": "15b0fcede53e9aaa6fdf6328260646847bf5114c",
+              "size": 53,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "nvelope/nvelope.py",
+              "sha": "73188bfc03d3f8ee757c33ee4d8cce6a7911f583",
+              "size": 8355,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "f20b66d445ccd77748a4428bdbf90c788b4e956e",
+              "size": 27836,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "d7ca3fb2eb7b7747d421f7c32c4d5182c0effde2",
+              "size": 816,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "04a9171a70de86c3619e075cee8b19974fba96db",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_nvelope.py",
+              "sha": "11f79c6d018d1ac6643d071e93b03dd061dbc4ca",
+              "size": 8682,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBmZmYxMTNjMmY0YjdiNzhhYTk5YWViYzYwYmM4OTcxMGVhZGM1OWViCnBhcmVudCA5N2JlNmE0YTNiNTRkOWVlMWM0OWQyNjRhZjZkOGRkYzNkZmZlM2JmCmF1dGhvciBtb25vbW9uZWR1bGEgPHZhbGhAdHV0YS5pbz4gMTYzNzA4MDY3MiArMDIwMApjb21taXR0ZXIgbW9ub21vbmVkdWxhIDx2YWxoQHR1dGEuaW8+IDE2MzcwODA2NzIgKzAyMDAKCmluaGVyaXRhbmNlIGZpeAo=",
+      "receipt": {
+        "commit": {
+          "message": "inheritance fix\n",
+          "parents": [
+            {
+              "sha": "97be6a4a3b54d9ee1c49d264af6d8ddc3dffe3bf"
+            }
+          ],
+          "sha": "81d5a3622985433fa5aa99ef160984fb233a2b15",
+          "tree": {
+            "sha": "fff113c2f4b7b78aa99aebc60bc89710eadc59eb"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "d6841554c4a4e93a35fbac6a2ab5cd1d7d5e9b5e30a2b176931453ac42c92973",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2021 monomonedula\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "nvelope/__init__.py": "e968c16a8f00621d0e605f0fc490a270ef8235d2c2e8e98053ab57eb946cee57",
+          "nvelope/nvelope.py": "6e6b9f1c514eb9bc09537a1ea59c55adf8ba7d44cf8229eeac6a69d93028332f",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_nvelope.py": "883e625ad0e2890aa8eecc6f36d9f8beb51fa1c417a805383c829857a2edb143"
+        },
+        "tree": {
+          "sha": "fff113c2f4b7b78aa99aebc60bc89710eadc59eb",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "144490c3981d51595e5e992595488e65a1a4cecf",
+              "size": 254,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "5dbbb0529c4034f171a90b8b56e86e5bf897888e",
+              "size": 1069,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "53c181bdc40216d5c71260f35fc22a153eab15f9",
+              "size": 7198,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "nvelope",
+              "sha": "91007049b930b7a733932924a4d3d0f1d4dc4fef",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "nvelope/__init__.py",
+              "sha": "afd34f2ea13cc345f1194f091dff9e9510c79eb7",
+              "size": 53,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "nvelope/nvelope.py",
+              "sha": "390b64f6cf37d03749db6489382bf19bcff041fb",
+              "size": 8387,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "f20b66d445ccd77748a4428bdbf90c788b4e956e",
+              "size": 27836,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "2b5bdd1ede7c2d2691c6c61dfa7d7ef29769a718",
+              "size": 816,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "a3c4e54b149fed180fbaefd8809c683304ac42e5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_nvelope.py",
+              "sha": "cf1cf608e3e1c58321f7dafc88505b2fdeaadcc7",
+              "size": 9277,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

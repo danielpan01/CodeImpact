@@ -1,0 +1,398 @@
+{
+  "change_url": "https://github.com/alexk307/cache_deco/commit/5cc821fd79df955ba66481b7d2358aefed9b1fc2",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_redis_cache.py::TestRedisCache.test_cache_hit",
+        "tests/test_redis_cache.py::TestRedisCache.test_cache_hit.test_function",
+        "tests/test_redis_cache.py::TestRedisCache.test_cache_miss",
+        "tests/test_redis_cache.py::TestRedisCache.test_cache_miss.test_function",
+        "tests/test_redis_cache.py::TestRedisCache.test_cache_miss_expiration",
+        "tests/test_redis_cache.py::TestRedisCache.test_cache_miss_expiration.test_function",
+        "tests/test_redis_cache.py::TestRedisCache.test_cache_miss_kwargs",
+        "tests/test_redis_cache.py::TestRedisCache.test_cache_miss_kwargs.test_function",
+        "tests/test_redis_client.py::TestRedisClient.test_bad_connection",
+        "tests/test_redis_client.py::TestRedisClient.test_bad_send",
+        "tests/test_redis_client.py::TestRedisClient.test_get",
+        "tests/test_redis_client.py::TestRedisClient.test_set",
+        "tests/test_redis_client.py::TestRedisClient.test_setex"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 13,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_redis_cache.py::TestRedisCache.test_cache_custom_signature",
+        "tests/test_redis_cache.py::TestRedisCache.test_cache_custom_signature.test_function",
+        "tests/test_redis_cache.py::TestRedisCache.test_cache_custom_signature.test_signature_builder",
+        "tests/test_redis_cache.py::TestRedisCache.test_cache_hit",
+        "tests/test_redis_cache.py::TestRedisCache.test_cache_hit.test_function",
+        "tests/test_redis_cache.py::TestRedisCache.test_cache_miss",
+        "tests/test_redis_cache.py::TestRedisCache.test_cache_miss.test_function",
+        "tests/test_redis_cache.py::TestRedisCache.test_cache_miss_expiration",
+        "tests/test_redis_cache.py::TestRedisCache.test_cache_miss_expiration.test_function",
+        "tests/test_redis_cache.py::TestRedisCache.test_cache_miss_kwargs",
+        "tests/test_redis_cache.py::TestRedisCache.test_cache_miss_kwargs.test_function",
+        "tests/test_redis_client.py::TestRedisClient.test_bad_connection",
+        "tests/test_redis_client.py::TestRedisClient.test_bad_send",
+        "tests/test_redis_client.py::TestRedisClient.test_get",
+        "tests/test_redis_client.py::TestRedisClient.test_set",
+        "tests/test_redis_client.py::TestRedisClient.test_setex"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 16,
+      "unparseable_files": []
+    }
+  },
+  "id": "prism_278",
+  "inputs": {
+    "base": {
+      "files": {
+        "redis_cache/__init__.py": "",
+        "redis_cache/redis_cache.py": "from redis_client import RedisClient\n\n\nclass RedisCache(object):\n    def __init__(self, address, port):\n        self.address = address\n        self.port = port\n        self.redis_client = RedisClient(self.address, self.port)\n\n    def cache(self, **options):\n        \"\"\"\n        Cache decorator\n        \"\"\"\n        def cache_inside(fn, **kwargs):\n            def wrapper(*args, **kwargs):\n                fn_name = fn.__name__\n                signature = self._get_signature(args, **kwargs)\n                fn_hash = str(hash(fn_name + signature))\n                cache_request = self.redis_client.get(fn_hash)\n                if cache_request is '':\n                    # Cache miss\n                    ret = fn(*args, **kwargs)\n                    if 'expiration' in options:\n                        self.redis_client.setex(\n                            fn_hash, ret, options.get('expiration')\n                        )\n                    else:\n                        self.redis_client.set(fn_hash, ret, **options)\n                else:\n                    # Cache hit\n                    return cache_request\n                return ret\n            return wrapper\n        return cache_inside\n\n    def _get_signature(*args, **kwargs):\n        \"\"\"\n        Gets the signature of the decorated method\n        :return: arg1,...argn,kwarg1=kwarg1,...kwargn=kwargn\n        \"\"\"\n        # Join regular arguments together with commas\n        parsed_args = \",\".join(map(lambda x: str(x), args[1]))\n        # Join keyword arguments together with `=` and commas\n        parsed_kwargs = \",\".join(\n            map(lambda x: '%s=%s' % (x, str(kwargs[x])), kwargs)\n        )\n        # Filter out empty params\n        parsed = filter(\n            lambda x: x != '', [parsed_args, parsed_kwargs]\n        )\n        return ','.join(parsed)\n",
+        "redis_cache/redis_client.py": "import socket\n\n\nclass RedisClient(object):\n    \"\"\"\n    Client to communicate with the Redis Server\n    \"\"\"\n\n    def __init__(self, address, port):\n        self.delimiter = '\\r\\n'\n        self.address = address\n        self.port = port\n        self.RECV_SIZE = 2048\n\n    def _make_request(self, command):\n        \"\"\"\n        Makes the request to the Redis Server\n        :param command: Raw Redis command\n        :return: Response from Redis Server\n        \"\"\"\n        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\n        try:\n            s.connect((self.address, int(self.port)))\n            s.send(command)\n            response = s.recv(self.RECV_SIZE)\n            return response\n        except Exception as e:\n            raise RedisException(\n                'Unable to make request to Redis: %s' % str(e))\n        finally:\n            s.close()\n\n    def _build_command(self, *args):\n        \"\"\"\n        Builds a Redis command\n        :return: Raw Redis command\n        \"\"\"\n        command_args = ['*%s' % len(args)]\n        for arg in args:\n            command_args.extend(['$%s' % len(str(arg)), str(arg)])\n        return self.delimiter.join(command_args) + self.delimiter\n\n    def get(self, key):\n        \"\"\"\n        GET method\n        :param key: The key to GET\n        \"\"\"\n        command = self._build_command('GET', key)\n        response = self._make_request(command)\n        return response.split(self.delimiter)[1]\n\n    def set(self, key, value, **kwargs):\n        \"\"\"\n        SET method\n        :param key: The key to SET\n        :param value: The value of the key to SET\n        \"\"\"\n        command = self._build_command('SET', key, value)\n        response = self._make_request(command)\n        return response.split(self.delimiter)[0]\n\n    def setex(self, key, value, expiration):\n        \"\"\"\n        SETEX command\n        :param key: The key to SET\n        :param value: The value of the key to SET\n        :param expiration: TTL in seconds\n        \"\"\"\n        command = self._build_command('SETEX', key, expiration, value)\n        response = self._make_request(command)\n        return response.split(self.delimiter)[0]\n\n\nclass RedisException(Exception):\n    pass\n",
+        "setup.py": "from distutils.core import setup\n\nsetup(\n    name='redis_cache_decorator',\n    packages=['redis_cache'],\n    version='0.1.0',\n    description='Implements function level caching to Redis with a decorator',\n    author='Alex Kahan',\n    author_email='alexk307@gmail.com',\n    url='https://github.com/alexk307/redis_cache',\n    download_url='https://github.com/alexk307/redis_cache',\n    keywords=['redis', 'cache'],\n    classifiers=[],\n)\n",
+        "tests/__init__.py": "",
+        "tests/test_redis_cache.py": "from redis_cache.redis_cache import RedisCache\nfrom unittest import TestCase\nfrom mock import Mock, patch\n\n\nclass TestRedisCache(TestCase):\n    \"\"\"\n    Test cases for redis_cache.py\n    \"\"\"\n\n    def setUp(self):\n        self.address = '10.10.10.10'\n        self.port = 2345\n\n    @patch('redis_cache.redis_cache.RedisClient')\n    def test_cache_miss(self, mock_client_object):\n        \"\"\"\n        Tests a cache miss\n        \"\"\"\n        mock_client = Mock()\n        # Simulates a cache miss\n        mock_client.get.return_value = ''\n        mock_client_object.return_value = mock_client\n        redis_cache = RedisCache(self.address, self.port)\n\n        # Create a function with the decorator\n        @redis_cache.cache()\n        def test_function(a):\n            return a\n\n        # Call that function\n        test_param = 'input'\n        function_response = test_function(test_param)\n\n        mock_client_object.assert_called_once_with(self.address, self.port)\n        expected_hash = str(hash('test_function' + test_param))\n        mock_client.get.assert_called_once_with(expected_hash)\n        mock_client.set.assert_called_once_with(expected_hash, test_param)\n\n        # Assert that the function returns the proper data\n        self.assertEqual(function_response, test_param)\n\n    @patch('redis_cache.redis_cache.RedisClient')\n    def test_cache_miss_kwargs(self, mock_client_object):\n        \"\"\"\n        Tests a cache miss against a function with kwargs\n        \"\"\"\n        mock_client = Mock()\n        # Simulates a cache miss\n        mock_client.get.return_value = ''\n        mock_client_object.return_value = mock_client\n        redis_cache = RedisCache(self.address, self.port)\n\n        # Create a function with the decorator\n        @redis_cache.cache()\n        def test_function(a, b, c=None, d=None):\n            return a\n\n        # Call that function\n        test_a = 'input'\n        test_b = 'b'\n        test_c = True\n        test_d = False\n        function_response = test_function(test_a, test_b, c=test_c, d=test_d)\n\n        mock_client_object.assert_called_once_with(self.address, self.port)\n        expected_signature = \\\n            '%s,%s,c=%s,d=%s' % (test_a, test_b, str(test_c), str(test_d))\n        expected_hash = str(hash('test_function' + expected_signature))\n        mock_client.get.assert_called_once_with(expected_hash)\n        mock_client.set.assert_called_once_with(expected_hash, test_a)\n\n        # Assert that the function returns the proper data\n        self.assertEqual(function_response, test_a)\n\n    @patch('redis_cache.redis_cache.RedisClient')\n    def test_cache_miss_expiration(self, mock_client_object):\n        \"\"\"\n        Tests a cache miss with an expiration given\n        \"\"\"\n        test_param = 'cache hit test'\n        ttl = 100\n        mock_client = Mock()\n        # Simulates a cache hit\n        mock_client.get.return_value = ''\n        mock_client_object.return_value = mock_client\n        redis_cache = RedisCache(self.address, self.port)\n\n        # Create a function with the decorator\n        @redis_cache.cache(expiration=ttl)\n        def test_function(a):\n            return a\n\n        # Call that function\n        function_response = test_function(test_param)\n        expected_hash = str(hash('test_function' + test_param))\n        mock_client_object.assert_called_once_with(self.address, self.port)\n        mock_client.get.assert_called_once_with(expected_hash)\n        mock_client.setex.assert_called_once_with(\n            expected_hash, test_param, ttl)\n        self.assertEqual(mock_client.set.call_count, 0)\n        self.assertEqual(function_response, test_param)\n\n    @patch('redis_cache.redis_cache.RedisClient')\n    def test_cache_hit(self, mock_client_object):\n        \"\"\"\n        Tests a cache hit\n        \"\"\"\n        test_param = 'cache hit test'\n        mock_client = Mock()\n        # Simulates a cache hit\n        mock_client.get.return_value = test_param\n        mock_client_object.return_value = mock_client\n        redis_cache = RedisCache(self.address, self.port)\n\n        # Create a function with the decorator\n        @redis_cache.cache()\n        def test_function(a):\n            return a\n\n        # Call that function\n        function_response = test_function(test_param)\n        expected_hash = str(hash('test_function' + test_param))\n        mock_client_object.assert_called_once_with(self.address, self.port)\n        mock_client.get.assert_called_once_with(expected_hash)\n        self.assertEqual(mock_client.set.call_count, 0)\n        self.assertEqual(function_response, test_param)\n",
+        "tests/test_redis_client.py": "from redis_cache.redis_client import RedisClient\nfrom unittest import TestCase\nfrom mock import Mock, patch\n\n\nclass TestRedisClient(TestCase):\n    \"\"\"\n    Test cases for redis_client.py\n    \"\"\"\n    def setUp(self):\n        self.address = '8.8.8.8'\n        self.port = 1234\n        self.redis_client = RedisClient(self.address, self.port)\n\n    @patch('redis_cache.redis_client.socket')\n    def test_bad_send(self, mock_sock_lib):\n        \"\"\"\n        Tests that an appropriate Exception is raised when sending\n        to the socket fails\n        \"\"\"\n        key = 'something'\n        mock_socket = Mock()\n        mock_sock_lib.socket.return_value = mock_socket\n        mock_error_message = 'This is an error from Redis'\n        mock_socket.send.side_effect = Exception(mock_error_message)\n\n        with self.assertRaises(Exception):\n            self.redis_client.get(key)\n\n        self.assertEqual(mock_socket.recv.call_count, 0)\n        mock_socket.connect.assert_called_once_with(\n            (self.address, self.port))\n        mock_socket.send.assert_called_once_with(\n            '*2\\r\\n$3\\r\\nGET\\r\\n$%s\\r\\n%s\\r\\n' % (len(key), key))\n        mock_socket.close.assert_called_once_with()\n\n    @patch('redis_cache.redis_client.socket')\n    def test_bad_connection(self, mock_sock_lib):\n        \"\"\"\n        Tests that an appropriate Exception is raised when connecting to\n        Redis Server fails\n        \"\"\"\n        key = 'something'\n        mock_socket = Mock()\n        mock_sock_lib.socket.return_value = mock_socket\n        mock_error_message = 'This is an error from Redis'\n        mock_socket.connect.side_effect = Exception(mock_error_message)\n\n        with self.assertRaises(Exception):\n            self.redis_client.get(key)\n\n        self.assertEqual(mock_socket.recv.call_count, 0)\n        mock_socket.connect.assert_called_once_with(\n            (self.address, self.port))\n        self.assertEqual(mock_socket.send.call_count, 0)\n        mock_socket.close.assert_called_once_with()\n\n    @patch('redis_cache.redis_client.socket')\n    def test_get(self, mock_sock_lib):\n        \"\"\"\n        Tests GET\n        \"\"\"\n        key = 'something'\n        expected_value = 'something that was cached'\n        mock_socket = Mock()\n        mock_sock_lib.socket.return_value = mock_socket\n        mock_socket.recv.return_value = '\\r\\n%s' % expected_value\n\n        cache_response = self.redis_client.get(key)\n\n        self.assertEqual(expected_value, cache_response)\n        mock_socket.recv.assert_called_once_with(self.redis_client.RECV_SIZE)\n        mock_socket.connect.assert_called_once_with(\n            (self.address, self.port))\n        mock_socket.send.assert_called_once_with(\n            '*2\\r\\n$3\\r\\nGET\\r\\n$%s\\r\\n%s\\r\\n' % (len(key), key))\n        mock_socket.close.assert_called_once_with()\n\n    @patch('redis_cache.redis_client.socket')\n    def test_set(self, mock_sock_lib):\n        \"\"\"\n        Tests SET\n        \"\"\"\n        key = 'something'\n        value = 'something_else'\n        mock_socket = Mock()\n        mock_sock_lib.socket.return_value = mock_socket\n        mock_socket.recv.return_value = '+OK\\r\\n'\n\n        cache_response = self.redis_client.set(key, value)\n        self.assertEqual(cache_response, '+OK')\n\n        mock_socket.recv.assert_called_once_with(self.redis_client.RECV_SIZE)\n        mock_socket.connect.assert_called_once_with(\n            (self.address, self.port))\n        mock_socket.send.assert_called_once_with(\n            '*3\\r\\n$3\\r\\nSET\\r\\n$%s\\r\\n%s\\r\\n$%s\\r\\n%s\\r\\n' %\n            (len(key), key, len(value), value))\n        mock_socket.close.assert_called_once_with()\n\n    @patch('redis_cache.redis_client.socket')\n    def test_setex(self, mock_sock_lib):\n        \"\"\"\n        Tests SETEX\n        \"\"\"\n        key = 'something'\n        value = 'something_else'\n        expiration = 100\n        mock_socket = Mock()\n        mock_sock_lib.socket.return_value = mock_socket\n        mock_socket.recv.return_value = '+OK\\r\\n'\n\n        cache_response = self.redis_client.setex(key, value, expiration)\n        self.assertEqual(cache_response, '+OK')\n\n        mock_socket.recv.assert_called_once_with(self.redis_client.RECV_SIZE)\n        mock_socket.connect.assert_called_once_with(\n            (self.address, self.port))\n\n        expected_raw = \\\n            '*4\\r\\n$5\\r\\nSETEX\\r\\n$%s\\r\\n%s\\r\\n$%s\\r\\n%s\\r\\n$%s\\r\\n%s\\r\\n' \\\n            % (len(key), key, len(str(expiration)),\n               expiration, len(value), value)\n        mock_socket.send.assert_called_once_with(expected_raw)\n        mock_socket.close.assert_called_once_with()\n"
+      }
+    },
+    "head": {
+      "files": {
+        "redis_cache/__init__.py": "",
+        "redis_cache/redis_cache.py": "from redis_client import RedisClient\n\n\nclass RedisCache(object):\n    def __init__(self, address, port):\n        self.address = address\n        self.port = port\n        self.redis_client = RedisClient(self.address, self.port)\n\n    def cache(self, **options):\n        \"\"\"\n        Cache decorator\n        \"\"\"\n        def cache_inside(fn, **kwargs):\n            def wrapper(*args, **kwargs):\n                fn_name = fn.__name__\n\n                signature_generator = options.get(\n                    'signature_generator',\n                    self._get_signature\n                )\n\n                if not hasattr(signature_generator, '__call__'):\n                    raise TypeError(\n                        \"signature_generator must be a callable function\"\n                    )\n\n                signature = signature_generator(args, **kwargs)\n\n                fn_hash = str(hash(fn_name + signature))\n                cache_request = self.redis_client.get(fn_hash)\n                if cache_request is '':\n                    # Cache miss\n                    ret = fn(*args, **kwargs)\n                    if 'expiration' in options:\n                        self.redis_client.setex(\n                            fn_hash, ret, options.get('expiration')\n                        )\n                    else:\n                        self.redis_client.set(fn_hash, ret, **options)\n                else:\n                    # Cache hit\n                    return cache_request\n                return ret\n            return wrapper\n        return cache_inside\n\n    def _get_signature(*args, **kwargs):\n        \"\"\"\n        Gets the signature of the decorated method\n        :return: arg1,...argn,kwarg1=kwarg1,...kwargn=kwargn\n        \"\"\"\n        # Join regular arguments together with commas\n        parsed_args = \",\".join(map(lambda x: str(x), args[1]))\n        # Join keyword arguments together with `=` and commas\n        parsed_kwargs = \",\".join(\n            map(lambda x: '%s=%s' % (x, str(kwargs[x])), kwargs)\n        )\n        # Filter out empty params\n        parsed = filter(\n            lambda x: x != '', [parsed_args, parsed_kwargs]\n        )\n        return ','.join(parsed)\n",
+        "redis_cache/redis_client.py": "import socket\n\n\nclass RedisClient(object):\n    \"\"\"\n    Client to communicate with the Redis Server\n    \"\"\"\n\n    def __init__(self, address, port):\n        self.delimiter = '\\r\\n'\n        self.address = address\n        self.port = port\n        self.RECV_SIZE = 2048\n\n    def _make_request(self, command):\n        \"\"\"\n        Makes the request to the Redis Server\n        :param command: Raw Redis command\n        :return: Response from Redis Server\n        \"\"\"\n        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\n        try:\n            s.connect((self.address, int(self.port)))\n            s.send(command)\n            response = s.recv(self.RECV_SIZE)\n            return response\n        except Exception as e:\n            raise RedisException(\n                'Unable to make request to Redis: %s' % str(e))\n        finally:\n            s.close()\n\n    def _build_command(self, *args):\n        \"\"\"\n        Builds a Redis command\n        :return: Raw Redis command\n        \"\"\"\n        command_args = ['*%s' % len(args)]\n        for arg in args:\n            command_args.extend(['$%s' % len(str(arg)), str(arg)])\n        return self.delimiter.join(command_args) + self.delimiter\n\n    def get(self, key):\n        \"\"\"\n        GET method\n        :param key: The key to GET\n        \"\"\"\n        command = self._build_command('GET', key)\n        response = self._make_request(command)\n        return response.split(self.delimiter)[1]\n\n    def set(self, key, value, **kwargs):\n        \"\"\"\n        SET method\n        :param key: The key to SET\n        :param value: The value of the key to SET\n        \"\"\"\n        command = self._build_command('SET', key, value)\n        response = self._make_request(command)\n        return response.split(self.delimiter)[0]\n\n    def setex(self, key, value, expiration):\n        \"\"\"\n        SETEX command\n        :param key: The key to SET\n        :param value: The value of the key to SET\n        :param expiration: TTL in seconds\n        \"\"\"\n        command = self._build_command('SETEX', key, expiration, value)\n        response = self._make_request(command)\n        return response.split(self.delimiter)[0]\n\n\nclass RedisException(Exception):\n    pass\n",
+        "setup.py": "from distutils.core import setup\n\nsetup(\n    name='redis_cache_decorator',\n    packages=['redis_cache'],\n    version='0.1.0',\n    description='Implements function level caching to Redis with a decorator',\n    author='Alex Kahan',\n    author_email='alexk307@gmail.com',\n    url='https://github.com/alexk307/redis_cache',\n    download_url='https://github.com/alexk307/redis_cache',\n    keywords=['redis', 'cache'],\n    classifiers=[],\n)\n",
+        "tests/__init__.py": "",
+        "tests/test_redis_cache.py": "from redis_cache.redis_cache import RedisCache\nfrom unittest import TestCase\nfrom mock import Mock, patch\n\n\nclass TestRedisCache(TestCase):\n    \"\"\"\n    Test cases for redis_cache.py\n    \"\"\"\n\n    def setUp(self):\n        self.address = '10.10.10.10'\n        self.port = 2345\n\n    @patch('redis_cache.redis_cache.RedisClient')\n    def test_cache_miss(self, mock_client_object):\n        \"\"\"\n        Tests a cache miss\n        \"\"\"\n        mock_client = Mock()\n        # Simulates a cache miss\n        mock_client.get.return_value = ''\n        mock_client_object.return_value = mock_client\n        redis_cache = RedisCache(self.address, self.port)\n\n        # Create a function with the decorator\n        @redis_cache.cache()\n        def test_function(a):\n            return a\n\n        # Call that function\n        test_param = 'input'\n        function_response = test_function(test_param)\n\n        mock_client_object.assert_called_once_with(self.address, self.port)\n        expected_hash = str(hash('test_function' + test_param))\n        mock_client.get.assert_called_once_with(expected_hash)\n        mock_client.set.assert_called_once_with(expected_hash, test_param)\n\n        # Assert that the function returns the proper data\n        self.assertEqual(function_response, test_param)\n\n    @patch('redis_cache.redis_cache.RedisClient')\n    def test_cache_miss_kwargs(self, mock_client_object):\n        \"\"\"\n        Tests a cache miss against a function with kwargs\n        \"\"\"\n        mock_client = Mock()\n        # Simulates a cache miss\n        mock_client.get.return_value = ''\n        mock_client_object.return_value = mock_client\n        redis_cache = RedisCache(self.address, self.port)\n\n        # Create a function with the decorator\n        @redis_cache.cache()\n        def test_function(a, b, c=None, d=None):\n            return a\n\n        # Call that function\n        test_a = 'input'\n        test_b = 'b'\n        test_c = True\n        test_d = False\n        function_response = test_function(test_a, test_b, c=test_c, d=test_d)\n\n        mock_client_object.assert_called_once_with(self.address, self.port)\n        expected_signature = \\\n            '%s,%s,c=%s,d=%s' % (test_a, test_b, str(test_c), str(test_d))\n        expected_hash = str(hash('test_function' + expected_signature))\n        mock_client.get.assert_called_once_with(expected_hash)\n        mock_client.set.assert_called_once_with(expected_hash, test_a)\n\n        # Assert that the function returns the proper data\n        self.assertEqual(function_response, test_a)\n\n    @patch('redis_cache.redis_cache.RedisClient')\n    def test_cache_miss_expiration(self, mock_client_object):\n        \"\"\"\n        Tests a cache miss with an expiration given\n        \"\"\"\n        test_param = 'cache hit test'\n        ttl = 100\n        mock_client = Mock()\n        # Simulates a cache hit\n        mock_client.get.return_value = ''\n        mock_client_object.return_value = mock_client\n        redis_cache = RedisCache(self.address, self.port)\n\n        # Create a function with the decorator\n        @redis_cache.cache(expiration=ttl)\n        def test_function(a):\n            return a\n\n        # Call that function\n        function_response = test_function(test_param)\n        expected_hash = str(hash('test_function' + test_param))\n        mock_client_object.assert_called_once_with(self.address, self.port)\n        mock_client.get.assert_called_once_with(expected_hash)\n        mock_client.setex.assert_called_once_with(\n            expected_hash, test_param, ttl)\n        self.assertEqual(mock_client.set.call_count, 0)\n        self.assertEqual(function_response, test_param)\n\n    @patch('redis_cache.redis_cache.RedisClient')\n    def test_cache_hit(self, mock_client_object):\n        \"\"\"\n        Tests a cache hit\n        \"\"\"\n        test_param = 'cache hit test'\n        mock_client = Mock()\n        # Simulates a cache hit\n        mock_client.get.return_value = test_param\n        mock_client_object.return_value = mock_client\n        redis_cache = RedisCache(self.address, self.port)\n\n        # Create a function with the decorator\n        @redis_cache.cache()\n        def test_function(a):\n            return a\n\n        # Call that function\n        function_response = test_function(test_param)\n        expected_hash = str(hash('test_function' + test_param))\n        mock_client_object.assert_called_once_with(self.address, self.port)\n        mock_client.get.assert_called_once_with(expected_hash)\n        self.assertEqual(mock_client.set.call_count, 0)\n        self.assertEqual(function_response, test_param)\n\n    @patch('redis_cache.redis_cache.RedisClient')\n    def test_cache_custom_signature(self, mock_client_object):\n        \"\"\"\n        Tests a cache hit with custom signature\n        \"\"\"\n        test_param = 'cache hit test'\n        mock_client = Mock()\n        # Simulates a cache hit\n        mock_client.get.return_value = test_param\n        mock_client_object.return_value = mock_client\n        redis_cache = RedisCache(self.address, self.port)\n\n        def test_signature_builder(*args, **kwargs):\n            return \"test\"\n\n        # Create a function with the decorator\n        @redis_cache.cache(signature_generator=test_signature_builder)\n        def test_function(a):\n            return a\n\n        # Call that function\n        function_response = test_function(test_param)\n        expected_hash = str(hash('test_function'+test_signature_builder()))\n        mock_client_object.assert_called_once_with(self.address, self.port)\n        mock_client.get.assert_called_once_with(expected_hash)\n        self.assertEqual(mock_client.set.call_count, 0)\n        self.assertEqual(function_response, test_param)\n",
+        "tests/test_redis_client.py": "from redis_cache.redis_client import RedisClient\nfrom unittest import TestCase\nfrom mock import Mock, patch\n\n\nclass TestRedisClient(TestCase):\n    \"\"\"\n    Test cases for redis_client.py\n    \"\"\"\n    def setUp(self):\n        self.address = '8.8.8.8'\n        self.port = 1234\n        self.redis_client = RedisClient(self.address, self.port)\n\n    @patch('redis_cache.redis_client.socket')\n    def test_bad_send(self, mock_sock_lib):\n        \"\"\"\n        Tests that an appropriate Exception is raised when sending\n        to the socket fails\n        \"\"\"\n        key = 'something'\n        mock_socket = Mock()\n        mock_sock_lib.socket.return_value = mock_socket\n        mock_error_message = 'This is an error from Redis'\n        mock_socket.send.side_effect = Exception(mock_error_message)\n\n        with self.assertRaises(Exception):\n            self.redis_client.get(key)\n\n        self.assertEqual(mock_socket.recv.call_count, 0)\n        mock_socket.connect.assert_called_once_with(\n            (self.address, self.port))\n        mock_socket.send.assert_called_once_with(\n            '*2\\r\\n$3\\r\\nGET\\r\\n$%s\\r\\n%s\\r\\n' % (len(key), key))\n        mock_socket.close.assert_called_once_with()\n\n    @patch('redis_cache.redis_client.socket')\n    def test_bad_connection(self, mock_sock_lib):\n        \"\"\"\n        Tests that an appropriate Exception is raised when connecting to\n        Redis Server fails\n        \"\"\"\n        key = 'something'\n        mock_socket = Mock()\n        mock_sock_lib.socket.return_value = mock_socket\n        mock_error_message = 'This is an error from Redis'\n        mock_socket.connect.side_effect = Exception(mock_error_message)\n\n        with self.assertRaises(Exception):\n            self.redis_client.get(key)\n\n        self.assertEqual(mock_socket.recv.call_count, 0)\n        mock_socket.connect.assert_called_once_with(\n            (self.address, self.port))\n        self.assertEqual(mock_socket.send.call_count, 0)\n        mock_socket.close.assert_called_once_with()\n\n    @patch('redis_cache.redis_client.socket')\n    def test_get(self, mock_sock_lib):\n        \"\"\"\n        Tests GET\n        \"\"\"\n        key = 'something'\n        expected_value = 'something that was cached'\n        mock_socket = Mock()\n        mock_sock_lib.socket.return_value = mock_socket\n        mock_socket.recv.return_value = '\\r\\n%s' % expected_value\n\n        cache_response = self.redis_client.get(key)\n\n        self.assertEqual(expected_value, cache_response)\n        mock_socket.recv.assert_called_once_with(self.redis_client.RECV_SIZE)\n        mock_socket.connect.assert_called_once_with(\n            (self.address, self.port))\n        mock_socket.send.assert_called_once_with(\n            '*2\\r\\n$3\\r\\nGET\\r\\n$%s\\r\\n%s\\r\\n' % (len(key), key))\n        mock_socket.close.assert_called_once_with()\n\n    @patch('redis_cache.redis_client.socket')\n    def test_set(self, mock_sock_lib):\n        \"\"\"\n        Tests SET\n        \"\"\"\n        key = 'something'\n        value = 'something_else'\n        mock_socket = Mock()\n        mock_sock_lib.socket.return_value = mock_socket\n        mock_socket.recv.return_value = '+OK\\r\\n'\n\n        cache_response = self.redis_client.set(key, value)\n        self.assertEqual(cache_response, '+OK')\n\n        mock_socket.recv.assert_called_once_with(self.redis_client.RECV_SIZE)\n        mock_socket.connect.assert_called_once_with(\n            (self.address, self.port))\n        mock_socket.send.assert_called_once_with(\n            '*3\\r\\n$3\\r\\nSET\\r\\n$%s\\r\\n%s\\r\\n$%s\\r\\n%s\\r\\n' %\n            (len(key), key, len(value), value))\n        mock_socket.close.assert_called_once_with()\n\n    @patch('redis_cache.redis_client.socket')\n    def test_setex(self, mock_sock_lib):\n        \"\"\"\n        Tests SETEX\n        \"\"\"\n        key = 'something'\n        value = 'something_else'\n        expiration = 100\n        mock_socket = Mock()\n        mock_sock_lib.socket.return_value = mock_socket\n        mock_socket.recv.return_value = '+OK\\r\\n'\n\n        cache_response = self.redis_client.setex(key, value, expiration)\n        self.assertEqual(cache_response, '+OK')\n\n        mock_socket.recv.assert_called_once_with(self.redis_client.RECV_SIZE)\n        mock_socket.connect.assert_called_once_with(\n            (self.address, self.port))\n\n        expected_raw = \\\n            '*4\\r\\n$5\\r\\nSETEX\\r\\n$%s\\r\\n%s\\r\\n$%s\\r\\n%s\\r\\n$%s\\r\\n%s\\r\\n' \\\n            % (len(key), key, len(str(expiration)),\n               expiration, len(value), value)\n        mock_socket.send.assert_called_once_with(expected_raw)\n        mock_socket.close.assert_called_once_with()\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "alexk307/cache_deco",
+  "repository_url": "https://github.com/alexk307/cache_deco",
+  "review_data": {
+    "base": {
+      "requirements.txt": "coverage==4.0.3\ncoveralls==1.1\ndocopt==0.6.2\nfuncsigs==1.0.2\nmock==2.0.0\nnose==1.3.7\npbr==1.9.1\nrequests==2.10.0\nsix==1.10.0\nwheel==0.26.0\n",
+      "setup.cfg": "[metadata]\ndescription-file = README.md"
+    },
+    "head": {
+      "requirements.txt": "coverage==4.0.3\ncoveralls==1.1\ndocopt==0.6.2\nfuncsigs==1.0.2\nmock==2.0.0\nnose==1.3.7\npbr==1.9.1\nrequests==2.10.0\nsix==1.10.0\nwheel==0.26.0\n",
+      "setup.cfg": "[metadata]\ndescription-file = README.md"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA4N2IyYzgzZjA0YmI4MWY5NzUyNzU4NzM5MjkwNTZmY2U1YzZkNWZjCnBhcmVudCBiNzYyNGU0Nzg4ODdlOGJhOTk0ODI2YTQ2ZmE4YzJkMzUxYjhlMjMzCnBhcmVudCBlZDEwZjlmMWJlNDA4ODlhZWE3ZDFkZGY5MzljODc2NjM1YjcyNTg2CmF1dGhvciBBbGV4IEthaGFuIDxhbGV4QHplcm9mb3guY29tPiAxNDYyMzI1MzM0IC0wNDAwCmNvbW1pdHRlciBBbGV4IEthaGFuIDxhbGV4QHplcm9mb3guY29tPiAxNDYyMzI1MzM0IC0wNDAwCgpNZXJnZSBicmFuY2ggJ21hc3Rlcicgb2YgZ2l0aHViLmNvbTphbGV4azMwNy9yZWRpc19jYWNoZQo=",
+      "receipt": {
+        "commit": {
+          "message": "Merge branch 'master' of github.com:alexk307/redis_cache\n",
+          "parents": [
+            {
+              "sha": "b7624e478887e8ba994826a46fa8c2d351b8e233"
+            },
+            {
+              "sha": "ed10f9f1be40889aea7d1ddf939c876635b72586"
+            }
+          ],
+          "sha": "4dd74f54963455cd4bda7b631c68ec074d99a9fd",
+          "tree": {
+            "sha": "87b2c83f04bb81f975275873929056fce5c6d5fc"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "fb296db92e8d8793c6068d1025bdcd4d39f3edc4ae90c208929dae3e69e71e69",
+          "spdx": "MIT",
+          "text": "The MIT License (MIT)\n\nCopyright (c) 2016 Alex Kahan\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "redis_cache/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "redis_cache/redis_cache.py": "e72f723cedf16f6209462952df95f97fb899352083aecc0ee3b1f0e3d4ba05a0",
+          "redis_cache/redis_client.py": "fcf6802e9d952e1981a6cc7ea4c218e01f99c5615e4fb6d5e076803c61a4b6e6",
+          "setup.py": "120f99a4277b3a2629cad53396814e22dab388f804760f98f7714929a4138d92",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_redis_cache.py": "167c9d3fb3022867836cda970af788b2e2011fe32a7512b25951892b9cbbe2dc",
+          "tests/test_redis_client.py": "d7a11a2a4817405f742f7662cced88d4d4f48c949bff4db54b70419c10bf95a2"
+        },
+        "tree": {
+          "sha": "87b2c83f04bb81f975275873929056fce5c6d5fc",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "1dbc687de014ee027b4e6c0d7f2a37ee7636137e",
+              "size": 764,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "75ac9c5a203fbae30b37ca2150a1f9e8e9fef9cb",
+              "size": 152,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "cbae4666d8e81691cf5934572e203437a96422e2",
+              "size": 1077,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST",
+              "sha": "0d07857378823d7c6592e965561c5d271ae78535",
+              "size": 141,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "d4508f5c13aba0a7f6902c9e02f3aaedcfc4cab2",
+              "size": 591,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "redis_cache",
+              "sha": "058139b83d6b41c3c231ba3d42989840afff27af",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "redis_cache/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "redis_cache/redis_cache.py",
+              "sha": "fd0cc111b743c983496bc8130a1ad3bd299aba54",
+              "size": 1821,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "redis_cache/redis_client.py",
+              "sha": "1f0ee0dcfd0a68aa9cf69e352b2ffd6224928365",
+              "size": 2190,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "b6f23708a69570d30eae54257af88df5e9d2afbf",
+              "size": 139,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "224a77957f5db48dfa25c8bb4a35f535202da203",
+              "size": 39,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "04c23b1d35af6698bf2b7d9652ab360e181440f3",
+              "size": 435,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "3565fd98b2f791dfd8702b57c9fa80c4a3162d36",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_redis_cache.py",
+              "sha": "3ad2d03ae9c6114c2c54b22a884ce3c6b2ee7dbf",
+              "size": 4568,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_redis_client.py",
+              "sha": "d76bdcae0d42ea2f678fad066bb568d4cf6786e9",
+              "size": 4573,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBlNTIzMzhlZmM1OWExOWQyODg5M2MzNjMwNjZiODIwZjFjZTMzZDE0CnBhcmVudCA0ZGQ3NGY1NDk2MzQ1NWNkNGJkYTdiNjMxYzY4ZWMwNzRkOTlhOWZkCnBhcmVudCAzMTJlNmQ5ZmUzYzk3NDhmM2FmMGUwMTdmNmM3N2UzOGU4ZDdkMWU2CmF1dGhvciBBbGV4IEthaGFuIDxhbGV4QHplcm9mb3guY29tPiAxNDYyMzI5MDQ5IC0wNDAwCmNvbW1pdHRlciBBbGV4IEthaGFuIDxhbGV4QHplcm9mb3guY29tPiAxNDYyMzI5MDQ5IC0wNDAwCgpNZXJnZSBwdWxsIHJlcXVlc3QgIzIgZnJvbSB3aHl0aGVwbGF0eXB1cy9mZWF0dXJlL2ZsZXhpYmxlX3NpZ25hdHVyZQoKQSB0aG91Z2h0IG9uIGEgZmxleGlibGUgc2lnbmF0dXJl",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #2 from whytheplatypus/feature/flexible_signature\n\nA thought on a flexible signature",
+          "parents": [
+            {
+              "sha": "4dd74f54963455cd4bda7b631c68ec074d99a9fd"
+            },
+            {
+              "sha": "312e6d9fe3c9748f3af0e017f6c77e38e8d7d1e6"
+            }
+          ],
+          "sha": "5cc821fd79df955ba66481b7d2358aefed9b1fc2",
+          "tree": {
+            "sha": "e52338efc59a19d28893c363066b820f1ce33d14"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "fb296db92e8d8793c6068d1025bdcd4d39f3edc4ae90c208929dae3e69e71e69",
+          "spdx": "MIT",
+          "text": "The MIT License (MIT)\n\nCopyright (c) 2016 Alex Kahan\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "redis_cache/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "redis_cache/redis_cache.py": "042f6080ec89327e3ff05478b702e1258048adc119b046e1a9ca300df376f763",
+          "redis_cache/redis_client.py": "fcf6802e9d952e1981a6cc7ea4c218e01f99c5615e4fb6d5e076803c61a4b6e6",
+          "setup.py": "120f99a4277b3a2629cad53396814e22dab388f804760f98f7714929a4138d92",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_redis_cache.py": "de59a5d2a7e97adf9a0b05ab654ec0f9e6b6885f3644fc99c6a2b935b6fd7647",
+          "tests/test_redis_client.py": "d7a11a2a4817405f742f7662cced88d4d4f48c949bff4db54b70419c10bf95a2"
+        },
+        "tree": {
+          "sha": "e52338efc59a19d28893c363066b820f1ce33d14",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "1dbc687de014ee027b4e6c0d7f2a37ee7636137e",
+              "size": 764,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "75ac9c5a203fbae30b37ca2150a1f9e8e9fef9cb",
+              "size": 152,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "cbae4666d8e81691cf5934572e203437a96422e2",
+              "size": 1077,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST",
+              "sha": "0d07857378823d7c6592e965561c5d271ae78535",
+              "size": 141,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "d4508f5c13aba0a7f6902c9e02f3aaedcfc4cab2",
+              "size": 591,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "redis_cache",
+              "sha": "48ac01085258902cf63fb303bb93370d27a841cc",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "redis_cache/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "redis_cache/redis_cache.py",
+              "sha": "dfbe617e2c6c1b95f7f261365dd178eb19e400fa",
+              "size": 2175,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "redis_cache/redis_client.py",
+              "sha": "1f0ee0dcfd0a68aa9cf69e352b2ffd6224928365",
+              "size": 2190,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "b6f23708a69570d30eae54257af88df5e9d2afbf",
+              "size": 139,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "224a77957f5db48dfa25c8bb4a35f535202da203",
+              "size": 39,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "04c23b1d35af6698bf2b7d9652ab360e181440f3",
+              "size": 435,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "7e4fd8129726cb9c159e2da7ab45952364c80e0c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_redis_cache.py",
+              "sha": "94214d6a50ec75f50dbd44e129af3366c1fba43f",
+              "size": 5676,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_redis_client.py",
+              "sha": "d76bdcae0d42ea2f678fad066bb568d4cf6786e9",
+              "size": 4573,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

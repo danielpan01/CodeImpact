@@ -1,0 +1,329 @@
+{
+  "change_url": "https://github.com/haarcuba/dryable/commit/4711df90b121032d6551cfc43727ed97ea7936f7",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "test/test_dryable.py::test_decorator",
+        "test/test_dryable.py::test_decorator_leaves_docstring_intact_issue_2",
+        "test/test_dryable.py::test_decorator_with_return_value",
+        "test/test_dryable.py::test_nonDryRun",
+        "test/test_multiple_projects_separated_by_labels.py::test_labels",
+        "test/test_multiple_projects_separated_by_labels.py::test_labels_on_and_off"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 6,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "test/test_dryable.py::test_decorator",
+        "test/test_dryable.py::test_decorator_leaves_docstring_intact_issue_2",
+        "test/test_dryable.py::test_decorator_with_return_value",
+        "test/test_dryable.py::test_nonDryRun",
+        "test/test_multiple_projects_separated_by_labels.py::test_labels",
+        "test/test_multiple_projects_separated_by_labels.py::test_labels_on_and_off"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 6,
+      "unparseable_files": []
+    }
+  },
+  "id": "prism_299",
+  "inputs": {
+    "base": {
+      "files": {
+        "dryable/__init__.py": "import collections\nimport functools\nimport logging\n\nclass Dryable:\n    _dryRun = collections.defaultdict( lambda: False )\n    logger = logging.getLogger( 'dryable' )\n\n    def __init__( self, value = None, *, label = 'default', logging_msg = None):\n        self._value = value\n        self._label = label\n        self._logging_msg = logging_msg\n\n    @classmethod\n    def set( cls, value, label = 'default' ):\n        if value:\n            cls._dryRun[ label ] = True\n        else:\n            cls._dryRun[ label ] = False\n\n    def __call__( self, function ):\n        @functools.wraps( function )\n        def _decorated( * args, ** kwargs ):\n            if self._dryRun[ self._label ]:\n                argsString = ', '.join( [ str( argument ) for argument in args ] )\n                kwargsString = ', '.join( [ '{}={}'.format( key, value ) for ( key, value ) in kwargs.items() ] )\n                if len( kwargs ) > 0:\n                    if len( args ) > 0:\n                        kwargsString = ', {}'.format( kwargsString )\n                logging_msg = self._logging_msg or 'dryable[{label}] skip: {function}( {args}{kwargs} )'\n                logging_msg.format(\n                    label = self._label, function = function.__qualname__, args = argsString, kwargs = kwargsString )\n                Dryable.logger.info(logging_msg)\n                return self._value\n            return function( * args, ** kwargs )\n\n        return _decorated\n\nset = Dryable.set\n",
+        "examples/dryable_save_to_db.py": "import dryable\nimport requests\nimport sys\n\ndef runCalculations():\n    return [ 'some', 'results' ]\n\n@dryable.Dryable()\ndef saveToRemoteDatabase( results ):\n    print( 'will now open an real world connection'\n           'that requires a server and will make side effects' )\n    requests.post( 'http://url.to.some.server/results', data = str( results ) )\n\n\n# the next line ensures that saveToRemoteDatabase\n# will not run if --dry-run is specified on the command line\ndryable.set( '--dry-run' in sys.argv )\nresults = runCalculations()\nprint( 'got: {}'.format( results ) )\nsaveToRemoteDatabase( results )\n",
+        "examples/labels.py": "import dryable\nimport logging\n\nlogging.basicConfig(level=logging.INFO)\n\n@dryable.Dryable( label = 'labelA' )\ndef functionA():\n    print( \"Hi, I am A\" )\n\n@dryable.Dryable( label = 'labelB' )\ndef functionB():\n    print( \"Hi, I am B\" )\n\ndryable.set( True, 'labelA' )\nfunctionA() # this will be dried up\nfunctionB() # this will run for real\n",
+        "setup.py": "from setuptools import setup, find_packages\n\nREADME = 'provide --dry-run functionality for your application'\n\nrequires = []\ntests_require = [ 'pytest', ]\n\nsetup(name='dryable',\n      version='1.1.0',\n      description=README,\n      long_description=README,\n      url='https://github.com/haarcuba/dryable',\n      author='Yoav Kleinberger',\n      author_email='haarcuba@gmail.com',\n      keywords='subprocess',\n      packages=find_packages(),\n      include_package_data=True,\n      zip_safe=False,\n      extras_require={\n          'testing': tests_require,\n      },\n      install_requires=requires,\n      entry_points={},\n      classifiers = [\n            \"Programming Language :: Python :: 3\",\n            \"Intended Audience :: Developers\",\n            \"License :: OSI Approved :: MIT License\",\n            \"Operating System :: OS Independent\",\n         ]\n      )\n",
+        "test/test_dryable.py": "import pytest\nimport dryable\n\nclass MyClass:\n    def __init__( self ):\n        self.calls = []\n\n    @dryable.Dryable()\n    def callMe( self, what, * args, ** kwargs ):\n        \"\"\"this is the correct docstring\"\"\"\n        self.calls.append( what )\n\nclass MyClassReturnsSomeValue:\n    def __init__( self ):\n        self.calls = []\n\n    @dryable.Dryable( 6666 )\n    def callMe( self, what ):\n        self.calls.append( what )\n\n@pytest.fixture\ndef subject():\n    return MyClass()\n\n@pytest.fixture\ndef subjectReturnsSomeValue():\n    return MyClassReturnsSomeValue()\n\n@pytest.fixture\ndef dryRun():\n    dryable.set( True )\n\ndef test_nonDryRun( subject ):\n    dryable.set( False )\n    for x in range( 10 ):\n        subject.callMe( x )\n\n    assert subject.calls == list( range( 10 ) )\n\ndef test_decorator( subject ):\n    dryable.set( True )\n    for x in range( 10 ):\n        subject.callMe( x, 1, 2, 3, x='x', y='y' )\n\n    assert subject.calls == []\n\ndef test_decorator_leaves_docstring_intact_issue_2( subject ):\n    assert subject.callMe.__doc__ == \"this is the correct docstring\"\n    assert subject.callMe.__name__ == \"callMe\"\n\ndef test_decorator_with_return_value( subjectReturnsSomeValue ):\n    dryable.set( True )\n    subject = subjectReturnsSomeValue\n    assert subject.callMe( 1 ) == 6666\n    assert subject.callMe( 2 ) == 6666\n    assert subject.calls == []\n",
+        "test/test_multiple_projects_separated_by_labels.py": "import pytest\nimport dryable\n\ndef labelClass( label ):\n    class TheClass:\n        def __init__( self ):\n            self.calls = []\n\n        @dryable.Dryable( label = label )\n        def callMe( self ):\n            self.calls.append( label )\n\n    return TheClass\n\ndef test_labels():\n    dryable.set( True, 'project1' )\n\n    project1 = labelClass( 'project1' )()\n    project2 = labelClass( 'project2' )()\n\n    for x in range( 10 ):\n        project1.callMe()\n        project2.callMe()\n\n    assert project1.calls == []\n    assert project2.calls == [ 'project2' ] * 10\n\ndef test_labels_on_and_off():\n    dryable.set( True, 'project1' )\n\n    project1 = labelClass( 'project1' )()\n    project2 = labelClass( 'project2' )()\n\n    for x in range( 5 ):\n        project1.callMe()\n        project2.callMe()\n\n    assert project1.calls == []\n    assert project2.calls == [ 'project2' ] * 5\n\n    dryable.set( False, 'project1' )\n    dryable.set( True, 'project2' )\n    for x in range( 5 ):\n        project1.callMe()\n        project2.callMe()\n\n    assert project1.calls == [ 'project1' ] * 5\n    assert project2.calls == [ 'project2' ] * 5\n"
+      }
+    },
+    "head": {
+      "files": {
+        "dryable/__init__.py": "import collections\nimport functools\nimport logging\n\nclass Dryable:\n    _dryRun = collections.defaultdict( lambda: False )\n    logger = logging.getLogger( 'dryable' )\n\n    def __init__( self, value = None, *, label = 'default', logging_msg = None):\n        self._value = value\n        self._label = label\n        self._logging_msg = logging_msg\n\n    @classmethod\n    def set( cls, value, label = 'default' ):\n        if value:\n            cls._dryRun[ label ] = True\n        else:\n            cls._dryRun[ label ] = False\n\n    def __call__( self, function ):\n        @functools.wraps( function )\n        def _decorated( * args, ** kwargs ):\n            if self._dryRun[ self._label ]:\n                argsString = ', '.join( [ str( argument ) for argument in args ] )\n                kwargsString = ', '.join( [ '{}={}'.format( key, value ) for ( key, value ) in kwargs.items() ] )\n                if len( kwargs ) > 0:\n                    if len( args ) > 0:\n                        kwargsString = ', {}'.format( kwargsString )\n                logging_msg = self._logging_msg or 'dryable[{label}] skip: {function}( {args}{kwargs} )'\n                logging_msg = logging_msg.format(\n                    label = self._label, function = function.__qualname__, args = argsString, kwargs = kwargsString )\n                Dryable.logger.info(logging_msg)\n                return self._value\n            return function( * args, ** kwargs )\n\n        return _decorated\n\nset = Dryable.set\n",
+        "examples/dryable_save_to_db.py": "import dryable\nimport logging\n\nimport requests\nimport sys\n\ndef runCalculations():\n    return [ 'some', 'results' ]\n\n@dryable.Dryable()\ndef saveToRemoteDatabase( results ):\n    print( 'will now open an real world connection'\n           'that requires a server and will make side effects' )\n    requests.post( 'http://url.to.some.server/results', data = str( results ) )\n\n\n# the next line ensures that saveToRemoteDatabase\n# will not run if --dry-run is specified on the command line\nlogging.basicConfig(level=logging.INFO)\ndryable.set( '--dry-run' in sys.argv )\nresults = runCalculations()\nprint( 'got: {}'.format( results ) )\nsaveToRemoteDatabase( results )\n",
+        "examples/labels.py": "import dryable\nimport logging\n\nlogging.basicConfig(level=logging.INFO)\n\n@dryable.Dryable( label = 'labelA' )\ndef functionA():\n    print( \"Hi, I am A\" )\n\n@dryable.Dryable( label = 'labelB' )\ndef functionB():\n    print( \"Hi, I am B\" )\n\ndryable.set( True, 'labelA' )\nfunctionA() # this will be dried up\nfunctionB() # this will run for real\n",
+        "setup.py": "from setuptools import setup, find_packages\n\nREADME = 'provide --dry-run functionality for your application'\n\nrequires = []\ntests_require = [ 'pytest', ]\n\nsetup(name='dryable',\n      version='1.2.0',\n      description=README,\n      long_description=README,\n      url='https://github.com/haarcuba/dryable',\n      author='Yoav Kleinberger',\n      author_email='haarcuba@gmail.com',\n      keywords='subprocess',\n      packages=find_packages(),\n      include_package_data=True,\n      zip_safe=False,\n      extras_require={\n          'testing': tests_require,\n      },\n      install_requires=requires,\n      entry_points={},\n      classifiers = [\n            \"Programming Language :: Python :: 3\",\n            \"Intended Audience :: Developers\",\n            \"License :: OSI Approved :: MIT License\",\n            \"Operating System :: OS Independent\",\n         ]\n      )\n",
+        "test/test_dryable.py": "import pytest\nimport dryable\n\nclass MyClass:\n    def __init__( self ):\n        self.calls = []\n\n    @dryable.Dryable()\n    def callMe( self, what, * args, ** kwargs ):\n        \"\"\"this is the correct docstring\"\"\"\n        self.calls.append( what )\n\nclass MyClassReturnsSomeValue:\n    def __init__( self ):\n        self.calls = []\n\n    @dryable.Dryable( 6666 )\n    def callMe( self, what ):\n        self.calls.append( what )\n\n@pytest.fixture\ndef subject():\n    return MyClass()\n\n@pytest.fixture\ndef subjectReturnsSomeValue():\n    return MyClassReturnsSomeValue()\n\n@pytest.fixture\ndef dryRun():\n    dryable.set( True )\n\ndef test_nonDryRun( subject ):\n    dryable.set( False )\n    for x in range( 10 ):\n        subject.callMe( x )\n\n    assert subject.calls == list( range( 10 ) )\n\ndef test_decorator( subject ):\n    dryable.set( True )\n    for x in range( 10 ):\n        subject.callMe( x, 1, 2, 3, x='x', y='y' )\n\n    assert subject.calls == []\n\ndef test_decorator_leaves_docstring_intact_issue_2( subject ):\n    assert subject.callMe.__doc__ == \"this is the correct docstring\"\n    assert subject.callMe.__name__ == \"callMe\"\n\ndef test_decorator_with_return_value( subjectReturnsSomeValue ):\n    dryable.set( True )\n    subject = subjectReturnsSomeValue\n    assert subject.callMe( 1 ) == 6666\n    assert subject.callMe( 2 ) == 6666\n    assert subject.calls == []\n",
+        "test/test_multiple_projects_separated_by_labels.py": "import pytest\nimport dryable\n\ndef labelClass( label ):\n    class TheClass:\n        def __init__( self ):\n            self.calls = []\n\n        @dryable.Dryable( label = label )\n        def callMe( self ):\n            self.calls.append( label )\n\n    return TheClass\n\ndef test_labels():\n    dryable.set( True, 'project1' )\n\n    project1 = labelClass( 'project1' )()\n    project2 = labelClass( 'project2' )()\n\n    for x in range( 10 ):\n        project1.callMe()\n        project2.callMe()\n\n    assert project1.calls == []\n    assert project2.calls == [ 'project2' ] * 10\n\ndef test_labels_on_and_off():\n    dryable.set( True, 'project1' )\n\n    project1 = labelClass( 'project1' )()\n    project2 = labelClass( 'project2' )()\n\n    for x in range( 5 ):\n        project1.callMe()\n        project2.callMe()\n\n    assert project1.calls == []\n    assert project2.calls == [ 'project2' ] * 5\n\n    dryable.set( False, 'project1' )\n    dryable.set( True, 'project2' )\n    for x in range( 5 ):\n        project1.callMe()\n        project2.callMe()\n\n    assert project1.calls == [ 'project1' ] * 5\n    assert project2.calls == [ 'project2' ] * 5\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "haarcuba/dryable",
+  "repository_url": "https://github.com/haarcuba/dryable",
+  "review_data": {
+    "base": {},
+    "head": {}
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA2YjU5ZGU2Zjc1ODg5OTFmMzIzYTNkODY5YmFjYTdkOTI5NGIwMjViCnBhcmVudCBjZTQzZjQ1NTMwYzBmYTI4YzEzZjdmODY3ZTI2OGQ0ZjJkMjdhMjc4CnBhcmVudCBjNmFjYTkwZjkxYjliMGNiM2NiOTJlNjNhYjNjMDQ0YjQxZDVlNGE2CmF1dGhvciBZb2F2IEtsZWluYmVyZ2VyLCBQaEQgPGhhYXJjdWJhQGdtYWlsLmNvbT4gMTY3Nzg2Nzc2MiArMDIwMApjb21taXR0ZXIgR2l0SHViIDxub3JlcGx5QGdpdGh1Yi5jb20+IDE2Nzc4Njc3NjIgKzAyMDAKZ3Bnc2lnIC0tLS0tQkVHSU4gUEdQIFNJR05BVFVSRS0tLS0tCiAKIHdzQmNCQUFCQ0FBUUJRSmtBanJ5Q1JCSzdoajRPdjNySXdBQXZqY0lBQS9ZTEsrdklxdzkveTlwbnZEajUrT20KIEtrLzVPOHdWdE1yWThqdHFKWWcybUNlY3N6ZWRNdFZSNm5HSWk3WERaTVo2Q0RYNG52UElORE5PR01RdmEyMEUKIGxLQnUzRmt1Y1F0dHpoWTVjVGxhNmxjUVR4L2xwc0JCN2sxMW9VWi9HVzdhNzVnMHl1Qmh6MWpIWVljcGVCbUYKIDE2YXZhOGZpbENxc05yMVVidW4xQWhyWG9zNzZlY2xxMGxVaEZFb2dMRURHSFVOQVBIZkhYMHE2SHdwM2x3a0oKIGorYVh2Qnp1QzY5cVI0OWRWRGJBb090OWl3eURFV0VQUWs4dUtrazRDbDR1ZHhub0cwWU1LOC9ERkorMm5xQnAKIHBaYWlLZkJJMkxmR3BOOEVZODBzRmxvdE9ycTZqYzR1ZHo1cFY3K3REZmpVOHVTSmpyWS9Wam14SnlzUklvcz0KID1lN2cxCiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KIAoKTWVyZ2UgcHVsbCByZXF1ZXN0ICM3IGZyb20gc2ViYXN0aWVudmVybWVpbGxlL2ZlYXR1cmUvYWxsb3ctdXNlLW9mLWRlY29yYXRvcnMtaW4tbG9nZ2luZ19tc2cKCkFkZCBhYmlsaXR5IHRvIGRlY2xhcmUgZGVjb3JhdG9yIGluIGxvZ2dpbmdfbXNnIHBhcmFtZXRlcg==",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #7 from sebastienvermeille/feature/allow-use-of-decorators-in-logging_msg\n\nAdd ability to declare decorator in logging_msg parameter",
+          "parents": [
+            {
+              "sha": "ce43f45530c0fa28c13f7f867e268d4f2d27a278"
+            },
+            {
+              "sha": "c6aca90f91b9b0cb3cb92e63ab3c044b41d5e4a6"
+            }
+          ],
+          "sha": "e815294db4788143449b7317f54ab0d39807b9ff",
+          "tree": {
+            "sha": "6b59de6f7588991f323a3d869baca7d9294b025b"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "877e37e86f6a9366fbff29beae2069562474079ff12de7eb4368bcb4131b3714",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2019 Yoav Kleinberger\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "dryable/__init__.py": "58b1f1d1b82ccb21bd38b6cedb30aefcc9e3787bf27f95f7290505c07a678285",
+          "examples/dryable_save_to_db.py": "104052a5ad986886df5e95e4909a1bc8104902587189b34dff6bbc9bdbc3e7f2",
+          "examples/labels.py": "80c6cc2b8a976ec8dde7c39f85f2eb3af6d5b217a984fbfe3040640c7667f76c",
+          "setup.py": "b389c1c11e89e663bf93c05e6a70514f5a18fbbb01d0e3a2a99d0fc82e52fb1f",
+          "test/test_dryable.py": "19e9ac518c61280fb3ab9f8c2cb5898058fb599084d97a91f3e6f0a6f595a5aa",
+          "test/test_multiple_projects_separated_by_labels.py": "46246cd0d8a6fdaff0edf856fe294b6c32ae8cd184db9b0f8e97aa99a37f1ebc"
+        },
+        "tree": {
+          "sha": "6b59de6f7588991f323a3d869baca7d9294b025b",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "775b502af22fa0855f6d55525958100b0c83a6d5",
+              "size": 1073,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "4cb87b12d29923190f4bf74f4703123304ffd951",
+              "size": 3426,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "_config.yml",
+              "sha": "c4192631f25b34d77a7f159aa0da0e3ae99c4ef4",
+              "size": 26,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "dryable",
+              "sha": "b964fd91c7c48ce986580d5b294c1c6b3a3b6ed2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "dryable/__init__.py",
+              "sha": "91146b2b7051cc5c229795698e4cb1afb6d77de7",
+              "size": 1466,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "env.sh",
+              "sha": "d98e5335006a9e284da89227b7a123cfe65b78fa",
+              "size": 28,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples",
+              "sha": "b346b4e3b4d7b65ddd814d08b1df894f44baa121",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/dryable_save_to_db.py",
+              "sha": "8ae80ebd376171ddef92cd7fbc7d35694ecf7589",
+              "size": 602,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/labels.py",
+              "sha": "1264d20fc6b3be55e6c4ab33389c9bf36dadbfcb",
+              "size": 337,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "f6d0a8d69eb9ce51cf4342448c60ab4d823d2cbf",
+              "size": 863,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "test",
+              "sha": "442138de1f72f3f717ccec189665052910e90b5c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "test/test_dryable.py",
+              "sha": "a9537a1eecd69ea777adfc0738372df7165c2b9f",
+              "size": 1357,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test/test_multiple_projects_separated_by_labels.py",
+              "sha": "5fd00176813a597f38a8c47e86d13d169d5a8e50",
+              "size": 1125,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBmYzE4MjNjNDA1YzkwNTQ0M2ZjNjRlMTQ4NjZmZDM3Njk2YWIzMWUzCnBhcmVudCBlODE1Mjk0ZGI0Nzg4MTQzNDQ5YjczMTdmNTRhYjBkMzk4MDdiOWZmCnBhcmVudCBjMGZjOGMwYThiOWQwZjNkNjhjMDU2MGFiOTc3MzM0Zjc4YzA1OTcwCmF1dGhvciBZb2F2IEtsZWluYmVyZ2VyLCBQaEQgPGhhYXJjdWJhQGdtYWlsLmNvbT4gMTY3Nzg2ODIzNyArMDIwMApjb21taXR0ZXIgR2l0SHViIDxub3JlcGx5QGdpdGh1Yi5jb20+IDE2Nzc4NjgyMzcgKzAyMDAKZ3Bnc2lnIC0tLS0tQkVHSU4gUEdQIFNJR05BVFVSRS0tLS0tCiAKIHdzQmNCQUFCQ0FBUUJRSmtBanpOQ1JCSzdoajRPdjNySXdBQUY1RUlBRXFhWjUyZU54bFhBUllLdVU1MEkyQTAKIDNiSDUzTHJtaHRZWHlpcHJkZXo3OHVWVnQ3UHlxT1YyazVPWk50STZGbGZOd3MzbFpNMkF3aUV5YkI2bW1QVisKIGFXc3l3WXB1TFhZbDVjTldJWGN4ZE9nL1FPa083TWZOaHhRY3VON0xOYzd5T2Fmc09iaStPTHFJUW4xQllTZXMKIHNHQUkwU0ZPZFRSTFNpNnN4WDU4WkJEU2l3UU41WEIyV0UrbVovcU45Q2NxdnNhSUszenhGYi9GUkpCZTBwdHAKIFBtUDlkK25BUG9aNG9YTUZCdjBQL3VBOGNidmI0RWRMdWRqclJONXBxbTRScDVWM2tFeVVKMHgyTU9raWpBK1QKIFNxTXh1Z3U4TGdOdjh6bTRrNmQ0OHNndThDWUNmL1pJMXlEdm5IY1A1WHhUaWpTbWxtMVl5Y2lNTEFzeitzST0KID1xeThFCiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KIAoKTWVyZ2UgcHVsbCByZXF1ZXN0ICM4IGZyb20gaGFhcmN1YmEvY3VzdG9tX2xvZ19tZXNzYWdlCgpjdXN0b20gbG9nIG1lc3NhZ2UgZml4ZXM=",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #8 from haarcuba/custom_log_message\n\ncustom log message fixes",
+          "parents": [
+            {
+              "sha": "e815294db4788143449b7317f54ab0d39807b9ff"
+            },
+            {
+              "sha": "c0fc8c0a8b9d0f3d68c0560ab977334f78c05970"
+            }
+          ],
+          "sha": "4711df90b121032d6551cfc43727ed97ea7936f7",
+          "tree": {
+            "sha": "fc1823c405c905443fc64e14866fd37696ab31e3"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "877e37e86f6a9366fbff29beae2069562474079ff12de7eb4368bcb4131b3714",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2019 Yoav Kleinberger\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "dryable/__init__.py": "15a3163cdde4003900ea60de6b1d6d84638985f5c68e773573681586fad4abd0",
+          "examples/dryable_save_to_db.py": "533c471664a3ce92e46619ca9a249ea2b23a499b0b66c1adcd3e0377fa7b9948",
+          "examples/labels.py": "80c6cc2b8a976ec8dde7c39f85f2eb3af6d5b217a984fbfe3040640c7667f76c",
+          "setup.py": "b546f88616355e9fcd479067f3cfdc7d66528b177a0b999faa34c17d90cc894e",
+          "test/test_dryable.py": "19e9ac518c61280fb3ab9f8c2cb5898058fb599084d97a91f3e6f0a6f595a5aa",
+          "test/test_multiple_projects_separated_by_labels.py": "46246cd0d8a6fdaff0edf856fe294b6c32ae8cd184db9b0f8e97aa99a37f1ebc"
+        },
+        "tree": {
+          "sha": "fc1823c405c905443fc64e14866fd37696ab31e3",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "775b502af22fa0855f6d55525958100b0c83a6d5",
+              "size": 1073,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "eff7d68d2326d3dcefe6f3e85e0fda6e8c2ba307",
+              "size": 3519,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "_config.yml",
+              "sha": "c4192631f25b34d77a7f159aa0da0e3ae99c4ef4",
+              "size": 26,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "dryable",
+              "sha": "8badcb6a85b12d34b8e4bc1fa5e980c27132c68c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "dryable/__init__.py",
+              "sha": "ae96b70c8f4f2e66d402c21e4fcf82e835f005e0",
+              "size": 1480,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "env.sh",
+              "sha": "d98e5335006a9e284da89227b7a123cfe65b78fa",
+              "size": 28,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples",
+              "sha": "a70f3b0e5132292bc717644bcd68df6d4230cf4e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/dryable_save_to_db.py",
+              "sha": "b9954df980d2bfb89671e6c44af524cc294f0eca",
+              "size": 658,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/labels.py",
+              "sha": "1264d20fc6b3be55e6c4ab33389c9bf36dadbfcb",
+              "size": 337,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "45282f9197535545dd642b13909da9899b658c1f",
+              "size": 863,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "test",
+              "sha": "442138de1f72f3f717ccec189665052910e90b5c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "test/test_dryable.py",
+              "sha": "a9537a1eecd69ea777adfc0738372df7165c2b9f",
+              "size": 1357,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test/test_multiple_projects_separated_by_labels.py",
+              "sha": "5fd00176813a597f38a8c47e86d13d169d5a8e50",
+              "size": 1125,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

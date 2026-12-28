@@ -7,7 +7,7 @@ implemented technical scope, including local deployment preparation. Live hostin
 and the developer usability pilot remain owner-deferred. The v4 source-label pilot
 self-review is complete. The owner chose to skip the independent human-review pilot.
 
-Start with [the Horizon decision and next three milestones](#next-decisions-after-horizon).
+Start with [the Prism decision and next three milestones](#next-decisions-after-prism).
 Historical priorities below are preserved to explain the order of experiments.
 
 ### Accuracy milestones in order
@@ -606,6 +606,53 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     points of median headroom on Riprova. Reject the evidence-tier sort and
     keep all candidate behavior offline. The new [review UI](DASHBOARD_REVIEW.md)
     can be used independently of experimental inference.
+
+### Next decisions after Prism
+
+**85 · Independent resolution and source coverage.** The
+[revision-local proof layer](../datasets/prism-v1/CONTRACTS.md) resolves the
+six known Horizon probes and protects the earlier package collision.
+Preserve the original rejections. Multiple owners of the same canonical
+module ID still prevent selection on one input.
+
+**86 · Missing paths and precision.** Development recovered 19 of the 25
+affected tests in four formerly empty queues under explicit assumptions.
+Six draft false positives were withdrawn across two projects. The previous
+panel reached 73.10% classified precision and 89.08% recall in the combined
+projection. No protected losses appeared. A single project supports each
+narrow delivery scenario. Keep all candidate selection offline.
+
+**87 · Prospective transfer and review.** On the
+[28-project panel](../datasets/prism-v1/FRESH.md), the source and conditional
+projections matched Horizon. Unchanged precision was 63.81% and recall
+57.76%. Neither replication nor strict gain passed. The
+[comparison workflow](DASHBOARD_REVIEW.md#prism-comparisons) remains
+available independently. There was no consented human timing study.
+
+The [post-freeze safety review](../datasets/prism-v1/REVIEW.md) found two
+unsafe withdrawals and three unsupported additions on authored inputs.
+Preserve the five negative controls alongside the Horizon and Atlas probes.
+
+1. **88 · Establish ownership before following calls.** First address
+   path mutation, companion binding observations, metaclass descriptors,
+   instance shadowing and script-local imports. Then bridge ordinary
+   calls across scope boundaries. Start from
+   the 49 newly observed misses and nine empty unchanged queues. Prioritize
+   the first missing local edge shared across unrelated projects. Preserve
+   operation witnesses, runner vetoes, ambiguity stops and the complete
+   predecessor suite. Measure eligible opportunities before adding more
+   single-library contracts.
+2. **89 · Separate direct evidence from contextual noise.** Audit the 38
+   extra picks and seven uncertain selections. Target independent closed
+   branches, unchanged imports and observable input prerequisites. Profile
+   the inherited cost of rebuilding syntax and evidence before optimizing.
+   [Riprova](../datasets/prism-v1/PERFORMANCE.md#why-riprova-failed)
+   exceeded its cold median allowance by 0.282 ms without entering Prism's
+   new proof search.
+3. **90 · Prospective replication.** Keep all 28 observations for regression.
+   Require a new prediction-blind frame, recorded disagreements, protected
+   budgets, gains across independent projects, first-trial resource compliance
+   and explicit owner review before any activation.
 
 ### Next decisions after Horizon
 

@@ -1,0 +1,475 @@
+{
+  "change_url": "https://github.com/marius92mc/github-stargazers/commit/953016d1a0e6bffa14fc8f621b2009a500eb0051",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_github.py::test_get_all_stargazers_has_all_stargazers",
+        "tests/test_github.py::test_get_all_stargazers_returns_empty_on_page_without_stargazers",
+        "tests/test_github.py::test_get_all_stargazers_sorts_stargazers",
+        "tests/test_github.py::test_get_all_stargazers_sorts_stargazers_two_pages",
+        "tests/test_github.py::test_provided_user_is_not_stargazer",
+        "tests/test_github.py::test_provided_user_is_not_stargazer_on_page_without_stargazers",
+        "tests/test_github.py::test_provided_user_is_stargazer",
+        "tests/test_github.py::test_provided_user_is_stargazer_on_last_page",
+        "tests/test_github.py::test_wrong_argument_raises"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 9,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_github.py::test_get_all_stargazers_has_all_stargazers",
+        "tests/test_github.py::test_get_all_stargazers_returns_empty_on_page_without_stargazers",
+        "tests/test_github.py::test_get_all_stargazers_sorts_stargazers",
+        "tests/test_github.py::test_get_all_stargazers_sorts_stargazers_two_pages",
+        "tests/test_github.py::test_provided_user_is_not_stargazer",
+        "tests/test_github.py::test_provided_user_is_not_stargazer_on_page_without_stargazers",
+        "tests/test_github.py::test_provided_user_is_stargazer",
+        "tests/test_github.py::test_provided_user_is_stargazer_on_last_page",
+        "tests/test_github.py::test_wrong_argument_raises"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 9,
+      "unparseable_files": []
+    }
+  },
+  "id": "prism_054",
+  "inputs": {
+    "base": {
+      "files": {
+        "github_stargazers/__init__.py": "",
+        "github_stargazers/github.py": "import typing\nimport os\n\nfrom bs4 import BeautifulSoup\nfrom halo import Halo\nimport requests\n\n\nclass UsernameRepositoryError(Exception):\n\n    def __init__(self) -> None:\n        super().__init__(\"Argument should be of form username/repository.\")\n\n\nclass GitHub:\n    \"\"\"Creates a GitHub instance for listing the stargazers of a given repository\n    and checking if a user's full name is in the list of stargazers.\n\n    The constructor requires a string of the following form: `username/repository`,\n    both representing the GitHub meaning of them.\n    \"\"\"\n    __GITHUB_URL: str = \"https://github.com\"\n    __STARGAZERS_URL_SUFFIX: str = \"/stargazers\"\n    __PAGE_SUFFIX: str = \"?page=\"\n    __OK_STATUS_CODE: int = 200\n    __TOO_MANY_REQUESTS_STATUS_CODE: int = 429\n    __MARK_END_OF_STARGAZERS: typing.List[str] = ['This repository has no more stargazers.']\n\n    def __init__(self, username_and_repository: str) -> None:\n        self.__username, self.__repository = self.__extract_user_and_repo(username_and_repository)\n        self.__repository_url = self.__get_repository_url()\n        self.__stargazers_base_url = self.__repository_url + self.__STARGAZERS_URL_SUFFIX\n\n    @classmethod\n    def __extract_user_and_repo(cls, username_and_repository: str) -> typing.Optional[typing.Tuple[str, str]]:\n        components: typing.List[str] = username_and_repository.split(\"/\")\n        if len(components) != 2:\n            raise UsernameRepositoryError()\n        for component in components:\n            if component == \"\":\n                raise UsernameRepositoryError()\n\n        return components[0], components[1]\n\n    def __get_repository_url(self):\n        return os.path.join(self.__GITHUB_URL, self.__username, self.__repository)\n\n    def __get_soup(self, url: str) -> typing.Optional[BeautifulSoup]:\n        response = requests.get(url)\n\n        status_code: int = requests.get(url).status_code\n        if status_code == self.__OK_STATUS_CODE:\n            return BeautifulSoup(response.text, \"html.parser\")\n        if status_code == self.__TOO_MANY_REQUESTS_STATUS_CODE:\n            Halo().fail(\"Too many requests.\")\n        print(\"\\n{} HTTP\".format(status_code))\n        return None\n\n    def __extract_stargazers_from_url(self, url: str) -> typing.Optional[typing.List[str]]:\n        spinner = Halo(text=\"Loading... \" + url, spinner=\"dots\")\n        spinner.start()\n\n        soup = self.__get_soup(url)\n        if not soup:\n            return None\n        h3_components = soup.find_all('h3')\n\n        users: typing.List[str] = []\n        for component in h3_components:\n            users.append(component.get_text())\n\n        spinner.stop()\n        if users == self.__MARK_END_OF_STARGAZERS:\n            return []\n        return users\n\n    def __get_url_page_template(self, page_number: int) -> str:\n        return self.__stargazers_base_url + self.__PAGE_SUFFIX + str(page_number)\n\n    def get_all_stargazers(self) -> typing.List[str]:\n        page_number: int = 1\n\n        all_stargazers: typing.List[str] = []\n        previous_stargazers: typing.List[str] = []\n        while True:\n            current_url: str = self.__get_url_page_template(page_number)\n            current_stargazers: typing.List[str] = self.__extract_stargazers_from_url(current_url)\n            if not current_stargazers:\n                break\n            if current_stargazers == previous_stargazers:\n                break\n            all_stargazers += current_stargazers\n            previous_stargazers = current_stargazers\n            page_number += 1\n\n        return sorted(all_stargazers)\n\n    def is_stargazer(self, user: str) -> bool:\n        page_number: int = 1\n\n        previous_stargazers: typing.List[str] = []\n        while True:\n            current_url: str = self.__get_url_page_template(page_number)\n            current_stargazers: typing.List[str] = self.__extract_stargazers_from_url(current_url)\n            if not current_stargazers:\n                break\n            if current_stargazers == previous_stargazers:\n                break\n            if user in current_stargazers:\n                return True\n            previous_stargazers = current_stargazers\n            page_number += 1\n\n        return False\n",
+        "github_stargazers/github_stargazers.py": "import typing\n\nimport click\nfrom halo import Halo\n\nfrom github import GitHub\nfrom github import UsernameRepositoryError\n\n\n@click.command()\n@click.argument('username_and_repository')\n@click.option('--user', default=None, help='User name to see if it is a stargazer')\ndef process_command(username_and_repository, user):\n    try:\n        github = GitHub(username_and_repository)\n    except UsernameRepositoryError:\n        message = \"Wrong arguments. It should be of form username/repository, e.g. marius92mc/github-stargazers\"\n        Halo().fail(message)\n        return\n    if not user:\n        stargazers: typing.List[str] = github.get_all_stargazers()\n        print(\"Stargazers: \")\n        for stargazer in stargazers:\n            print(stargazer)\n        return\n\n    if github.is_stargazer(user):\n        Halo().succeed(\"Stargazer\")\n    else:\n        Halo().fail(\"Not a Stargazer\")\n\n\ndef main():\n    process_command()  # pylint: disable=no-value-for-parameter\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "setup.py": "# pylint: disable=no-name-in-module,import-error\nfrom os import path\nfrom setuptools import setup\n\n\ndef get_version():\n    return '0.0.3'\n\n\ndef get_long_description():\n    try:\n        import pypandoc\n        long_description = pypandoc.convert('README.md', 'rst')\n    except(IOError, ImportError):\n        long_description = open('README.md').read()\n    return long_description\n\n\nsetup(\n    name='github-stargazers',\n    #package_dir = {'': 'github-stargazers'},\n    packages=['github_stargazers'],\n    entry_points={\n        'console_scripts': [\n            'github-stargazers=github_stargazers.github_stargazers:command_line'\n        ]\n    },\n    install_requires=[\n        'beautifulsoup4>=4.6.0',\n        'halo>=0.0.7',\n        'click>=6.7',\n        'requests>=2.18.4'\n    ],\n    version=get_version(),\n    description='List stargazers and check if a user starred that repository',\n    long_description=get_long_description(),\n    author='Marius-Constantin Melemciuc',\n    author_email='mariuspypi@gmail.com',\n    url='https://github.com/marius92mc/github-stargazers',\n    download_url='https://github.com/' +\n    'marius92mc/github-stargazers/archive/' + get_version() + '.tar.gz',\n    keywords=[\n        'command-line',\n        'python',\n        'github',\n        'star',\n        'repository',\n        'beautifulsoup'],\n    classifiers=[],\n)\n",
+        "tests/__init__.py": "",
+        "tests/test_github.py": "# pylint: disable=no-member,invalid-name,redefined-outer-name\nimport pytest\nimport responses\n\nfrom github_stargazers.github import GitHub\nfrom github_stargazers.github import UsernameRepositoryError\n\n\ndef test_wrong_argument_raises() -> None:\n    wrong_arguments = [\"foo\", \"foo/\", \"/bar\", \"/\", \"//\", \"\"]\n    for wrong_argument in wrong_arguments:\n        with pytest.raises(UsernameRepositoryError):\n            GitHub(wrong_argument)\n\n\n@pytest.fixture\ndef url_page_content_1() -> str:\n    return \"<h3>foo</h3> <h3>bar</h3>\"\n\n\n@pytest.fixture\ndef url_page_content_2() -> str:\n    return \"<h3>foo2</h3> <h3>bar2</h3>\"\n\n\n@responses.activate\ndef test_get_all_stargazers_has_all_stargazers(url_page_content_1: str) -> None:\n    responses.add(\n        responses.GET,\n        \"https://github.com/foo/bar/stargazers?page=1\",\n        body=url_page_content_1,\n        status=200)\n    assert set(GitHub(\"foo/bar\").get_all_stargazers()) == set(['foo', 'bar'])\n\n\n@responses.activate\ndef test_get_all_stargazers_sorts_stargazers(url_page_content_1: str) -> None:\n    responses.add(\n        responses.GET,\n        \"https://github.com/foo/bar/stargazers?page=1\",\n        body=url_page_content_1,\n        status=200)\n    assert GitHub(\"foo/bar\").get_all_stargazers() == sorted(['foo', 'bar'])\n\n\n@pytest.fixture\ndef url_page_content_without_stargazers() -> str:\n    return \"<html> <h1> title </h1> </html>\"\n\n\n@responses.activate\ndef test_get_all_stargazers_returns_empty_on_page_without_stargazers(url_page_content_without_stargazers: str) -> None:\n    responses.add(\n        responses.GET,\n        \"https://github.com/foo/bar/stargazers?page=1\",\n        body=url_page_content_without_stargazers,\n        status=200)\n    assert GitHub(\"foo/bar\").get_all_stargazers() == []\n\n\n@responses.activate\ndef test_get_all_stargazers_sorts_stargazers_two_pages(url_page_content_1: str,\n                                                       url_page_content_2: str) -> None:\n    responses.add(\n        responses.GET,\n        \"https://github.com/foo/bar/stargazers?page=1\",\n        body=url_page_content_1,\n        status=200)\n    responses.add(\n        responses.GET,\n        \"https://github.com/foo/bar/stargazers?page=2\",\n        body=url_page_content_2,\n        status=200)\n    assert GitHub(\"foo/bar\").get_all_stargazers() == sorted(['foo', 'bar', 'foo2', 'bar2'])\n\n\n@responses.activate\ndef test_provided_user_is_stargazer(url_page_content_1: str) -> None:\n    responses.add(\n        responses.GET,\n        \"https://github.com/foo/bar/stargazers?page=1\",\n        body=url_page_content_1,\n        status=200)\n    assert GitHub(\"foo/bar\").is_stargazer(\"foo\")\n\n\n@responses.activate\ndef test_provided_user_is_stargazer_on_last_page(url_page_content_1: str,\n                                                 url_page_content_2: str) -> None:\n    responses.add(\n        responses.GET,\n        \"https://github.com/foo/bar/stargazers?page=1\",\n        body=url_page_content_1,\n        status=200)\n    responses.add(\n        responses.GET,\n        \"https://github.com/foo/bar/stargazers?page=2\",\n        body=url_page_content_2,\n        status=200)\n    assert GitHub(\"foo/bar\").is_stargazer(\"bar2\")\n\n\n@responses.activate\ndef test_provided_user_is_not_stargazer(url_page_content_1: str) -> None:\n    responses.add(\n        responses.GET,\n        \"https://github.com/foo/bar/stargazers?page=1\",\n        body=url_page_content_1,\n        status=200)\n    assert not GitHub(\"foo/bar\").is_stargazer(\"another_foo\")\n\n@responses.activate\ndef test_provided_user_is_not_stargazer_on_page_without_stargazers(url_page_content_without_stargazers: str) -> None:\n    responses.add(\n        responses.GET,\n        \"https://github.com/foo/bar/stargazers?page=1\",\n        body=url_page_content_without_stargazers,\n        status=200)\n    assert not GitHub(\"foo/bar\").is_stargazer(\"another_foo\")\n"
+      }
+    },
+    "head": {
+      "files": {
+        "github_stargazers/__init__.py": "",
+        "github_stargazers/github.py": "import typing\nimport os\n\nfrom bs4 import BeautifulSoup\nfrom halo import Halo\nimport requests\n\n\nclass UsernameRepositoryError(Exception):\n\n    def __init__(self) -> None:\n        super().__init__(\"Argument should be of form username/repository.\")\n\n\nclass GitHub:\n    \"\"\"Creates a GitHub instance for listing the stargazers of a given repository\n    and checking if a user's full name is in the list of stargazers.\n\n    The constructor requires a string of the following form: `username/repository`,\n    both representing the GitHub meaning of them.\n    \"\"\"\n    __GITHUB_URL: str = \"https://github.com\"\n    __STARGAZERS_URL_SUFFIX: str = \"/stargazers\"\n    __PAGE_SUFFIX: str = \"?page=\"\n    __OK_STATUS_CODE: int = 200\n    __TOO_MANY_REQUESTS_STATUS_CODE: int = 429\n    __MARK_END_OF_STARGAZERS: typing.List[str] = ['This repository has no more stargazers.']\n\n    def __init__(self, username_and_repository: str) -> None:\n        self.__username, self.__repository = self.__extract_user_and_repo(username_and_repository)\n        self.__repository_url = self.__get_repository_url()\n        self.__stargazers_base_url = self.__repository_url + self.__STARGAZERS_URL_SUFFIX\n\n    @classmethod\n    def __extract_user_and_repo(cls, username_and_repository: str) -> typing.Optional[typing.Tuple[str, str]]:\n        components: typing.List[str] = username_and_repository.split(\"/\")\n        if len(components) != 2:\n            raise UsernameRepositoryError()\n        for component in components:\n            if component == \"\":\n                raise UsernameRepositoryError()\n\n        return components[0], components[1]\n\n    def __get_repository_url(self):\n        return os.path.join(self.__GITHUB_URL, self.__username, self.__repository)\n\n    def __get_soup(self, url: str) -> typing.Optional[BeautifulSoup]:\n        response = requests.get(url)\n\n        status_code: int = response.status_code\n        if status_code == self.__OK_STATUS_CODE:\n            return BeautifulSoup(response.text, \"html.parser\")\n        if status_code == self.__TOO_MANY_REQUESTS_STATUS_CODE:\n            Halo().fail(\"Too many requests.\")\n        print(\"\\n{} HTTP\".format(status_code))\n        return None\n\n    def __extract_stargazers_from_url(self, url: str) -> typing.Optional[typing.List[str]]:\n        spinner = Halo(text=\"Loading... \" + url, spinner=\"dots\")\n        spinner.start()\n\n        soup = self.__get_soup(url)\n        if not soup:\n            return None\n        h3_components = soup.find_all('h3')\n\n        users: typing.List[str] = []\n        for component in h3_components:\n            users.append(component.get_text())\n\n        spinner.stop()\n        if users == self.__MARK_END_OF_STARGAZERS:\n            return []\n        return users\n\n    def __get_url_page_template(self, page_number: int) -> str:\n        return self.__stargazers_base_url + self.__PAGE_SUFFIX + str(page_number)\n\n    def get_all_stargazers(self) -> typing.List[str]:\n        page_number: int = 1\n\n        all_stargazers: typing.List[str] = []\n        previous_stargazers: typing.List[str] = []\n        while True:\n            current_url: str = self.__get_url_page_template(page_number)\n            current_stargazers: typing.List[str] = self.__extract_stargazers_from_url(current_url)\n            if not current_stargazers:\n                break\n            if current_stargazers == previous_stargazers:\n                break\n            all_stargazers += current_stargazers\n            previous_stargazers = current_stargazers\n            page_number += 1\n\n        return sorted(all_stargazers)\n\n    def is_stargazer(self, user: str) -> bool:\n        page_number: int = 1\n\n        previous_stargazers: typing.List[str] = []\n        while True:\n            current_url: str = self.__get_url_page_template(page_number)\n            current_stargazers: typing.List[str] = self.__extract_stargazers_from_url(current_url)\n            if not current_stargazers:\n                break\n            if current_stargazers == previous_stargazers:\n                break\n            if user in current_stargazers:\n                return True\n            previous_stargazers = current_stargazers\n            page_number += 1\n\n        return False\n",
+        "github_stargazers/github_stargazers.py": "import typing\n\nimport click\nfrom halo import Halo\n\nfrom github import GitHub\nfrom github import UsernameRepositoryError\n\n\n@click.command()\n@click.argument('username_and_repository')\n@click.option('--user', default=None, help='User name to see if it is a stargazer')\ndef process_command(username_and_repository, user):\n    try:\n        github = GitHub(username_and_repository)\n    except UsernameRepositoryError:\n        message = \"Wrong arguments. It should be of form username/repository, e.g. marius92mc/github-stargazers\"\n        Halo().fail(message)\n        return\n    if not user:\n        stargazers: typing.List[str] = github.get_all_stargazers()\n        print(\"Stargazers: \")\n        for stargazer in stargazers:\n            print(stargazer)\n        return\n\n    if github.is_stargazer(user):\n        Halo().succeed(\"Stargazer\")\n    else:\n        Halo().fail(\"Not a Stargazer\")\n\n\ndef main():\n    process_command()  # pylint: disable=no-value-for-parameter\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "setup.py": "# pylint: disable=no-name-in-module,import-error\nfrom os import path\nfrom setuptools import setup\n\n\ndef get_version():\n    return '0.0.3'\n\n\ndef get_long_description():\n    try:\n        import pypandoc\n        long_description = pypandoc.convert('README.md', 'rst')\n    except(IOError, ImportError):\n        long_description = open('README.md').read()\n    return long_description\n\n\nsetup(\n    name='github-stargazers',\n    #package_dir = {'': 'github-stargazers'},\n    packages=['github_stargazers'],\n    entry_points={\n        'console_scripts': [\n            'github-stargazers=github_stargazers.github_stargazers:command_line'\n        ]\n    },\n    install_requires=[\n        'beautifulsoup4>=4.6.0',\n        'halo>=0.0.7',\n        'click>=6.7',\n        'requests>=2.18.4'\n    ],\n    version=get_version(),\n    description='List stargazers and check if a user starred that repository',\n    long_description=get_long_description(),\n    author='Marius-Constantin Melemciuc',\n    author_email='mariuspypi@gmail.com',\n    url='https://github.com/marius92mc/github-stargazers',\n    download_url='https://github.com/' +\n    'marius92mc/github-stargazers/archive/' + get_version() + '.tar.gz',\n    keywords=[\n        'command-line',\n        'python',\n        'github',\n        'star',\n        'repository',\n        'beautifulsoup'],\n    classifiers=[],\n)\n",
+        "tests/__init__.py": "",
+        "tests/test_github.py": "# pylint: disable=no-member,invalid-name,redefined-outer-name\nimport pytest\nimport responses\n\nfrom github_stargazers.github import GitHub\nfrom github_stargazers.github import UsernameRepositoryError\n\n\ndef test_wrong_argument_raises() -> None:\n    wrong_arguments = [\"foo\", \"foo/\", \"/bar\", \"/\", \"//\", \"\"]\n    for wrong_argument in wrong_arguments:\n        with pytest.raises(UsernameRepositoryError):\n            GitHub(wrong_argument)\n\n\n@pytest.fixture\ndef url_page_content_1() -> str:\n    return \"<h3>foo</h3> <h3>bar</h3>\"\n\n\n@pytest.fixture\ndef url_page_content_2() -> str:\n    return \"<h3>foo2</h3> <h3>bar2</h3>\"\n\n\n@responses.activate\ndef test_get_all_stargazers_has_all_stargazers(url_page_content_1: str) -> None:\n    responses.add(\n        responses.GET,\n        \"https://github.com/foo/bar/stargazers?page=1\",\n        body=url_page_content_1,\n        status=200)\n    assert set(GitHub(\"foo/bar\").get_all_stargazers()) == set(['foo', 'bar'])\n\n\n@responses.activate\ndef test_get_all_stargazers_sorts_stargazers(url_page_content_1: str) -> None:\n    responses.add(\n        responses.GET,\n        \"https://github.com/foo/bar/stargazers?page=1\",\n        body=url_page_content_1,\n        status=200)\n    assert GitHub(\"foo/bar\").get_all_stargazers() == sorted(['foo', 'bar'])\n\n\n@pytest.fixture\ndef url_page_content_without_stargazers() -> str:\n    return \"<html> <h1> title </h1> </html>\"\n\n\n@responses.activate\ndef test_get_all_stargazers_returns_empty_on_page_without_stargazers(url_page_content_without_stargazers: str) -> None:\n    responses.add(\n        responses.GET,\n        \"https://github.com/foo/bar/stargazers?page=1\",\n        body=url_page_content_without_stargazers,\n        status=200)\n    assert GitHub(\"foo/bar\").get_all_stargazers() == []\n\n\n@responses.activate\ndef test_get_all_stargazers_sorts_stargazers_two_pages(url_page_content_1: str,\n                                                       url_page_content_2: str) -> None:\n    responses.add(\n        responses.GET,\n        \"https://github.com/foo/bar/stargazers?page=1\",\n        body=url_page_content_1,\n        status=200)\n    responses.add(\n        responses.GET,\n        \"https://github.com/foo/bar/stargazers?page=2\",\n        body=url_page_content_2,\n        status=200)\n    assert GitHub(\"foo/bar\").get_all_stargazers() == sorted(['foo', 'bar', 'foo2', 'bar2'])\n\n\n@responses.activate\ndef test_provided_user_is_stargazer(url_page_content_1: str) -> None:\n    responses.add(\n        responses.GET,\n        \"https://github.com/foo/bar/stargazers?page=1\",\n        body=url_page_content_1,\n        status=200)\n    assert GitHub(\"foo/bar\").is_stargazer(\"foo\")\n\n\n@responses.activate\ndef test_provided_user_is_stargazer_on_last_page(url_page_content_1: str,\n                                                 url_page_content_2: str) -> None:\n    responses.add(\n        responses.GET,\n        \"https://github.com/foo/bar/stargazers?page=1\",\n        body=url_page_content_1,\n        status=200)\n    responses.add(\n        responses.GET,\n        \"https://github.com/foo/bar/stargazers?page=2\",\n        body=url_page_content_2,\n        status=200)\n    assert GitHub(\"foo/bar\").is_stargazer(\"bar2\")\n\n\n@responses.activate\ndef test_provided_user_is_not_stargazer(url_page_content_1: str) -> None:\n    responses.add(\n        responses.GET,\n        \"https://github.com/foo/bar/stargazers?page=1\",\n        body=url_page_content_1,\n        status=200)\n    assert not GitHub(\"foo/bar\").is_stargazer(\"another_foo\")\n\n@responses.activate\ndef test_provided_user_is_not_stargazer_on_page_without_stargazers(url_page_content_without_stargazers: str) -> None:\n    responses.add(\n        responses.GET,\n        \"https://github.com/foo/bar/stargazers?page=1\",\n        body=url_page_content_without_stargazers,\n        status=200)\n    assert not GitHub(\"foo/bar\").is_stargazer(\"another_foo\")\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "marius92mc/github-stargazers",
+  "repository_url": "https://github.com/marius92mc/github-stargazers",
+  "review_data": {
+    "base": {
+      "Pipfile": "[[source]]\nverify_ssl = true\nname = \"pypi\"\nurl = \"https://pypi.python.org/simple\"\n\n[packages]\nmypy = \"*\"\npylint = \"*\"\nrequests = \"*\"\nbeautifulsoup4 = \"*\"\nclick = \"*\"\nhalo = \"*\"\nipython = \"*\"\nipdb = \"*\"\npy = \"*\"\nmock = \"*\"\nresponses = \"*\"\nautopep8 = \"*\"\ntwine = \"*\"\nwheel = \"*\"\nsetuptools = \"*\"\npypandoc = \"*\"\n\n[requires]\npython_version = \"3.6\"\n\n[dev-packages]\nipython = \"*\"\nautopep8 = \"*\"\npytest = \"*\"\n",
+      "setup.cfg": "[metadata]\ndescription-file = README.md\n\n"
+    },
+    "head": {
+      "Pipfile": "[[source]]\nverify_ssl = true\nname = \"pypi\"\nurl = \"https://pypi.python.org/simple\"\n\n[packages]\nmypy = \"*\"\npylint = \"*\"\nrequests = \"*\"\nbeautifulsoup4 = \"*\"\nclick = \"*\"\nhalo = \"*\"\nipython = \"*\"\nipdb = \"*\"\npy = \"*\"\nmock = \"*\"\nresponses = \"*\"\nautopep8 = \"*\"\ntwine = \"*\"\nwheel = \"*\"\nsetuptools = \"*\"\npypandoc = \"*\"\n\n[requires]\npython_version = \"3.6\"\n\n[dev-packages]\nipython = \"*\"\nautopep8 = \"*\"\npytest = \"*\"\n",
+      "setup.cfg": "[metadata]\ndescription-file = README.md\n\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBkMTBlNDI4MGJiY2QyMjA4NTEzZDliNGM1ZmNhMmQ2OTc4NDhkYTE1CnBhcmVudCAzMTE4MTA5MGYzZmY2NDVjODExZTI0Y2ZjZWUxMGQyOTRmYTZiZDQ4CmF1dGhvciBNYXJpdXMtQ29uc3RhbnRpbiBNZWxlbWNpdWMgPG1hcml1czkybWNAdXNlcnMubm9yZXBseS5naXRodWIuY29tPiAxNTA4MDk5NjY3ICswMzAwCmNvbW1pdHRlciBHaXRIdWIgPG5vcmVwbHlAZ2l0aHViLmNvbT4gMTUwODA5OTY2NyArMDMwMAoKQWRkIGBlbnRyeV9wb2ludHNgLCBgaW5zdGFsbF9yZXF1aXJlc2AgaW4gc2V0dXAucHkgKCMxNCkKCkFuZCB1cGRhdGUgUkVBRE1FLm1kIHdpdGggVXNhZ2Ugc2VjdGlvbiBhbmQNCmluc3RydWN0aW9ucyBvbiBob3cgdG8gaW5zdGFsbCwgcnVuIGl0IHVuZGVyIHBpcGVudg0KYXMgaW5zdGFsbGVkIHBhY2thZ2UgYW5kIGFsc28gZnJvbSBzb3VyY2Uu",
+      "receipt": {
+        "commit": {
+          "message": "Add `entry_points`, `install_requires` in setup.py (#14)\n\nAnd update README.md with Usage section and\r\ninstructions on how to install, run it under pipenv\r\nas installed package and also from source.",
+          "parents": [
+            {
+              "sha": "31181090f3ff645c811e24cfcee10d294fa6bd48"
+            }
+          ],
+          "sha": "34ccc40f940763b77b4f249d5f93fcfc7d60e88b",
+          "tree": {
+            "sha": "d10e4280bbcd2208513d9b4c5fca2d697848da15"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "5e8f1563b13f4a5eeb242edb5f134bdc922793338bf76dd64147fcad2d00615a",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2017 Marius-Constantin Melemciuc\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "github_stargazers/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "github_stargazers/github.py": "0566aa4cc7b5219f08786a05524a92ab1dd628b54c8e4fbc106c7b1e3ee954a5",
+          "github_stargazers/github_stargazers.py": "22366fbdf2455bb074c2abb890c0b999e6df4a295633e6f1089b77256ef3850f",
+          "setup.py": "85f9c13da25cc4c2f43933843611ee5e99d2830a3eed6649492922ce52b0d283",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_github.py": "7889c8999341037d613660a56e8592215898fdbaa3b372d57a2bbc218910a4d9"
+        },
+        "tree": {
+          "sha": "d10e4280bbcd2208513d9b4c5fca2d697848da15",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".editorconfig",
+              "sha": "69a41e44348fcca3178ba8280092d7c9d9464511",
+              "size": 232,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "7bbc71c09205c78d790739d246bbe4f9f1881c17",
+              "size": 1157,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "c611d1cd162309edd25267d0a57171b3b3b467c6",
+              "size": 300,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "e7cc652cccdc5e21971d842d1d61d39e307cec74",
+              "size": 1084,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Pipfile",
+              "sha": "dfe761b6211d8a362ab85aa84dac878064f9fc8e",
+              "size": 402,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Pipfile.lock",
+              "sha": "0da4d2f519434cd82203c31c56e26d5fc79385ed",
+              "size": 25409,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "ea688e537d46427d2c81cf8ceeb75d4e87bd2f22",
+              "size": 2364,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "0511f95f3ad99e4e2bc3cfbb516c3580750790ba",
+              "size": 471,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "_config.yml",
+              "sha": "18854876c67fdee2dbd3d0448dc69a530d5f30a7",
+              "size": 28,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "autopep8.sh",
+              "sha": "af51c5b772eed0ce0c99f547ab7c678b687aebdd",
+              "size": 207,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "github_stargazers",
+              "sha": "3ce42fcbf5a5feb258dfa75ec9d8a5a8c54121ee",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "github_stargazers/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "github_stargazers/github.py",
+              "sha": "efa6fbf1f20162f3c350cf089dbbee2e77e1181b",
+              "size": 4205,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "github_stargazers/github_stargazers.py",
+              "sha": "78bf622953d397b19b85bda888336ceed02a5b89",
+              "size": 1002,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mypy.ini",
+              "sha": "5c99286b194c5df7942b663d08badabc120d736d",
+              "size": 59,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mypy.sh",
+              "sha": "218aee7801a492cf1e57c457de4db3badb5ad8d8",
+              "size": 154,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pylint.sh",
+              "sha": "0e5cd0fad38b6ed7742c829964906610bd99e75d",
+              "size": 157,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pylintrc",
+              "sha": "d051ec2b4cc8fbeb5da764122cf9212aab9f10bc",
+              "size": 9005,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "8c282679934fae697cf760eeec59009701e9b637",
+              "size": 41,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "a3f588a4f9f50e293ae0a110b7618a0998e50745",
+              "size": 1349,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "de586c8597282f5ca534c46d767b695eee79f629",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_github.py",
+              "sha": "bd09e17396a3a8998e16714831644aceabdadca0",
+              "size": 3840,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA5NzgwNWZmNTg1M2YwMjA4YTg2YzNlMTI5OGE3YjkwODNjMGYwZTg4CnBhcmVudCAzNGNjYzQwZjk0MDc2M2I3N2I0ZjI0OWQ1ZjkzZmNmYzdkNjBlODhiCmF1dGhvciBNYXJpdXMtQ29uc3RhbnRpbiBNZWxlbWNpdWMgPG1hcml1czkybWNAdXNlcnMubm9yZXBseS5naXRodWIuY29tPiAxNTA4MTAxMjYyICswMzAwCmNvbW1pdHRlciBHaXRIdWIgPG5vcmVwbHlAZ2l0aHViLmNvbT4gMTUwODEwMTI2MiArMDMwMAoKRHJvcCBleHRyYSByZXF1ZXN0LmdldCgpIGNhbGwgKCMxNSkKCg==",
+      "receipt": {
+        "commit": {
+          "message": "Drop extra request.get() call (#15)\n\n",
+          "parents": [
+            {
+              "sha": "34ccc40f940763b77b4f249d5f93fcfc7d60e88b"
+            }
+          ],
+          "sha": "953016d1a0e6bffa14fc8f621b2009a500eb0051",
+          "tree": {
+            "sha": "97805ff5853f0208a86c3e1298a7b9083c0f0e88"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "5e8f1563b13f4a5eeb242edb5f134bdc922793338bf76dd64147fcad2d00615a",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2017 Marius-Constantin Melemciuc\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "github_stargazers/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "github_stargazers/github.py": "73218492a48886734a2337421c7f00dc4b2c720ae3ef6b5d4b852669f9cc15f8",
+          "github_stargazers/github_stargazers.py": "22366fbdf2455bb074c2abb890c0b999e6df4a295633e6f1089b77256ef3850f",
+          "setup.py": "85f9c13da25cc4c2f43933843611ee5e99d2830a3eed6649492922ce52b0d283",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_github.py": "7889c8999341037d613660a56e8592215898fdbaa3b372d57a2bbc218910a4d9"
+        },
+        "tree": {
+          "sha": "97805ff5853f0208a86c3e1298a7b9083c0f0e88",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".editorconfig",
+              "sha": "69a41e44348fcca3178ba8280092d7c9d9464511",
+              "size": 232,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "7bbc71c09205c78d790739d246bbe4f9f1881c17",
+              "size": 1157,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "c611d1cd162309edd25267d0a57171b3b3b467c6",
+              "size": 300,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "e7cc652cccdc5e21971d842d1d61d39e307cec74",
+              "size": 1084,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Pipfile",
+              "sha": "dfe761b6211d8a362ab85aa84dac878064f9fc8e",
+              "size": 402,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Pipfile.lock",
+              "sha": "0da4d2f519434cd82203c31c56e26d5fc79385ed",
+              "size": 25409,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "ea688e537d46427d2c81cf8ceeb75d4e87bd2f22",
+              "size": 2364,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "0511f95f3ad99e4e2bc3cfbb516c3580750790ba",
+              "size": 471,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "_config.yml",
+              "sha": "18854876c67fdee2dbd3d0448dc69a530d5f30a7",
+              "size": 28,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "autopep8.sh",
+              "sha": "af51c5b772eed0ce0c99f547ab7c678b687aebdd",
+              "size": 207,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "github_stargazers",
+              "sha": "7efe413adda3680d33cc48d58ef45bf91404f8b4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "github_stargazers/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "github_stargazers/github.py",
+              "sha": "641a6f68b8a7fe0615cdd34a3fea7d957977714b",
+              "size": 4196,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "github_stargazers/github_stargazers.py",
+              "sha": "78bf622953d397b19b85bda888336ceed02a5b89",
+              "size": 1002,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mypy.ini",
+              "sha": "5c99286b194c5df7942b663d08badabc120d736d",
+              "size": 59,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mypy.sh",
+              "sha": "218aee7801a492cf1e57c457de4db3badb5ad8d8",
+              "size": 154,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pylint.sh",
+              "sha": "0e5cd0fad38b6ed7742c829964906610bd99e75d",
+              "size": 157,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pylintrc",
+              "sha": "d051ec2b4cc8fbeb5da764122cf9212aab9f10bc",
+              "size": 9005,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "8c282679934fae697cf760eeec59009701e9b637",
+              "size": 41,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "a3f588a4f9f50e293ae0a110b7618a0998e50745",
+              "size": 1349,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "de586c8597282f5ca534c46d767b695eee79f629",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_github.py",
+              "sha": "bd09e17396a3a8998e16714831644aceabdadca0",
+              "size": 3840,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

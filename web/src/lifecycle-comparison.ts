@@ -394,6 +394,17 @@ export function attachLifecycle(
     check(sameData(table.reference, table.candidate), "same engine lifecycle");
 }
 
+// Python orders identifiers by Unicode code point, including non-BMP names.
+export function compareIdentifiers(a: string, b: string) {
+  const left = Array.from(a),
+    right = Array.from(b);
+  for (let i = 0; i < Math.min(left.length, right.length); i++) {
+    if (left[i] !== right[i])
+      return left[i].codePointAt(0)! - right[i].codePointAt(0)!;
+  }
+  return left.length - right.length;
+}
+
 // Mirror Python's sorted, ASCII compact JSON. Never trust a self-supplied
 // digest as proof of authorship. Source and receipt authentication stay offline.
 function canonical(value: unknown, depth = 0): string {
@@ -401,15 +412,7 @@ function canonical(value: unknown, depth = 0): string {
   if (Array.isArray(value))
     return "[" + value.map((v) => canonical(v, depth + 1)).join(",") + "]";
   if (record(value)) {
-    const keys = Object.keys(value).sort((a, b) => {
-      const left = Array.from(a),
-        right = Array.from(b);
-      for (let i = 0; i < Math.min(left.length, right.length); i++) {
-        if (left[i] !== right[i])
-          return left[i].codePointAt(0)! - right[i].codePointAt(0)!;
-      }
-      return left.length - right.length;
-    });
+    const keys = Object.keys(value).sort(compareIdentifiers);
     return (
       "{" +
       keys

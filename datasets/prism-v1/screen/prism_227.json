@@ -1,0 +1,401 @@
+{
+  "change_url": "https://github.com/rednafi/fork-purger/commit/5831d150a19ed9c74b8b85e9ab2ae2392ec78342",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_purger.py::test_cli",
+        "tests/test_purger.py::test_delete_forked_repo_error",
+        "tests/test_purger.py::test_delete_forked_repo_ok",
+        "tests/test_purger.py::test_deque_ok",
+        "tests/test_purger.py::test_enqueue_ok",
+        "tests/test_purger.py::test_get_forked_repos_empty",
+        "tests/test_purger.py::test_get_forked_repos_error",
+        "tests/test_purger.py::test_get_forked_repos_ok",
+        "tests/test_purger.py::test_orchestrator_ok"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 9,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_purger.py::test_cli",
+        "tests/test_purger.py::test_delete_forked_repo_error",
+        "tests/test_purger.py::test_delete_forked_repo_ok",
+        "tests/test_purger.py::test_deque_ok",
+        "tests/test_purger.py::test_enqueue_ok",
+        "tests/test_purger.py::test_get_forked_repos_empty",
+        "tests/test_purger.py::test_get_forked_repos_error",
+        "tests/test_purger.py::test_get_forked_repos_ok",
+        "tests/test_purger.py::test_orchestrator_ok"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 9,
+      "unparseable_files": []
+    }
+  },
+  "id": "prism_227",
+  "inputs": {
+    "base": {
+      "files": {
+        "purger/__init__.py": "\"\"\"Aggregates all the forked repos.\"\"\"\n\n\nfrom .__main__ import *  # noqa\nfrom .__main__ import _cli  # noqa\n",
+        "purger/__main__.py": "from __future__ import annotations\n\nimport asyncio\nimport sys\nimport textwrap\nfrom http import HTTPStatus\nfrom pprint import pformat\n\nimport click\nimport httpx\n\nMAX_CONCURRENCY = 5\n\n\nasync def get_forked_repos(\n    username: str,\n    token: str,\n    page: int = 1,\n    per_page: int = 100,\n) -> list[str]:\n\n    \"\"\"Get the URLs of forked repos in a page.\"\"\"\n\n    url = (\n        f\"https://api.github.com/users/{username}/repos\"\n        f\"?page={page}&per_page={per_page}\"\n    )\n\n    headers = {\n        \"Accept\": \"application/vnd.github.v3+json\",\n        \"Authorization\": f\"Token {token}\",\n    }\n\n    forked_urls = []  # type: list[str]\n    async with httpx.AsyncClient(http2=True) as client:\n        res = await client.get(url, headers=headers)\n\n        if not res.status_code == HTTPStatus.OK:\n            raise Exception(f\"{pformat(res.json())}\")\n\n        results = res.json()\n\n        if not results:\n            return forked_urls\n\n        for result in results:\n            if result[\"fork\"] is True:\n                forked_urls.append(result[\"url\"])\n\n    return forked_urls\n\n\nasync def delete_forked_repo(url: str, token: str, delete: bool = False) -> None:\n    headers = {\n        \"Accept\": \"application/vnd.github.v3+json\",\n        \"Authorization\": f\"Token {token}\",\n    }\n    if not delete:\n        print(url)\n        return None\n\n    client = httpx.AsyncClient(http2=True)\n\n    async with client:\n        print(f\"Deleting... {url}\")\n        res = await client.delete(url, headers=headers)\n\n        status_code = res.status_code\n        if not status_code == HTTPStatus.OK:\n            raise Exception(f\"HTTP error: {res.status_code}.\")\n\n\nasync def enqueue(\n    queue: asyncio.Queue[str],\n    event: asyncio.Event,\n    username: str,\n    token: str,\n    stop_after: int | None = None,\n) -> None:\n    \"\"\"\n    Collects the URLs of all the forked repos and inject them into an\n    async queue.\n\n    Parameters\n    ----------\n    queue : asyncio.Queue[str]\n        Async queue where the forked repo URLs are injected.\n    event : asyncio.Event\n        Async event for coroutine synchronization.\n    username : str\n        Github username.\n    token : str\n        Github access token.\n    stop_after : int | None\n        Stop the while loop after `stop_after` iterations.\n    \"\"\"\n\n    page = 1\n    while True:\n        forked_urls = await get_forked_repos(\n            username=username,\n            token=token,\n            page=page,\n        )\n        if not forked_urls:\n            break\n\n        for forked_url in forked_urls:\n            await queue.put(forked_url)\n\n        if stop_after == page:\n            break\n\n        page += 1\n        event.set()\n        await asyncio.sleep(0.3)\n\n\nasync def dequeue(\n    queue: asyncio.Queue[str],\n    event: asyncio.Event,\n    token: str,\n    delete: bool,\n    stop_after: int | None = None,\n) -> None:\n    \"\"\"\n    Collects forked repo URLs from the async queue and deletes\n    them concurrently.\n\n    Parameters\n    ----------\n    queue : asyncio.Queue[str]\n        Async queue where the forked repo URLs are popped off.\n    event : asyncio.Event\n        Async event for coroutine synchronization.\n    token : str\n        Github access token.\n    delete : bool\n        Whether to delete the forked repos or not.\n    stop_after : asyncio.Event\n        Stop the while loop after `stop_after` iterations.\n    \"\"\"\n    cnt = 0\n    while True:\n        await event.wait()\n\n        forked_url = await queue.get()\n\n        await delete_forked_repo(forked_url, token, delete)\n\n        # Yields control to the event loop.\n        await asyncio.sleep(0)\n\n        queue.task_done()\n        cnt += 1\n\n        if stop_after and stop_after == cnt:\n            break\n\n\nasync def orchestrator(username: str, token: str, delete: bool) -> None:\n    \"\"\"\n    Coordinates the enqueue and dequeue functions in a\n    producer-consumer setup.\n    \"\"\"\n\n    queue = asyncio.Queue()  # type: asyncio.Queue[str]\n    event = asyncio.Event()  # type: asyncio.Event\n\n    enqueue_task = asyncio.create_task(enqueue(queue, event, username, token))\n\n    dequeue_tasks = [\n        asyncio.create_task(dequeue(queue, event, token, delete))\n        for _ in range(MAX_CONCURRENCY)\n    ]\n\n    dequeue_tasks.append(enqueue_task)\n\n    done, pending = await asyncio.wait(\n        dequeue_tasks,\n        return_when=asyncio.FIRST_COMPLETED,\n    )\n\n    for fut in done:\n        try:\n            exc = fut.exception()\n            if exc:\n                raise exc\n        except asyncio.exceptions.InvalidStateError:\n            pass\n\n    for t in pending:\n        t.cancel()\n\n    # This runs the 'enqueue' function implicitly.\n    await queue.join()\n\n\n@click.command(\"fork-purger\")\n@click.option(\n    \"--username\",\n    help=\"Your Github username.\",\n    required=True,\n)\n@click.option(\n    \"--token\",\n    help=\"Your Github access token with delete permission.\",\n    required=True,\n)\n@click.option(\n    \"--debug/--no-debug\",\n    default=False,\n    help=\"See full traceback in case of HTTP error.\",\n)\n@click.option(\n    \"--delete\",\n    is_flag=True,\n    default=False,\n    help=\"Delete the forked repos.\",\n)\ndef _cli(username, token, debug, delete):\n    if debug is False:\n        sys.tracebacklimit = 0\n\n    if not delete:\n        click.echo(\"These forks will be deleted:\")\n        click.echo(\"=============================\\n\")\n\n    elif delete:\n        click.echo(\"Deleting forked repos:\")\n        click.echo(\"=======================\\n\")\n\n    asyncio.run(orchestrator(username, token, delete))\n\n\ndef cli():\n    greet_text = textwrap.dedent(\n        \"\"\"\n            +-+-+-+-+ +-+-+-+-+-+-+\n            |F|o|r|k| |P|u|r|g|e|r|\n            +-+-+-+-+ +-+-+-+-+-+-+\n        \"\"\"\n    )\n    click.echo(greet_text)\n    _cli()\n\n\nif __name__ == \"__main__\":\n    cli()\n",
+        "setup.py": "from setuptools import setup\n\nsetup()\n",
+        "tests/__init__.py": "",
+        "tests/test_purger.py": "import asyncio\nfrom http import HTTPStatus\nfrom unittest.mock import patch  # Requires Python 3.8+.\n\nimport pytest\nfrom click.testing import CliRunner\nfrom httpx import Response\n\nimport purger\n\n\n@pytest.mark.asyncio\n@patch.object(purger.httpx.AsyncClient, \"get\", autospec=True)\nasync def test_get_forked_repos_ok(mock_async_get):\n    mock_async_get.return_value = Response(\n        status_code=HTTPStatus.OK,\n    )\n    mock_async_get.return_value.json = lambda: [\n        {\"fork\": True, \"url\": \"https://dummy_url.com\"}\n    ]\n\n    result = await purger.get_forked_repos(\n        username=\"dummy_username\",\n        token=\"dummy_token\",\n    )\n    assert result == [\"https://dummy_url.com\"]\n\n\n@pytest.mark.asyncio\n@patch.object(purger.httpx.AsyncClient, \"get\", autospec=True)\nasync def test_get_forked_repos_empty(mock_async_get):\n    mock_async_get.return_value = Response(\n        status_code=HTTPStatus.OK,\n    )\n    mock_async_get.return_value.json = lambda: []\n\n    result = await purger.get_forked_repos(\n        username=\"dummy_username\",\n        token=\"dummy_token\",\n    )\n    assert result == []\n\n\n@pytest.mark.asyncio\n@patch.object(purger.httpx.AsyncClient, \"get\", autospec=True)\nasync def test_get_forked_repos_error(mock_async_get):\n    mock_async_get.return_value = Response(\n        status_code=HTTPStatus.FORBIDDEN,\n    )\n    mock_async_get.return_value.json = lambda: []\n\n    with pytest.raises(Exception):\n        result = await purger.get_forked_repos(\n            username=\"dummy_username\",\n            token=\"dummy_token\",\n        )\n        assert result == []\n\n\n@pytest.mark.asyncio\n@patch.object(purger.httpx.AsyncClient, \"delete\", autospec=True)\nasync def test_delete_forked_repo_ok(mock_async_delete, capsys):\n    # Test dry run ok.\n    mock_async_delete.return_value = Response(\n        status_code=HTTPStatus.OK,\n    )\n    mock_async_delete.return_value.json = lambda: []\n\n    result = await purger.delete_forked_repo(\n        url=\"https://dummy_url.com\",\n        token=\"dummy_token\",\n    )\n    out, err = capsys.readouterr()\n\n    assert result is None\n    assert err == \"\"\n    assert \"https://dummy_url.com\" in out\n\n    # Test delete ok.\n    result = await purger.delete_forked_repo(\n        url=\"https://dummy_url.com\",\n        token=\"dummy_token\",\n        delete=True,\n    )\n    out, err = capsys.readouterr()\n\n    assert result is None\n    assert err == \"\"\n    assert \"Deleting...\" in out\n\n\n@pytest.mark.asyncio\n@patch.object(purger.httpx.AsyncClient, \"delete\", autospec=True)\nasync def test_delete_forked_repo_error(mock_async_delete, capsys):\n    mock_async_delete.return_value = Response(\n        status_code=HTTPStatus.FORBIDDEN,\n    )\n    mock_async_delete.return_value.json = lambda: []\n\n    # Test delete error.\n    with pytest.raises(Exception):\n        await purger.delete_forked_repo(\n            url=\"https://dummy_url.com\",\n            token=\"dummy_token\",\n            delete=True,\n        )\n    out, err = capsys.readouterr()\n\n    assert err == \"\"\n    assert \"Deleting...\" in out\n\n\n@pytest.mark.asyncio\n@patch.object(purger.httpx.AsyncClient, \"get\", autospec=True)\nasync def test_enqueue_ok(mock_async_get):\n    mock_async_get.return_value = Response(\n        status_code=HTTPStatus.OK,\n    )\n    mock_async_get.return_value.json = lambda: [\n        {\"fork\": True, \"url\": \"https://dummy_url_1.com\"},\n        {\"fork\": True, \"url\": \"https://dummy_url_2.com\"},\n    ]\n\n    queue = asyncio.Queue()\n    event = asyncio.Event()\n\n    result = await purger.enqueue(\n        queue=queue,\n        event=event,\n        username=\"dummy_username\",\n        token=\"dummy_token\",\n        stop_after=1,\n    )\n    assert result is None\n    assert queue.qsize() == 2\n    assert event.is_set() is False\n\n\n@pytest.mark.asyncio\n@patch(\"purger.delete_forked_repo\", autospec=True)\nasync def test_deque_ok(mock_delete_forked_repo):\n    mock_delete_forked_repo.return_value = None\n\n    queue = asyncio.Queue()\n    event = asyncio.Event()\n    queue.put_nowait(\"https://dummy_url_1.com\")\n    queue.put_nowait(\"https://dummy_url_2.com\")\n\n    event.set()\n\n    result = await purger.dequeue(\n        queue=queue,\n        event=event,\n        token=\"dummy_token\",\n        delete=False,\n        stop_after=2,\n    )\n\n    assert result is None\n    assert queue.qsize() == 0\n    assert event.is_set() is True\n\n\n@pytest.mark.asyncio\n@patch(\"purger.asyncio.Queue\", autospec=True)\n@patch(\"purger.asyncio.Event\", autospec=True)\n@patch(\"purger.asyncio.create_task\", autospec=True)\n@patch(\"purger.asyncio.wait\", autospec=True)\nasync def test_orchestrator_ok(\n    mock_wait,\n    mock_create_task,\n    mock_event,\n    mock_queue,\n):\n\n    # Mocked futures.\n    done_future = asyncio.Future()\n    done_future.set_result(42)\n    await done_future\n\n    pending_future = asyncio.Future()\n    done_futures, pending_futures = [done_future], [pending_future]\n\n    mock_wait.return_value = (done_futures, pending_futures)\n\n    # Called the mocked function.\n    await purger.orchestrator(\n        username=\"dummy_username\",\n        token=\"dummy_token\",\n        delete=False,\n    )\n\n    # Assert.\n    mock_queue.assert_called_once()\n    mock_queue().join.assert_called()\n    mock_event.assert_called_once()\n    mock_create_task.assert_called()\n    mock_wait.assert_awaited()\n\n\n@patch(\"purger.asyncio.run\", autospec=True)\ndef test_cli(mock_asyncio_run):\n    runner = CliRunner()\n\n    # Test cli without any arguments.\n    result = runner.invoke(purger._cli, [])\n    assert result.exit_code != 0\n\n    result = runner.invoke(\n        purger._cli,\n        [\"--username=dummy_username\", \"--token=dummy_token\"],\n    )\n    assert result.exit_code == 0\n    mock_asyncio_run.assert_called_once()\n\n    result = runner.invoke(\n        purger._cli,\n        [\"--username=dummy_username\", \"--token=dummy_token\", \"--no-debug\"],\n    )\n    assert result.exit_code == 0\n    mock_asyncio_run.assert_called()\n\n    result = runner.invoke(\n        purger._cli,\n        [\"--username=dummy_username\", \"--token=dummy_token\", \"--delete\"],\n    )\n    assert result.exit_code == 0\n    mock_asyncio_run.assert_called()\n"
+      }
+    },
+    "head": {
+      "files": {
+        "purger/__init__.py": "\"\"\"Aggregates all the forked repos.\"\"\"\n\n\nfrom .__main__ import *  # noqa\nfrom .__main__ import _cli  # noqa\n",
+        "purger/__main__.py": "from __future__ import annotations\n\nimport asyncio\nimport sys\nimport textwrap\nfrom http import HTTPStatus\nfrom pprint import pformat\n\nimport click\nimport httpx\n\nMAX_CONCURRENCY = 5\n\n\nasync def get_forked_repos(\n    username: str,\n    token: str,\n    page: int = 1,\n    per_page: int = 100,\n) -> list[str]:\n\n    \"\"\"Get the URLs of forked repos in a page.\"\"\"\n\n    url = (\n        f\"https://api.github.com/users/{username}/repos\"\n        f\"?page={page}&per_page={per_page}\"\n    )\n\n    headers = {\n        \"Accept\": \"application/vnd.github.v3+json\",\n        \"Authorization\": f\"Token {token}\",\n    }\n\n    forked_urls = []  # type: list[str]\n    async with httpx.AsyncClient(http2=True) as client:\n        res = await client.get(url, headers=headers)\n\n        if not res.status_code == HTTPStatus.OK:\n            raise Exception(f\"{pformat(res.json())}\")\n\n        results = res.json()\n\n        if not results:\n            return forked_urls\n\n        for result in results:\n            if result[\"fork\"] is True:\n                forked_urls.append(result[\"url\"])\n\n    return forked_urls\n\n\nasync def delete_forked_repo(url: str, token: str, delete: bool = False) -> None:\n    headers = {\n        \"Accept\": \"application/vnd.github.v3+json\",\n        \"Authorization\": f\"Token {token}\",\n    }\n    if not delete:\n        print(url)\n        return None\n\n    client = httpx.AsyncClient(http2=True)\n\n    async with client:\n        print(f\"Deleting... {url}\")\n\n        res = await client.delete(url, headers=headers)\n\n        status_code = res.status_code\n        if status_code not in (HTTPStatus.OK, HTTPStatus.NO_CONTENT):\n            raise Exception(f\"HTTP error: {res.status_code}.\")\n\n\nasync def enqueue(\n    queue: asyncio.Queue[str],\n    event: asyncio.Event,\n    username: str,\n    token: str,\n    stop_after: int | None = None,\n) -> None:\n    \"\"\"\n    Collects the URLs of all the forked repos and inject them into an\n    async queue.\n\n    Parameters\n    ----------\n    queue : asyncio.Queue[str]\n        Async queue where the forked repo URLs are injected.\n    event : asyncio.Event\n        Async event for coroutine synchronization.\n    username : str\n        Github username.\n    token : str\n        Github access token.\n    stop_after : int | None\n        Stop the while loop after `stop_after` iterations.\n    \"\"\"\n\n    page = 1\n    while True:\n        forked_urls = await get_forked_repos(\n            username=username,\n            token=token,\n            page=page,\n        )\n        if not forked_urls:\n            break\n\n        for forked_url in forked_urls:\n            await queue.put(forked_url)\n\n        if stop_after == page:\n            break\n\n        page += 1\n        event.set()\n        await asyncio.sleep(0.3)\n\n\nasync def dequeue(\n    queue: asyncio.Queue[str],\n    event: asyncio.Event,\n    token: str,\n    delete: bool,\n    stop_after: int | None = None,\n) -> None:\n    \"\"\"\n    Collects forked repo URLs from the async queue and deletes\n    them concurrently.\n\n    Parameters\n    ----------\n    queue : asyncio.Queue[str]\n        Async queue where the forked repo URLs are popped off.\n    event : asyncio.Event\n        Async event for coroutine synchronization.\n    token : str\n        Github access token.\n    delete : bool\n        Whether to delete the forked repos or not.\n    stop_after : asyncio.Event\n        Stop the while loop after `stop_after` iterations.\n    \"\"\"\n    cnt = 0\n    while True:\n        await event.wait()\n\n        forked_url = await queue.get()\n\n        await delete_forked_repo(forked_url, token, delete)\n\n        # Yields control to the event loop.\n        await asyncio.sleep(0)\n\n        queue.task_done()\n        cnt += 1\n\n        if stop_after and stop_after == cnt:\n            break\n\n\nasync def orchestrator(username: str, token: str, delete: bool) -> None:\n    \"\"\"\n    Coordinates the enqueue and dequeue functions in a\n    producer-consumer setup.\n    \"\"\"\n\n    queue = asyncio.Queue()  # type: asyncio.Queue[str]\n    event = asyncio.Event()  # type: asyncio.Event\n\n    enqueue_task = asyncio.create_task(enqueue(queue, event, username, token))\n\n    dequeue_tasks = [\n        asyncio.create_task(dequeue(queue, event, token, delete))\n        for _ in range(MAX_CONCURRENCY)\n    ]\n\n    dequeue_tasks.append(enqueue_task)\n\n    done, pending = await asyncio.wait(\n        dequeue_tasks,\n        return_when=asyncio.FIRST_COMPLETED,\n    )\n\n    for fut in done:\n        try:\n            exc = fut.exception()\n            if exc:\n                raise exc\n        except asyncio.exceptions.InvalidStateError:\n            pass\n\n    for t in pending:\n        t.cancel()\n\n    # This runs the 'enqueue' function implicitly.\n    await queue.join()\n\n\n@click.command(\"fork-purger\")\n@click.option(\n    \"--username\",\n    help=\"Your Github username.\",\n    required=True,\n)\n@click.option(\n    \"--token\",\n    help=\"Your Github access token with delete permission.\",\n    required=True,\n)\n@click.option(\n    \"--debug/--no-debug\",\n    default=False,\n    help=\"See full traceback in case of HTTP error.\",\n)\n@click.option(\n    \"--delete\",\n    is_flag=True,\n    default=False,\n    help=\"Delete the forked repos.\",\n)\ndef _cli(username, token, debug, delete):\n    if debug is False:\n        sys.tracebacklimit = 0\n\n    if not delete:\n        click.echo(\"These forks will be deleted:\")\n        click.echo(\"=============================\\n\")\n\n    elif delete:\n        click.echo(\"Deleting forked repos:\")\n        click.echo(\"=======================\\n\")\n\n    asyncio.run(orchestrator(username, token, delete))\n\n\ndef cli():\n    greet_text = textwrap.dedent(\n        \"\"\"\n            +-+-+-+-+ +-+-+-+-+-+-+\n            |F|o|r|k| |P|u|r|g|e|r|\n            +-+-+-+-+ +-+-+-+-+-+-+\n        \"\"\"\n    )\n    click.echo(greet_text)\n    _cli()\n\n\nif __name__ == \"__main__\":\n    cli()\n",
+        "setup.py": "from setuptools import setup\n\nsetup()\n",
+        "tests/__init__.py": "",
+        "tests/test_purger.py": "import asyncio\nfrom http import HTTPStatus\nfrom unittest.mock import patch  # Requires Python 3.8+.\n\nimport pytest\nfrom click.testing import CliRunner\nfrom httpx import Response\n\nimport purger\n\n\n@pytest.mark.asyncio\n@patch.object(purger.httpx.AsyncClient, \"get\", autospec=True)\nasync def test_get_forked_repos_ok(mock_async_get):\n    mock_async_get.return_value = Response(\n        status_code=HTTPStatus.OK,\n    )\n    mock_async_get.return_value.json = lambda: [\n        {\"fork\": True, \"url\": \"https://dummy_url.com\"}\n    ]\n\n    result = await purger.get_forked_repos(\n        username=\"dummy_username\",\n        token=\"dummy_token\",\n    )\n    assert result == [\"https://dummy_url.com\"]\n\n\n@pytest.mark.asyncio\n@patch.object(purger.httpx.AsyncClient, \"get\", autospec=True)\nasync def test_get_forked_repos_empty(mock_async_get):\n    mock_async_get.return_value = Response(\n        status_code=HTTPStatus.OK,\n    )\n    mock_async_get.return_value.json = lambda: []\n\n    result = await purger.get_forked_repos(\n        username=\"dummy_username\",\n        token=\"dummy_token\",\n    )\n    assert result == []\n\n\n@pytest.mark.asyncio\n@patch.object(purger.httpx.AsyncClient, \"get\", autospec=True)\nasync def test_get_forked_repos_error(mock_async_get):\n    mock_async_get.return_value = Response(\n        status_code=HTTPStatus.FORBIDDEN,\n    )\n    mock_async_get.return_value.json = lambda: []\n\n    with pytest.raises(Exception):\n        result = await purger.get_forked_repos(\n            username=\"dummy_username\",\n            token=\"dummy_token\",\n        )\n        assert result == []\n\n\n@pytest.mark.asyncio\n@patch.object(purger.httpx.AsyncClient, \"delete\", autospec=True)\nasync def test_delete_forked_repo_ok(mock_async_delete, capsys):\n    # Test dry run ok.\n    mock_async_delete.return_value = Response(\n        status_code=HTTPStatus.OK,\n    )\n    mock_async_delete.return_value.json = lambda: []\n\n    result = await purger.delete_forked_repo(\n        url=\"https://dummy_url.com\",\n        token=\"dummy_token\",\n    )\n    out, err = capsys.readouterr()\n\n    assert result is None\n    assert err == \"\"\n    assert \"https://dummy_url.com\" in out\n\n    # Test delete ok.\n    result = await purger.delete_forked_repo(\n        url=\"https://dummy_url.com\",\n        token=\"dummy_token\",\n        delete=True,\n    )\n    out, err = capsys.readouterr()\n\n    assert result is None\n    assert err == \"\"\n    assert \"Deleting...\" in out\n\n\n@pytest.mark.asyncio\n@patch.object(purger.httpx.AsyncClient, \"delete\", autospec=True)\nasync def test_delete_forked_repo_error(mock_async_delete, capsys):\n    mock_async_delete.return_value = Response(\n        status_code=HTTPStatus.FORBIDDEN,\n    )\n    mock_async_delete.return_value.json = lambda: []\n\n    # Test delete error.\n    with pytest.raises(Exception):\n        await purger.delete_forked_repo(\n            url=\"https://dummy_url.com\",\n            token=\"dummy_token\",\n            delete=True,\n        )\n    out, err = capsys.readouterr()\n\n    assert err == \"\"\n    assert \"Deleting...\" in out\n\n\n@pytest.mark.asyncio\n@patch.object(purger.httpx.AsyncClient, \"get\", autospec=True)\nasync def test_enqueue_ok(mock_async_get):\n    mock_async_get.return_value = Response(\n        status_code=HTTPStatus.OK,\n    )\n    mock_async_get.return_value.json = lambda: [\n        {\"fork\": True, \"url\": \"https://dummy_url_1.com\"},\n        {\"fork\": True, \"url\": \"https://dummy_url_2.com\"},\n    ]\n\n    queue = asyncio.Queue()\n    event = asyncio.Event()\n\n    result = await purger.enqueue(\n        queue=queue,\n        event=event,\n        username=\"dummy_username\",\n        token=\"dummy_token\",\n        stop_after=1,\n    )\n    assert result is None\n    assert queue.qsize() == 2\n    assert event.is_set() is False\n\n\n@pytest.mark.asyncio\n@patch(\"purger.delete_forked_repo\", autospec=True)\nasync def test_deque_ok(mock_delete_forked_repo):\n    mock_delete_forked_repo.return_value = None\n\n    queue = asyncio.Queue()\n    event = asyncio.Event()\n    queue.put_nowait(\"https://dummy_url_1.com\")\n    queue.put_nowait(\"https://dummy_url_2.com\")\n\n    event.set()\n\n    result = await purger.dequeue(\n        queue=queue,\n        event=event,\n        token=\"dummy_token\",\n        delete=False,\n        stop_after=2,\n    )\n\n    assert result is None\n    assert queue.qsize() == 0\n    assert event.is_set() is True\n\n\n@pytest.mark.asyncio\n@patch(\"purger.asyncio.Queue\", autospec=True)\n@patch(\"purger.asyncio.Event\", autospec=True)\n@patch(\"purger.asyncio.create_task\", autospec=True)\n@patch(\"purger.asyncio.wait\", autospec=True)\nasync def test_orchestrator_ok(\n    mock_wait,\n    mock_create_task,\n    mock_event,\n    mock_queue,\n):\n\n    # Mocked futures.\n    done_future = asyncio.Future()\n    done_future.set_result(42)\n    await done_future\n\n    pending_future = asyncio.Future()\n    done_futures, pending_futures = [done_future], [pending_future]\n\n    mock_wait.return_value = (done_futures, pending_futures)\n\n    # Called the mocked function.\n    await purger.orchestrator(\n        username=\"dummy_username\",\n        token=\"dummy_token\",\n        delete=False,\n    )\n\n    # Assert.\n    mock_queue.assert_called_once()\n    mock_queue().join.assert_called()\n    mock_event.assert_called_once()\n    mock_create_task.assert_called()\n    mock_wait.assert_awaited()\n\n\n@patch(\"purger.asyncio.run\", autospec=True)\ndef test_cli(mock_asyncio_run):\n    runner = CliRunner()\n\n    # Test cli without any arguments.\n    result = runner.invoke(purger._cli, [])\n    assert result.exit_code != 0\n\n    result = runner.invoke(\n        purger._cli,\n        [\"--username=dummy_username\", \"--token=dummy_token\"],\n    )\n    assert result.exit_code == 0\n    mock_asyncio_run.assert_called_once()\n\n    result = runner.invoke(\n        purger._cli,\n        [\"--username=dummy_username\", \"--token=dummy_token\", \"--no-debug\"],\n    )\n    assert result.exit_code == 0\n    mock_asyncio_run.assert_called()\n\n    result = runner.invoke(\n        purger._cli,\n        [\"--username=dummy_username\", \"--token=dummy_token\", \"--delete\"],\n    )\n    assert result.exit_code == 0\n    mock_asyncio_run.assert_called()\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "rednafi/fork-purger",
+  "repository_url": "https://github.com/rednafi/fork-purger",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "# Linter configuruation.\n[tool.isort]\nprofile = \"black\"\natomic = true\nextend_skip_glob = \"migrations,scripts\"\nline_length = 88\n\n\n[tool.black]\nextend-exclude = \"migrations,scripts\"\n\n\n[tool.mypy]\nfollow_imports = \"skip\"\nignore_missing_imports = true\nwarn_no_return = false\nwarn_unused_ignores = true\nallow_untyped_globals = true\nallow_redefinition = true\npretty = true\n\n\n[[tool.mypy.overrides]]\nmodule = \"tests.*\"\nignore_errors = true\n\n\n[build-system]\nrequires = [\n  \"setuptools >= 40.9.0\",\n  \"wheel\",\n]\nbuild-backend = \"setuptools.build_meta\"\n",
+      "setup.cfg": "[metadata]\nname = fork_purger\nversion = 0.0.1\ndescription = Delete all of your forked repositories on Github.\nlong_description = file: README.md\nlong_description_content_type = text/markdown\nurl = https://github.com/rednafi/fork-purger\nauthor = Redowan Delowar\nauthor_email = redowan.nafi@gmail.com\nlicense = MIT\nlicense_file = LICENSE\nclassifiers =\n    License :: OSI Approved :: MIT License\n    Programming Language :: Python :: 3\n    Programming Language :: Python :: 3 :: Only\n    Programming Language :: Python :: 3.8\n    Programming Language :: Python :: 3.9\n    Programming Language :: Python :: 3.10\n    Programming Language :: Python :: Implementation :: CPython\n\n[options]\npackages = find:\ninstall_requires =\n    click>=7\n    httpx[http2]>=0.16.0\npython_requires = >=3.8.0\n\n[options.packages.find]\nexclude =\n    tests*\n\n[options.entry_points]\nconsole_scripts =\n    fork-purger = purger.__main__:cli\n\n[options.extras_require]\ndev_deps =\n    black\n    flake8\n    isort\n    mypy\n    pytest\n    pytest-asyncio\n    pytest-coverage\n    twine\n"
+    },
+    "head": {
+      "pyproject.toml": "# Linter configuruation.\n[tool.isort]\nprofile = \"black\"\natomic = true\nextend_skip_glob = \"migrations,scripts\"\nline_length = 88\n\n\n[tool.black]\nextend-exclude = \"migrations,scripts\"\n\n\n[tool.mypy]\nfollow_imports = \"skip\"\nignore_missing_imports = true\nwarn_no_return = false\nwarn_unused_ignores = true\nallow_untyped_globals = true\nallow_redefinition = true\npretty = true\n\n\n[[tool.mypy.overrides]]\nmodule = \"tests.*\"\nignore_errors = true\n\n\n[build-system]\nrequires = [\n  \"setuptools >= 40.9.0\",\n  \"wheel\",\n]\nbuild-backend = \"setuptools.build_meta\"\n",
+      "setup.cfg": "[metadata]\nname = fork_purger\nversion = 0.0.1\ndescription = Delete all of your forked repositories on Github.\nlong_description = file: README.md\nlong_description_content_type = text/markdown\nurl = https://github.com/rednafi/fork-purger\nauthor = Redowan Delowar\nauthor_email = redowan.nafi@gmail.com\nlicense = MIT\nlicense_file = LICENSE\nclassifiers =\n    License :: OSI Approved :: MIT License\n    Programming Language :: Python :: 3\n    Programming Language :: Python :: 3 :: Only\n    Programming Language :: Python :: 3.8\n    Programming Language :: Python :: 3.9\n    Programming Language :: Python :: 3.10\n    Programming Language :: Python :: Implementation :: CPython\n\n[options]\npackages = find:\ninstall_requires =\n    click>=7\n    httpx[http2]>=0.16.0\npython_requires = >=3.8.0\n\n[options.packages.find]\nexclude =\n    tests*\n\n[options.entry_points]\nconsole_scripts =\n    fork-purger = purger.__main__:cli\n\n[options.extras_require]\ndev_deps =\n    black\n    flake8\n    isort\n    mypy\n    pytest\n    pytest-asyncio\n    pytest-coverage\n    twine\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA1YmJiNDlmM2EzOTQ1MjQ5YTFmNzI4NjA5MmJjZGNhY2M3NTI4ODg0CnBhcmVudCBmOGQ5ZTgzNGMzYzA0MTEyYmUxZTQ3Y2QyMTY5M2RkODI3YmQ3NTJhCmF1dGhvciByZWRvd2FuIDxyZWRvd2FuLm5hZmlAZ21haWwuY29tPiAxNjM0Njg4MTg1ICswNjAwCmNvbW1pdHRlciByZWRvd2FuIDxyZWRvd2FuLm5hZmlAZ21haWwuY29tPiAxNjM0Njg4MTg1ICswNjAwCgpSZW1vdmVkIHNldHVwLnB5IGV4ZWN1dGlvbiBjb21tYW5kcwo=",
+      "receipt": {
+        "commit": {
+          "message": "Removed setup.py execution commands\n",
+          "parents": [
+            {
+              "sha": "f8d9e834c3c04112be1e47cd21693dd827bd752a"
+            }
+          ],
+          "sha": "f826a657f94a0a84a1129c081a7246e66242cf3f",
+          "tree": {
+            "sha": "5bbb49f3a3945249a1f7286092bcdcacc7528884"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "b7a0cbf6e44492f3862b7d94d9c4376faee89dade3d89748766d826a874b39f3",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2021 Redowan Delowar\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "purger/__init__.py": "4fbcea7f2c210863f9b0439081c85132399d9c083ed0838ad6640339210a594e",
+          "purger/__main__.py": "ac3cc9e802467bfdbc9cfe0d64c2ad0da0d0eefa549512e2b33789bc0c1182f3",
+          "setup.py": "843ac26c38a41abae578250bc0f9419194b320a0f67327d941037a4268f6cfe7",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_purger.py": "e1cf461b9e8576f430e38415559dfad641afcbe205abed6ccf8a0ca10b330a53"
+        },
+        "tree": {
+          "sha": "5bbb49f3a3945249a1f7286092bcdcacc7528884",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".flake8",
+              "sha": "46ec44475a5268e4117292c98a4cad1de1f205de",
+              "size": 353,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "5bea619783ec6e3b05351ffe24d6ac88c7fe8cdd",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/dependabot.yml",
+              "sha": "abe6226b9212e821af45309c0572f42a2d437548",
+              "size": 178,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "834475f34b62bb0dbb905fc7e0d94ade12b5810f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/build_and_test.yml",
+              "sha": "eb6dd0912bcae8d814a283aad6bb6f52fa4eb58a",
+              "size": 765,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "a81c8ee121952cf06bfaf9ff9988edd8cded763c",
+              "size": 2035,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "d543f931ac1ff733e67b0ec8f821aa5b3c42649e",
+              "size": 1072,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "7539d07a1a423abe577ddcc5312853a7afb7a338",
+              "size": 3024,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "makefile",
+              "sha": "c661057500593d3d1035539841227fe1812d8329",
+              "size": 1720,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "purger",
+              "sha": "2f61a48fd23f815b91d189c7d49b9e067c9d36f4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "purger/__init__.py",
+              "sha": "18af6bf6ed8a3ca4676b86cb9412ff46646dd631",
+              "size": 108,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "purger/__main__.py",
+              "sha": "41e0569205dfeee11f1b08cae56582bb402139b6",
+              "size": 5763,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "2ab25a22cd2e93a9234019eb5b4804c22c200353",
+              "size": 542,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "4c6f261d4f48a768bbedd2743dbf4b5be7ea47df",
+              "size": 1046,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "setup.py",
+              "sha": "606849326a4002007fd42060b51e69a19c18675c",
+              "size": 38,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "91ca8fe930ffcf196fadf8eaf199eef2a641a101",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_purger.py",
+              "sha": "45c7baf009607e4151389d3b1b892a3f9e7a8251",
+              "size": 6072,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA2MjMyMDEzNzgyYWJjYTA3NmZjY2VhZGYyNjlhOGZhNzkzZGZjYzM5CnBhcmVudCBmODI2YTY1N2Y5NGEwYTg0YTExMjljMDgxYTcyNDZlNjYyNDJjZjNmCmF1dGhvciByZWRvd2FuIDxyZWRvd2FuLm5hZmlAZ21haWwuY29tPiAxNjM0NzQ0NDgzICswNjAwCmNvbW1pdHRlciByZWRvd2FuIDxyZWRvd2FuLm5hZmlAZ21haWwuY29tPiAxNjM0NzQ0NDgzICswNjAwCgpGaXhlZCBodHRwIDIwNCBubyBjb250ZW50IGVycm9yCg==",
+      "receipt": {
+        "commit": {
+          "message": "Fixed http 204 no content error\n",
+          "parents": [
+            {
+              "sha": "f826a657f94a0a84a1129c081a7246e66242cf3f"
+            }
+          ],
+          "sha": "5831d150a19ed9c74b8b85e9ab2ae2392ec78342",
+          "tree": {
+            "sha": "6232013782abca076fcceadf269a8fa793dfcc39"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "b7a0cbf6e44492f3862b7d94d9c4376faee89dade3d89748766d826a874b39f3",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2021 Redowan Delowar\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "purger/__init__.py": "4fbcea7f2c210863f9b0439081c85132399d9c083ed0838ad6640339210a594e",
+          "purger/__main__.py": "df97cf9b0025d39c61fe639116c569969fa8381960c57aa1e9cde2d94056c327",
+          "setup.py": "843ac26c38a41abae578250bc0f9419194b320a0f67327d941037a4268f6cfe7",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_purger.py": "e1cf461b9e8576f430e38415559dfad641afcbe205abed6ccf8a0ca10b330a53"
+        },
+        "tree": {
+          "sha": "6232013782abca076fcceadf269a8fa793dfcc39",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".flake8",
+              "sha": "46ec44475a5268e4117292c98a4cad1de1f205de",
+              "size": 353,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "5bea619783ec6e3b05351ffe24d6ac88c7fe8cdd",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/dependabot.yml",
+              "sha": "abe6226b9212e821af45309c0572f42a2d437548",
+              "size": 178,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "834475f34b62bb0dbb905fc7e0d94ade12b5810f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/build_and_test.yml",
+              "sha": "eb6dd0912bcae8d814a283aad6bb6f52fa4eb58a",
+              "size": 765,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "a81c8ee121952cf06bfaf9ff9988edd8cded763c",
+              "size": 2035,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "d543f931ac1ff733e67b0ec8f821aa5b3c42649e",
+              "size": 1072,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "7539d07a1a423abe577ddcc5312853a7afb7a338",
+              "size": 3024,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "makefile",
+              "sha": "c661057500593d3d1035539841227fe1812d8329",
+              "size": 1720,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "purger",
+              "sha": "e8aefa6e42ca8a8768403276dc0444cb12bef3ec",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "purger/__init__.py",
+              "sha": "18af6bf6ed8a3ca4676b86cb9412ff46646dd631",
+              "size": 108,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "purger/__main__.py",
+              "sha": "e9bfc15565f8b8a9a8228591552402b23b690888",
+              "size": 5789,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "2ab25a22cd2e93a9234019eb5b4804c22c200353",
+              "size": 542,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "4c6f261d4f48a768bbedd2743dbf4b5be7ea47df",
+              "size": 1046,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "setup.py",
+              "sha": "606849326a4002007fd42060b51e69a19c18675c",
+              "size": 38,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "91ca8fe930ffcf196fadf8eaf199eef2a641a101",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_purger.py",
+              "sha": "45c7baf009607e4151389d3b1b892a3f9e7a8251",
+              "size": 6072,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

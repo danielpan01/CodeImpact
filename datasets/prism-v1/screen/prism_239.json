@@ -1,0 +1,429 @@
+{
+  "change_url": "https://github.com/Yelp/named_decorator/commit/d0bb2abee94b3ec794f143f0656145312ae62259",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/five_test.py::test_code_type_args",
+        "tests/five_test.py::test_get_function_closure",
+        "tests/five_test.py::test_get_function_globals",
+        "tests/named_decorator_test.py::test_classy_log",
+        "tests/named_decorator_test.py::test_decorators_docs_and_name",
+        "tests/named_decorator_test.py::test_decorators_work",
+        "tests/named_decorator_test.py::test_wrapper_name_is_updated_under_cprofile"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 7,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/five_test.py::test_code_type_args",
+        "tests/five_test.py::test_get_function_closure",
+        "tests/five_test.py::test_get_function_globals",
+        "tests/named_decorator_test.py::test_classy_log",
+        "tests/named_decorator_test.py::test_decorators_docs_and_name",
+        "tests/named_decorator_test.py::test_decorators_work",
+        "tests/named_decorator_test.py::test_wrapper_name_is_updated_under_cprofile"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 7,
+      "unparseable_files": []
+    }
+  },
+  "id": "prism_239",
+  "inputs": {
+    "base": {
+      "files": {
+        "five.py": "from six import PY2\n\n\ndef get_function_globals(func):\n    \"\"\"Gets a Python's function's globals. Works in Py2 and Py3.\n    :param func: python function\n    \"\"\"\n    if PY2:\n        return func.func_globals\n    else:\n        return func.__globals__\n\n\ndef get_function_closure(func):\n    \"\"\"Gets a Python's function's closure. Works in Py2 and Py3.\n    :param func: python function\n    \"\"\"\n    if PY2:\n        return func.func_closure\n    else:\n        return func.__closure__\n\n\ndef code_type_args_for_rename(code_object, updated_name):\n    \"\"\"Gets the list of args necessary to create a code object. This\n    encapsulates differences between Py2 and Py3.\n\n    :param code_object: Python code object\n    :type code_object: code\n    :param updated_name: desired name for the new code object\n    :type updated_name: str\n\n    :rtype: list\n    \"\"\"\n    code_type_args = [\n        code_object.co_argcount,\n        code_object.co_nlocals,\n        code_object.co_stacksize,\n        code_object.co_flags,\n        code_object.co_code,\n        code_object.co_consts,\n        code_object.co_names,\n        code_object.co_varnames,\n        code_object.co_filename,\n        updated_name,\n        code_object.co_firstlineno,\n        code_object.co_lnotab,\n        code_object.co_freevars,\n        code_object.co_cellvars,\n    ]\n\n    if not PY2:\n        code_type_args.insert(1, code_object.co_kwonlyargcount)\n\n    return code_type_args\n",
+        "named_decorator.py": "# -*- coding: utf-8 -*-\nimport functools\nfrom types import CodeType\nfrom types import FunctionType\nfrom six import get_function_code\nfrom six import get_function_defaults\n\nfrom five import code_type_args_for_rename\nfrom five import get_function_closure\nfrom five import get_function_globals\n\n\ndef named_decorator(wrapper, wrapped, decorator):\n    \"\"\"Takes a wrapper, a wrapped function and a decorator and renames the\n    wrapper to look like wrapped@wrapper\n\n    :param wrapper: wrapper returned by the decorator\n    :type wrapper: function\n    :param wrapped: wrapped function\n    :type wrapped: function\n    :param decorator: outer decorator\n    :type decorator: function\n\n    Usage::\n\n        def with_log_and_call(log_message):\n            def wrapper(method):\n                def inner_wrapper(*args, **kwargs):\n                    print(log_message)\n                    return method(*args, **kargs)\n                return named_decorator(inner_wrapper, method, with_log_and_call)\n            return wrapper\n    \"\"\"\n    if getattr(wrapped, '__name__', None) is None or getattr(decorator, '__name__', None):\n        # If the wrapped function does not have a name, abort since we can't\n        # assign a better name. This can happen if you're trying to wrap\n        # function-like objects.\n        return wrapper\n\n    c = get_function_code(wrapper)\n\n    updated_decorator_name = '{}@{}'.format(\n        wrapped.__name__,\n        decorator.__name__,\n    )\n\n    code_type_args = code_type_args_for_rename(c, updated_decorator_name)\n    code = CodeType(*code_type_args)\n\n    updated_decorator = FunctionType(\n        code,  # Use our updated code object\n        get_function_globals(wrapper),\n        updated_decorator_name,\n        get_function_defaults(wrapper),\n        get_function_closure(wrapper),\n    )\n    return functools.update_wrapper(updated_decorator, wrapped)\n\n\ndef wraps(wrapped, decorator):\n    \"\"\"Decorator to name a wrapper after its callee.\n    This is a superset of ``functools.wraps``.\n\n    :param wrapped: wrapped function\n    :type wrapped: function\n    :param decorator: outer decorator\n    :type decorator: function\n\n    Usage::\n\n        def my_decorator(func):\n            @wraps(func, my_decorator)\n            def wrapper(*args, **kwargs):\n                # do things\n                return method(*args, **kwargs)\n            return wrapper\n    \"\"\"\n    def renaming_wrapper(wrapper):\n        return named_decorator(wrapper, wrapped, decorator)\n    return renaming_wrapper\n",
+        "setup.py": "from setuptools import setup\n\nsetup(\n    name='named_decorator',\n    description=\"\"\"\n    Utility to name wrappers based on their callees, dynamically. This makes it\n    easy to trace calls in large codebases with heavily used decorators.\n    \"\"\",\n    url='https://github.com/Yelp/named_decorator',\n    version='0.1.2',\n    author='Yelp Performance Team',\n    author_email='no-reply+use_github_issues@yelp.com',\n    platforms='all',\n    classifiers=[\n        'License :: OSI Approved :: MIT License',\n        'Programming Language :: Python :: 2',\n        'Programming Language :: Python :: 2.7',\n        'Programming Language :: Python :: 3',\n        'Programming Language :: Python :: 3.4',\n        'Programming Language :: Python :: Implementation :: CPython',\n        'Programming Language :: Python :: Implementation :: PyPy',\n    ],\n    install_requires=['six'],\n    py_modules=['named_decorator'],\n    options={\n        'bdist_wheel': {\n            'universal': 1,\n        }\n    },\n)\n",
+        "tests/__init__.py": "",
+        "tests/five_test.py": "import six\nfrom five import get_function_closure\nfrom five import get_function_globals\nfrom five import code_type_args_for_rename\n\n\ndef my_func(a, b):\n    return a+b\n\n\ndef test_get_function_closure():\n    assert get_function_closure(my_func) is None\n\n\ndef test_get_function_globals():\n    \"\"\"Smoke test to make sure this does not crash\"\"\"\n    assert bool(get_function_globals(my_func)) is True\n\n\ndef test_code_type_args():\n    expected_args_length = 14 if six.PY2 else 15\n    code = six.get_function_code(my_func)\n    actual_args = code_type_args_for_rename(code, 'new_name')\n    assert len(actual_args) == expected_args_length\n    assert 'new_name' in actual_args\n",
+        "tests/named_decorator_test.py": "# -*- coding: utf-8 -*-\nimport cProfile\nimport math\nimport pstats\nimport six\n\nfrom named_decorator import named_decorator\nfrom named_decorator import wraps\n\n\n# Simple decorator\ndef with_square(method):\n    def wrapper(*args, **kwargs):\n        \"\"\"Dummy wrapper which squares the result of the method it wraps\"\"\"\n        result = method(*args, **kwargs)\n        return result*result\n    return named_decorator(wrapper, method, with_square)\n\n\n# Meta decorator (with arg)\ndef with_arbitrary_power(power):\n    def wrapper(method):\n        @wraps(method, with_arbitrary_power)\n        def wrapper(*args, **kwargs):\n            result = method(*args, **kwargs)\n            return result**power\n        return wrapper\n    return wrapper\n\n\nclass classy_log:\n    \"\"\"Log function using classes, because why not\"\"\"\n    def __init__(self, base):\n        self.base = base\n\n    def __call__(self, num):\n        return math.log(num, self.base)\n\n\n@with_square\ndef wicked_sum(a, b):\n    \"a wicked sum\"\n    return a + b\n\n\n@with_arbitrary_power(3)\ndef power_sum(a, b):\n    \"a power sum\"\n    return a + b\n\n\ndef test_decorators_work():\n    assert wicked_sum(1, 1) == 4\n    assert power_sum(1, 2) == 27\n\n\ndef test_classy_log():\n    \"\"\"A bit of a special case because this function-like object does not have\n    a __name__. In such a case we abort.\n    \"\"\"\n    assert with_arbitrary_power(42)(classy_log(2))(2) == 1\n\n\ndef test_decorators_docs_and_name():\n    \"\"\"Ensures that the __doc__ and __name__ correctly carry over.\"\"\"\n    assert wicked_sum.__name__ == 'wicked_sum'\n    assert wicked_sum.__doc__ == 'a wicked sum'\n\n    assert power_sum.__name__ == 'power_sum'\n    assert power_sum.__doc__ == 'a power sum'\n\n\ndef test_wrapper_name_is_updated_under_cprofile():\n    \"\"\"Acceptance test, to make sure the problem we're trying to solve\n    (convoluted profiles) is indeed fixed.\n    \"\"\"\n    profiler = cProfile.Profile()\n    profiler.enable()\n    wicked_sum(1, 2)\n    power_sum(3, 4)\n    profiler.disable()\n\n    s = six.StringIO()\n    stats = pstats.Stats(profiler, stream=s).sort_stats()\n    stats.print_stats()\n    output = s.getvalue()\n    assert '(wicked_sum@with_square)' in output\n    assert '(wicked_sum)' in output\n    assert '(power_sum@with_arbitrary_power)' in output\n    assert '(power_sum)' in output\n"
+      }
+    },
+    "head": {
+      "files": {
+        "five.py": "from six import PY2\n\n\ndef get_function_globals(func):\n    \"\"\"Gets a Python's function's globals. Works in Py2 and Py3.\n    :param func: python function\n    \"\"\"\n    if PY2:\n        return func.func_globals\n    else:\n        return func.__globals__\n\n\ndef get_function_closure(func):\n    \"\"\"Gets a Python's function's closure. Works in Py2 and Py3.\n    :param func: python function\n    \"\"\"\n    if PY2:\n        return func.func_closure\n    else:\n        return func.__closure__\n\n\ndef code_type_args_for_rename(code_object, updated_name):\n    \"\"\"Gets the list of args necessary to create a code object. This\n    encapsulates differences between Py2 and Py3.\n\n    :param code_object: Python code object\n    :type code_object: code\n    :param updated_name: desired name for the new code object\n    :type updated_name: str\n\n    :rtype: list\n    \"\"\"\n    code_type_args = [\n        code_object.co_argcount,\n        code_object.co_nlocals,\n        code_object.co_stacksize,\n        code_object.co_flags,\n        code_object.co_code,\n        code_object.co_consts,\n        code_object.co_names,\n        code_object.co_varnames,\n        code_object.co_filename,\n        updated_name,\n        code_object.co_firstlineno,\n        code_object.co_lnotab,\n        code_object.co_freevars,\n        code_object.co_cellvars,\n    ]\n\n    if not PY2:\n        code_type_args.insert(1, code_object.co_kwonlyargcount)\n\n    return code_type_args\n",
+        "named_decorator.py": "# -*- coding: utf-8 -*-\nimport functools\nfrom types import CodeType\nfrom types import FunctionType\nfrom six import get_function_code\nfrom six import get_function_defaults\n\nfrom five import code_type_args_for_rename\nfrom five import get_function_closure\nfrom five import get_function_globals\n\n\ndef named_decorator(wrapper, wrapped, decorator):\n    \"\"\"Takes a wrapper, a wrapped function and a decorator and renames the\n    wrapper to look like wrapped@wrapper\n\n    :param wrapper: wrapper returned by the decorator\n    :type wrapper: function\n    :param wrapped: wrapped function\n    :type wrapped: function\n    :param decorator: outer decorator\n    :type decorator: function\n\n    Usage::\n\n        def with_log_and_call(log_message):\n            def wrapper(method):\n                def inner_wrapper(*args, **kwargs):\n                    print(log_message)\n                    return method(*args, **kargs)\n                return named_decorator(inner_wrapper, method, with_log_and_call)\n            return wrapper\n    \"\"\"\n    if (\n            getattr(wrapped, '__name__', None) is None or\n            getattr(decorator, '__name__', None) is None\n    ):\n        # If the wrapped function does not have a name, abort since we can't\n        # assign a better name. This can happen if you're trying to wrap\n        # function-like objects.\n        return wrapper\n\n    c = get_function_code(wrapper)\n\n    updated_decorator_name = '{}@{}'.format(\n        wrapped.__name__,\n        decorator.__name__,\n    )\n\n    code_type_args = code_type_args_for_rename(c, updated_decorator_name)\n    code = CodeType(*code_type_args)\n\n    updated_decorator = FunctionType(\n        code,  # Use our updated code object\n        get_function_globals(wrapper),\n        updated_decorator_name,\n        get_function_defaults(wrapper),\n        get_function_closure(wrapper),\n    )\n    return functools.update_wrapper(updated_decorator, wrapped)\n\n\ndef wraps(wrapped, decorator):\n    \"\"\"Decorator to name a wrapper after its callee.\n    This is a superset of ``functools.wraps``.\n\n    :param wrapped: wrapped function\n    :type wrapped: function\n    :param decorator: outer decorator\n    :type decorator: function\n\n    Usage::\n\n        def my_decorator(func):\n            @wraps(func, my_decorator)\n            def wrapper(*args, **kwargs):\n                # do things\n                return method(*args, **kwargs)\n            return wrapper\n    \"\"\"\n    def renaming_wrapper(wrapper):\n        return named_decorator(wrapper, wrapped, decorator)\n    return renaming_wrapper\n",
+        "setup.py": "from setuptools import setup\n\nsetup(\n    name='named_decorator',\n    description=\"\"\"\n    Utility to name wrappers based on their callees, dynamically. This makes it\n    easy to trace calls in large codebases with heavily used decorators.\n    \"\"\",\n    url='https://github.com/Yelp/named_decorator',\n    version='0.1.3',\n    author='Yelp Performance Team',\n    author_email='no-reply+use_github_issues@yelp.com',\n    platforms='all',\n    classifiers=[\n        'License :: OSI Approved :: MIT License',\n        'Programming Language :: Python :: 2',\n        'Programming Language :: Python :: 2.7',\n        'Programming Language :: Python :: 3',\n        'Programming Language :: Python :: 3.4',\n        'Programming Language :: Python :: Implementation :: CPython',\n        'Programming Language :: Python :: Implementation :: PyPy',\n    ],\n    install_requires=['six'],\n    py_modules=['named_decorator'],\n    options={\n        'bdist_wheel': {\n            'universal': 1,\n        }\n    },\n)\n",
+        "tests/__init__.py": "",
+        "tests/five_test.py": "import six\nfrom five import get_function_closure\nfrom five import get_function_globals\nfrom five import code_type_args_for_rename\n\n\ndef my_func(a, b):\n    return a+b\n\n\ndef test_get_function_closure():\n    assert get_function_closure(my_func) is None\n\n\ndef test_get_function_globals():\n    \"\"\"Smoke test to make sure this does not crash\"\"\"\n    assert bool(get_function_globals(my_func)) is True\n\n\ndef test_code_type_args():\n    expected_args_length = 14 if six.PY2 else 15\n    code = six.get_function_code(my_func)\n    actual_args = code_type_args_for_rename(code, 'new_name')\n    assert len(actual_args) == expected_args_length\n    assert 'new_name' in actual_args\n",
+        "tests/named_decorator_test.py": "# -*- coding: utf-8 -*-\nimport cProfile\nimport math\nimport pstats\nimport six\n\nfrom named_decorator import named_decorator\nfrom named_decorator import wraps\n\n\n# Simple decorator\ndef with_square(method):\n    def wrapper(*args, **kwargs):\n        \"\"\"Dummy wrapper which squares the result of the method it wraps\"\"\"\n        result = method(*args, **kwargs)\n        return result*result\n    return named_decorator(wrapper, method, with_square)\n\n\n# Meta decorator (with arg)\ndef with_arbitrary_power(power):\n    def wrapper(method):\n        @wraps(method, with_arbitrary_power)\n        def wrapper(*args, **kwargs):\n            result = method(*args, **kwargs)\n            return result**power\n        return wrapper\n    return wrapper\n\n\nclass classy_log:\n    \"\"\"Log function using classes, because why not\"\"\"\n    def __init__(self, base):\n        self.base = base\n\n    def __call__(self, num):\n        return math.log(num, self.base)\n\n\n@with_square\ndef wicked_sum(a, b):\n    \"a wicked sum\"\n    return a + b\n\n\n@with_arbitrary_power(3)\ndef power_sum(a, b):\n    \"a power sum\"\n    return a + b\n\n\ndef test_decorators_work():\n    assert wicked_sum(1, 1) == 4\n    assert power_sum(1, 2) == 27\n\n\ndef test_classy_log():\n    \"\"\"A bit of a special case because this function-like object does not have\n    a __name__. In such a case we abort.\n    \"\"\"\n    assert with_arbitrary_power(42)(classy_log(2))(2) == 1\n\n\ndef test_decorators_docs_and_name():\n    \"\"\"Ensures that the __doc__ and __name__ correctly carry over.\"\"\"\n    assert wicked_sum.__name__ == 'wicked_sum'\n    assert wicked_sum.__doc__ == 'a wicked sum'\n\n    assert power_sum.__name__ == 'power_sum'\n    assert power_sum.__doc__ == 'a power sum'\n\n\ndef test_wrapper_name_is_updated_under_cprofile():\n    \"\"\"Acceptance test, to make sure the problem we're trying to solve\n    (convoluted profiles) is indeed fixed.\n    \"\"\"\n    profiler = cProfile.Profile()\n    profiler.enable()\n    wicked_sum(1, 2)\n    power_sum(3, 4)\n    profiler.disable()\n\n    s = six.StringIO()\n    stats = pstats.Stats(profiler, stream=s).sort_stats()\n    stats.print_stats()\n    output = s.getvalue()\n    assert '(wicked_sum@with_square)' in output\n    assert '(wicked_sum)' in output\n    assert '(power_sum@with_arbitrary_power)' in output\n    assert '(power_sum)' in output\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "Yelp/named_decorator",
+  "repository_url": "https://github.com/Yelp/named_decorator",
+  "review_data": {
+    "base": {
+      "requirements-dev.txt": "-e .\n\ncoverage\nflake8\nipdb\nmock\npre-commit\npylint>=1.4\npytest\n",
+      "tox.ini": "[tox]\nproject = named_decorator\nenvlist = py27,py34\n\n[testenv]\ninstall_command = pip install --use-wheel {opts} {packages}\ndeps = -rrequirements-dev.txt\ncommands =\n    coverage erase\n    coverage run -m pytest {posargs:tests}\n    coverage report --show-missing --fail-under 70\n    flake8 {[tox]project}.py tests setup.py\n    pylint {[tox]project}.py tests setup.py\n\n[testenv:venv]\nenvdir = venv-{[tox]project}\ncommands =\n\n[testenv:docs]\ndeps =\n    {[testenv]deps}\n    sphinx\nchangedir = docs\ncommands = sphinx-build -b html -d build/doctrees source build/html\n\n[flake8]\nmax-line-length=80\n"
+    },
+    "head": {
+      "requirements-dev.txt": "-e .\n\ncoverage\nflake8\nipdb\nmock\npre-commit\npylint>=1.4\npytest\n",
+      "tox.ini": "[tox]\nproject = named_decorator\nenvlist = py27,py34\n\n[testenv]\ninstall_command = pip install --use-wheel {opts} {packages}\ndeps = -rrequirements-dev.txt\ncommands =\n    coverage erase\n    coverage run -m pytest {posargs:tests}\n    coverage report --show-missing --fail-under 70\n    flake8 {[tox]project}.py tests setup.py\n    pylint {[tox]project}.py tests setup.py\n\n[testenv:venv]\nenvdir = venv-{[tox]project}\ncommands =\n\n[testenv:docs]\ndeps =\n    {[testenv]deps}\n    sphinx\nchangedir = docs\ncommands = sphinx-build -b html -d build/doctrees source build/html\n\n[flake8]\nmax-line-length=80\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA4YjNjMGQ5NjM2MTQyY2M2ZTVhMmZhOTdkZmIwNTJjMTdlMTU5NzY5CnBhcmVudCBhOWZmZjkxNTYyNzgwMDFiMmE4OGYzYzdhNzNhODk0NWFjYzllMDQ4CmF1dGhvciBBcm5hdWQgQnJvdXNzZWF1IDxhcm5hdWQuYnJvdXNzZWF1QGdtYWlsLmNvbT4gMTQ3MDA5NDgzNSAtMDcwMApjb21taXR0ZXIgQXJuYXVkIEJyb3Vzc2VhdSA8YXJuYXVkLmJyb3Vzc2VhdUBnbWFpbC5jb20+IDE0NzAwOTQ4MzUgLTA3MDAKCnYwLjEuMgo=",
+      "receipt": {
+        "commit": {
+          "message": "v0.1.2\n",
+          "parents": [
+            {
+              "sha": "a9fff9156278001b2a88f3c7a73a8945acc9e048"
+            }
+          ],
+          "sha": "333e4d76af902df35357f658141f81211489c7dd",
+          "tree": {
+            "sha": "8b3c0d9636142cc6e5a2fa97dfb052c17e159769"
+          }
+        },
+        "license": {
+          "path": "LICENSE.txt",
+          "sha256": "68b7961f81fd9d578355799b881c8b13c2a68d38dc3a0a47e50b381b98805ab3",
+          "spdx": "MIT",
+          "text": "Copyright (c) 2016 Yelp Inc.\n\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of\nthis software and associated documentation files (the \"Software\"), to deal in\nthe Software without restriction, including without limitation the rights to\nuse, copy, modify, merge, publish, distribute, sublicense, and/or sell copies\nof the Software, and to permit persons to whom the Software is furnished to do\nso, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "five.py": "46921e8f0de35770cf93ed7eea1faff31624f0e120dc6a1ee99cd4ac78f4a645",
+          "named_decorator.py": "f31c782842172d1c947c20b40578a2b5703204c1021803f9e79b9907106688ec",
+          "setup.py": "d1cd731e97934d76dc672b482c1931b6893d1bd40fee595817d0a58f4d27e341",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/five_test.py": "472e5e7e280770b8c685ccd2a055971dbce6423c2b88949e0cd312fb9c49b487",
+          "tests/named_decorator_test.py": "c9d1878a64c4cf20285a6b9f3f16930c41338e0ae8e1fdbad31dc2a9c4cf1721"
+        },
+        "tree": {
+          "sha": "8b3c0d9636142cc6e5a2fa97dfb052c17e159769",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".coveragerc",
+              "sha": "5768d3dc7d0a8ce122af403214a96dc8c545f1be",
+              "size": 521,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "8afade9eab5ec634abe656992f2c1b15f522b487",
+              "size": 132,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "9af3c0e3f1d0ea766482bd6a86ebba570245469e",
+              "size": 222,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.md",
+              "sha": "c49aeb5524409a8ad05a944a7e0bae782806fffa",
+              "size": 295,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE.txt",
+              "sha": "a4a7d48a579f6a54c73d4b3fadebb75b5135c447",
+              "size": 1054,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "060cbefea6c86fc3bef7db785237785d9a1b575e",
+              "size": 382,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "082f5abd35c3ea6cd4658e11b07d2ad56d29017f",
+              "size": 1804,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "five.py",
+              "sha": "b5092c6082ed20fbdfc1e19d02209f9f0f69a5a3",
+              "size": 1418,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "img",
+              "sha": "bfaa4a205b57b840fb47fceecd368b0034653cf8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "img/convoluted_profile.png",
+              "sha": "ccfe36fb487effd755df022a3cebfcc6e790a36d",
+              "size": 67600,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "img/readable_profile.png",
+              "sha": "f978eeed3c1ade425b8ee930cb084e273e53a21a",
+              "size": 74435,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "named_decorator.py",
+              "sha": "5128812c5a3998023b10af23b36b60921b7cea59",
+              "size": 2505,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pylintrc",
+              "sha": "b0891d53b5aba83a9dd37fde74368fe76fb921af",
+              "size": 428,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements-dev.txt",
+              "sha": "767e593fb6bef2f8d87a16ed30b8d9e9db156243",
+              "size": 62,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "14c07835a0f0df18ad06cfa5a7ef6ead74b37f42",
+              "size": 990,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "0dd7f2ed79a588934d883f99be4f6dd7c8c52d86",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/five_test.py",
+              "sha": "e897296fac3d93b7aa8d9486a0120df3001935da",
+              "size": 665,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/named_decorator_test.py",
+              "sha": "caaad11738a3c92c820ae81e048115af91e0bcd2",
+              "size": 2291,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "3e5d488bc9cee12159394ca5859d00a3237ad592",
+              "size": 589,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA5ZTc0OGUwOWE2MWIxZWU1YjU2NjIzYmI4NDMzYWE5NzMzOTU1ODdhCnBhcmVudCAzMzNlNGQ3NmFmOTAyZGYzNTM1N2Y2NTgxNDFmODEyMTE0ODljN2RkCmF1dGhvciBBcm5hdWQgQnJvdXNzZWF1IDxhYnJvdXNzZUB5ZWxwLmNvbT4gMTQ3MDA5NjI1NCAtMDcwMApjb21taXR0ZXIgQXJuYXVkIEJyb3Vzc2VhdSA8YWJyb3Vzc2VAeWVscC5jb20+IDE0NzAwOTYyNTQgLTA3MDAKCkZpeGVzIGEgYnVnIGludHJvZHVjZWQgaW4gMC4xLjAuCg==",
+      "receipt": {
+        "commit": {
+          "message": "Fixes a bug introduced in 0.1.0.\n",
+          "parents": [
+            {
+              "sha": "333e4d76af902df35357f658141f81211489c7dd"
+            }
+          ],
+          "sha": "d0bb2abee94b3ec794f143f0656145312ae62259",
+          "tree": {
+            "sha": "9e748e09a61b1ee5b56623bb8433aa973395587a"
+          }
+        },
+        "license": {
+          "path": "LICENSE.txt",
+          "sha256": "68b7961f81fd9d578355799b881c8b13c2a68d38dc3a0a47e50b381b98805ab3",
+          "spdx": "MIT",
+          "text": "Copyright (c) 2016 Yelp Inc.\n\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of\nthis software and associated documentation files (the \"Software\"), to deal in\nthe Software without restriction, including without limitation the rights to\nuse, copy, modify, merge, publish, distribute, sublicense, and/or sell copies\nof the Software, and to permit persons to whom the Software is furnished to do\nso, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "five.py": "46921e8f0de35770cf93ed7eea1faff31624f0e120dc6a1ee99cd4ac78f4a645",
+          "named_decorator.py": "a721f8386ceea79c246a6de5412cd348631d8b03f63b7ecfa54ef5c9de78c61b",
+          "setup.py": "0357dc79b35586eadadd830ffaa258803c41a3bfc9762a8a181b9cbbea281fee",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/five_test.py": "472e5e7e280770b8c685ccd2a055971dbce6423c2b88949e0cd312fb9c49b487",
+          "tests/named_decorator_test.py": "c9d1878a64c4cf20285a6b9f3f16930c41338e0ae8e1fdbad31dc2a9c4cf1721"
+        },
+        "tree": {
+          "sha": "9e748e09a61b1ee5b56623bb8433aa973395587a",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".coveragerc",
+              "sha": "5768d3dc7d0a8ce122af403214a96dc8c545f1be",
+              "size": 521,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "8afade9eab5ec634abe656992f2c1b15f522b487",
+              "size": 132,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "9af3c0e3f1d0ea766482bd6a86ebba570245469e",
+              "size": 222,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.md",
+              "sha": "7ed98f44433cc5edb1b3142ae9a8d944ea53c702",
+              "size": 352,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE.txt",
+              "sha": "a4a7d48a579f6a54c73d4b3fadebb75b5135c447",
+              "size": 1054,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "060cbefea6c86fc3bef7db785237785d9a1b575e",
+              "size": 382,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "082f5abd35c3ea6cd4658e11b07d2ad56d29017f",
+              "size": 1804,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "five.py",
+              "sha": "b5092c6082ed20fbdfc1e19d02209f9f0f69a5a3",
+              "size": 1418,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "img",
+              "sha": "bfaa4a205b57b840fb47fceecd368b0034653cf8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "img/convoluted_profile.png",
+              "sha": "ccfe36fb487effd755df022a3cebfcc6e790a36d",
+              "size": 67600,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "img/readable_profile.png",
+              "sha": "f978eeed3c1ade425b8ee930cb084e273e53a21a",
+              "size": 74435,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "named_decorator.py",
+              "sha": "71e062baf95e49c592101a392b56cc30665dd3a0",
+              "size": 2545,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pylintrc",
+              "sha": "b0891d53b5aba83a9dd37fde74368fe76fb921af",
+              "size": 428,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements-dev.txt",
+              "sha": "767e593fb6bef2f8d87a16ed30b8d9e9db156243",
+              "size": 62,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "858cda28eba2ff48ca934cae58b9a8f6b5bbfc68",
+              "size": 990,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "0dd7f2ed79a588934d883f99be4f6dd7c8c52d86",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/five_test.py",
+              "sha": "e897296fac3d93b7aa8d9486a0120df3001935da",
+              "size": 665,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/named_decorator_test.py",
+              "sha": "caaad11738a3c92c820ae81e048115af91e0bcd2",
+              "size": 2291,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "3e5d488bc9cee12159394ca5859d00a3237ad592",
+              "size": 589,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

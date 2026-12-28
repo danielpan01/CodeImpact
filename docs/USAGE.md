@@ -4,6 +4,31 @@ Detailed local setup, demo walkthroughs, GitHub PR analysis, and CLI examples.
 
 [Back to the project overview](../README.md)
 
+## Follow a Prism proof
+
+With `make dev` running, open [Compare experiments](http://127.0.0.1:5173/?compare).
+Use **Open comparison** with `web/tests/prism-call.json` or
+`web/tests/prism-cut.json`. Both are small, real offline exports. No study
+reconstruction is needed for these two examples. Keep the full test suite
+as the merge gate.
+
+To reproduce locally from pinned sources, use a new destination each time.
+The first run may take several minutes as it verifies previous studies.
+
+```sh
+make evaluate-prism
+make export-prism-comparison CASE=horizon_297 OUTPUT=reports/console.json
+make export-prism-comparison CASE=horizon_088 CANDIDATE=source BUDGET=5 OUTPUT=reports/bypass.json
+make explain-prism CASE=horizon_007 TEST=tests/test_dmr_methods.py::test_invalid_license_plate BINDINGS=tests/test_dmr_methods.py
+make compare-prism CASE=horizon_082
+```
+
+The first export follows a pytest parameter through a returned helper and
+a conditional console launch. The second shows why an original route was
+withdrawn. The explanation includes ordered import writes and their source
+owners. The final command reports a duplicate identity with no predictions.
+For exact research commands see [Prism](../datasets/prism-v1/README.md).
+
 ## Investigate an offline recommendation
 
 Run `make dev` and open [Compare experiments](http://127.0.0.1:5173/?compare).

@@ -1,0 +1,417 @@
+{
+  "change_url": "https://github.com/HeyFireHQ/llm-tool/commit/d5fb83d6cb7d94bc784bee2250c3594abaa255df",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test.py::TestDefinedFunction.test_call",
+        "tests/test.py::TestDefinedFunction.test_call_method",
+        "tests/test.py::TestGetTypeName.test_none",
+        "tests/test.py::TestGetTypeName.test_primitives",
+        "tests/test.py::TestGetTypeName.test_type_parsing_exception",
+        "tests/test.py::TestGetTypeName.test_typing_types",
+        "tests/test.py::TestGlobalToolConfig.test_default",
+        "tests/test.py::TestTool.test_best_case",
+        "tests/test.py::TestTool.test_default_val_in_desc",
+        "tests/test.py::TestTool.test_method",
+        "tests/test.py::TestTool.test_param_desc_exception",
+        "tests/test.py::TestTool.test_param_type_exception",
+        "tests/test.py::TestTool.test_return_desc_required_exception",
+        "tests/test.py::TestTool.test_return_type_required_exception"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 14,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test.py::TestDefinedFunction.test_call",
+        "tests/test.py::TestDefinedFunction.test_call_method",
+        "tests/test.py::TestGetTypeName.test_none",
+        "tests/test.py::TestGetTypeName.test_primitives",
+        "tests/test.py::TestGetTypeName.test_type_parsing_exception",
+        "tests/test.py::TestGetTypeName.test_typing_types",
+        "tests/test.py::TestGlobalToolConfig.test_default",
+        "tests/test.py::TestTool.test_best_case",
+        "tests/test.py::TestTool.test_default_val_in_desc",
+        "tests/test.py::TestTool.test_method",
+        "tests/test.py::TestTool.test_param_desc_exception",
+        "tests/test.py::TestTool.test_param_type_exception",
+        "tests/test.py::TestTool.test_return_desc_required_exception",
+        "tests/test.py::TestTool.test_return_type_required_exception"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 14,
+      "unparseable_files": []
+    }
+  },
+  "id": "prism_072",
+  "inputs": {
+    "base": {
+      "files": {
+        "python/llm_tool/__init__.py": "from .tool import * \n",
+        "python/llm_tool/tool.py": "from llm_tool import llm_tool\n\nimport inspect\nfrom dataclasses import dataclass\nfrom typing import Callable, Union, _BaseGenericAlias\n\n@dataclass\nclass GlobalToolConfig:\n    desc_required: bool = False\n    return_required: bool = False\n\nclass DocStringException(Exception):\n    def __init__(self, message: str):\n        super().__init__(message)\n\nclass TypeParsingException(Exception):\n    def __init__(self, message: str):\n        super().__init__(message)\n\nclass DefinedFunction():\n\n    def __init__(self, func, definition = {}, context = None) -> None:\n        \"\"\"\n        A function that has been defined in the llm_tool tool. \n        \"\"\"\n\n        self._func = func\n        self._definition = definition\n        self._context = context\n\n    def __call__(self, *args, **kwargs):\n        if self._context:\n            return self._func(self._context, *args, **kwargs)\n\n        return self._func(*args, **kwargs)\n\n    @property\n    def definition(self):\n        return self._definition\n\ndef get_type_name(type_: Union[type, _BaseGenericAlias, None]) -> str:\n    \n    # _BaseGenericAlias\n    if hasattr(type_, '_name'):\n        return type_._name\n    # implements __name__\n    elif hasattr(type_, '__name__'):\n        return type_.__name__\n    elif type_ is None:\n        return 'None'\n\n    raise TypeParsingException(f\"Failed to parse type: {type_}\")\n\ndef tool(context = None, desc_required: Union[bool, None] = None, return_required: Union[bool, None] = None) -> Callable[[Callable], DefinedFunction]:\n    desc_required = desc_required if desc_required is not None else GlobalToolConfig.desc_required\n    return_required = return_required if return_required is not None else GlobalToolConfig.return_required\n\n    def inner(func: Callable) -> DefinedFunction:\n        parsed = None\n        if func.__doc__:\n            parsed = llm_tool.parse_docstring(func.__doc__)\n\n        params = {\n            \"type\": \"object\",\n            \"properties\": {}\n        }\n\n        if func_params := inspect.signature(func).parameters:\n\n            for key, value in func_params.items():\n\n                if key == 'self':\n                    continue\n\n                param_anno: Union[type, _BaseGenericAlias, inspect._empty] = value.annotation\n                if param_anno is inspect._empty:\n                    raise DocStringException(f\"No type found for parameter `{key}` in function `{func.__name__}`\")\n\n                is_required: bool = value._default is inspect._empty \n\n                if desc_required and (not parsed or parsed.params.get(key, None) is None):\n                    raise DocStringException(f\"Parameter `{key}` description not found in docstring of `{func.__name__}` function signature.\")\n                \n                # param_anno: Union[type, _BaseGenericAlias]\n                params[\"properties\"][key] = {\n                    \"type\": get_type_name(param_anno),\n                    \"description\": parsed.params.get(key, \"\") if parsed else \"\",\n                }\n\n                # add required parameters\n                if not isinstance(params.get(\"required\", None), list): params[\"required\"] = [] \n                if is_required:\n                    params[\"required\"].append(key)\n                else:\n                    # add default value in description\n                    params[\"properties\"][key][\"description\"] += f\" Default Value: `{value._default}`\"\n        \n        else:\n            params = {}\n\n        description = \"\"\n        if parsed:\n            description += parsed.description if parsed.description else \"\" \n\n            if parsed.returns:\n                return_anno = inspect.signature(func).return_annotation    \n                # if a function returns None then return_anno is None instead of NoneType\n                \n                if return_anno is not inspect._empty:\n                    return_type = get_type_name(return_anno)\n                    description += f\"\\n\\nReturn Type: `{return_type}`\"\n\n                elif return_required:\n                    raise DocStringException(f\"Return type not found in function `{func.__name__}`.\")\n\n                description += f\"\\n\\nReturn Description: {parsed.returns}\"\n            elif return_required:\n                raise DocStringException(f\"Return description not found in docstring of `{func.__name__}` function signature.\")\n        elif return_required:\n            raise DocStringException(f\"Return description not found in docstring of `{func.__name__}` function signature.\")\n\n        out = {\n            \"type\": \"function\",\n            \"function\": {\n                \"name\": func.__name__,\n                \"description\": description,\n                \"parameters\": params,\n            }\n        }\n\n        func = DefinedFunction(func, out, context)\n        return func\n\n    return inner\n",
+        "tests/test.py": "#!/usr/bin/env python3\n\nimport unittest\nfrom typing import Dict, List, Union, Tuple\n\nfrom llm_tool import tool, GlobalToolConfig, DocStringException, DefinedFunction, get_type_name, TypeParsingException\n\nclass TestTool(unittest.TestCase):\n\n    maxDiff = None\n\n    def test_best_case(self):\n        @tool()\n        def test(a: str, b: int, c: Dict[str, str], d: List[bool], e: bool, f: float, g: List[Dict[str, str]], h: List[str] = [\"1\", \"2\", \"3\"]) -> Dict:\n            \"\"\"\n            This is a test function.\n            :param a: this is the description for a\n            :param b: this is the description for b\n            :param c: this is the description for c\n            :param d: this is the description for d\n            :param e: this is the description for e\n            :param f: this is the description for f\n            :param g: this is the description for g\n            :param h: this is the description for h\n\n            :return: this is the description for return\n            Example: this part should be included into the return description.\n            \"\"\"\n            pass\n\n        self.assertEqual(test.definition, {\n            'type': 'function',\n            'function': {\n                'name': 'test',\n                'description': 'This is a test function.\\n\\nReturn Type: `Dict`\\n\\nReturn Description: this is the description for return\\n            Example: this part should be included into the return description.',\n                'parameters': {\n                    'type': 'object',\n                    'properties': {\n                        'a': {\n                            'type': 'str',\n                            'description': 'this is the description for a',\n                        },\n                        'b': {\n                            'type': 'int',\n                            'description': 'this is the description for b',\n                        },\n                        'c': {\n                            'type': 'Dict',\n                            'description': 'this is the description for c',\n                        },\n                        'd': {\n                            'type': 'List',\n                            'description': 'this is the description for d',\n                        },\n                        'e': {\n                            'type': 'bool',\n                            'description': 'this is the description for e',\n                        },\n                        'f': {\n                            'type': 'float',\n                            'description': 'this is the description for f',\n                        },\n                        'g': {\n                            'type': 'List',\n                            'description': 'this is the description for g',\n                        },\n                        'h': {\n                            'type': 'List',\n                            'description': 'this is the description for h Default Value: `[\\'1\\', \\'2\\', \\'3\\']`',\n                        },\n                        # 'i': {\n                        #     'type': 'Union',\n                        #     'description': ' Default Value: `None`',\n                        # },\n\n                    },\n                    'required': ['a', 'b', 'c', 'd', 'e', 'f', 'g'],\n                }\n                }\n            })\n\n    def test_default_val_in_desc(self):\n        @tool()\n        def test(a: str = \"test\") -> None:\n            pass\n\n        self.assertTrue(\"Default Value: `test`\" in test.definition['function']['parameters']['properties']['a']['description'])\n\n    def test_param_type_exception(self):\n        def test(a: str, b) -> None:\n            pass\n\n        with self.assertRaisesRegex(DocStringException, \"No type found for parameter `[a-zA-Z\\d_]*` in function `[a-zA-Z\\d_]*`\"):\n            tool()(test)\n\n    def test_param_desc_exception(self):\n        def test(a: str) -> None:\n           pass\n\n        with self.assertRaisesRegex(DocStringException, \"Parameter `[a-zA-Z\\d_]*` description not found in docstring of `[a-zA-Z\\d_]*` function signature.\"):\n            tool(desc_required=True)(test)\n\n    def test_return_type_required_exception(self):\n        def test(a: str):\n            \"\"\"\n            :return: this is a return description\n            \"\"\"\n            pass\n\n        with self.assertRaisesRegex(DocStringException, \"Return type not found in function `[a-zA-Z\\d_]*`.\"):\n            tool(return_required=True)(test)\n\n    def test_return_desc_required_exception(self):\n        def test(a: str) -> int:\n            pass\n\n        with  self.assertRaisesRegex(DocStringException, \"Return description not found in docstring of `[a-zA-Z\\d_]*` function signature.\"):\n            tool(return_required=True)(test)\n\n    def test_method(self):\n        \n        class Test:\n\n            @tool()\n            def test(self, a: str, b: int = 2) -> List[Union[str, int]]:\n                '''\n                This is a test function.\n\n                :param a: this is the description for a\n                :param b: this is the description for b\n\n                :returns: this is the description for return\n                '''\n                return [a, b]\n\n        t = Test()\n        self.assertEqual(\n            t.test.definition,\n            {\n            'type': 'function',\n                'function': {\n                    'name': 'test',\n                    'description': 'This is a test function.\\n\\nReturn Type: `List`\\n\\nReturn Description: this is the description for return',\n                    'parameters': {\n                        'type': 'object',\n                        'properties': {\n                            'a': {\n                                'type': 'str',\n                                'description': 'this is the description for a',\n                            },\n                            'b': {\n                                'type': 'int',\n                                'description': 'this is the description for b Default Value: `2`',\n                            },\n                        },\n                        'required': ['a']\n                    }\n                }\n            }\n        )\n\n\nclass TestDefinedFunction(unittest.TestCase):\n    \n    def test_call(self):\n        def test(a: int, b: int) -> List[int]:\n            return [a, b]\n\n        definedFunction = DefinedFunction(test)\n        self.assertEqual(definedFunction(1, b=2), [1, 2])\n\n    def test_call_method(self):\n\n        class Test:\n            @tool(self)\n            def test(self, a: int) -> int:\n                return a\n\n        t = Test()\n        self.assertEqual(t.test(5), 5)\n\nclass TestGlobalToolConfig(unittest.TestCase):\n    def test_default(self):\n        self.assertEqual(GlobalToolConfig.desc_required, False)\n        self.assertEqual(GlobalToolConfig.return_required, False)\n\nclass TestGetTypeName(unittest.TestCase):\n    def test_primitives(self):\n        self.assertEqual(get_type_name(int), \"int\")\n        self.assertEqual(get_type_name(str), \"str\")\n        self.assertEqual(get_type_name(float), \"float\")\n        self.assertEqual(get_type_name(bool), \"bool\")\n\n    def test_typing_types(self):\n        self.assertEqual(get_type_name(List), \"List\")\n        self.assertEqual(get_type_name(Dict), \"Dict\")\n        self.assertEqual(get_type_name(Union), \"Union\")\n        self.assertEqual(get_type_name(Tuple), \"Tuple\")\n\n    def test_none(self):\n        self.assertEqual(get_type_name(None), \"None\")\n\n    def test_type_parsing_exception(self):\n        with self.assertRaisesRegex(TypeParsingException, \"Failed to parse type: 1\"):\n            get_type_name(1)\n\nif __name__ == '__main__':\n    unittest.main()\n\n"
+      }
+    },
+    "head": {
+      "files": {
+        "python/llm_tool/__init__.py": "from .tool import * \n",
+        "python/llm_tool/tool.py": "from llm_tool import llm_tool\n\nimport inspect\nfrom dataclasses import dataclass\nfrom typing import Callable, Union, _BaseGenericAlias\n\n@dataclass\nclass GlobalToolConfig:\n    desc_required: bool = False\n    return_required: bool = False\n\nclass DocStringException(Exception):\n    def __init__(self, message: str):\n        super().__init__(message)\n\nclass TypeParsingException(Exception):\n    def __init__(self, message: str):\n        super().__init__(message)\n\nclass DefinedFunction():\n\n    def __init__(self, func, definition = {}, context = None) -> None:\n        \"\"\"\n        A function that has been defined in the llm_tool tool. \n        \"\"\"\n\n        self._func = func\n        self._definition = definition\n        self._context = context\n\n    def __call__(self, *args, **kwargs):\n        if self._context:\n            return self._func(self._context, *args, **kwargs)\n\n        return self._func(*args, **kwargs)\n\n    @property\n    def definition(self):\n        return self._definition\n\ndef get_type_name(type_: Union[type, _BaseGenericAlias, None]) -> str:\n    \n    # _BaseGenericAlias\n    if type_ is str:\n        return 'string'\n    elif hasattr(type_, '_name'):\n        return type_._name\n    # implements __name__\n    elif hasattr(type_, '__name__'):\n        return type_.__name__\n    elif type_ is None:\n        return 'None'\n\n    raise TypeParsingException(f\"Failed to parse type: {type_}\")\n\ndef tool(context = None, desc_required: Union[bool, None] = None, return_required: Union[bool, None] = None) -> Callable[[Callable], DefinedFunction]:\n    desc_required = desc_required if desc_required is not None else GlobalToolConfig.desc_required\n    return_required = return_required if return_required is not None else GlobalToolConfig.return_required\n\n    def inner(func: Callable) -> DefinedFunction:\n        parsed = None\n        if func.__doc__:\n            parsed = llm_tool.parse_docstring(func.__doc__)\n\n        params = {\n            \"type\": \"object\",\n            \"properties\": {}\n        }\n\n        if func_params := inspect.signature(func).parameters:\n\n            for key, value in func_params.items():\n\n                if key == 'self':\n                    continue\n\n                param_anno: Union[type, _BaseGenericAlias, inspect._empty] = value.annotation\n                if param_anno is inspect._empty:\n                    raise DocStringException(f\"No type found for parameter `{key}` in function `{func.__name__}`\")\n\n                is_required: bool = value._default is inspect._empty \n\n                if desc_required and (not parsed or parsed.params.get(key, None) is None):\n                    raise DocStringException(f\"Parameter `{key}` description not found in docstring of `{func.__name__}` function signature.\")\n                \n                # param_anno: Union[type, _BaseGenericAlias]\n                params[\"properties\"][key] = {\n                    \"type\": get_type_name(param_anno),\n                    \"description\": parsed.params.get(key, \"\") if parsed else \"\",\n                }\n\n                # add required parameters\n                if not isinstance(params.get(\"required\", None), list): params[\"required\"] = [] \n                if is_required:\n                    params[\"required\"].append(key)\n                else:\n                    # add default value in description\n                    params[\"properties\"][key][\"description\"] += f\" Default Value: `{value._default}`\"\n        \n        else:\n            params = {}\n\n        description = \"\"\n        if parsed:\n            description += parsed.description if parsed.description else \"\" \n\n            if parsed.returns:\n                return_anno = inspect.signature(func).return_annotation    \n                # if a function returns None then return_anno is None instead of NoneType\n                \n                if return_anno is not inspect._empty:\n                    return_type = get_type_name(return_anno)\n                    description += f\"\\n\\nReturn Type: `{return_type}`\"\n\n                elif return_required:\n                    raise DocStringException(f\"Return type not found in function `{func.__name__}`.\")\n\n                description += f\"\\n\\nReturn Description: {parsed.returns}\"\n            elif return_required:\n                raise DocStringException(f\"Return description not found in docstring of `{func.__name__}` function signature.\")\n        elif return_required:\n            raise DocStringException(f\"Return description not found in docstring of `{func.__name__}` function signature.\")\n\n        out = {\n            \"type\": \"function\",\n            \"function\": {\n                \"name\": func.__name__,\n                \"description\": description,\n                \"parameters\": params,\n            }\n        }\n\n        func = DefinedFunction(func, out, context)\n        return func\n\n    return inner\n",
+        "tests/test.py": "#!/usr/bin/env python3\n\nimport unittest\nfrom typing import Dict, List, Union, Tuple\n\nfrom llm_tool import tool, GlobalToolConfig, DocStringException, DefinedFunction, get_type_name, TypeParsingException\n\nclass TestTool(unittest.TestCase):\n\n    maxDiff = None\n\n    def test_best_case(self):\n        @tool()\n        def test(a: str, b: int, c: Dict[str, str], d: List[bool], e: bool, f: float, g: List[Dict[str, str]], h: List[str] = [\"1\", \"2\", \"3\"]) -> Dict:\n            \"\"\"\n            This is a test function.\n            :param a: this is the description for a\n            :param b: this is the description for b\n            :param c: this is the description for c\n            :param d: this is the description for d\n            :param e: this is the description for e\n            :param f: this is the description for f\n            :param g: this is the description for g\n            :param h: this is the description for h\n\n            :return: this is the description for return\n            Example: this part should be included into the return description.\n            \"\"\"\n            pass\n\n        self.assertEqual(test.definition, {\n            'type': 'function',\n            'function': {\n                'name': 'test',\n                'description': 'This is a test function.\\n\\nReturn Type: `Dict`\\n\\nReturn Description: this is the description for return\\n            Example: this part should be included into the return description.',\n                'parameters': {\n                    'type': 'object',\n                    'properties': {\n                        'a': {\n                            'type': 'string',\n                            'description': 'this is the description for a',\n                        },\n                        'b': {\n                            'type': 'int',\n                            'description': 'this is the description for b',\n                        },\n                        'c': {\n                            'type': 'Dict',\n                            'description': 'this is the description for c',\n                        },\n                        'd': {\n                            'type': 'List',\n                            'description': 'this is the description for d',\n                        },\n                        'e': {\n                            'type': 'bool',\n                            'description': 'this is the description for e',\n                        },\n                        'f': {\n                            'type': 'float',\n                            'description': 'this is the description for f',\n                        },\n                        'g': {\n                            'type': 'List',\n                            'description': 'this is the description for g',\n                        },\n                        'h': {\n                            'type': 'List',\n                            'description': 'this is the description for h Default Value: `[\\'1\\', \\'2\\', \\'3\\']`',\n                        },\n                        # 'i': {\n                        #     'type': 'Union',\n                        #     'description': ' Default Value: `None`',\n                        # },\n\n                    },\n                    'required': ['a', 'b', 'c', 'd', 'e', 'f', 'g'],\n                }\n                }\n            })\n\n    def test_default_val_in_desc(self):\n        @tool()\n        def test(a: str = \"test\") -> None:\n            pass\n\n        self.assertTrue(\"Default Value: `test`\" in test.definition['function']['parameters']['properties']['a']['description'])\n\n    def test_param_type_exception(self):\n        def test(a: str, b) -> None:\n            pass\n\n        with self.assertRaisesRegex(DocStringException, \"No type found for parameter `[a-zA-Z\\d_]*` in function `[a-zA-Z\\d_]*`\"):\n            tool()(test)\n\n    def test_param_desc_exception(self):\n        def test(a: str) -> None:\n           pass\n\n        with self.assertRaisesRegex(DocStringException, \"Parameter `[a-zA-Z\\d_]*` description not found in docstring of `[a-zA-Z\\d_]*` function signature.\"):\n            tool(desc_required=True)(test)\n\n    def test_return_type_required_exception(self):\n        def test(a: str):\n            \"\"\"\n            :return: this is a return description\n            \"\"\"\n            pass\n\n        with self.assertRaisesRegex(DocStringException, \"Return type not found in function `[a-zA-Z\\d_]*`.\"):\n            tool(return_required=True)(test)\n\n    def test_return_desc_required_exception(self):\n        def test(a: str) -> int:\n            pass\n\n        with  self.assertRaisesRegex(DocStringException, \"Return description not found in docstring of `[a-zA-Z\\d_]*` function signature.\"):\n            tool(return_required=True)(test)\n\n    def test_method(self):\n        \n        class Test:\n\n            @tool()\n            def test(self, a: str, b: int = 2) -> List[Union[str, int]]:\n                '''\n                This is a test function.\n\n                :param a: this is the description for a\n                :param b: this is the description for b\n\n                :returns: this is the description for return\n                '''\n                return [a, b]\n\n        t = Test()\n        self.assertEqual(\n            t.test.definition,\n            {\n            'type': 'function',\n                'function': {\n                    'name': 'test',\n                    'description': 'This is a test function.\\n\\nReturn Type: `List`\\n\\nReturn Description: this is the description for return',\n                    'parameters': {\n                        'type': 'object',\n                        'properties': {\n                            'a': {\n                                'type': 'string',\n                                'description': 'this is the description for a',\n                            },\n                            'b': {\n                                'type': 'int',\n                                'description': 'this is the description for b Default Value: `2`',\n                            },\n                        },\n                        'required': ['a']\n                    }\n                }\n            }\n        )\n\n\nclass TestDefinedFunction(unittest.TestCase):\n    \n    def test_call(self):\n        def test(a: int, b: int) -> List[int]:\n            return [a, b]\n\n        definedFunction = DefinedFunction(test)\n        self.assertEqual(definedFunction(1, b=2), [1, 2])\n\n    def test_call_method(self):\n\n        class Test:\n            @tool(self)\n            def test(self, a: int) -> int:\n                return a\n\n        t = Test()\n        self.assertEqual(t.test(5), 5)\n\nclass TestGlobalToolConfig(unittest.TestCase):\n    def test_default(self):\n        self.assertEqual(GlobalToolConfig.desc_required, False)\n        self.assertEqual(GlobalToolConfig.return_required, False)\n\nclass TestGetTypeName(unittest.TestCase):\n    def test_primitives(self):\n        self.assertEqual(get_type_name(int), \"int\")\n        self.assertEqual(get_type_name(str), \"string\")\n        self.assertEqual(get_type_name(float), \"float\")\n        self.assertEqual(get_type_name(bool), \"bool\")\n\n    def test_typing_types(self):\n        self.assertEqual(get_type_name(List), \"List\")\n        self.assertEqual(get_type_name(Dict), \"Dict\")\n        self.assertEqual(get_type_name(Union), \"Union\")\n        self.assertEqual(get_type_name(Tuple), \"Tuple\")\n\n    def test_none(self):\n        self.assertEqual(get_type_name(None), \"None\")\n\n    def test_type_parsing_exception(self):\n        with self.assertRaisesRegex(TypeParsingException, \"Failed to parse type: 1\"):\n            get_type_name(1)\n\nif __name__ == '__main__':\n    unittest.main()\n\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "HeyFireHQ/llm-tool",
+  "repository_url": "https://github.com/HeyFireHQ/llm-tool",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[build-system]\nrequires = [\"maturin>=1.7,<2.0\"]\nbuild-backend = \"maturin\"\n\n[project]\nname = \"llm-tool\"\nrequires-python = \">=3.9\"\nclassifiers = [\n    \"Programming Language :: Rust\",\n    \"Programming Language :: Python :: Implementation :: CPython\",\n    \"Programming Language :: Python :: Implementation :: PyPy\",\n]\ndynamic = [\"version\"]\n[tool.maturin]\npython-source = \"python\"\nmodule-name = \"llm_tool.llm_tool\"\nfeatures = [\"pyo3/extension-module\"]\n",
+      "requirements.txt": "maturin==1.7.1\ntomli==2.0.1\n"
+    },
+    "head": {
+      "pyproject.toml": "[build-system]\nrequires = [\"maturin>=1.7,<2.0\"]\nbuild-backend = \"maturin\"\n\n[project]\nname = \"llm-tool\"\nrequires-python = \">=3.9\"\nclassifiers = [\n    \"Programming Language :: Rust\",\n    \"Programming Language :: Python :: Implementation :: CPython\",\n    \"Programming Language :: Python :: Implementation :: PyPy\",\n]\ndynamic = [\"version\"]\n[tool.maturin]\npython-source = \"python\"\nmodule-name = \"llm_tool.llm_tool\"\nfeatures = [\"pyo3/extension-module\"]\n",
+      "requirements.txt": "maturin==1.7.1\ntomli==2.0.1\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA1YWJiY2I5ZmRkNWUwNzYyN2EwNTgwNWU3NmY1OWNiZWI1MDQ0YTVkCnBhcmVudCA4ODc5MjNhNzFmZjg4YTljN2JmZWE0MWE5ZWJhMTIwNjg5Nzc0ZDc3CmF1dGhvciB5aWFubmlzaGEgPGhhZGppeWlhbm5pcy4zQGdtYWlsLmNvbT4gMTczMDAwNzEzOCArMDIwMApjb21taXR0ZXIgeWlhbm5pc2hhIDxoYWRqaXlpYW5uaXMuM0BnbWFpbC5jb20+IDE3NDg0NDcyNTEgKzAzMDAKClVwZGF0ZSB2ZXJzaW9uIG51bWJlciBmb3IgcmVsZWFzZQo=",
+      "receipt": {
+        "commit": {
+          "message": "Update version number for release\n",
+          "parents": [
+            {
+              "sha": "887923a71ff88a9c7bfea41a9eba120689774d77"
+            }
+          ],
+          "sha": "90acc4c6d59736f95deeb000408cac7f3ef0005b",
+          "tree": {
+            "sha": "5abbcb9fdd5e07627a05805e76f59cbeb5044a5d"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "ab1854a719aa2dd53e485b2536b9af91f6912d3b8192d3a0e63d43eb03851e7b",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2024 Yiannis Hadjiyianni\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "python/llm_tool/__init__.py": "337f5d5207c7bd3baaeeac07eef5dc11e5c6309ccb35d99bd8b17f8533497ef8",
+          "python/llm_tool/tool.py": "638190701ad73891ca07de22a07eef2a1ba8312d80cbee4a314063407f61b16a",
+          "tests/test.py": "74d8524d23c08a82c38df0b9afe093fab73a801adb69e2292545d522b1d17507"
+        },
+        "tree": {
+          "sha": "5abbcb9fdd5e07627a05805e76f59cbeb5044a5d",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "10bb373dc1c2bedf77ab539aacd41391112fb602",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "f66d6bb589f9a528d838c584aa3cd1c885595f47",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/CI.yml",
+              "sha": "a4c4c30e3db9242124b738bfda234f147957db1c",
+              "size": 4405,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "c8f044299db349ac25f6c879e789b07fff045e5c",
+              "size": 686,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Cargo.lock",
+              "sha": "bfc08d16e08ee4245194397558f2981893b18cde",
+              "size": 5609,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Cargo.toml",
+              "sha": "11a318d00deb9754db477e9ab2fd12a6d4e3b821",
+              "size": 266,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "5efee68a5d886ac78650a89551cc841f82166a94",
+              "size": 1076,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "a19c15a2fb3709d5a879b38e476d51ed52f59985",
+              "size": 6394,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "justfile",
+              "sha": "2a59c834566b1570e94132689f8f96f4d4acb4fa",
+              "size": 125,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "71d104fd283d14182ce5a97f4095df9372f8c7d5",
+              "size": 447,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "python",
+              "sha": "46252cdd0fc444adec9bd3d58827e77e8ac55f75",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "python/llm_tool",
+              "sha": "a3e58968a2eebea6c393cd2513a9c55da5d8b9ea",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "python/llm_tool/__init__.py",
+              "sha": "721f2bd8e3f05e470d9847c78ee9c190ea3613bf",
+              "size": 21,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "python/llm_tool/tool.py",
+              "sha": "92e09abcc45ab698472909ccd8343a852689862c",
+              "size": 4794,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "33a9800a2500d2a7b2438ae109029e3c6ae60c52",
+              "size": 28,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "a1a979d9e9ce625151a813b2f80d6188cc382857",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/lib.rs",
+              "sha": "9b827e506bdc0bf6d1eb7defbd3978f98fb3374e",
+              "size": 7353,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "fabcf24707b6eb24e53a1edcfdbebedf499e2b9c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100755",
+              "path": "tests/test.py",
+              "sha": "4fb4d03ef9b21b5f874a7b221218fee34f4f197f",
+              "size": 7682,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA5NmJhZjNlNjIzYjFkMmZkZGUzOTQ0NjIzMjg0OTU4ODRkY2Q0MGUyCnBhcmVudCA5MGFjYzRjNmQ1OTczNmY5NWRlZWIwMDA0MDhjYWM3ZjNlZjAwMDViCmF1dGhvciB5aWFubmlzaGEgPGhhZGppeWlhbm5pcy4zQGdtYWlsLmNvbT4gMTc0ODQ0NzIxNiArMDMwMApjb21taXR0ZXIgeWlhbm5pc2hhIDxoYWRqaXlpYW5uaXMuM0BnbWFpbC5jb20+IDE3NDg0NDcyNTEgKzAzMDAKCkNoYW5nZSAgdG8K",
+      "receipt": {
+        "commit": {
+          "message": "Change  to\n",
+          "parents": [
+            {
+              "sha": "90acc4c6d59736f95deeb000408cac7f3ef0005b"
+            }
+          ],
+          "sha": "d5fb83d6cb7d94bc784bee2250c3594abaa255df",
+          "tree": {
+            "sha": "96baf3e623b1d2fdde394462328495884dcd40e2"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "ab1854a719aa2dd53e485b2536b9af91f6912d3b8192d3a0e63d43eb03851e7b",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2024 Yiannis Hadjiyianni\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "python/llm_tool/__init__.py": "337f5d5207c7bd3baaeeac07eef5dc11e5c6309ccb35d99bd8b17f8533497ef8",
+          "python/llm_tool/tool.py": "3c7de22ec7b24f9eef5384f7fb8f7f618954872b08e70c5c438c3cf2e98e19a5",
+          "tests/test.py": "7c628b15c23643a4fa681f854223a75acdd1738a401f7863b34edbdbe938ccd9"
+        },
+        "tree": {
+          "sha": "96baf3e623b1d2fdde394462328495884dcd40e2",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "10bb373dc1c2bedf77ab539aacd41391112fb602",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "f66d6bb589f9a528d838c584aa3cd1c885595f47",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/CI.yml",
+              "sha": "a4c4c30e3db9242124b738bfda234f147957db1c",
+              "size": 4405,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "c8f044299db349ac25f6c879e789b07fff045e5c",
+              "size": 686,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Cargo.lock",
+              "sha": "bfc08d16e08ee4245194397558f2981893b18cde",
+              "size": 5609,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Cargo.toml",
+              "sha": "11a318d00deb9754db477e9ab2fd12a6d4e3b821",
+              "size": 266,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "5efee68a5d886ac78650a89551cc841f82166a94",
+              "size": 1076,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "a19c15a2fb3709d5a879b38e476d51ed52f59985",
+              "size": 6394,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "justfile",
+              "sha": "2a59c834566b1570e94132689f8f96f4d4acb4fa",
+              "size": 125,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "71d104fd283d14182ce5a97f4095df9372f8c7d5",
+              "size": 447,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "python",
+              "sha": "acd6c2596479a5a2d83ab1ff44ed72369508c30b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "python/llm_tool",
+              "sha": "47b2d9975c69bcdb9b2f689b3097d4d446a322d0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "python/llm_tool/__init__.py",
+              "sha": "721f2bd8e3f05e470d9847c78ee9c190ea3613bf",
+              "size": 21,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "python/llm_tool/tool.py",
+              "sha": "ef7cf5bb5fac4ea964ba9baf7ac049c41b76661d",
+              "size": 4841,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "33a9800a2500d2a7b2438ae109029e3c6ae60c52",
+              "size": 28,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "a1a979d9e9ce625151a813b2f80d6188cc382857",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/lib.rs",
+              "sha": "9b827e506bdc0bf6d1eb7defbd3978f98fb3374e",
+              "size": 7353,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "ac74674eccc2d83db3f5b44b2402d752afb2b9b9",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100755",
+              "path": "tests/test.py",
+              "sha": "f7c506720219dca30adfd19abda9bfa4270e1d06",
+              "size": 7691,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

@@ -1,0 +1,293 @@
+{
+  "change_url": "https://github.com/robhowley/lambda-warmer-py/commit/870651c49ea8db9422e17da9e6d48d67f4d2c1f1",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_warmer.py::TestWarmerFanOut.test_event_key_renaming",
+        "tests/test_warmer.py::TestWarmerFanOut.test_fan_out_call_does_not_fan_out_more",
+        "tests/test_warmer.py::TestWarmerFanOut.test_if_not_warmer_do_not_bother",
+        "tests/test_warmer.py::TestWarmerFanOut.test_logging_current_state",
+        "tests/test_warmer.py::TestWarmerFanOut.test_warmer_fan_out"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 5,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_warmer.py::TestWarmerFanOut.test_event_key_renaming",
+        "tests/test_warmer.py::TestWarmerFanOut.test_fan_out_call_does_not_fan_out_more",
+        "tests/test_warmer.py::TestWarmerFanOut.test_if_not_warmer_do_not_bother",
+        "tests/test_warmer.py::TestWarmerFanOut.test_logging_current_state",
+        "tests/test_warmer.py::TestWarmerFanOut.test_warmer_fan_out"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 5,
+      "unparseable_files": []
+    }
+  },
+  "id": "prism_320",
+  "inputs": {
+    "base": {
+      "files": {
+        "lambdawarmer/__init__.py": "\nimport os\nimport json\nimport time\nimport boto3\nimport logging\nimport functools\n\n\nwarmer_logger = logging.getLogger(__name__)\n\n\nLAMBDA_INFO = {\n    'is_warm': False,\n    'function_name': os.getenv('AWS_LAMBDA_FUNCTION_NAME', 'FAILED_TO_RETRIEVE_LAMBDA_NAME'),\n    'function_version': os.getenv('AWS_LAMBDA_FUNCTION_VERSION', 'FAILED_TO_RETRIEVE_LAMBDA_VERSION'),\n}\n\n\ndef warmer(flag='warmer', concurrency='concurrency', delay=75, send_metric=False, **decorator_kwargs):\n\n    config = dict(flag=flag, concurrency=concurrency, delay=delay, send_metric=send_metric)\n\n    # should only really be used in unittests w fake client\n    get_client = decorator_kwargs.pop('get_client', None) or boto3.client\n    logger = decorator_kwargs.pop('logger', None)\n\n    def decorator(f):\n        @functools.wraps(f)\n        def wrapped_func(event, context, *args, **kwargs):\n\n            execution_info = dict(\n                instance_id=context.aws_request_id,\n                is_warmer_invocation=event.get(flag) or False,\n                **LAMBDA_INFO\n            )\n\n            log_current_state(\n                send_metric,\n                cloudwatch_client=get_client('cloudwatch'),\n                logger=logger,\n                **execution_info\n            )\n\n            LAMBDA_INFO['is_warm'] = True\n\n            if execution_info['is_warmer_invocation']:\n                lambda_client = get_client('lambda')\n                warmer_fan_out(event, config=config, lambda_client=lambda_client, logger=logger, **execution_info)\n            else:\n                return f(event, context, *args, **kwargs)\n\n        return wrapped_func\n    return decorator\n\n\ndef log_current_state(send_metric, logger=None, cloudwatch_client=None, **execution_info):\n    logger = logger or warmer_logger\n    logger.info(execution_info)\n\n    if send_metric:\n        cloudwatch_client = cloudwatch_client or boto3.client('cloudwatch')\n        cloudwatch_client.put_metric_data(\n            Namespace='LambdaWarmer',\n            MetricData=[dict(\n                MetricName='WarmStart' if execution_info['is_warm'] else 'ColdStart',\n                Dimensions=[dict(Name='By Function Name', Value=execution_info['function_name'])],\n                Unit='None',\n                Value=1\n            )]\n        )\n\n\ndef warmer_fan_out(event, config=None, lambda_client=None, logger=None, **execution_info):\n\n    logger = logger or warmer_logger\n\n    concurrency = max(event.get(config['concurrency']) or 1, 1)\n    invoke_count = event.get('__WARMER_INVOCATION__') or 1\n    invoke_total = event.get('__WARMER_CONCURRENCY__') or concurrency\n    correlation_id = event.get('__WARMER_CORRELATION_ID__') or execution_info['instance_id']\n\n    logger.info(dict(\n        action='warmer',\n        correlation_id=correlation_id,\n        count=invoke_count,\n        concurrency=invoke_total,\n        **execution_info\n    ))\n\n    if concurrency > 1:\n        _perform_fan_out_warm_up_calls(config, correlation_id, concurrency, lambda_client, logger)\n    elif invoke_count > 1:\n        time.sleep(config['delay'] / 1000.0)        # without delay, you might just get a reused container\n\n\ndef _perform_fan_out_warm_up_calls(config, correlation_id, concurrency, lambda_client, logger):\n    lambda_client = lambda_client or boto3.client('lambda')\n\n    base_payload = {\n        config['flag']: True,\n        '__WARMER_CONCURRENCY__': concurrency,\n        '__WARMER_CORRELATION_ID__': correlation_id\n    }\n\n    for i in range(1, concurrency):\n        try:\n            lambda_client.invoke(\n                FunctionName='{function_name}:{function_version}'.format(**LAMBDA_INFO),\n                InvocationType='Event' if i < concurrency - 1 else 'RequestResponse',\n                Payload=json.dumps(dict(base_payload, __WARMER_INVOCATION__=(i + 1)))\n            )\n        except Exception as e:\n            logger.info('Failed to invoke {} during warm up fan out'.format(LAMBDA_INFO['function_name']))\n",
+        "lambdawarmer/fakes.py": "\nfrom collections import namedtuple\n\n\nclass FakeLogger(object):\n    def __init__(self):\n        self.kept_logs = []\n\n    def info(self, s):\n        self.kept_logs.append(s)\n\n\nclass FakeLambdaClient(object):\n    def __init__(self):\n        self.calls = []\n\n    def invoke(self, FunctionName, InvocationType, Payload=None):\n        assert FunctionName is not None and InvocationType in ['Event', 'RequestResponse', 'DryRun']\n        self.calls.append(dict(function_name=FunctionName, invoke_type=InvocationType, payload=Payload))\n\n\nclass FakeCloudwatchClient(object):\n    def __init__(self):\n        self.calls = []\n\n    def put_metric_data(self, Namespace, MetricData, **kwargs):\n        assert Namespace is not None and MetricData\n        self.calls.append(dict(Namespace=Namespace, MetricData=MetricData, **kwargs))\n\n\n_lambda_client, _cloudwatch_client = FakeLambdaClient(), FakeCloudwatchClient()\n\n\ndef get_client(s):\n    return {'lambda': _lambda_client, 'cloudwatch': _cloudwatch_client}.get(s)\n\n\ndef get_context(req_id='123'):\n    return namedtuple('Context', 'aws_request_id')(req_id)\n",
+        "setup.py": "import setuptools\n\nwith open('README.md', 'r') as fh:\n    long_description = fh.read()\n\nsetuptools.setup(\n    name='lambda-warmer-py',\n    version='0.4.0',\n    author='Rob Howley',\n    author_email='howley.robert@gmail.com',\n    description='keep lambdas warm and monitor cold starts with a simple decorator',\n    long_description=long_description,\n    long_description_content_type='text/markdown',\n    url='https://github.com/robhowley/lambda-warmer-py',\n    packages=setuptools.find_packages(),\n    classifiers=[\n        'Programming Language :: Python :: 3',\n        'Programming Language :: Python :: 2',\n        'License :: OSI Approved :: MIT License',\n        'Operating System :: OS Independent',\n    ]\n)\n",
+        "tests/__init__.py": "",
+        "tests/test_warmer.py": "import json\nimport unittest\nfrom lambdawarmer import warmer\nfrom lambdawarmer.fakes import get_context, get_client\n\n\nclass TestWarmerFanOut(unittest.TestCase):\n    def setUp(self):\n        from lambdawarmer import LAMBDA_INFO\n        from lambdawarmer.fakes import FakeLogger\n\n        self.lambda_client, self.logger = get_client('lambda'), FakeLogger()\n\n        self.warmer_invocation_event = dict(warmer=True, concurrency=3)\n\n        self.to_invoke_call = lambda inv_num, inv_type='Event': {\n            'function_name': 'FAILED_TO_RETRIEVE_LAMBDA_NAME:FAILED_TO_RETRIEVE_LAMBDA_VERSION',\n            'invoke_type': inv_type,\n            'payload': {\n                '__WARMER_CORRELATION_ID__': '123',\n                'warmer': True,\n                '__WARMER_CONCURRENCY__': self.warmer_invocation_event['concurrency'],\n                '__WARMER_INVOCATION__': inv_num\n            }\n        }\n\n        self.to_metric = lambda metric_name: dict(\n            Namespace='LambdaWarmer',\n            MetricData=[dict(\n                MetricName=metric_name,\n                Dimensions=[dict(Name='By Function Name', Value='FAILED_TO_RETRIEVE_LAMBDA_NAME')],\n                Unit='None',\n                Value=1\n            )]\n        )\n\n        self.lambda_return_value = 'return-val'\n\n        @warmer(get_client=get_client, logger=self.logger)\n        def dummy_lambda(event, context):\n            return self.lambda_return_value\n\n        self.decorared_dummy_lambda = dummy_lambda\n\n        LAMBDA_INFO['is_warm'] = False\n\n    def test_warmer_fan_out(self):\n        from lambdawarmer import LAMBDA_INFO\n\n        self.assertFalse(LAMBDA_INFO['is_warm'])\n\n        lambda_return_val = self.decorared_dummy_lambda(self.warmer_invocation_event, get_context())\n\n        self.assertIsNone(lambda_return_val)\n        self.assertTrue(LAMBDA_INFO['is_warm'])\n\n        self.assertDictEqual(\n            self.logger.kept_logs[1],\n            {\n                'action': 'warmer',\n                'is_warmer_invocation': True,\n                'concurrency': self.warmer_invocation_event['concurrency'],\n                'correlation_id': '123',\n                'count': 1,\n                'function_name': 'FAILED_TO_RETRIEVE_LAMBDA_NAME',\n                'function_version': 'FAILED_TO_RETRIEVE_LAMBDA_VERSION',\n                'instance_id': '123',\n                'is_warm': False\n            }\n        )\n\n        [c.update(payload=json.loads(c['payload'])) for c in self.lambda_client.calls]\n\n        self.assertListEqual(\n            self.lambda_client.calls,\n            [self.to_invoke_call(2), self.to_invoke_call(3, inv_type='RequestResponse')]\n        )\n\n    def test_if_not_warmer_do_not_bother(self):\n        lambda_return_val = self.decorared_dummy_lambda({}, get_context())\n        self.assertEqual(lambda_return_val, self.lambda_return_value)\n        self.assertTrue(len(self.logger.kept_logs) == 1)\n        self.assertTrue(len(self.lambda_client.calls) == 0)\n\n    def test_fan_out_call_does_not_fan_out_more(self):\n        invoke_call = self.to_invoke_call(2)\n        self.decorared_dummy_lambda(invoke_call['payload'], get_context())\n        self.assertTrue(len(self.logger.kept_logs) == 2)\n        self.assertTrue(len(self.lambda_client.calls) == 0)\n\n    def test_event_key_renaming(self):\n        from lambdawarmer import LAMBDA_INFO\n\n        @warmer(warmer='not_w', concurrency='not_c', get_client=get_client, logger=self.logger)\n        def dummy_lambda(event, context):\n            pass\n\n        self.assertFalse(LAMBDA_INFO['is_warm'])\n\n        dummy_lambda(dict(not_w=True, not_c=2), get_context())\n\n        self.assertTrue(LAMBDA_INFO['is_warm'])\n\n    def test_logging_current_state(self):\n\n        @warmer(send_metric=True, get_client=get_client, logger=self.logger)\n        def dummy_lambda(event, context):\n            pass\n\n        fake_cw = get_client('cloudwatch')\n\n        dummy_lambda({}, get_context())\n        self.assertDictEqual(fake_cw.calls[0], self.to_metric('ColdStart'))\n        self.assertFalse(self.logger.kept_logs[0]['is_warm'])\n\n        dummy_lambda({}, get_context())\n        self.assertDictEqual(fake_cw.calls[1], self.to_metric('WarmStart'))\n        self.assertTrue(self.logger.kept_logs[1]['is_warm'])\n\n        self.assertTrue(len(fake_cw.calls) == 2)\n\n\nif __name__ == '__main__':\n    unittest.main()\n"
+      }
+    },
+    "head": {
+      "files": {
+        "lambdawarmer/__init__.py": "\nimport os\nimport json\nimport time\nimport boto3\nimport logging\nimport functools\n\n\nwarmer_logger = logging.getLogger(__name__)\n\n\nLAMBDA_INFO = {\n    'is_warm': False,\n    'function_name': os.getenv('AWS_LAMBDA_FUNCTION_NAME', 'FAILED_TO_RETRIEVE_LAMBDA_NAME'),\n    'function_version': os.getenv('AWS_LAMBDA_FUNCTION_VERSION', 'FAILED_TO_RETRIEVE_LAMBDA_VERSION'),\n}\n\n\ndef warmer(flag='warmer', concurrency='concurrency', delay=75, send_metric=False, **decorator_kwargs):\n\n    config = dict(flag=flag, concurrency=concurrency, delay=delay, send_metric=send_metric)\n\n    # should only really be used in unittests w fake client\n    get_client = decorator_kwargs.pop('get_client', None) or boto3.client\n    logger = decorator_kwargs.pop('logger', None)\n\n    def decorator(f):\n        @functools.wraps(f)\n        def wrapped_func(event, context, *args, **kwargs):\n\n            execution_info = dict(\n                instance_id=context.aws_request_id,\n                is_warmer_invocation=event.get(flag) or False,\n                **LAMBDA_INFO\n            )\n\n            log_current_state(\n                send_metric,\n                cloudwatch_client=get_client('cloudwatch'),\n                logger=logger,\n                **execution_info\n            )\n\n            LAMBDA_INFO['is_warm'] = True\n\n            if execution_info['is_warmer_invocation']:\n                lambda_client = get_client('lambda')\n                warmer_fan_out(event, config=config, lambda_client=lambda_client, logger=logger, **execution_info)\n            else:\n                return f(event, context, *args, **kwargs)\n\n        return wrapped_func\n    return decorator\n\n\ndef log_current_state(send_metric, logger=None, cloudwatch_client=None, **execution_info):\n    logger = logger or warmer_logger\n    logger.info(execution_info)\n\n    if send_metric:\n        cloudwatch_client = cloudwatch_client or boto3.client('cloudwatch')\n        cloudwatch_client.put_metric_data(\n            Namespace='LambdaWarmer',\n            MetricData=[dict(\n                MetricName='WarmStart' if execution_info['is_warm'] else 'ColdStart',\n                Dimensions=[dict(Name='By Function Name', Value=execution_info['function_name'])],\n                Unit='None',\n                Value=1\n            )]\n        )\n\n\ndef warmer_fan_out(event, config=None, lambda_client=None, logger=None, **execution_info):\n\n    logger = logger or warmer_logger\n\n    concurrency = max(event.get(config['concurrency']) or 1, 1)\n    invoke_count = event.get('__WARMER_INVOCATION__') or 1\n    invoke_total = event.get('__WARMER_CONCURRENCY__') or concurrency\n    correlation_id = event.get('__WARMER_CORRELATION_ID__') or execution_info['instance_id']\n\n    logger.info(dict(\n        action='warmer',\n        correlation_id=correlation_id,\n        count=invoke_count,\n        concurrency=invoke_total,\n        **execution_info\n    ))\n\n    if concurrency > 1:\n        _perform_fan_out_warm_up_calls(config, correlation_id, concurrency, lambda_client, logger)\n    elif invoke_count > 1:\n        time.sleep(config['delay'] / 1000.0)        # without delay, you might just get a reused container\n\n\ndef _perform_fan_out_warm_up_calls(config, correlation_id, concurrency, lambda_client, logger):\n    lambda_client = lambda_client or boto3.client('lambda')\n\n    function_name = '{function_name}:{function_version}'.format(**LAMBDA_INFO)\n    base_payload = {\n        config['flag']: True,\n        '__WARMER_CONCURRENCY__': concurrency,\n        '__WARMER_CORRELATION_ID__': correlation_id\n    }\n\n    for i in range(1, concurrency):\n        try:\n            invocation_payload = json.dumps(dict(base_payload, __WARMER_INVOCATION__=(i + 1)))\n            lambda_client.invoke(\n                FunctionName=function_name,\n                InvocationType='Event' if i < concurrency - 1 else 'RequestResponse',\n                Payload=invocation_payload\n            )\n        except Exception as e:\n            logger.error(\n                'Failed to invoke \"{}\" with event \"{}\" during warm up fan out. Error: \"{}\"'.format(\n                    function_name,\n                    invocation_payload,\n                    str(e)\n                )\n            )\n",
+        "lambdawarmer/fakes.py": "\nfrom collections import namedtuple\n\n\nclass FakeLogger(object):\n    def __init__(self):\n        self.kept_logs = []\n\n    def info(self, s):\n        self.kept_logs.append(s)\n\n\nclass FakeLambdaClient(object):\n    def __init__(self):\n        self.calls = []\n\n    def invoke(self, FunctionName, InvocationType, Payload=None):\n        assert FunctionName is not None and InvocationType in ['Event', 'RequestResponse', 'DryRun']\n        self.calls.append(dict(function_name=FunctionName, invoke_type=InvocationType, payload=Payload))\n\n\nclass FakeCloudwatchClient(object):\n    def __init__(self):\n        self.calls = []\n\n    def put_metric_data(self, Namespace, MetricData, **kwargs):\n        assert Namespace is not None and MetricData\n        self.calls.append(dict(Namespace=Namespace, MetricData=MetricData, **kwargs))\n\n\n_lambda_client, _cloudwatch_client = FakeLambdaClient(), FakeCloudwatchClient()\n\n\ndef get_client(s):\n    return {'lambda': _lambda_client, 'cloudwatch': _cloudwatch_client}.get(s)\n\n\ndef get_context(req_id='123'):\n    return namedtuple('Context', 'aws_request_id')(req_id)\n",
+        "setup.py": "import setuptools\n\nwith open('README.md', 'r') as fh:\n    long_description = fh.read()\n\nsetuptools.setup(\n    name='lambda-warmer-py',\n    version='0.4.0',\n    author='Rob Howley',\n    author_email='howley.robert@gmail.com',\n    description='keep lambdas warm and monitor cold starts with a simple decorator',\n    long_description=long_description,\n    long_description_content_type='text/markdown',\n    url='https://github.com/robhowley/lambda-warmer-py',\n    packages=setuptools.find_packages(),\n    classifiers=[\n        'Programming Language :: Python :: 3',\n        'Programming Language :: Python :: 2',\n        'License :: OSI Approved :: MIT License',\n        'Operating System :: OS Independent',\n    ]\n)\n",
+        "tests/__init__.py": "",
+        "tests/test_warmer.py": "import json\nimport unittest\nfrom lambdawarmer import warmer\nfrom lambdawarmer.fakes import get_context, get_client\n\n\nclass TestWarmerFanOut(unittest.TestCase):\n    def setUp(self):\n        from lambdawarmer import LAMBDA_INFO\n        from lambdawarmer.fakes import FakeLogger\n\n        self.lambda_client, self.logger = get_client('lambda'), FakeLogger()\n\n        self.warmer_invocation_event = dict(warmer=True, concurrency=3)\n\n        self.to_invoke_call = lambda inv_num, inv_type='Event': {\n            'function_name': 'FAILED_TO_RETRIEVE_LAMBDA_NAME:FAILED_TO_RETRIEVE_LAMBDA_VERSION',\n            'invoke_type': inv_type,\n            'payload': {\n                '__WARMER_CORRELATION_ID__': '123',\n                'warmer': True,\n                '__WARMER_CONCURRENCY__': self.warmer_invocation_event['concurrency'],\n                '__WARMER_INVOCATION__': inv_num\n            }\n        }\n\n        self.to_metric = lambda metric_name: dict(\n            Namespace='LambdaWarmer',\n            MetricData=[dict(\n                MetricName=metric_name,\n                Dimensions=[dict(Name='By Function Name', Value='FAILED_TO_RETRIEVE_LAMBDA_NAME')],\n                Unit='None',\n                Value=1\n            )]\n        )\n\n        self.lambda_return_value = 'return-val'\n\n        @warmer(get_client=get_client, logger=self.logger)\n        def dummy_lambda(event, context):\n            return self.lambda_return_value\n\n        self.decorared_dummy_lambda = dummy_lambda\n\n        LAMBDA_INFO['is_warm'] = False\n\n    def test_warmer_fan_out(self):\n        from lambdawarmer import LAMBDA_INFO\n\n        self.assertFalse(LAMBDA_INFO['is_warm'])\n\n        lambda_return_val = self.decorared_dummy_lambda(self.warmer_invocation_event, get_context())\n\n        self.assertIsNone(lambda_return_val)\n        self.assertTrue(LAMBDA_INFO['is_warm'])\n\n        self.assertDictEqual(\n            self.logger.kept_logs[1],\n            {\n                'action': 'warmer',\n                'is_warmer_invocation': True,\n                'concurrency': self.warmer_invocation_event['concurrency'],\n                'correlation_id': '123',\n                'count': 1,\n                'function_name': 'FAILED_TO_RETRIEVE_LAMBDA_NAME',\n                'function_version': 'FAILED_TO_RETRIEVE_LAMBDA_VERSION',\n                'instance_id': '123',\n                'is_warm': False\n            }\n        )\n\n        [c.update(payload=json.loads(c['payload'])) for c in self.lambda_client.calls]\n\n        self.assertListEqual(\n            self.lambda_client.calls,\n            [self.to_invoke_call(2), self.to_invoke_call(3, inv_type='RequestResponse')]\n        )\n\n    def test_if_not_warmer_do_not_bother(self):\n        lambda_return_val = self.decorared_dummy_lambda({}, get_context())\n        self.assertEqual(lambda_return_val, self.lambda_return_value)\n        self.assertTrue(len(self.logger.kept_logs) == 1)\n        self.assertTrue(len(self.lambda_client.calls) == 0)\n\n    def test_fan_out_call_does_not_fan_out_more(self):\n        invoke_call = self.to_invoke_call(2)\n        self.decorared_dummy_lambda(invoke_call['payload'], get_context())\n        self.assertTrue(len(self.logger.kept_logs) == 2)\n        self.assertTrue(len(self.lambda_client.calls) == 0)\n\n    def test_event_key_renaming(self):\n        from lambdawarmer import LAMBDA_INFO\n\n        @warmer(warmer='not_w', concurrency='not_c', get_client=get_client, logger=self.logger)\n        def dummy_lambda(event, context):\n            pass\n\n        self.assertFalse(LAMBDA_INFO['is_warm'])\n\n        dummy_lambda(dict(not_w=True, not_c=2), get_context())\n\n        self.assertTrue(LAMBDA_INFO['is_warm'])\n\n    def test_logging_current_state(self):\n\n        @warmer(send_metric=True, get_client=get_client, logger=self.logger)\n        def dummy_lambda(event, context):\n            pass\n\n        fake_cw = get_client('cloudwatch')\n\n        dummy_lambda({}, get_context())\n        self.assertDictEqual(fake_cw.calls[0], self.to_metric('ColdStart'))\n        self.assertFalse(self.logger.kept_logs[0]['is_warm'])\n\n        dummy_lambda({}, get_context())\n        self.assertDictEqual(fake_cw.calls[1], self.to_metric('WarmStart'))\n        self.assertTrue(self.logger.kept_logs[1]['is_warm'])\n\n        self.assertTrue(len(fake_cw.calls) == 2)\n\n\nif __name__ == '__main__':\n    unittest.main()\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "robhowley/lambda-warmer-py",
+  "repository_url": "https://github.com/robhowley/lambda-warmer-py",
+  "review_data": {
+    "base": {
+      "requirements.txt": ""
+    },
+    "head": {
+      "requirements.txt": ""
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBkODI5NzRiMTFhNjYwNjY4MmE2NDdkYjgyN2QxZWIxNTk5NjE0ZmY4CnBhcmVudCAxYjQ3MWQ4ZWYyMjkxMTdlMGU5MmM4MWU2YmY5NWM1Mjk5ZTRjNDc5CmF1dGhvciBSb2IgSG93bGV5IDxob3dsZXkucm9iZXJ0QGdtYWlsLmNvbT4gMTU2NTkwOTcwMCAtMDQwMApjb21taXR0ZXIgR2l0SHViIDxub3JlcGx5QGdpdGh1Yi5jb20+IDE1NjU5MDk3MDAgLTA0MDAKZ3Bnc2lnIC0tLS0tQkVHSU4gUEdQIFNJR05BVFVSRS0tLS0tCiAKIHdzQmNCQUFCQ0FBUUJRSmRWZUxFQ1JCSzdoajRPdjNySXdBQWRISUlBSDNESkpCRnJ3WEN6MFpLV1BuVHJYOEgKIE9WbTNYQW11VWlCeVl6OXpVbThnbHVnWitnNGJGb0F0TkI4STlFRnBGRUswUzJMTDJoVHEvOE93eGx5N2VHTHoKIDNjLzNzSWR1V2c5R1lZbTZldmpHMS80TnNKbjJnL3pORlBabldMV2hLSjdqSUxNV09TNVNaOWVzck5YaW01Z08KIERqK0tYdlc1d0N1ZmJuYkNlYk40ZVRMVU41bHhrT2o5SGRkSktIRVJsaTAxeXYxOEY4S1k1QzdVbVBtdFhwUzUKIGhPZE1zVVpJVEtkb2dJN3l0RG1ObHgrUTA5dS9hem9rREhBYnN1akFZR1RUdlVFczlCUVVIRlN3bGpHTDRsQm0KIFUyWHJ5Q3N6Q0o4eDJUeDBxYnJnZXpDSjRjWlhZMHY4RytZVjM5UFZaL2YvZk9uRjVrNlg3ZEFNSk82OEpFdz0KID1DSXVGCiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KIAoKYXZvaWQgY29uZnVzaW9uICgjMTcpCgo=",
+      "receipt": {
+        "commit": {
+          "message": "avoid confusion (#17)\n\n",
+          "parents": [
+            {
+              "sha": "1b471d8ef229117e0e92c81e6bf95c5299e4c479"
+            }
+          ],
+          "sha": "b539ba116884389898357e74a15a1d5ab8a1e625",
+          "tree": {
+            "sha": "d82974b11a6606682a647db827d1eb1599614ff8"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "ee797fb18892d2cdcd01fdd6c974dadfa60b2f135c8ffdcd0b47d27eb0eaffd3",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2019 Rob Howley\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "lambdawarmer/__init__.py": "f2f58f653379317d25751d2072a1e72abef315ba1789a819bed530cb3876a3cb",
+          "lambdawarmer/fakes.py": "043fd174dd18104af4589c51bc1dd7672ee8820a6b1a83bba336632b97d2e425",
+          "setup.py": "1cad3f12bf0154928cb538284a2db5e761a79db496c5c12aac2485f46b9f779b",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_warmer.py": "ef73c0d286952e05f4a8d050f955f3ac0a05b811d19731781e0ef39bbc139566"
+        },
+        "tree": {
+          "sha": "d82974b11a6606682a647db827d1eb1599614ff8",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "c4c73ca64ad4f571fa00de2a00b7ab9e6dab4e8d",
+              "size": 1219,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "9e6bbd60403a3811652cfe2ad02b9ae87a64dca8",
+              "size": 1067,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "7b7ce7135f6b131ae29edae3f3e413e660231c43",
+              "size": 4831,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "lambdawarmer",
+              "sha": "0054e0960b88f1781cf6cc26c5e5a06996638c7a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "lambdawarmer/__init__.py",
+              "sha": "fab39e3e661bdcf196a3c91c8e04a4d4420f7bc8",
+              "size": 3947,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "lambdawarmer/fakes.py",
+              "sha": "7a5fbbd888e57eea08635139f9d36ee2e3f85fa5",
+              "size": 1091,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "8d18c1e2ff166b8feeac8f7ff81faec37905136c",
+              "size": 714,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "a6a984649ff89121fb384f4b79d000ccaf6263f0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_warmer.py",
+              "sha": "13c4ca4a662d6515f3e53146b4fa6f3b4f59ccff",
+              "size": 4338,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBhMzZiZWFkNDU1NGNjN2JhMjcwZTAzZWJiMDM1MmQ3ODI5ZTE2YjJjCnBhcmVudCBiNTM5YmExMTY4ODQzODk4OTgzNTdlNzRhMTVhMWQ1YWI4YTFlNjI1CmF1dGhvciBNaWNoaWVsIHZhbiBCYWFrIDxtaWNoaWVsQHZhbmJhYWsuZXU+IDE1NjkzNzE2NTcgKzAyMDAKY29tbWl0dGVyIFJvYiBIb3dsZXkgPGhvd2xleS5yb2JlcnRAZ21haWwuY29tPiAxNTY5MzcxNjU3IC0wNDAwCgpMb2cgdGhlIGV4Y2VwdGlvbiByYWlzZWQgd2hpbGUgdHJ5aW5nIHRvIGludm9rZSB0aGUgbGFtYmRhIGZ1bmN0aW9uICgjMTkpCgoqIExvZyB0aGUgZXhjZXB0aW9uIHJhaXNlZCB3aGlsZSB0cnlpbmcgdG8gaW52b2tlIHRoZSBsYW1iZGEgZnVuY3Rpb24uIEZpeGVzICMxOA0KDQoqIExvZyBjb21wbGV0ZSBmdW5jdGlvbiBuYW1lIGluIGVycm9yIG1lc3NhZ2UuDQoNCiogV2hlbiBsb2dnaW5nIGFuIGVycm9yLCBzZW5kIGl0IHdpdGggbG9nZ2VyIGxldmVsIEVSUk9SDQoNCiogbG9nIHBheWxvYWQgYXMgd2VsbCBpbiB0aGUgZXJyb3INCg0KKiBDaGFuZ2UgZnJvbSBsb2dnZXIgZm9ybWF0dGluZyB0byBzdHJpbmcuZm9ybWF0KCkgYXMgcmVxdWVzdGVkIGluIHB1bGwtcmVxdWVzdA0K",
+      "receipt": {
+        "commit": {
+          "message": "Log the exception raised while trying to invoke the lambda function (#19)\n\n* Log the exception raised while trying to invoke the lambda function. Fixes #18\r\n\r\n* Log complete function name in error message.\r\n\r\n* When logging an error, send it with logger level ERROR\r\n\r\n* log payload as well in the error\r\n\r\n* Change from logger formatting to string.format() as requested in pull-request\r\n",
+          "parents": [
+            {
+              "sha": "b539ba116884389898357e74a15a1d5ab8a1e625"
+            }
+          ],
+          "sha": "870651c49ea8db9422e17da9e6d48d67f4d2c1f1",
+          "tree": {
+            "sha": "a36bead4554cc7ba270e03ebb0352d7829e16b2c"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "ee797fb18892d2cdcd01fdd6c974dadfa60b2f135c8ffdcd0b47d27eb0eaffd3",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2019 Rob Howley\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "lambdawarmer/__init__.py": "2e9aafa6873dd0d17591a014b6571769b0bd820e38de1ba9a1ee483049f7b7b3",
+          "lambdawarmer/fakes.py": "043fd174dd18104af4589c51bc1dd7672ee8820a6b1a83bba336632b97d2e425",
+          "setup.py": "1cad3f12bf0154928cb538284a2db5e761a79db496c5c12aac2485f46b9f779b",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_warmer.py": "ef73c0d286952e05f4a8d050f955f3ac0a05b811d19731781e0ef39bbc139566"
+        },
+        "tree": {
+          "sha": "a36bead4554cc7ba270e03ebb0352d7829e16b2c",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "c4c73ca64ad4f571fa00de2a00b7ab9e6dab4e8d",
+              "size": 1219,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "9e6bbd60403a3811652cfe2ad02b9ae87a64dca8",
+              "size": 1067,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "7b7ce7135f6b131ae29edae3f3e413e660231c43",
+              "size": 4831,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "lambdawarmer",
+              "sha": "e2c129e45c4abcff20e041b2c2fc4fb3b9deb932",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "lambdawarmer/__init__.py",
+              "sha": "432afc041b1f7e018df2acfda8570819624f50aa",
+              "size": 4186,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "lambdawarmer/fakes.py",
+              "sha": "7a5fbbd888e57eea08635139f9d36ee2e3f85fa5",
+              "size": 1091,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "8d18c1e2ff166b8feeac8f7ff81faec37905136c",
+              "size": 714,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "a6a984649ff89121fb384f4b79d000ccaf6263f0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_warmer.py",
+              "sha": "13c4ca4a662d6515f3e53146b4fa6f3b4f59ccff",
+              "size": 4338,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}
