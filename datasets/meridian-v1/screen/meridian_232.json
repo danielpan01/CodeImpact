@@ -1,0 +1,431 @@
+{
+  "change_url": "https://github.com/MeGaNeKoS/logveil/commit/279f19b3ca975f0fa16a5c1f980ae965e1f87048",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_generic.py::TestDecorators.test_handler",
+        "tests/test_generic.py::TestDecorators.test_log_on_end",
+        "tests/test_generic.py::TestDecorators.test_log_on_end_w_parentheses",
+        "tests/test_generic.py::TestDecorators.test_log_on_end_w_trace_stack",
+        "tests/test_generic.py::TestDecorators.test_log_on_end_wo_parentheses",
+        "tests/test_generic.py::TestDecorators.test_log_on_error",
+        "tests/test_generic.py::TestDecorators.test_log_on_error_w_parentheses",
+        "tests/test_generic.py::TestDecorators.test_log_on_error_w_trace_stack",
+        "tests/test_generic.py::TestDecorators.test_log_on_error_wo_parentheses",
+        "tests/test_generic.py::TestDecorators.test_log_on_start",
+        "tests/test_generic.py::TestDecorators.test_log_on_start_w_parentheses",
+        "tests/test_generic.py::TestDecorators.test_log_on_start_w_trace_stack",
+        "tests/test_generic.py::TestDecorators.test_log_on_start_wo_parentheses",
+        "tests/test_generic.py::TestDecorators.test_logger_handler",
+        "tests/test_generic.py::TestDecorators.test_set_stack_trace"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 15,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_generic.py::TestDecorators.test_handler",
+        "tests/test_generic.py::TestDecorators.test_log_on_end",
+        "tests/test_generic.py::TestDecorators.test_log_on_end_w_parentheses",
+        "tests/test_generic.py::TestDecorators.test_log_on_end_w_trace_stack",
+        "tests/test_generic.py::TestDecorators.test_log_on_end_wo_parentheses",
+        "tests/test_generic.py::TestDecorators.test_log_on_error",
+        "tests/test_generic.py::TestDecorators.test_log_on_error_w_parentheses",
+        "tests/test_generic.py::TestDecorators.test_log_on_error_w_trace_stack",
+        "tests/test_generic.py::TestDecorators.test_log_on_error_wo_parentheses",
+        "tests/test_generic.py::TestDecorators.test_log_on_start",
+        "tests/test_generic.py::TestDecorators.test_log_on_start_w_parentheses",
+        "tests/test_generic.py::TestDecorators.test_log_on_start_w_trace_stack",
+        "tests/test_generic.py::TestDecorators.test_log_on_start_wo_parentheses",
+        "tests/test_generic.py::TestDecorators.test_logger_handler",
+        "tests/test_generic.py::TestDecorators.test_set_stack_trace"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 15,
+      "unparseable_files": []
+    }
+  },
+  "id": "meridian_232",
+  "inputs": {
+    "base": {
+      "files": {
+        "devlog/__init__.py": "from .custom_excepthook import system_excepthook_overwrite\nfrom .decorator import LogOnStart, LogOnError, LogOnEnd\nfrom .stack_trace import set_stack_removal_frames, set_stack_start_frames\n\n__all__ = [\"log_on_start\", \"log_on_end\", \"log_on_error\", \"system_excepthook_overwrite\", \"set_stack_removal_frames\",\n           \"set_stack_start_frames\"]\n\n\ndef log_on_start(*args, **kwargs):\n    if len(args) == 1 and callable(args[0]):\n        return LogOnStart(**kwargs)(args[0])\n    return LogOnStart(*args, **kwargs)\n\n\ndef log_on_end(*args, **kwargs):\n    if len(args) == 1 and callable(args[0]):\n        return LogOnEnd(**kwargs)(args[0])\n    return LogOnEnd(*args, **kwargs)\n\n\ndef log_on_error(*args, **kwargs):\n    if len(args) == 1 and callable(args[0]):\n        return LogOnError(**kwargs)(args[0])\n    return LogOnError(*args, **kwargs)\n",
+        "devlog/custom_excepthook.py": "import traceback\n\noutput_file = \"crash.log\"\n\n\ndef my_except_hook(exception_type, exception_value, traceback_message):\n    # traceback.print_tb(traceback_message)\n    with open(output_file, encoding=\"utf-8\") as f:\n        # save to file\n        traceback.print_exception(exception_type, exception_value, traceback_message, file=f)\n        print(\"Stack (most recent stack last):\", file=f)\n        # output to stdout\n        traceback.print_exception(exception_type, exception_value, traceback_message)\n        for frame in traceback.TracebackException.from_exception(exception_value, capture_locals=True).stack[1:]:\n            # save to a file\n            message = \"\\t{filename}:{lineno} on {line}\\n\\t\\t{locals}\".format(\n                filename=frame.filename,\n                lineno=frame.lineno,\n                line=frame.line,\n                locals=frame.locals\n            )\n            print(message, file=f)\n            # output to stdout\n            print(message)\n\n\ndef system_excepthook_overwrite(out_file=None):\n    import sys\n    global output_file\n\n    if out_file is not None:\n        output_file = out_file\n    sys.excepthook = my_except_hook\n",
+        "devlog/decorator.py": "import inspect\nimport logging\nimport traceback\nfrom functools import wraps\nfrom logging import Logger, Handler\nfrom types import FunctionType\nfrom typing import Callable, Any, Dict, Tuple, Optional, Union, Type\nfrom warnings import warn\n\nfrom devlog import stack_trace\n\n\nclass WrapCallback:\n    r\"\"\"A callback that wraps the function and executes it.\n\n    This class is designed to be used as a mix-in for logging callables,\n    such as functions or methods. These are not created manually, instead\n    they are created from other log decorators in this package.\n    \"\"\"\n\n    # default execute wrapped function\n    def _devlog_executor(self, fn: FunctionType, *args: Tuple[Any], **kwargs: Any) -> Any:\n        return fn(*args, **kwargs)\n\n    def __call__(self, fn: FunctionType) -> Callable[..., Any]:\n        @wraps(fn)\n        def devlog_wrapper(*args: Tuple[Any], **kwargs: Any) -> Any:\n            return self._devlog_executor(fn, *args, **kwargs)\n\n        return devlog_wrapper\n\n\nclass LoggingDecorator(WrapCallback):\n    r\"\"\"A class that implements the protocol for a logging callable.\n\n    This class are responsible for create logging message for the function\n    and log it.\n\n    Attributes:\n        log_level: The log level to use for logging.\n        message: The message format for the log.\n        logger: The logger to use for logging.\n            If not set, the logger will be created using the module name of the function.\n        handler: The handler to use for logging.\n        callable_format_variable: The name of the variable to use for the callable.\n        args_kwargs: If True, the message will accept {args} {kwargs} format.\n        trace_stack: Whether to include the stack trace in the log.\n        trace_stack_message:The message format for the stack trace log.\n    \"\"\"\n\n    def __init__(self, log_level: int, message: str, *, logger: Optional[Logger] = None,\n                 handler: Optional[Handler] = None, args_kwargs=True,\n                 callable_format_variable=\"callable\",\n                 trace_stack: bool = False,\n                 trace_stack_message: str = \"{frame.filename}:{frame.lineno} at \"\n                                            \"function {frame.name}@{frame.line}\\n\\t\\t{frame.locals}\"):\n        self.log_level = log_level\n        self.message = message\n\n        if logger is not None and handler is not None:\n            warn(\"logger and handler are both set, the handler will be ignored\")\n            handler = None\n\n        self._logger = logger\n        self._handler = handler\n\n        self.callable_format_variable = callable_format_variable\n        self.trace_stack = trace_stack\n        self.trace_stack_message = trace_stack_message\n        self.args_kwargs = args_kwargs\n\n    @staticmethod\n    def log(logger: Logger, log_level: int, msg: str) -> None:\n        logger.log(log_level, msg)\n\n    def get_logger(self, fn: FunctionType) -> Logger:\n        \"\"\"\n        Returns the logger to use for logging.\n        if the logger is not set, the logger will be created using the module name of the function.\n        and the handler will be added to the logger if any.\n        \"\"\"\n        if self._logger is None:\n            self._logger = logging.getLogger(fn.__module__)\n\n            if self._handler is not None:\n                self._logger.addHandler(self._handler)\n\n        return self._logger\n\n    @staticmethod\n    def bind_param(fn: FunctionType, *args: Tuple[Any], **kwargs: Any) -> Dict[str, Any]:\n        \"\"\"\n        Returns a dictionary with all the `parameter`: `value` in the function.\n        \"\"\"\n        callable_signature = inspect.signature(fn)\n        bound_arguments = callable_signature.bind(*args, **kwargs)\n        bounded_param = {param_name: bound_arguments.arguments.get(param_name, param_object.default) for\n                         param_name, param_object in bound_arguments.signature.parameters.items()}\n\n        return bounded_param\n\n    def build_msg(self, fn: FunctionType, fn_args: Any, fn_kwargs: Any, **extra: Any) -> str:\n        \"\"\"\n        Builds the message log using the message format and the function arguments.\n        \"\"\"\n        format_kwargs = extra\n\n        if self.args_kwargs:\n            format_kwargs[\"args\"] = fn_args\n            format_kwargs[\"kwargs\"] = fn_kwargs\n        else:\n            format_kwargs.update(self.bind_param(fn, *fn_args, **fn_kwargs))\n        return self.message.format(**format_kwargs)\n\n    def log_stack(self, fn):\n        \"\"\"\n        Logs the stack trace of the function. Could be useful for debugging purposes.\n        It will provide the stack trace of the function and the stack trace of the caller.\n        Also, it will provide the locals of the function and the locals of the caller.\n        \"\"\"\n        logger = self.get_logger(fn)\n        self.log(logger, logging.DEBUG, \"Start of the trace {module}:{name}\".format(module=fn.__module__,\n                                                                                    name=fn.__name__))\n        for frame in stack_trace.get_stack_summary():\n            msg = self.trace_stack_message.format(frame=frame)\n            self.log(logger, logging.DEBUG, msg)\n\n        self.log(logger, logging.DEBUG, \"End of the trace {module}:{name}\".format(module=fn.__module__,\n                                                                                  name=fn.__name__))\n\n\nclass LogOnStart(LoggingDecorator):\n    r\"\"\"A logging decorator that logs the start of the function.\n\n    This decorator will log the start of the function using the logger and the handler\n    provided in the constructor.\n\n    Attributes:\n        log_level: The log level to use for logging.\n        message: The message format for the log.\n        logger: The logger to use for logging.\n            If not set, the logger will be created using the module name of the function.\n        handler: The handler to use for logging.\n        callable_format_variable: The name of the variable to use for the callable.\n        args_kwargs: If True, the message will accept {args} {kwargs} format.\n        trace_stack: Whether to include the stack trace in the log.\n        trace_stack_message:The message format for the stack trace log.\n    \"\"\"\n\n    def __init__(self, log_level: int = logging.INFO,\n                 message: str = None,\n                 **kwargs: Any):\n        super().__init__(log_level, message, **kwargs)\n        if message is None:\n            self.message = \"Start func {{{cal_var}.__name__}} \" \\\n                           \"with args {{args}}, kwargs {{kwargs}}\".format(cal_var=self.callable_format_variable)\n\n    def _devlog_executor(self, fn: FunctionType, *args: Tuple[Any], **kwargs: Any) -> Any:\n        self._do_logging(fn, *args, **kwargs)\n        return super()._devlog_executor(fn, *args, **kwargs)\n\n    def _do_logging(self, fn: FunctionType, *args: Any, **kwargs: Any) -> None:\n        logger = self.get_logger(fn)\n        extra = {self.callable_format_variable: fn}\n        msg = self.build_msg(fn, fn_args=args, fn_kwargs=kwargs, **extra)\n\n        self.log(logger, self.log_level, msg)\n        if self.trace_stack:\n            self.log_stack(fn)\n\n\nclass LogOnEnd(LoggingDecorator):\n    r\"\"\"A logging decorator that logs the end of the function.\n\n    This decorator will log the end of the function using the logger and the handler\n    provided in the constructor.\n\n    Attributes:\n        log_level: The log level to use for logging.\n        message: The message format for the log.\n        logger: The logger to use for logging.\n            If not set, the logger will be created using the module name of the function.\n        handler: The handler to use for logging.\n        callable_format_variable: The name of the variable to use for the callable.\n        args_kwargs: If True, the message will accept {args} {kwargs} format.\n        trace_stack: Whether to include the stack trace in the log.\n        trace_stack_message:The message format for the stack trace log.\n        result_format_variable: The variable to use for the result.\n    \"\"\"\n\n    def __init__(self, log_level: int = logging.INFO,\n                 message: str = None, result_format_variable: str = \"result\",\n                 **kwargs: Any):\n        super().__init__(log_level, message, **kwargs)\n        if message is None:\n            self.message = \"Successfully run func {{{cal_var}.__name__}} \" \\\n                           \"with args {{args}}, kwargs {{kwargs}}\".format(cal_var=self.callable_format_variable)\n        self.result_format_variable = result_format_variable\n\n    def _devlog_executor(self, fn: FunctionType, *args: Any, **kwargs: Any) -> Any:\n        result = super()._devlog_executor(fn, *args, **kwargs)\n        self._do_logging(fn, result, *args, **kwargs)\n\n        return result\n\n    def _do_logging(self, fn: FunctionType, result: Any, *args: Tuple[Any], **kwargs: Any) -> None:\n        logger = self.get_logger(fn)\n\n        extra = {self.result_format_variable: result, self.callable_format_variable: fn}\n        msg = self.build_msg(fn, fn_args=args, fn_kwargs=kwargs, **extra)\n\n        self.log(logger, self.log_level, msg)\n        if self.trace_stack:\n            self.log_stack(fn)\n\n\nclass LogOnError(LoggingDecorator):\n    r\"\"\"A logging decorator that logs the error of the function.\n\n    This decorator will log the error of the function using the logger and the handler\n    provided in the constructor.\n\n    Attributes:\n        log_level: The log level to use for logging.\n        message: The message format for the log.\n        logger: The logger to use for logging.\n            If not set, the logger will be created using the module name of the function.\n        handler: The handler to use for logging.\n        args_kwargs: If True, the message will accept {args} {kwargs} format.\n        trace_stack: Whether to include the stack trace in the log.\n        trace_stack_message:The message format for the stack trace log.\n        on_exception: The exception that will catch. Empty mean everything.\n        reraise: Whether to reraise the exception or supress it.\n        exception_format_variable: The variable to use for the error.\n    \"\"\"\n\n    def __init__(self, log_level: int = logging.ERROR,\n                 message: str = None,\n                 on_exceptions: Optional[Union[Type[BaseException], Tuple[Type[BaseException]], Tuple[()]]] = None,\n                 reraise: bool = True, exception_format_variable: str = \"error\", **kwargs):\n        super().__init__(log_level, message, **kwargs)\n        if message is None:\n            self.message = \"Error in func {{{cal_var}.__name__}} \" \\\n                           \"with args {{args}}, kwargs {{kwargs}}\\n{{{except_var}}}.\".format(\n                cal_var=self.callable_format_variable,\n                except_var=exception_format_variable\n            )\n        self.on_exceptions: Union[Type[BaseException], Tuple[Type[BaseException]], Tuple[()]] = on_exceptions if \\\n            on_exceptions is not None else BaseException\n        self.reraise = reraise\n        self.exception_format_variable = exception_format_variable\n\n    def _devlog_executor(self, fn: FunctionType, *args: Any, **kwargs: Any) -> Any:\n        try:\n            return super()._devlog_executor(fn, *args, **kwargs)\n        except BaseException as e:\n            self._on_error(fn, e, *args, **kwargs)\n\n    def _do_logging(self, fn: FunctionType, *args: Any, **kwargs: Any) -> None:\n        logger = self.get_logger(fn)\n        extra = {self.callable_format_variable: fn, self.exception_format_variable: traceback.format_exc().strip()}\n        msg = self.build_msg(fn, fn_args=args, fn_kwargs=kwargs, **extra)\n\n        self.log(logger, self.log_level, msg)\n        if self.trace_stack:\n            self.log_stack(fn)\n\n    def _on_error(self, fn: FunctionType, exception: BaseException, *args: Any, **kwargs: Any) -> None:\n        if issubclass(exception.__class__, self.on_exceptions):\n            self._do_logging(fn, *args, **kwargs)\n        if self.reraise:\n            raise\n",
+        "devlog/stack_trace.py": "import traceback\nfrom warnings import warn\n\nDEFAULT_STACK_REMOVAL_FRAMES = 6\nDEFAULT_STACK_START_FRAME = 0\n\n\ndef set_stack_removal_frames(frames: int):\n    global DEFAULT_STACK_REMOVAL_FRAMES\n    if frames < 0:\n        warn(\"frames must be >= 0, setting to absolute value\")\n        frames = abs(frames)\n    DEFAULT_STACK_REMOVAL_FRAMES = frames\n\n\ndef set_stack_start_frames(frames: int):\n    global DEFAULT_STACK_START_FRAME\n    if frames < 0:\n        warn(\"frames must be >= 0, setting to absolute value\")\n        frames = abs(frames)\n    DEFAULT_STACK_START_FRAME = frames\n\n\ndef get_stack_summary(*args, **kwargs):\n    kwargs.setdefault(\"capture_locals\", True)\n    stack = traceback.StackSummary.extract(traceback.walk_stack(None), *args, **kwargs)\n    stack.reverse()\n    # remove stack frames from devlog module at the end of debug stack\n    start_frame = -(len(stack) - DEFAULT_STACK_START_FRAME)\n    for frame in stack[start_frame:-DEFAULT_STACK_REMOVAL_FRAMES]:\n        yield frame\n",
+        "setup.py": "from setuptools import setup, find_packages\n\nwith open(\"README.md\", encoding=\"utf-8\") as f:\n    README = f.read()\n\nsetup(\n    name='python-devlog',\n    version='1.1',\n    description=\"No more logging in your code business logic with decorators\",\n    long_description=README,\n    long_description_content_type=\"text/markdown\",\n    url='https://github.com/MeGaNeKoS/devlog',\n    license='MIT',\n    author='めがねこ',\n    author_email='evictory91@gmail.com',\n    classifiers=[\n        'Development Status :: 5 - Production/Stable',\n        'Intended Audience :: Developers',\n        'License :: OSI Approved :: MIT License',\n        'Programming Language :: Python :: 3',\n    ],\n    packages=find_packages(),\n    keywords=['clean code', 'decorators', 'logging'],\n)",
+        "tests/test_generic.py": "import logging\nfrom unittest import TestCase\n\nimport pytest\n\nimport devlog\nfrom devlog.decorator import LoggingDecorator\n\n\ndef generic_func(arg1, arg2, kwarg1=None, kwarg2=None):\n    return arg1 + arg2\n\n\nclass MockLoggingHandler(logging.Handler):\n    \"\"\"Mock logging handler to check for expected logs.\n\n    Messages are available from an instance's ``messages`` dict, in order, indexed by\n    a lowercase log level string (e.g., 'debug', 'info', etc.).\n    \"\"\"\n\n    def __init__(self, *args, **kwargs):\n        self.messages = {'debug': [], 'info': [], 'warning': [], 'error': [], 'critical': []}\n        super().__init__(*args, **kwargs)\n\n    def emit(self, record):\n        self.messages[record.levelname.lower()].append(record.getMessage())\n        try:\n            self.messages[record.levelname.lower()].append(record.getMessage())\n        except Exception:\n            self.handleError(record)\n\n    def reset(self):\n        self.acquire()\n        try:\n            for message_list in self.messages.values():\n                message_list.clear()\n        finally:\n            self.release()\n\n\nclass TestDecorators(TestCase):\n    def setUp(self):\n        self.logger = logging.Logger(\"mocked\")\n        self.log_handler = MockLoggingHandler()\n        self.logger.addHandler(self.log_handler)\n\n    def test_log_on_start(self):\n        wrapped_function = devlog.log_on_start(args_kwargs=False,\n                                               logger=self.logger,\n                                               message=\"Start func generic_func with \"\n                                                       \"arg1 = {arg1}, arg2 = {arg2}, \"\n                                                       \"kwarg1 = {kwarg1}, kwarg2 = {kwarg2}\"\n                                               )(generic_func)\n        wrapped_function(1, 2)\n        self.assertIn(\"Start func generic_func with arg1 = 1, arg2 = 2, kwarg1 = None, kwarg2 = None\",\n                      self.log_handler.messages[\"info\"])\n\n    def test_log_on_start_wo_parentheses(self):\n        # has to pass the logger as a kwarg to redirect the output to our mocking handler\n        wrapped_function_wo_parentheses = devlog.log_on_start(generic_func, logger=self.logger)\n        wrapped_function_wo_parentheses(3, 4)\n        self.assertIn(\"Start func generic_func with args (3, 4), kwargs {}\", self.log_handler.messages[\"info\"])\n\n    def test_log_on_start_w_parentheses(self):\n        wrapped_function_parentheses = devlog.log_on_start(logger=self.logger)(generic_func)\n        wrapped_function_parentheses(5, 6)\n        self.assertIn(\"Start func generic_func with args (5, 6), kwargs {}\", self.log_handler.messages[\"info\"])\n\n    def test_log_on_start_w_trace_stack(self):\n        wrapped_function = devlog.log_on_start(logger=self.logger,\n                                               trace_stack=True)(generic_func)\n        wrapped_function(1, 2)\n        self.assertIn('End of the trace test_generic:generic_func',\n                      self.log_handler.messages[\"debug\"])\n\n    def test_log_on_end(self):\n        wrapped_function = devlog.log_on_end(\n            args_kwargs=False,\n            logger=self.logger,\n            message=\"Successfully run func generic_func with \"\n                    \"arg1 = {arg1}, arg2 = {arg2}, \"\n                    \"kwarg1 = {kwarg1}, kwarg2 = {kwarg2}\"\n        )(generic_func)\n        wrapped_function(1, 2)\n        self.assertIn(\"Successfully run func generic_func with arg1 = 1, arg2 = 2, kwarg1 = None, kwarg2 = None\",\n                      self.log_handler.messages[\"info\"])\n\n    def test_log_on_end_wo_parentheses(self):\n        # has to pass the logger as a kwarg to redirect the output to our mocking handler\n        wrapped_function_wo_parentheses = devlog.log_on_end(generic_func, logger=self.logger)\n        wrapped_function_wo_parentheses(1, 2)\n        self.assertIn(\"Successfully run func generic_func with args (1, 2), kwargs {}\",\n                      self.log_handler.messages[\"info\"])\n\n    def test_log_on_end_w_parentheses(self):\n        wrapped_function_parentheses = devlog.log_on_end(logger=self.logger)(generic_func)\n        wrapped_function_parentheses(1, 2)\n        self.assertIn(\"Successfully run func generic_func with args (1, 2), kwargs {}\",\n                      self.log_handler.messages[\"info\"])\n\n    def test_log_on_end_w_trace_stack(self):\n        wrapped_function = devlog.log_on_end(logger=self.logger,\n                                             trace_stack=True)(generic_func)\n        wrapped_function(1, 2)\n        self.assertIn('End of the trace test_generic:generic_func',\n                      self.log_handler.messages[\"debug\"])\n\n    def test_log_on_error(self):\n        wrapped_function = devlog.log_on_error(logger=self.logger, trace_stack=True)(generic_func)\n        with pytest.raises(TypeError):\n            wrapped_function(1, \"abc\")\n\n            self.assertIn('End of the trace test_generic:test_func',\n                          self.log_handler.messages[\"debug\"])\n\n    def test_log_on_error_wo_parentheses(self):\n        wrapped_function_wo_parentheses = devlog.log_on_error(generic_func, logger=self.logger)\n        with pytest.raises(TypeError):\n            wrapped_function_wo_parentheses(2, \"abc\")\n\n            self.assertIn(\n                'Error in func test_func with args (2, \\'abc\\'), kwargs {}',\n                self.log_handler.messages[\"error\"])\n\n    def test_log_on_error_w_parentheses(self):\n        wrapped_function_parentheses = devlog.log_on_error(logger=self.logger)(generic_func)\n        with pytest.raises(TypeError):\n            wrapped_function_parentheses(3, \"abc\")\n\n            self.assertIn(\n                'Error in func test_func with args (3, \\'abc\\'), kwargs {}',\n                self.log_handler.messages[\"error\"])\n\n    def test_log_on_error_w_trace_stack(self):\n        with pytest.raises(TypeError):\n            wrapped_function = devlog.log_on_error(logger=self.logger,\n                                                   trace_stack=True)(generic_func)\n            wrapped_function(4, \"abc\")\n            self.assertIn('End of the trace test_generic:generic_func',\n                          self.log_handler.messages[\"debug\"])\n\n    def test_set_stack_trace(self):\n        devlog.set_stack_removal_frames(-6)\n        self.assert_(devlog.stack_trace.DEFAULT_STACK_REMOVAL_FRAMES, 6)\n        devlog.set_stack_start_frames(-6)\n        self.assert_(devlog.stack_trace.DEFAULT_STACK_START_FRAME, 6)\n\n    def test_logger_handler(self):\n        decorator = LoggingDecorator(logging.INFO, \"\", logger=self.logger, handler=self.log_handler)\n        self.assertEqual(decorator.get_logger(generic_func).name, self.logger.name)\n\n    def test_handler(self):\n        decorator = LoggingDecorator(logging.INFO, \"\", handler=self.log_handler)\n        self.assertEqual(decorator.get_logger(generic_func).name, \"test_generic\")\n"
+      }
+    },
+    "head": {
+      "files": {
+        "devlog/__init__.py": "from .custom_excepthook import system_excepthook_overwrite\nfrom .decorator import LogOnStart, LogOnError, LogOnEnd\nfrom .stack_trace import set_stack_removal_frames, set_stack_start_frames\n\n__all__ = [\"log_on_start\", \"log_on_end\", \"log_on_error\", \"system_excepthook_overwrite\", \"set_stack_removal_frames\",\n           \"set_stack_start_frames\"]\n\n\ndef log_on_start(*args, **kwargs):\n    if len(args) == 1 and callable(args[0]):\n        return LogOnStart(**kwargs)(args[0])\n    return LogOnStart(*args, **kwargs)\n\n\ndef log_on_end(*args, **kwargs):\n    if len(args) == 1 and callable(args[0]):\n        return LogOnEnd(**kwargs)(args[0])\n    return LogOnEnd(*args, **kwargs)\n\n\ndef log_on_error(*args, **kwargs):\n    if len(args) == 1 and callable(args[0]):\n        return LogOnError(**kwargs)(args[0])\n    return LogOnError(*args, **kwargs)\n",
+        "devlog/custom_excepthook.py": "import traceback\n\noutput_file = \"crash.log\"\n\n\ndef my_except_hook(exception_type, exception_value, traceback_message):\n    # traceback.print_tb(traceback_message)\n    with open(output_file, encoding=\"utf-8\") as f:\n        # save to file\n        traceback.print_exception(exception_type, exception_value, traceback_message, file=f)\n        print(\"Stack (most recent stack last):\", file=f)\n        # output to stdout\n        traceback.print_exception(exception_type, exception_value, traceback_message)\n        for frame in traceback.TracebackException.from_exception(exception_value, capture_locals=True).stack[1:]:\n            # save to a file\n            message = \"\\t{filename}:{lineno} on {line}\\n\\t\\t{locals}\".format(\n                filename=frame.filename,\n                lineno=frame.lineno,\n                line=frame.line,\n                locals=frame.locals\n            )\n            print(message, file=f)\n            # output to stdout\n            print(message)\n\n\ndef system_excepthook_overwrite(out_file=None):\n    import sys\n    global output_file\n\n    if out_file is not None:\n        output_file = out_file\n    sys.excepthook = my_except_hook\n",
+        "devlog/decorator.py": "import inspect\nimport logging\nimport traceback\nfrom functools import wraps\nfrom logging import Logger, Handler\nfrom types import FunctionType\nfrom typing import Callable, Any, Dict, Tuple, Optional, Union, Type\nfrom warnings import warn\n\nfrom devlog import stack_trace\n\n\nclass WrapCallback:\n    r\"\"\"A callback that wraps the function and executes it.\n\n    This class is designed to be used as a mix-in for logging callables,\n    such as functions or methods. These are not created manually, instead\n    they are created from other log decorators in this package.\n    \"\"\"\n\n    # default execute wrapped function\n    def _devlog_executor(self, fn: FunctionType, *args: Tuple[Any], **kwargs: Any) -> Any:\n        return fn(*args, **kwargs)\n\n    def __call__(self, fn: FunctionType) -> Callable[..., Any]:\n        @wraps(fn)\n        def devlog_wrapper(*args: Tuple[Any], **kwargs: Any) -> Any:\n            return self._devlog_executor(fn, *args, **kwargs)\n\n        return devlog_wrapper\n\n\nclass LoggingDecorator(WrapCallback):\n    r\"\"\"A class that implements the protocol for a logging callable.\n\n    This class are responsible for create logging message for the function\n    and log it.\n\n    Attributes:\n        log_level: The log level to use for logging.\n        message: The message format for the log.\n        logger: The logger to use for logging.\n            If not set, the logger will be created using the module name of the function.\n        handler: The handler to use for logging.\n        callable_format_variable: The name of the variable to use for the callable.\n        args_kwargs: If True, the message will accept {args} {kwargs} format.\n        trace_stack: Whether to include the stack trace in the log.\n        trace_stack_message:The message format for the stack trace log.\n    \"\"\"\n\n    def __init__(self, log_level: int, message: str, *, logger: Optional[Logger] = None,\n                 handler: Optional[Handler] = None, args_kwargs=True,\n                 callable_format_variable=\"callable\",\n                 trace_stack: bool = False,\n                 trace_stack_message: str = \"{frame.filename}:{frame.lineno} at \"\n                                            \"function {frame.name}@{frame.line}\\n\\t\\t{frame.locals}\"):\n        self.log_level = log_level\n        self.message = message\n\n        if logger is not None and handler is not None:\n            warn(\"logger and handler are both set, the handler will be ignored\")\n            handler = None\n\n        self._logger = logger\n        self._handler = handler\n\n        self.callable_format_variable = callable_format_variable\n        self.trace_stack = trace_stack\n        self.trace_stack_message = trace_stack_message\n        self.args_kwargs = args_kwargs\n\n    @staticmethod\n    def log(logger: Logger, log_level: int, msg: str) -> None:\n        logger.log(log_level, msg)\n\n    def get_logger(self, fn: FunctionType) -> Logger:\n        \"\"\"\n        Returns the logger to use for logging.\n        if the logger is not set, the logger will be created using the module name of the function.\n        and the handler will be added to the logger if any.\n        \"\"\"\n        if self._logger is None:\n            self._logger = logging.getLogger(fn.__module__)\n\n            if self._handler is not None:\n                self._logger.addHandler(self._handler)\n\n        return self._logger\n\n    @staticmethod\n    def bind_param(fn: FunctionType, *args: Tuple[Any], **kwargs: Any) -> Dict[str, Any]:\n        \"\"\"\n        Returns a dictionary with all the `parameter`: `value` in the function.\n        \"\"\"\n        callable_signature = inspect.signature(fn)\n        bound_arguments = callable_signature.bind(*args, **kwargs)\n        bounded_param = {param_name: bound_arguments.arguments.get(param_name, param_object.default) for\n                         param_name, param_object in bound_arguments.signature.parameters.items()}\n\n        return bounded_param\n\n    def build_msg(self, fn: FunctionType, fn_args: Any, fn_kwargs: Any, **extra: Any) -> str:\n        \"\"\"\n        Builds the message log using the message format and the function arguments.\n        \"\"\"\n        format_kwargs = extra\n\n        if self.args_kwargs:\n            format_kwargs[\"args\"] = fn_args\n            format_kwargs[\"kwargs\"] = fn_kwargs\n        else:\n            format_kwargs.update(self.bind_param(fn, *fn_args, **fn_kwargs))\n        return self.message.format(**format_kwargs)\n\n    def log_stack(self, fn):\n        \"\"\"\n        Logs the stack trace of the function. Could be useful for debugging purposes.\n        It will provide the stack trace of the function and the stack trace of the caller.\n        Also, it will provide the locals of the function and the locals of the caller.\n        \"\"\"\n        logger = self.get_logger(fn)\n        self.log(logger, logging.DEBUG, \"Start of the trace {module}:{name}\".format(module=fn.__module__,\n                                                                                    name=fn.__name__))\n        for frame in stack_trace.get_stack_summary():\n            msg = self.trace_stack_message.format(frame=frame)\n            self.log(logger, logging.DEBUG, msg)\n\n        self.log(logger, logging.DEBUG, \"End of the trace {module}:{name}\".format(module=fn.__module__,\n                                                                                  name=fn.__name__))\n\n\nclass LogOnStart(LoggingDecorator):\n    r\"\"\"A logging decorator that logs the start of the function.\n\n    This decorator will log the start of the function using the logger and the handler\n    provided in the constructor.\n\n    Attributes:\n        log_level: The log level to use for logging.\n        message: The message format for the log.\n        logger: The logger to use for logging.\n            If not set, the logger will be created using the module name of the function.\n        handler: The handler to use for logging.\n        callable_format_variable: The name of the variable to use for the callable.\n        args_kwargs: If True, the message will accept {args} {kwargs} format.\n        trace_stack: Whether to include the stack trace in the log.\n        trace_stack_message:The message format for the stack trace log.\n    \"\"\"\n\n    def __init__(self, log_level: int = logging.INFO,\n                 message: str = None,\n                 **kwargs: Any):\n        super().__init__(log_level, message, **kwargs)\n        if message is None:\n            self.message = \"Start func {{{cal_var}.__name__}} \" \\\n                           \"with args {{args}}, kwargs {{kwargs}}\".format(cal_var=self.callable_format_variable)\n\n    def _devlog_executor(self, fn: FunctionType, *args: Tuple[Any], **kwargs: Any) -> Any:\n        self._do_logging(fn, *args, **kwargs)\n        return super()._devlog_executor(fn, *args, **kwargs)\n\n    def _do_logging(self, fn: FunctionType, *args: Any, **kwargs: Any) -> None:\n        logger = self.get_logger(fn)\n        extra = {self.callable_format_variable: fn}\n        msg = self.build_msg(fn, fn_args=args, fn_kwargs=kwargs, **extra)\n\n        self.log(logger, self.log_level, msg)\n        if self.trace_stack:\n            self.log_stack(fn)\n\n\nclass LogOnEnd(LoggingDecorator):\n    r\"\"\"A logging decorator that logs the end of the function.\n\n    This decorator will log the end of the function using the logger and the handler\n    provided in the constructor.\n\n    Attributes:\n        log_level: The log level to use for logging.\n        message: The message format for the log.\n        logger: The logger to use for logging.\n            If not set, the logger will be created using the module name of the function.\n        handler: The handler to use for logging.\n        callable_format_variable: The name of the variable to use for the callable.\n        args_kwargs: If True, the message will accept {args} {kwargs} format.\n        trace_stack: Whether to include the stack trace in the log.\n        trace_stack_message:The message format for the stack trace log.\n        result_format_variable: The variable to use for the result.\n    \"\"\"\n\n    def __init__(self, log_level: int = logging.INFO,\n                 message: str = None, result_format_variable: str = \"result\",\n                 **kwargs: Any):\n        super().__init__(log_level, message, **kwargs)\n        if message is None:\n            self.message = \"Successfully run func {{{cal_var}.__name__}} \" \\\n                           \"with args {{args}}, kwargs {{kwargs}}\".format(cal_var=self.callable_format_variable)\n        self.result_format_variable = result_format_variable\n\n    def _devlog_executor(self, fn: FunctionType, *args: Any, **kwargs: Any) -> Any:\n        result = super()._devlog_executor(fn, *args, **kwargs)\n        self._do_logging(fn, result, *args, **kwargs)\n\n        return result\n\n    def _do_logging(self, fn: FunctionType, result: Any, *args: Tuple[Any], **kwargs: Any) -> None:\n        logger = self.get_logger(fn)\n\n        extra = {self.result_format_variable: result, self.callable_format_variable: fn}\n        msg = self.build_msg(fn, fn_args=args, fn_kwargs=kwargs, **extra)\n\n        self.log(logger, self.log_level, msg)\n        if self.trace_stack:\n            self.log_stack(fn)\n\n\nclass LogOnError(LoggingDecorator):\n    r\"\"\"A logging decorator that logs the error of the function.\n\n    This decorator will log the error of the function using the logger and the handler\n    provided in the constructor.\n\n    Attributes:\n        log_level: The log level to use for logging.\n        message: The message format for the log.\n        logger: The logger to use for logging.\n            If not set, the logger will be created using the module name of the function.\n        handler: The handler to use for logging.\n        args_kwargs: If True, the message will accept {args} {kwargs} format.\n        trace_stack: Whether to include the stack trace in the log.\n        trace_stack_message:The message format for the stack trace log.\n        on_exception: The exception that will catch. Empty mean everything.\n        reraise: Whether to reraise the exception or supress it.\n        exception_format_variable: The variable to use for the error.\n    \"\"\"\n\n    def __init__(self, log_level: int = logging.ERROR,\n                 message: str = None,\n                 on_exceptions: Optional[Union[Type[BaseException], Tuple[Type[BaseException]], Tuple[()]]] = None,\n                 reraise: bool = True, exception_format_variable: str = \"error\", **kwargs):\n        super().__init__(log_level, message, **kwargs)\n        if message is None:\n            self.message = \"Error in func {{{cal_var}.__name__}} \" \\\n                           \"with args {{args}}, kwargs {{kwargs}}\\n{{{except_var}}}.\".format(\n                cal_var=self.callable_format_variable,\n                except_var=exception_format_variable\n            )\n        self.on_exceptions: Union[Type[BaseException], Tuple[Type[BaseException]], Tuple[()]] = on_exceptions if \\\n            on_exceptions is not None else BaseException\n        self.reraise = reraise\n        self.exception_format_variable = exception_format_variable\n\n    def _devlog_executor(self, fn: FunctionType, *args: Any, **kwargs: Any) -> Any:\n        try:\n            return super()._devlog_executor(fn, *args, **kwargs)\n        except BaseException as e:\n            self._on_error(fn, e, *args, **kwargs)\n\n    def _do_logging(self, fn: FunctionType, *args: Any, **kwargs: Any) -> None:\n        logger = self.get_logger(fn)\n        extra = {self.callable_format_variable: fn, self.exception_format_variable: traceback.format_exc().strip()}\n        msg = self.build_msg(fn, fn_args=args, fn_kwargs=kwargs, **extra)\n\n        self.log(logger, self.log_level, msg)\n        if self.trace_stack:\n            self.log_stack(fn)\n\n    def _on_error(self, fn: FunctionType, exception: BaseException, *args: Any, **kwargs: Any) -> None:\n\n        if issubclass(exception.__class__, self.on_exceptions) and not hasattr(exception, \"reraised\"):\n            self._do_logging(fn, *args, **kwargs)\n            exception.reraised = True  # Mark the exception as reraised, so no more logging is done.\n        if self.reraise:\n            raise\n",
+        "devlog/stack_trace.py": "import traceback\nfrom warnings import warn\n\nDEFAULT_STACK_REMOVAL_FRAMES = 6\nDEFAULT_STACK_START_FRAME = 0\n\n\ndef set_stack_removal_frames(frames: int):\n    global DEFAULT_STACK_REMOVAL_FRAMES\n    if frames < 0:\n        warn(\"frames must be >= 0, setting to absolute value\")\n        frames = abs(frames)\n    DEFAULT_STACK_REMOVAL_FRAMES = frames\n\n\ndef set_stack_start_frames(frames: int):\n    global DEFAULT_STACK_START_FRAME\n    if frames < 0:\n        warn(\"frames must be >= 0, setting to absolute value\")\n        frames = abs(frames)\n    DEFAULT_STACK_START_FRAME = frames\n\n\ndef get_stack_summary(*args, **kwargs):\n    kwargs.setdefault(\"capture_locals\", True)\n    stack = traceback.StackSummary.extract(traceback.walk_stack(None), *args, **kwargs)\n    stack.reverse()\n    # remove stack frames from devlog module at the end of debug stack\n    start_frame = -(len(stack) - DEFAULT_STACK_START_FRAME)\n    for frame in stack[start_frame:-DEFAULT_STACK_REMOVAL_FRAMES]:\n        yield frame\n",
+        "setup.py": "from setuptools import setup, find_packages\n\nwith open(\"README.md\", encoding=\"utf-8\") as f:\n    README = f.read()\n\nsetup(\n    name='python-devlog',\n    version='1.1',\n    description=\"No more logging in your code business logic with decorators\",\n    long_description=README,\n    long_description_content_type=\"text/markdown\",\n    url='https://github.com/MeGaNeKoS/devlog',\n    license='MIT',\n    author='めがねこ',\n    author_email='evictory91@gmail.com',\n    classifiers=[\n        'Development Status :: 5 - Production/Stable',\n        'Intended Audience :: Developers',\n        'License :: OSI Approved :: MIT License',\n        'Programming Language :: Python :: 3',\n    ],\n    packages=find_packages(),\n    keywords=['clean code', 'decorators', 'logging'],\n)",
+        "tests/test_generic.py": "import logging\nfrom unittest import TestCase\n\nimport pytest\n\nimport devlog\nfrom devlog.decorator import LoggingDecorator\n\n\ndef generic_func(arg1, arg2, kwarg1=None, kwarg2=None):\n    return arg1 + arg2\n\n\nclass MockLoggingHandler(logging.Handler):\n    \"\"\"Mock logging handler to check for expected logs.\n\n    Messages are available from an instance's ``messages`` dict, in order, indexed by\n    a lowercase log level string (e.g., 'debug', 'info', etc.).\n    \"\"\"\n\n    def __init__(self, *args, **kwargs):\n        self.messages = {'debug': [], 'info': [], 'warning': [], 'error': [], 'critical': []}\n        super().__init__(*args, **kwargs)\n\n    def emit(self, record):\n        self.messages[record.levelname.lower()].append(record.getMessage())\n        try:\n            self.messages[record.levelname.lower()].append(record.getMessage())\n        except Exception:\n            self.handleError(record)\n\n    def reset(self):\n        self.acquire()\n        try:\n            for message_list in self.messages.values():\n                message_list.clear()\n        finally:\n            self.release()\n\n\nclass TestDecorators(TestCase):\n    def setUp(self):\n        self.logger = logging.Logger(\"mocked\")\n        self.log_handler = MockLoggingHandler()\n        self.logger.addHandler(self.log_handler)\n\n    def test_log_on_start(self):\n        wrapped_function = devlog.log_on_start(args_kwargs=False,\n                                               logger=self.logger,\n                                               message=\"Start func generic_func with \"\n                                                       \"arg1 = {arg1}, arg2 = {arg2}, \"\n                                                       \"kwarg1 = {kwarg1}, kwarg2 = {kwarg2}\"\n                                               )(generic_func)\n        wrapped_function(1, 2)\n        self.assertIn(\"Start func generic_func with arg1 = 1, arg2 = 2, kwarg1 = None, kwarg2 = None\",\n                      self.log_handler.messages[\"info\"])\n\n    def test_log_on_start_wo_parentheses(self):\n        # has to pass the logger as a kwarg to redirect the output to our mocking handler\n        wrapped_function_wo_parentheses = devlog.log_on_start(generic_func, logger=self.logger)\n        wrapped_function_wo_parentheses(3, 4)\n        self.assertIn(\"Start func generic_func with args (3, 4), kwargs {}\", self.log_handler.messages[\"info\"])\n\n    def test_log_on_start_w_parentheses(self):\n        wrapped_function_parentheses = devlog.log_on_start(logger=self.logger)(generic_func)\n        wrapped_function_parentheses(5, 6)\n        self.assertIn(\"Start func generic_func with args (5, 6), kwargs {}\", self.log_handler.messages[\"info\"])\n\n    def test_log_on_start_w_trace_stack(self):\n        wrapped_function = devlog.log_on_start(logger=self.logger,\n                                               trace_stack=True)(generic_func)\n        wrapped_function(1, 2)\n        self.assertIn('End of the trace test_generic:generic_func',\n                      self.log_handler.messages[\"debug\"])\n\n    def test_log_on_end(self):\n        wrapped_function = devlog.log_on_end(\n            args_kwargs=False,\n            logger=self.logger,\n            message=\"Successfully run func generic_func with \"\n                    \"arg1 = {arg1}, arg2 = {arg2}, \"\n                    \"kwarg1 = {kwarg1}, kwarg2 = {kwarg2}\"\n        )(generic_func)\n        wrapped_function(1, 2)\n        self.assertIn(\"Successfully run func generic_func with arg1 = 1, arg2 = 2, kwarg1 = None, kwarg2 = None\",\n                      self.log_handler.messages[\"info\"])\n\n    def test_log_on_end_wo_parentheses(self):\n        # has to pass the logger as a kwarg to redirect the output to our mocking handler\n        wrapped_function_wo_parentheses = devlog.log_on_end(generic_func, logger=self.logger)\n        wrapped_function_wo_parentheses(1, 2)\n        self.assertIn(\"Successfully run func generic_func with args (1, 2), kwargs {}\",\n                      self.log_handler.messages[\"info\"])\n\n    def test_log_on_end_w_parentheses(self):\n        wrapped_function_parentheses = devlog.log_on_end(logger=self.logger)(generic_func)\n        wrapped_function_parentheses(1, 2)\n        self.assertIn(\"Successfully run func generic_func with args (1, 2), kwargs {}\",\n                      self.log_handler.messages[\"info\"])\n\n    def test_log_on_end_w_trace_stack(self):\n        wrapped_function = devlog.log_on_end(logger=self.logger,\n                                             trace_stack=True)(generic_func)\n        wrapped_function(1, 2)\n        self.assertIn('End of the trace test_generic:generic_func',\n                      self.log_handler.messages[\"debug\"])\n\n    def test_log_on_error(self):\n        wrapped_function = devlog.log_on_error(logger=self.logger, trace_stack=True)(generic_func)\n        with pytest.raises(TypeError):\n            wrapped_function(1, \"abc\")\n\n            self.assertIn('End of the trace test_generic:test_func',\n                          self.log_handler.messages[\"debug\"])\n\n    def test_log_on_error_wo_parentheses(self):\n        wrapped_function_wo_parentheses = devlog.log_on_error(generic_func, logger=self.logger)\n        with pytest.raises(TypeError):\n            wrapped_function_wo_parentheses(2, \"abc\")\n\n            self.assertIn(\n                'Error in func test_func with args (2, \\'abc\\'), kwargs {}',\n                self.log_handler.messages[\"error\"])\n\n    def test_log_on_error_w_parentheses(self):\n        wrapped_function_parentheses = devlog.log_on_error(logger=self.logger)(generic_func)\n        with pytest.raises(TypeError):\n            wrapped_function_parentheses(3, \"abc\")\n\n            self.assertIn(\n                'Error in func test_func with args (3, \\'abc\\'), kwargs {}',\n                self.log_handler.messages[\"error\"])\n\n    def test_log_on_error_w_trace_stack(self):\n        with pytest.raises(TypeError):\n            wrapped_function = devlog.log_on_error(logger=self.logger,\n                                                   trace_stack=True)(generic_func)\n            wrapped_function(4, \"abc\")\n            self.assertIn('End of the trace test_generic:generic_func',\n                          self.log_handler.messages[\"debug\"])\n\n    def test_set_stack_trace(self):\n        devlog.set_stack_removal_frames(-6)\n        self.assert_(devlog.stack_trace.DEFAULT_STACK_REMOVAL_FRAMES, 6)\n        devlog.set_stack_start_frames(-6)\n        self.assert_(devlog.stack_trace.DEFAULT_STACK_START_FRAME, 6)\n\n    def test_logger_handler(self):\n        decorator = LoggingDecorator(logging.INFO, \"\", logger=self.logger, handler=self.log_handler)\n        self.assertEqual(decorator.get_logger(generic_func).name, self.logger.name)\n\n    def test_handler(self):\n        decorator = LoggingDecorator(logging.INFO, \"\", handler=self.log_handler)\n        self.assertEqual(decorator.get_logger(generic_func).name, \"test_generic\")\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "MeGaNeKoS/logveil",
+  "repository_url": "https://github.com/MeGaNeKoS/logveil",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[build-system]\nrequires = [\"setuptools>=42.0\", \"wheel\"]\nbuild-backend = \"setuptools.build_meta\"\n\n[tool.pytest.ini_options]\naddopts = \"--cov=devlog\"\ntestpaths = [\n    \"tests\",\n]",
+      "tox.ini": "[tox]\nminversion = 3.8.0\nenvlist = py35, py36, py37, py38, py39, py310\nisolated_build = true\n\n[gh-actions]\npython =\n    3.5: py35\n    3.6: py36\n    3.7: py37\n    3.8: py38\n    3.9: py39\n    3.10: py310\n\n[testenv]\nsetenv =\n    PYTHONPATH = {toxinidir}\ndeps =\n    -r{toxinidir}/requirements_dev.txt\ncommands =\n    pytest --basetemp={envtmpdir}\n"
+    },
+    "head": {
+      "pyproject.toml": "[build-system]\nrequires = [\"setuptools>=42.0\", \"wheel\"]\nbuild-backend = \"setuptools.build_meta\"\n\n[tool.pytest.ini_options]\naddopts = \"--cov=devlog\"\ntestpaths = [\n    \"tests\",\n]",
+      "tox.ini": "[tox]\nminversion = 3.8.0\nenvlist = py35, py36, py37, py38, py39, py310\nisolated_build = true\n\n[gh-actions]\npython =\n    3.5: py35\n    3.6: py36\n    3.7: py37\n    3.8: py38\n    3.9: py39\n    3.10: py310\n\n[testenv]\nsetenv =\n    PYTHONPATH = {toxinidir}\ndeps =\n    -r{toxinidir}/requirements_dev.txt\ncommands =\n    pytest --basetemp={envtmpdir}\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBhMDVhZTM2ZTk2Nzg1MjgwZThjNWRlYzljOTA4NjBmNzM3NDRlN2EyCnBhcmVudCBmMGM2MzNiNjg3YmI0Yjg3YWIyMjhkMWRhZmU3NjNhZDFjZGFmMDdhCmF1dGhvciBNZUdhTmVLbyA8ZXZpY3Rvcnk5MEBnbWFpbC5jb20+IDE2NTQ3Mjg2NDIgKzA3MDAKY29tbWl0dGVyIE1lR2FOZUtvIDxldmljdG9yeTkwQGdtYWlsLmNvbT4gMTY1NDcyODY0MiArMDcwMAoKZG9jczogdXBkYXRlIHBpcHkgY2xhc3NpZmllciBkZXZlbG9wbWVudCBzdGF0dXMgZnJvbSBgNCAtIEJldGFgIHRvIGA1IC0gUHJvZHVjdGlvbi9TdGFibGVgCg==",
+      "receipt": {
+        "commit": {
+          "message": "docs: update pipy classifier development status from `4 - Beta` to `5 - Production/Stable`\n",
+          "parents": [
+            {
+              "sha": "f0c633b687bb4b87ab228d1dafe763ad1cdaf07a"
+            }
+          ],
+          "sha": "ba5c6a1c713dc75c735a4f8e7e0e0a058246b8ed",
+          "tree": {
+            "sha": "a05ae36e96785280e8c5dec9c90860f73744e7a2"
+          }
+        },
+        "license": {
+          "path": "LICENSE.txt",
+          "sha256": "f40c88467d9885a3f215cb07a9f1dbb301736ce0752bb2df20f5023a3d6d856c",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2022 めがねこ\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "devlog/__init__.py": "dad3c6b380aa265336ed8940ddd3bbac171f5e03c3c4003ed3526c1a316c7ce3",
+          "devlog/custom_excepthook.py": "3a259bb6ed974f6e92416bc6f86661f306848e7995e7a41f142173d4b35ac3db",
+          "devlog/decorator.py": "ec39ac948d43a5a91a8d4ac2f1f198dd6bafa15c968b3740121f5e4190517353",
+          "devlog/stack_trace.py": "793bccff27b3d2120aa09822fc6349f6a3c042eca32ea60ff236146b7e9af171",
+          "setup.py": "e9201b0929a4eae32a4d163df4a5af8726b80b4a7508e42c4be63282e1f0e9ac",
+          "tests/test_generic.py": "1a9f625b9953c87fb2f99a50f512fb27d67cef0867060b270ae7acaaca2731b7"
+        },
+        "tree": {
+          "sha": "a05ae36e96785280e8c5dec9c90860f73744e7a2",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "2ec8871209bbee44b0b12797c7c201367c44a7c9",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "e157dca9e09edda043b33850e34c9b516ca0982d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-publish.yml",
+              "sha": "d06feb3d2514a04a80aa6c192675512f2a4ae82b",
+              "size": 1385,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-test.yml",
+              "sha": "913387a4f6550fb3a9e6d3f3b167a7fa3bf4966c",
+              "size": 591,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "3275a5648d991d515a31adc20d08f3aa8495bdb0",
+              "size": 164,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.txt",
+              "sha": "fdae9908633a978c7b908762e90b7ad2307dccfe",
+              "size": 237,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE.txt",
+              "sha": "1aa5d90db9952ef67dc2dd9adf402a9330a70630",
+              "size": 1069,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "aa7e098bf1daafe2f543737daf9276d56a042eae",
+              "size": 10629,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "devlog",
+              "sha": "ad41be8042495e2733fd537f6ef9d35ee296fecc",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "devlog/__init__.py",
+              "sha": "2da4dc2a67b861492ab4725f729fdcab382da4a8",
+              "size": 835,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "devlog/custom_excepthook.py",
+              "sha": "37057d0fa6a251533b76da694c9ca4c44a3f9597",
+              "size": 1160,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "devlog/decorator.py",
+              "sha": "2ee48eda974307acb42eaf9c74d02837101232a9",
+              "size": 12000,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "devlog/stack_trace.py",
+              "sha": "9a1fc5805761ce33a4360b333373df6e4345903e",
+              "size": 989,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "794e04980b69b631c0e83c337d24d7039912e6f7",
+              "size": 176,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements_dev.txt",
+              "sha": "edf1abb9ba672efdee4bc0a04450bc808b755845",
+              "size": 21,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "0e7de63bea9bc6ecc6b445182678157d73cb0d9d",
+              "size": 765,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "fe56114666609aae15ee596260cd8127bac71bc1",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_generic.py",
+              "sha": "d5e11dce2be5ee552a13d665c905641bd556029d",
+              "size": 6878,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "d7d8b3f2f4b7d9a7d1819f9ab6ae4eb06b469acb",
+              "size": 342,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA0ZDIwZjdmOTU2MDYwNjQyNzEyOTJkZmQ0ZDhiMzI0NzY1MTY3NDQzCnBhcmVudCBiYTVjNmExYzcxM2RjNzVjNzM1YTRmOGU3ZTBlMGEwNTgyNDZiOGVkCmF1dGhvciBNZUdhTmVLbyA8ZXZpY3Rvcnk5MEBnbWFpbC5jb20+IDE2NTUwNTI0NzYgKzA3MDAKY29tbWl0dGVyIE1lR2FOZUtvIDxldmljdG9yeTkwQGdtYWlsLmNvbT4gMTY1NTA1MjQ3NiArMDcwMAoKZmVhdDogQXZvaWQgcmVyYWlzZWQgZXhjZXB0aW9uIHRvIGJlIGxvZ2dlZCBtdWx0aXBsZSB0aW1lCg==",
+      "receipt": {
+        "commit": {
+          "message": "feat: Avoid reraised exception to be logged multiple time\n",
+          "parents": [
+            {
+              "sha": "ba5c6a1c713dc75c735a4f8e7e0e0a058246b8ed"
+            }
+          ],
+          "sha": "279f19b3ca975f0fa16a5c1f980ae965e1f87048",
+          "tree": {
+            "sha": "4d20f7f95606064271292dfd4d8b324765167443"
+          }
+        },
+        "license": {
+          "path": "LICENSE.txt",
+          "sha256": "f40c88467d9885a3f215cb07a9f1dbb301736ce0752bb2df20f5023a3d6d856c",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2022 めがねこ\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "devlog/__init__.py": "dad3c6b380aa265336ed8940ddd3bbac171f5e03c3c4003ed3526c1a316c7ce3",
+          "devlog/custom_excepthook.py": "3a259bb6ed974f6e92416bc6f86661f306848e7995e7a41f142173d4b35ac3db",
+          "devlog/decorator.py": "ccc87120827062b8fd78114ae1b1e1160f6a6a916a1c7ebac0a6544020f9fc90",
+          "devlog/stack_trace.py": "793bccff27b3d2120aa09822fc6349f6a3c042eca32ea60ff236146b7e9af171",
+          "setup.py": "e9201b0929a4eae32a4d163df4a5af8726b80b4a7508e42c4be63282e1f0e9ac",
+          "tests/test_generic.py": "1a9f625b9953c87fb2f99a50f512fb27d67cef0867060b270ae7acaaca2731b7"
+        },
+        "tree": {
+          "sha": "4d20f7f95606064271292dfd4d8b324765167443",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "2ec8871209bbee44b0b12797c7c201367c44a7c9",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "e157dca9e09edda043b33850e34c9b516ca0982d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-publish.yml",
+              "sha": "d06feb3d2514a04a80aa6c192675512f2a4ae82b",
+              "size": 1385,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-test.yml",
+              "sha": "913387a4f6550fb3a9e6d3f3b167a7fa3bf4966c",
+              "size": 591,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "3275a5648d991d515a31adc20d08f3aa8495bdb0",
+              "size": 164,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.txt",
+              "sha": "fdae9908633a978c7b908762e90b7ad2307dccfe",
+              "size": 237,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE.txt",
+              "sha": "1aa5d90db9952ef67dc2dd9adf402a9330a70630",
+              "size": 1069,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "aa7e098bf1daafe2f543737daf9276d56a042eae",
+              "size": 10629,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "devlog",
+              "sha": "dc376e4fda80608f5703abf526b19c82f5ea09ce",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "devlog/__init__.py",
+              "sha": "2da4dc2a67b861492ab4725f729fdcab382da4a8",
+              "size": 835,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "devlog/custom_excepthook.py",
+              "sha": "37057d0fa6a251533b76da694c9ca4c44a3f9597",
+              "size": 1160,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "devlog/decorator.py",
+              "sha": "4fa40afddf03e43b10fa4665a01da3480db76275",
+              "size": 12141,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "devlog/stack_trace.py",
+              "sha": "9a1fc5805761ce33a4360b333373df6e4345903e",
+              "size": 989,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "794e04980b69b631c0e83c337d24d7039912e6f7",
+              "size": 176,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements_dev.txt",
+              "sha": "edf1abb9ba672efdee4bc0a04450bc808b755845",
+              "size": 21,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "0e7de63bea9bc6ecc6b445182678157d73cb0d9d",
+              "size": 765,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "fe56114666609aae15ee596260cd8127bac71bc1",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_generic.py",
+              "sha": "d5e11dce2be5ee552a13d665c905641bd556029d",
+              "size": 6878,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "d7d8b3f2f4b7d9a7d1819f9ab6ae4eb06b469acb",
+              "size": 342,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

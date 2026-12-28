@@ -1,0 +1,563 @@
+{
+  "change_url": "https://github.com/risqcapital/pyagnostics/commit/e2e154ebbf73dc468ddd8b7f9e78e28784885775",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_report.py::test_labeled_source_block_preserves_whitespace",
+        "tests/test_source.py::test_read_span_with_context_lines"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 2,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_report.py::test_labeled_source_block_preserves_whitespace",
+        "tests/test_report.py::test_labeled_source_block_renders_label_on_wrapped_line",
+        "tests/test_report.py::test_labeled_source_block_wraps_with_line_numbers",
+        "tests/test_source.py::test_read_span_with_context_lines"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 4,
+      "unparseable_files": []
+    }
+  },
+  "id": "meridian_279",
+  "inputs": {
+    "base": {
+      "files": {
+        "src/pyagnostics/__init__.py": "",
+        "src/pyagnostics/_test.py": "from pyagnostics.exceptions import DiagnosticError\nfrom pyagnostics.severity import Severity\nfrom pyagnostics.source import InMemorySource, attach_diagnostic_source_code\nfrom pyagnostics.spans import LabeledSpan, SourceSpan\n\n\ndef fail() -> None:\n    try:\n        try:\n            1 / 0\n        except Exception as e:\n            raise DiagnosticError(\n                severity=Severity.ERROR,\n                code=\"pyagnostics::test\",\n                message=\"inner\",\n                notes=[\"This is a note\"],\n            ) from e\n    except Exception:\n        raise RuntimeError(\"the cause\\nof the error\")\n\n\ndef main() -> None:\n    try:\n        with attach_diagnostic_source_code(InMemorySource(\"1 + 1 = 2\")):\n            try:\n                fail()\n            except Exception as e:\n                raise DiagnosticError(\n                    severity=Severity.ERROR,\n                    code=\"pyagnostics::test\",\n                    message=\"Some error occurred\",\n                    labels=[LabeledSpan(SourceSpan(4, 5), \"this\")],\n                    notes=[\n                        \"[blue]help:[/blue] You did something dumb\",\n                        \"[green]did you mean:[/green] 1 + 3\",\n                    ],\n                ) from e\n    except DiagnosticError as e:\n        from rich import print  # noqa: PLC0415\n\n        print(e.with_context(\"while testing\"))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "src/pyagnostics/exceptions.py": "import dataclasses\nfrom collections.abc import MutableSequence\nfrom dataclasses import dataclass\nfrom pathlib import Path\nfrom types import ModuleType\nfrom typing import TYPE_CHECKING, Self, cast\n\nfrom rich.abc import RichRenderable\nfrom rich.console import Group, RenderableType, RichCast\n\nfrom pyagnostics.protocols import (\n    Diagnostic,\n    SourceCode,\n    SourceCodeHighlighter,\n    WithSourceCode,\n)\nfrom pyagnostics.report import Report\nfrom pyagnostics.severity import Severity\nfrom pyagnostics.spans import LabeledSpan\n\n_suppressed_frame_paths: MutableSequence[str] = []\n\n\ndef supress_diagnostic_frames(*modules: str | ModuleType) -> None:\n    for module in modules:\n        match module:\n            case str() as module:\n                _suppressed_frame_paths.append(module)\n            case ModuleType() as module if module.__file__ is not None:\n                _suppressed_frame_paths.append(\n                    str(Path(module.__file__).parent.resolve())\n                )\n            case _:\n                raise ValueError(f\"Unsupported module type: {module}\")\n\n\n@dataclass\nclass DiagnosticError(RichCast, WithSourceCode, Exception):\n    severity: Severity = Severity.ERROR\n    code: RenderableType | None = None\n    message: RenderableType | None = None\n    source_code: SourceCode | None = None\n    highlighter: SourceCodeHighlighter | None = None\n    labels: list[LabeledSpan] = dataclasses.field(default_factory=list)\n    notes: list[RenderableType] = dataclasses.field(default_factory=list)\n    context: list[RenderableType] = dataclasses.field(default_factory=list)\n\n    def with_context(self: Self, context: RenderableType) -> Self:\n        self.context.append(context)\n        return self\n\n    def with_source_code(\n        self: Self,\n        source_code: SourceCode,\n        highlighter: SourceCodeHighlighter | None = None,\n    ) -> Self:\n        if self.source_code is None:\n            self.source_code = source_code\n            self.highlighter = highlighter\n        return self\n\n    def add_note(self: Self, note: str) -> None:\n        self.notes.append(note)\n\n    def __rich__(self: Self) -> RenderableType:\n        return Report(self, suppressed_frame_paths=_suppressed_frame_paths)\n\n\nif TYPE_CHECKING:\n    _: type[Diagnostic] = DiagnosticError\n\n\nclass DiagnosticErrorGroup(ExceptionGroup[DiagnosticError], WithSourceCode, RichCast):\n    def with_source_code(\n        self: Self,\n        source_code: SourceCode,\n        highlighter: SourceCodeHighlighter | None = None,\n    ) -> Self:\n        for exception in self.exceptions:\n            if isinstance(exception, WithSourceCode):\n                exception.with_source_code(source_code, highlighter=highlighter)\n\n        return self\n\n    def __rich__(\n        self: Self,\n    ) -> RenderableType:\n        return Group(\n            *[\n                cast(RenderableType, exception)\n                for exception in self.exceptions\n                if isinstance(exception, RichRenderable)\n            ]\n        )\n",
+        "src/pyagnostics/protocols.py": "from collections.abc import Sequence\nfrom typing import Protocol, Self, runtime_checkable\n\nfrom rich.console import RenderableType\nfrom rich.text import Text\n\nfrom pyagnostics.severity import Severity\nfrom pyagnostics.spans import LabeledSpan, SourceSpan\n\n\nclass SpanContents(Protocol):\n    @property\n    def text(self: Self) -> Text: ...\n\n    @property\n    def span(self: Self) -> SourceSpan: ...\n\n    @property\n    def line(self: Self) -> int: ...\n\n    @property\n    def column(self: Self) -> int: ...\n\n    @property\n    def line_count(self: Self) -> int: ...\n\n    @property\n    def name(self: Self) -> str | None: ...\n\n\nclass SourceCode(Protocol):\n    def read_span(\n        self: Self,\n        span: SourceSpan,\n        context_lines_before: int = 0,\n        context_lines_after: int = 0,\n    ) -> SpanContents: ...\n\n\nclass SourceCodeHighlighter(Protocol):\n    def highlight(self: Self, span_contents: SpanContents) -> SpanContents: ...\n\n\n@runtime_checkable\nclass Diagnostic(Protocol):\n    @property\n    def code(self: Self) -> RenderableType | None: ...\n\n    @property\n    def severity(self: Self) -> Severity: ...\n\n    @property\n    def notes(self: Self) -> Sequence[RenderableType]: ...\n\n    @property\n    def message(self: Self) -> RenderableType | None: ...\n\n    @property\n    def source_code(self: Self) -> SourceCode | None: ...\n\n    @property\n    def highlighter(self: Self) -> SourceCodeHighlighter | None:\n        return None\n\n    @property\n    def labels(self: Self) -> Sequence[LabeledSpan]: ...\n\n    @property\n    def context(self: Self) -> Sequence[RenderableType]: ...\n\n\n@runtime_checkable\nclass WithSourceCode(Protocol):\n    def with_source_code(\n        self: Self,\n        source_code: SourceCode,\n        highlighter: SourceCodeHighlighter | None = None,\n    ) -> Self: ...\n",
+        "src/pyagnostics/report.py": "from collections.abc import Iterable, Iterator, MutableSequence, Sequence\nfrom dataclasses import dataclass, field\nfrom typing import Self\n\nfrom rich.color import Color\nfrom rich.console import (\n    Console,\n    ConsoleOptions,\n    ConsoleRenderable,\n    Group,\n    NewLine,\n    RenderableType,\n    RenderResult,\n    RichCast,\n    group,\n)\nfrom rich.padding import Padding\nfrom rich.segment import Segment\nfrom rich.style import Style\nfrom rich.styled import Styled\nfrom rich.terminal_theme import DIMMED_MONOKAI\nfrom rich.text import Text\nfrom rich.traceback import Stack, Traceback\n\nfrom pyagnostics.protocols import Diagnostic\nfrom pyagnostics.severity import Severity\nfrom pyagnostics.spans import LabeledSpan, SourceSpan\n\n\n@dataclass\nclass LabeledSourceBlock:\n    source: Text\n    title: str | None = None\n    start_line: int = 1\n    start_char_index: int = 0\n    labels: Sequence[LabeledSpan] = field(default_factory=list)\n\n    def __rich_console__(\n        self: Self, _console: Console, _options: ConsoleOptions\n    ) -> RenderResult:\n        lines = self.source.split(\"\\n\")\n\n        lines_in_src = len(lines)\n        line_number_max_len = len(str(lines_in_src + self.start_line))\n        line_numbers_padding = \" \" * (line_number_max_len + 1)\n\n        if self.title is not None:\n            yield Segment(line_numbers_padding)\n            yield Segment(f\"╭─[{self.title}]\\n\")\n        else:\n            yield Segment(line_numbers_padding)\n            yield Segment(\"╭───\\n\")\n\n        src_line_start_index = self.start_char_index\n\n        for i, line in enumerate(lines):\n            labels_in_line = [\n                label\n                for label in self.labels\n                if src_line_start_index\n                <= label.span.start\n                <= src_line_start_index + len(line)\n            ]\n\n            labels_in_line = sorted(labels_in_line, key=lambda label: label.span.start)\n\n            yield Segment(\n                f\"{str(i + self.start_line).rjust(line_number_max_len)}\",\n                style=Style(dim=True),\n            )\n            yield Segment(\" │ \")\n            yield line\n\n            if labels_in_line:\n                for j in range(len(labels_in_line) + 1):\n                    yield Segment(line_numbers_padding)\n                    yield Segment(\"· \")\n\n                    labels_line_length = 0\n\n                    for k, label in enumerate(\n                        labels_in_line[: len(labels_in_line) - j + 1]\n                    ):\n                        before_len = (\n                            label.span.start - src_line_start_index - labels_line_length\n                        )\n                        # If the label exceeds the line length, truncate it to fit\n                        label_len = min(\n                            label.span.end - label.span.start, len(line) - before_len\n                        )\n                        label_before_middle_len = label_len // 2\n                        label_after_middle_len = label_len - label_before_middle_len - 1\n\n                        style = Style(\n                            color=Color.from_triplet(\n                                DIMMED_MONOKAI.ansi_colors[(k % 7) + 1]\n                            )\n                        )\n\n                        if j == 0:\n                            yield Segment(\" \" * before_len)\n                            yield Segment(\"─\" * label_before_middle_len, style)\n                            yield Segment(\"┬\", style)\n                            yield Segment(\"─\" * label_after_middle_len, style)\n                        else:\n                            yield Segment(\" \" * (before_len + label_before_middle_len))\n                            if k == len(labels_in_line) - j:\n                                yield Segment(\"╰─ \", style)\n\n                                renderable = label.label\n                                if isinstance(label.label, str):\n                                    renderable = Text(label.label, end=\"\")\n\n                                yield Styled(renderable, style)\n                            else:\n                                yield Segment(\"│\", style)\n                                yield Segment(\" \" * label_after_middle_len)\n\n                        labels_line_length += before_len + label_len\n\n                    yield Segment.line()\n\n            src_line_start_index += len(line) + 1\n\n        yield Segment(line_numbers_padding)\n        yield Segment(\"╰───\\n\")\n\n\ndef next_exc(exc: BaseException) -> BaseException | None:\n    if exc.__cause__:\n        return exc.__cause__\n    elif exc.__context__ and not exc.__suppress_context__:\n        return exc.__context__\n    else:\n        return None\n\n\ndef walk_causes_and_stacks(exc: BaseException) -> Iterator[tuple[BaseException, Stack]]:\n    cause: BaseException | None = exc\n    stacks = Traceback.extract(type(exc), exc, exc.__traceback__).stacks\n\n    while True:\n        assert cause is not None\n        yield cause, stacks.pop(0)\n        cause = next_exc(cause)\n        if cause is None:\n            break\n\n\n@dataclass\nclass CauseList(ConsoleRenderable):\n    header: RenderableType | None\n    items: Sequence[RenderableType | None]\n    style: Style\n\n    def __rich_console__(\n        self: Self, console: Console, options: ConsoleOptions\n    ) -> RenderResult:\n        if self.header:\n            yield Segment(\" × \", style=self.style)  # noqa: RUF001\n\n            lines = console.render_lines(\n                self.header,\n                new_lines=True,\n                options=options.update(\n                    max_width=options.max_width - 3,\n                    overflow=\"fold\",\n                    no_wrap=False,\n                ),\n            )\n\n            yield from lines[0]\n            for i, line in enumerate(lines[1:]):\n                if i == len(lines) - 2 and len(self.items) == 0:\n                    yield Segment(\"   \", style=self.style)\n                else:\n                    yield Segment(\" │ \", style=self.style)\n                yield from line\n\n        for i, item in enumerate(self.items):\n            if item is None:\n                yield Segment(\" │   \", style=self.style)\n                yield NewLine()\n                continue\n\n            lines = console.render_lines(\n                item,\n                options=options.update(\n                    max_width=options.max_width - 5,\n                    overflow=\"fold\",\n                    no_wrap=False,\n                ),\n            )\n\n            for j, line in enumerate(lines):\n                if j == 0:\n                    if i < len(self.items) - 1:\n                        yield Segment(\" ├─▶ \", style=self.style)\n                    else:\n                        yield Segment(\" ╰─▶ \", style=self.style)\n                elif i < len(self.items) - 1:\n                    yield Segment(\" │   \", style=self.style)\n                else:\n                    yield Segment(\"     \", style=self.style)\n                yield from line\n                yield NewLine()\n\n\n@dataclass\nclass Report(RichCast):\n    diag: Diagnostic\n    suppressed_frame_paths: Sequence[str] = field(default_factory=list)\n\n    @group()\n    def _render_header(self: Self) -> RenderResult:\n        if self.diag.code:\n            yield Segment(\n                f\"{self.diag.severity.title()}: \", style=self.diag.severity.style\n            )\n            yield Styled(self.diag.code, style=self.diag.severity.style)\n            yield NewLine()\n\n    @group()\n    def _render_causes(\n        self: Self, include_exc_causes: bool = True\n    ) -> Iterable[RenderableType]:\n        causes: MutableSequence[RenderableType | None] = [*self.diag.context]\n\n        if isinstance(self.diag, BaseException):\n            causes_and_stacks: Iterator[tuple[BaseException, Stack]] = (\n                walk_causes_and_stacks(self.diag)\n            )\n            if not include_exc_causes:\n                causes_and_stacks = iter([next(causes_and_stacks)])\n\n            first = True\n            for exc, stack in causes_and_stacks:\n                if first:\n                    first = False\n                    for frame in stack.frames:\n                        if any(\n                            frame.filename.startswith(path)\n                            for path in self.suppressed_frame_paths\n                        ):\n                            continue\n\n                        causes.append(\n                            f\"in File {frame.filename}:{frame.lineno} in {frame.name}\"\n                        )\n                elif isinstance(exc, Diagnostic):\n                    cause_report = Report(exc)\n                    causes.append(\n                        Group(\n                            Text.assemble(\n                                \"Cause\" if stack.is_cause else \"Context\",\n                                \": \",\n                                style=Severity.ERROR.style,\n                                end=\"\",\n                            ),\n                            Styled(\n                                exc.code if exc.code else \"unknown\",\n                                style=exc.severity.style,\n                            ),\n                            cause_report._render_causes(include_exc_causes=False),\n                        )\n                    )\n                else:\n                    nested_causes = []\n\n                    for frame in stack.frames:\n                        if any(\n                            frame.filename.startswith(path)\n                            for path in self.suppressed_frame_paths\n                        ):\n                            continue\n\n                        nested_causes.append(\n                            f\"in File {frame.filename}:{frame.lineno} in {frame.name}\"\n                        )\n\n                    causes.append(\n                        Group(\n                            Text.assemble(\n                                \"Cause\" if stack.is_cause else \"Context\",\n                                \": \",\n                                exc.__class__.__module__,\n                                \".\",\n                                exc.__class__.__name__,\n                                style=Severity.ERROR.style,\n                            ),\n                            CauseList(\n                                str(exc),\n                                nested_causes,\n                                style=self.diag.severity.style,\n                            ),\n                        )\n                    )\n\n        yield CauseList(self.diag.message, causes, style=self.diag.severity.style)\n\n    @group()\n    def _render_snippets(self: Self) -> Iterable[RenderableType]:\n        if self.diag.source_code is None or not self.diag.labels:\n            return\n\n        min_char = min(label.span.start for label in self.diag.labels)\n        max_char = max(label.span.end for label in self.diag.labels)\n\n        span_contents = self.diag.source_code.read_span(SourceSpan(min_char, max_char))\n        if self.diag.highlighter is not None:\n            span_contents = self.diag.highlighter.highlight(span_contents)\n\n        yield NewLine()\n        yield LabeledSourceBlock(\n            span_contents.text,\n            title=span_contents.name,\n            start_line=span_contents.line,\n            start_char_index=span_contents.span.start,\n            labels=self.diag.labels,\n        )\n\n    @group()\n    def _render_notes(self: Self) -> Iterable[RenderableType]:\n        if self.diag.notes:\n            yield NewLine()\n            yield from self.diag.notes\n\n    def __rich__(self: Self) -> RenderableType:\n        return Padding(\n            Group(\n                self._render_header(),\n                Padding(\n                    Group(\n                        self._render_causes(),\n                        self._render_snippets(),\n                        self._render_notes(),\n                    ),\n                    pad=(0, 1),\n                ),\n            ),\n            pad=(1, 1),\n        )\n",
+        "src/pyagnostics/severity.py": "from enum import StrEnum, auto\nfrom typing import Self\n\nfrom rich.style import Style\n\n\nclass Severity(StrEnum):\n    ADVICE = auto()\n    WARNING = auto()\n    ERROR = auto()\n\n    @property\n    def style(self: Self) -> Style:\n        match self:\n            case Severity.ADVICE:\n                return Style(color=\"blue\")\n            case Severity.WARNING:\n                return Style(color=\"yellow\")\n            case Severity.ERROR:\n                return Style(color=\"red\")\n            case _:\n                raise ValueError(f\"Unknown severity: {self!r}\")\n",
+        "src/pyagnostics/source.py": "from collections.abc import Iterator\nfrom contextlib import contextmanager\nfrom dataclasses import dataclass\nfrom typing import TYPE_CHECKING, Self\n\nfrom rich.text import Text\n\nfrom pyagnostics.protocols import (\n    SourceCode,\n    SourceCodeHighlighter,\n    SourceSpan,\n    SpanContents,\n    WithSourceCode,\n)\n\n\n@dataclass\nclass InMemorySpanContents:\n    text: Text\n    span: SourceSpan\n    line: int\n    column: int\n    line_count: int\n    name: str | None\n\n\nif TYPE_CHECKING:\n    _: type[SpanContents] = InMemorySpanContents\n\n\n@dataclass\nclass InMemorySource(SourceCode):\n    source_code: str\n    name: str | None = None\n\n    def read_span(\n        self: Self,\n        span: SourceSpan,\n        context_lines_before: int = 0,\n        context_lines_after: int = 0,\n    ) -> SpanContents:\n        lines = self.source_code.splitlines(keepends=True)\n\n        chars_before = 0\n\n        start_line_idx = None\n        for i, line in enumerate(lines):\n            if chars_before + len(line) >= span.start:\n                start_line_idx = i\n                break\n            chars_before += len(line)\n\n        if start_line_idx is None:\n            raise ValueError(\"Span start is out of bounds\")\n\n        chars_in_lines = 0\n        end_line_idx = None\n        for i, line in enumerate(lines[start_line_idx:]):\n            chars_in_lines += len(line)\n            if chars_before + chars_in_lines >= span.end:\n                end_line_idx = i + start_line_idx\n                break\n\n        if end_line_idx is None:\n            raise ValueError(\"Span end is out of bounds\")\n\n        context_start = max(0, start_line_idx - context_lines_before)\n        context_end = min(len(lines) - 1, end_line_idx + context_lines_after)\n\n        chars_before_context = sum(len(line) for line in lines[:context_start])\n        chars_before_start = sum(len(line) for line in lines[:start_line_idx])\n        column = span.start - chars_before_start\n        chars_in_lines = sum(\n            len(line) for line in lines[context_start : context_end + 1]\n        )\n\n        return InMemorySpanContents(\n            text=Text(\"\".join(lines[context_start : context_end + 1])),\n            span=SourceSpan(\n                chars_before_context, chars_before_context + chars_in_lines\n            ),\n            line=context_start + 1,\n            column=column,\n            line_count=context_end - context_start,\n            name=self.name,\n        )\n\n\n@contextmanager\ndef attach_diagnostic_source_code(\n    source_code: SourceCode, highlighter: SourceCodeHighlighter | None = None\n) -> Iterator[None]:\n    try:\n        yield None\n    except Exception as e:\n        if isinstance(e, WithSourceCode):\n            raise e.with_source_code(source_code, highlighter=highlighter)\n        else:\n            raise\n",
+        "src/pyagnostics/spans.py": "from dataclasses import dataclass\nfrom typing import Self\n\nfrom rich.console import RenderableType\nfrom rich.style import Style\nfrom rich.text import Span\n\n\n# Represents a span of codepoints in a source code\n@dataclass(eq=True, frozen=True)\nclass SourceSpan:\n    # Starting codepoint index of the span, inclusive\n    start: int\n    # Ending codepoint index of the span, exclusive\n    end: int\n\n    def styled(self: Self, style: Style | str) -> Span:\n        return Span(self.start, self.end, style)\n\n\n@dataclass(eq=True, frozen=True)\nclass LabeledSpan:\n    span: SourceSpan\n    label: RenderableType\n",
+        "tests/test_report.py": "from rich.console import Console\nfrom rich.text import Text\n\nfrom pyagnostics.report import LabeledSourceBlock\n\n\ndef test_labeled_source_block_preserves_whitespace() -> None:\n    console = Console(width=80, record=True)\n    block = LabeledSourceBlock(Text(\"a  b\\nc\"))\n\n    console.print(block)\n    output = console.export_text()\n\n    assert \"a  b\" in output\n",
+        "tests/test_source.py": "from pyagnostics.source import InMemorySource\nfrom pyagnostics.spans import SourceSpan\n\n\ndef test_read_span_with_context_lines() -> None:\n    source = InMemorySource(\"aaa\\n  bbb\\nccc\\n\", name=\"example\")\n    span = SourceSpan(6, 9)\n    expected_column = 2\n    expected_line_count = 2\n\n    contents = source.read_span(span, context_lines_before=1, context_lines_after=1)\n\n    assert contents.text.plain == \"aaa\\n  bbb\\nccc\\n\"\n    assert contents.span == SourceSpan(0, len(contents.text.plain))\n    assert contents.line == 1\n    assert contents.column == expected_column\n    assert contents.line_count == expected_line_count\n    assert contents.name == \"example\"\n"
+      }
+    },
+    "head": {
+      "files": {
+        "src/pyagnostics/__init__.py": "",
+        "src/pyagnostics/_test.py": "from pyagnostics.exceptions import DiagnosticError\nfrom pyagnostics.severity import Severity\nfrom pyagnostics.source import InMemorySource, attach_diagnostic_source_code\nfrom pyagnostics.spans import LabeledSpan, SourceSpan\n\n\ndef fail() -> None:\n    try:\n        try:\n            1 / 0\n        except Exception as e:\n            raise DiagnosticError(\n                severity=Severity.ERROR,\n                code=\"pyagnostics::test\",\n                message=\"inner\",\n                notes=[\"This is a note\"],\n            ) from e\n    except Exception:\n        raise RuntimeError(\"the cause\\nof the error\")\n\n\ndef main() -> None:\n    try:\n        with attach_diagnostic_source_code(InMemorySource(\"1 + 1 = 2\")):\n            try:\n                fail()\n            except Exception as e:\n                raise DiagnosticError(\n                    severity=Severity.ERROR,\n                    code=\"pyagnostics::test\",\n                    message=\"Some error occurred\",\n                    labels=[LabeledSpan(SourceSpan(4, 5), \"this\")],\n                    notes=[\n                        \"[blue]help:[/blue] You did something dumb\",\n                        \"[green]did you mean:[/green] 1 + 3\",\n                    ],\n                ) from e\n    except DiagnosticError as e:\n        from rich import print  # noqa: PLC0415\n\n        print(e.with_context(\"while testing\"))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "src/pyagnostics/exceptions.py": "import dataclasses\nfrom collections.abc import MutableSequence\nfrom dataclasses import dataclass\nfrom pathlib import Path\nfrom types import ModuleType\nfrom typing import TYPE_CHECKING, Self, cast\n\nfrom rich.abc import RichRenderable\nfrom rich.console import Group, RenderableType, RichCast\n\nfrom pyagnostics.protocols import (\n    Diagnostic,\n    SourceCode,\n    SourceCodeHighlighter,\n    WithSourceCode,\n)\nfrom pyagnostics.report import Report\nfrom pyagnostics.severity import Severity\nfrom pyagnostics.spans import LabeledSpan\n\n_suppressed_frame_paths: MutableSequence[str] = []\n\n\ndef supress_diagnostic_frames(*modules: str | ModuleType) -> None:\n    for module in modules:\n        match module:\n            case str() as module:\n                _suppressed_frame_paths.append(module)\n            case ModuleType() as module if module.__file__ is not None:\n                _suppressed_frame_paths.append(\n                    str(Path(module.__file__).parent.resolve())\n                )\n            case _:\n                raise ValueError(f\"Unsupported module type: {module}\")\n\n\n@dataclass\nclass DiagnosticError(RichCast, WithSourceCode, Exception):\n    severity: Severity = Severity.ERROR\n    code: RenderableType | None = None\n    message: RenderableType | None = None\n    source_code: SourceCode | None = None\n    highlighter: SourceCodeHighlighter | None = None\n    labels: list[LabeledSpan] = dataclasses.field(default_factory=list)\n    notes: list[RenderableType] = dataclasses.field(default_factory=list)\n    context: list[RenderableType] = dataclasses.field(default_factory=list)\n\n    def with_context(self: Self, context: RenderableType) -> Self:\n        self.context.append(context)\n        return self\n\n    def with_source_code(\n        self: Self,\n        source_code: SourceCode,\n        highlighter: SourceCodeHighlighter | None = None,\n    ) -> Self:\n        if self.source_code is None:\n            self.source_code = source_code\n            self.highlighter = highlighter\n        return self\n\n    def add_note(self: Self, note: str) -> None:\n        self.notes.append(note)\n\n    def __rich__(self: Self) -> RenderableType:\n        return Report(self, suppressed_frame_paths=_suppressed_frame_paths)\n\n\nif TYPE_CHECKING:\n    _: type[Diagnostic] = DiagnosticError\n\n\nclass DiagnosticErrorGroup(ExceptionGroup[DiagnosticError], WithSourceCode, RichCast):\n    def with_source_code(\n        self: Self,\n        source_code: SourceCode,\n        highlighter: SourceCodeHighlighter | None = None,\n    ) -> Self:\n        for exception in self.exceptions:\n            if isinstance(exception, WithSourceCode):\n                exception.with_source_code(source_code, highlighter=highlighter)\n\n        return self\n\n    def __rich__(\n        self: Self,\n    ) -> RenderableType:\n        return Group(\n            *[\n                cast(RenderableType, exception)\n                for exception in self.exceptions\n                if isinstance(exception, RichRenderable)\n            ]\n        )\n",
+        "src/pyagnostics/protocols.py": "from collections.abc import Sequence\nfrom typing import Protocol, Self, runtime_checkable\n\nfrom rich.console import RenderableType\nfrom rich.text import Text\n\nfrom pyagnostics.severity import Severity\nfrom pyagnostics.spans import LabeledSpan, SourceSpan\n\n\nclass SpanContents(Protocol):\n    @property\n    def text(self: Self) -> Text: ...\n\n    @property\n    def span(self: Self) -> SourceSpan: ...\n\n    @property\n    def line(self: Self) -> int: ...\n\n    @property\n    def column(self: Self) -> int: ...\n\n    @property\n    def line_count(self: Self) -> int: ...\n\n    @property\n    def name(self: Self) -> str | None: ...\n\n\nclass SourceCode(Protocol):\n    def read_span(\n        self: Self,\n        span: SourceSpan,\n        context_lines_before: int = 0,\n        context_lines_after: int = 0,\n    ) -> SpanContents: ...\n\n\nclass SourceCodeHighlighter(Protocol):\n    def highlight(self: Self, span_contents: SpanContents) -> SpanContents: ...\n\n\n@runtime_checkable\nclass Diagnostic(Protocol):\n    @property\n    def code(self: Self) -> RenderableType | None: ...\n\n    @property\n    def severity(self: Self) -> Severity: ...\n\n    @property\n    def notes(self: Self) -> Sequence[RenderableType]: ...\n\n    @property\n    def message(self: Self) -> RenderableType | None: ...\n\n    @property\n    def source_code(self: Self) -> SourceCode | None: ...\n\n    @property\n    def highlighter(self: Self) -> SourceCodeHighlighter | None:\n        return None\n\n    @property\n    def labels(self: Self) -> Sequence[LabeledSpan]: ...\n\n    @property\n    def context(self: Self) -> Sequence[RenderableType]: ...\n\n\n@runtime_checkable\nclass WithSourceCode(Protocol):\n    def with_source_code(\n        self: Self,\n        source_code: SourceCode,\n        highlighter: SourceCodeHighlighter | None = None,\n    ) -> Self: ...\n",
+        "src/pyagnostics/report.py": "from collections.abc import Iterable, Iterator, MutableSequence, Sequence\nfrom dataclasses import dataclass, field\nfrom typing import Self\n\nfrom rich.color import Color\nfrom rich.console import (\n    Console,\n    ConsoleOptions,\n    ConsoleRenderable,\n    Group,\n    NewLine,\n    RenderableType,\n    RenderResult,\n    RichCast,\n    group,\n)\nfrom rich.padding import Padding\nfrom rich.segment import Segment\nfrom rich.style import Style\nfrom rich.styled import Styled\nfrom rich.terminal_theme import DIMMED_MONOKAI\nfrom rich.text import Text\nfrom rich.traceback import Stack, Traceback\n\nfrom pyagnostics.protocols import Diagnostic\nfrom pyagnostics.severity import Severity\nfrom pyagnostics.spans import LabeledSpan, SourceSpan\n\n\n@dataclass\nclass LabeledSourceBlock:\n    source: Text\n    title: str | None = None\n    start_line: int = 1\n    start_char_index: int = 0\n    labels: Sequence[LabeledSpan] = field(default_factory=list)\n\n    def __rich_console__(  # noqa: PLR0912, PLR0915\n        self: Self, _console: Console, _options: ConsoleOptions\n    ) -> RenderResult:\n        plain_lines_with_end = self.source.plain.splitlines(keepends=True)\n        text_lines = list(self.source.split(\"\\n\"))\n        if len(text_lines) > len(plain_lines_with_end):\n            text_lines = text_lines[: len(plain_lines_with_end)]\n\n        lines_in_src = len(plain_lines_with_end)\n        line_number_max_len = len(str(lines_in_src + self.start_line))\n        line_numbers_padding = \" \" * (line_number_max_len + 1)\n\n        if self.title is not None:\n            yield Segment(line_numbers_padding)\n            yield Segment(f\"╭─[{self.title}]\\n\")\n        else:\n            yield Segment(line_numbers_padding)\n            yield Segment(\"╭───\\n\")\n\n        src_line_start_index = self.start_char_index\n        available_width = max(1, _options.max_width - (line_number_max_len + 3))\n\n        for i, (line, line_with_end) in enumerate(\n            zip(text_lines, plain_lines_with_end)\n        ):\n            wrapped_lines = line.wrap(\n                _console, width=available_width, overflow=\"fold\", no_wrap=False\n            )\n            wrapped_lines_list: list[Text] = (\n                list(wrapped_lines) if wrapped_lines else [Text(\"\")]\n            )\n\n            offset = 0\n            for j, wrapped_line in enumerate(wrapped_lines_list):\n                wrapped_line.end = \"\"\n                wrapped_plain = wrapped_line.plain\n                segment_len = len(wrapped_plain)\n                segment_start = src_line_start_index + offset\n                segment_end = segment_start + segment_len\n\n                labels_in_line = [\n                    label\n                    for label in self.labels\n                    if label.span.start < segment_end and label.span.end > segment_start\n                ]\n                labels_in_line = sorted(\n                    labels_in_line, key=lambda label: label.span.start\n                )\n\n                line_number = (\n                    f\"{str(i + self.start_line).rjust(line_number_max_len)}\"\n                    if j == 0\n                    else \" \" * line_number_max_len\n                )\n                yield Segment(line_number, style=Style(dim=True))\n                yield Segment(\" │ \")\n                yield wrapped_line\n                yield Segment.line()\n\n                if labels_in_line:\n                    for label_row in range(len(labels_in_line) + 1):\n                        yield Segment(line_numbers_padding)\n                        yield Segment(\"· \")\n\n                        labels_line_length = 0\n\n                        for k, label in enumerate(\n                            labels_in_line[: len(labels_in_line) - label_row + 1]\n                        ):\n                            label_start = max(label.span.start, segment_start)\n                            label_end = min(label.span.end, segment_end)\n                            label_len = max(1, label_end - label_start)\n                            before_len = (\n                                label_start - segment_start - labels_line_length\n                            )\n                            label_before_middle_len = label_len // 2\n                            label_after_middle_len = (\n                                label_len - label_before_middle_len - 1\n                            )\n\n                            style = Style(\n                                color=Color.from_triplet(\n                                    DIMMED_MONOKAI.ansi_colors[(k % 7) + 1]\n                                )\n                            )\n\n                            if label_row == 0:\n                                yield Segment(\" \" * before_len)\n                                yield Segment(\"─\" * label_before_middle_len, style)\n                                yield Segment(\"┬\", style)\n                                yield Segment(\"─\" * label_after_middle_len, style)\n                            else:\n                                yield Segment(\n                                    \" \" * (before_len + label_before_middle_len)\n                                )\n                                if k == len(labels_in_line) - label_row:\n                                    yield Segment(\"╰─ \", style)\n\n                                    renderable = label.label\n                                    if isinstance(label.label, str):\n                                        renderable = Text(label.label, end=\"\")\n\n                                    yield Styled(renderable, style)\n                                else:\n                                    yield Segment(\"│\", style)\n                                    yield Segment(\" \" * label_after_middle_len)\n\n                            labels_line_length += before_len + label_len\n\n                        yield Segment.line()\n\n                offset += segment_len\n\n            src_line_start_index += len(line_with_end)\n\n        yield Segment(line_numbers_padding)\n        yield Segment(\"╰───\\n\")\n\n\ndef next_exc(exc: BaseException) -> BaseException | None:\n    if exc.__cause__:\n        return exc.__cause__\n    elif exc.__context__ and not exc.__suppress_context__:\n        return exc.__context__\n    else:\n        return None\n\n\ndef walk_causes_and_stacks(exc: BaseException) -> Iterator[tuple[BaseException, Stack]]:\n    cause: BaseException | None = exc\n    stacks = Traceback.extract(type(exc), exc, exc.__traceback__).stacks\n\n    while True:\n        assert cause is not None\n        yield cause, stacks.pop(0)\n        cause = next_exc(cause)\n        if cause is None:\n            break\n\n\n@dataclass\nclass CauseList(ConsoleRenderable):\n    header: RenderableType | None\n    items: Sequence[RenderableType | None]\n    style: Style\n\n    def __rich_console__(\n        self: Self, console: Console, options: ConsoleOptions\n    ) -> RenderResult:\n        if self.header:\n            yield Segment(\" × \", style=self.style)  # noqa: RUF001\n\n            lines = console.render_lines(\n                self.header,\n                new_lines=True,\n                options=options.update(\n                    max_width=options.max_width - 3,\n                    overflow=\"fold\",\n                    no_wrap=False,\n                ),\n            )\n\n            yield from lines[0]\n            for i, line in enumerate(lines[1:]):\n                if i == len(lines) - 2 and len(self.items) == 0:\n                    yield Segment(\"   \", style=self.style)\n                else:\n                    yield Segment(\" │ \", style=self.style)\n                yield from line\n\n        for i, item in enumerate(self.items):\n            if item is None:\n                yield Segment(\" │   \", style=self.style)\n                yield NewLine()\n                continue\n\n            lines = console.render_lines(\n                item,\n                options=options.update(\n                    max_width=options.max_width - 5,\n                    overflow=\"fold\",\n                    no_wrap=False,\n                ),\n            )\n\n            for j, line in enumerate(lines):\n                if j == 0:\n                    if i < len(self.items) - 1:\n                        yield Segment(\" ├─▶ \", style=self.style)\n                    else:\n                        yield Segment(\" ╰─▶ \", style=self.style)\n                elif i < len(self.items) - 1:\n                    yield Segment(\" │   \", style=self.style)\n                else:\n                    yield Segment(\"     \", style=self.style)\n                yield from line\n                yield NewLine()\n\n\n@dataclass\nclass Report(RichCast):\n    diag: Diagnostic\n    suppressed_frame_paths: Sequence[str] = field(default_factory=list)\n\n    @group()\n    def _render_header(self: Self) -> RenderResult:\n        if self.diag.code:\n            yield Segment(\n                f\"{self.diag.severity.title()}: \", style=self.diag.severity.style\n            )\n            yield Styled(self.diag.code, style=self.diag.severity.style)\n            yield NewLine()\n\n    @group()\n    def _render_causes(\n        self: Self, include_exc_causes: bool = True\n    ) -> Iterable[RenderableType]:\n        causes: MutableSequence[RenderableType | None] = [*self.diag.context]\n\n        if isinstance(self.diag, BaseException):\n            causes_and_stacks: Iterator[tuple[BaseException, Stack]] = (\n                walk_causes_and_stacks(self.diag)\n            )\n            if not include_exc_causes:\n                causes_and_stacks = iter([next(causes_and_stacks)])\n\n            first = True\n            for exc, stack in causes_and_stacks:\n                if first:\n                    first = False\n                    for frame in stack.frames:\n                        if any(\n                            frame.filename.startswith(path)\n                            for path in self.suppressed_frame_paths\n                        ):\n                            continue\n\n                        causes.append(\n                            f\"in File {frame.filename}:{frame.lineno} in {frame.name}\"\n                        )\n                elif isinstance(exc, Diagnostic):\n                    cause_report = Report(exc)\n                    causes.append(\n                        Group(\n                            Text.assemble(\n                                \"Cause\" if stack.is_cause else \"Context\",\n                                \": \",\n                                style=Severity.ERROR.style,\n                                end=\"\",\n                            ),\n                            Styled(\n                                exc.code if exc.code else \"unknown\",\n                                style=exc.severity.style,\n                            ),\n                            cause_report._render_causes(include_exc_causes=False),\n                        )\n                    )\n                else:\n                    nested_causes = []\n\n                    for frame in stack.frames:\n                        if any(\n                            frame.filename.startswith(path)\n                            for path in self.suppressed_frame_paths\n                        ):\n                            continue\n\n                        nested_causes.append(\n                            f\"in File {frame.filename}:{frame.lineno} in {frame.name}\"\n                        )\n\n                    causes.append(\n                        Group(\n                            Text.assemble(\n                                \"Cause\" if stack.is_cause else \"Context\",\n                                \": \",\n                                exc.__class__.__module__,\n                                \".\",\n                                exc.__class__.__name__,\n                                style=Severity.ERROR.style,\n                            ),\n                            CauseList(\n                                str(exc),\n                                nested_causes,\n                                style=self.diag.severity.style,\n                            ),\n                        )\n                    )\n\n        yield CauseList(self.diag.message, causes, style=self.diag.severity.style)\n\n    @group()\n    def _render_snippets(self: Self) -> Iterable[RenderableType]:\n        if self.diag.source_code is None or not self.diag.labels:\n            return\n\n        min_char = min(label.span.start for label in self.diag.labels)\n        max_char = max(label.span.end for label in self.diag.labels)\n\n        span_contents = self.diag.source_code.read_span(SourceSpan(min_char, max_char))\n        if self.diag.highlighter is not None:\n            span_contents = self.diag.highlighter.highlight(span_contents)\n\n        yield NewLine()\n        yield LabeledSourceBlock(\n            span_contents.text,\n            title=span_contents.name,\n            start_line=span_contents.line,\n            start_char_index=span_contents.span.start,\n            labels=self.diag.labels,\n        )\n\n    @group()\n    def _render_notes(self: Self) -> Iterable[RenderableType]:\n        if self.diag.notes:\n            yield NewLine()\n            yield from self.diag.notes\n\n    def __rich__(self: Self) -> RenderableType:\n        return Padding(\n            Group(\n                self._render_header(),\n                Padding(\n                    Group(\n                        self._render_causes(),\n                        self._render_snippets(),\n                        self._render_notes(),\n                    ),\n                    pad=(0, 1),\n                ),\n            ),\n            pad=(1, 1),\n        )\n",
+        "src/pyagnostics/severity.py": "from enum import StrEnum, auto\nfrom typing import Self\n\nfrom rich.style import Style\n\n\nclass Severity(StrEnum):\n    ADVICE = auto()\n    WARNING = auto()\n    ERROR = auto()\n\n    @property\n    def style(self: Self) -> Style:\n        match self:\n            case Severity.ADVICE:\n                return Style(color=\"blue\")\n            case Severity.WARNING:\n                return Style(color=\"yellow\")\n            case Severity.ERROR:\n                return Style(color=\"red\")\n            case _:\n                raise ValueError(f\"Unknown severity: {self!r}\")\n",
+        "src/pyagnostics/source.py": "from collections.abc import Iterator\nfrom contextlib import contextmanager\nfrom dataclasses import dataclass\nfrom typing import TYPE_CHECKING, Self\n\nfrom rich.text import Text\n\nfrom pyagnostics.protocols import (\n    SourceCode,\n    SourceCodeHighlighter,\n    SourceSpan,\n    SpanContents,\n    WithSourceCode,\n)\n\n\n@dataclass\nclass InMemorySpanContents:\n    text: Text\n    span: SourceSpan\n    line: int\n    column: int\n    line_count: int\n    name: str | None\n\n\nif TYPE_CHECKING:\n    _: type[SpanContents] = InMemorySpanContents\n\n\n@dataclass\nclass InMemorySource(SourceCode):\n    source_code: str\n    name: str | None = None\n\n    def read_span(\n        self: Self,\n        span: SourceSpan,\n        context_lines_before: int = 0,\n        context_lines_after: int = 0,\n    ) -> SpanContents:\n        lines = self.source_code.splitlines(keepends=True)\n\n        chars_before = 0\n\n        start_line_idx = None\n        for i, line in enumerate(lines):\n            if chars_before + len(line) >= span.start:\n                start_line_idx = i\n                break\n            chars_before += len(line)\n\n        if start_line_idx is None:\n            raise ValueError(\"Span start is out of bounds\")\n\n        chars_in_lines = 0\n        end_line_idx = None\n        for i, line in enumerate(lines[start_line_idx:]):\n            chars_in_lines += len(line)\n            if chars_before + chars_in_lines >= span.end:\n                end_line_idx = i + start_line_idx\n                break\n\n        if end_line_idx is None:\n            raise ValueError(\"Span end is out of bounds\")\n\n        context_start = max(0, start_line_idx - context_lines_before)\n        context_end = min(len(lines) - 1, end_line_idx + context_lines_after)\n\n        chars_before_context = sum(len(line) for line in lines[:context_start])\n        chars_before_start = sum(len(line) for line in lines[:start_line_idx])\n        column = span.start - chars_before_start\n        chars_in_lines = sum(\n            len(line) for line in lines[context_start : context_end + 1]\n        )\n\n        return InMemorySpanContents(\n            text=Text(\"\".join(lines[context_start : context_end + 1])),\n            span=SourceSpan(\n                chars_before_context, chars_before_context + chars_in_lines\n            ),\n            line=context_start + 1,\n            column=column,\n            line_count=context_end - context_start,\n            name=self.name,\n        )\n\n\n@contextmanager\ndef attach_diagnostic_source_code(\n    source_code: SourceCode, highlighter: SourceCodeHighlighter | None = None\n) -> Iterator[None]:\n    try:\n        yield None\n    except Exception as e:\n        if isinstance(e, WithSourceCode):\n            raise e.with_source_code(source_code, highlighter=highlighter)\n        else:\n            raise\n",
+        "src/pyagnostics/spans.py": "from dataclasses import dataclass\nfrom typing import Self\n\nfrom rich.console import RenderableType\nfrom rich.style import Style\nfrom rich.text import Span\n\n\n# Represents a span of codepoints in a source code\n@dataclass(eq=True, frozen=True)\nclass SourceSpan:\n    # Starting codepoint index of the span, inclusive\n    start: int\n    # Ending codepoint index of the span, exclusive\n    end: int\n\n    def styled(self: Self, style: Style | str) -> Span:\n        return Span(self.start, self.end, style)\n\n\n@dataclass(eq=True, frozen=True)\nclass LabeledSpan:\n    span: SourceSpan\n    label: RenderableType\n",
+        "tests/test_report.py": "import re\n\nfrom rich.console import Console\nfrom rich.text import Text\n\nfrom pyagnostics.report import LabeledSourceBlock\nfrom pyagnostics.spans import LabeledSpan, SourceSpan\n\n\ndef test_labeled_source_block_preserves_whitespace() -> None:\n    console = Console(width=80, record=True)\n    block = LabeledSourceBlock(Text(\"a  b\\nc\"))\n\n    console.print(block)\n    output = console.export_text()\n\n    assert \"a  b\" in output\n\n\ndef test_labeled_source_block_wraps_with_line_numbers() -> None:\n    width = 20\n    content = \"A\" * 60\n    label_span = SourceSpan(55, 60)\n    console = Console(width=width, record=True)\n    block = LabeledSourceBlock(\n        Text(content),\n        labels=[LabeledSpan(label_span, \"tail\")],\n    )\n\n    console.print(block)\n    output_lines = console.export_text().splitlines()\n\n    line_number_lines = [\n        line for line in output_lines if re.match(r\"^\\\\s*\\\\d+ \\\\| \", line)\n    ]\n\n    assert len(line_number_lines) > 1\n\n\ndef test_labeled_source_block_renders_label_on_wrapped_line() -> None:\n    width = 20\n    content = \"A\" * 60\n    label_span = SourceSpan(55, 60)\n    console = Console(width=width, record=True)\n    block = LabeledSourceBlock(\n        Text(content),\n        labels=[LabeledSpan(label_span, \"tail\")],\n    )\n\n    console.print(block)\n    output = console.export_text()\n\n    assert \"tail\" in output\n",
+        "tests/test_source.py": "from pyagnostics.source import InMemorySource\nfrom pyagnostics.spans import SourceSpan\n\n\ndef test_read_span_with_context_lines() -> None:\n    source = InMemorySource(\"aaa\\n  bbb\\nccc\\n\", name=\"example\")\n    span = SourceSpan(6, 9)\n    expected_column = 2\n    expected_line_count = 2\n\n    contents = source.read_span(span, context_lines_before=1, context_lines_after=1)\n\n    assert contents.text.plain == \"aaa\\n  bbb\\nccc\\n\"\n    assert contents.span == SourceSpan(0, len(contents.text.plain))\n    assert contents.line == 1\n    assert contents.column == expected_column\n    assert contents.line_count == expected_line_count\n    assert contents.name == \"example\"\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "risqcapital/pyagnostics",
+  "repository_url": "https://github.com/risqcapital/pyagnostics",
+  "review_data": {
+    "base": {
+      ".python-version": "3.12\n",
+      "pyproject.toml": "[build-system]\nrequires = ['poetry-core (>=2.0,<3.0)']\nbuild-backend = \"poetry.core.masonry.api\"\n\n[tool.poetry]\npackages = [{ include = \"pyagnostics\", from = \"src\" }]\nclassifiers = []\nrequires-poetry = '>=2.0,<3.0'\n\n[tool.poetry.urls]\n\"Bug Tracker\" = \"https://github.com/risqcapital/pyagnostics/issues\"\nRepository = \"https://github.com/risqcapital/pyagnostics\"\n\n[tool.poetry.group.dev.dependencies]\nruff = \"*\"\nmypy = \"*\"\npytest = \"*\"\n\n[tool.ruff]\ntarget-version = \"py311\"\n\n[tool.ruff.lint]\nextend-select = [\n    \"W\",  # pyflakes warnings\n    \"I\", # isort\n    \"N\", # pep8 naming\n    \"UP\", # pyupgrade\n    \"ANN\", # flake8 annotations\n    \"ERA\", # eradicate\n    \"PL\", # pylint\n    \"TRY\", # tryceratops\n    \"RUF\", # ruf,\n    \"FA102\" # future-required-type-annotation\n]\n\nextend-ignore = [\n    \"TRY003\"\n]\n[project]\nname = \"pyagnostics\"\ndescription = \"\"\nlicense = \"MIT\"\nkeywords = []\nversion = \"2.0.3\"\ndynamic = [\"classifiers\"]\nreadme = \"README.md\"\nauthors = [{name = \"RISQ Capital\", email = \"dev@risqcapital.com\"}]\nrequires-python = '>=3.11,<4'\ndependencies = ['rich (>=13,<15)']\n"
+    },
+    "head": {
+      ".python-version": "3.12\n",
+      "pyproject.toml": "[build-system]\nrequires = ['poetry-core (>=2.0,<3.0)']\nbuild-backend = \"poetry.core.masonry.api\"\n\n[tool.poetry]\npackages = [{ include = \"pyagnostics\", from = \"src\" }]\nclassifiers = []\nrequires-poetry = '>=2.0,<3.0'\n\n[tool.poetry.urls]\n\"Bug Tracker\" = \"https://github.com/risqcapital/pyagnostics/issues\"\nRepository = \"https://github.com/risqcapital/pyagnostics\"\n\n[tool.poetry.group.dev.dependencies]\nruff = \"*\"\nmypy = \"*\"\npytest = \"*\"\n\n[tool.ruff]\ntarget-version = \"py311\"\n\n[tool.ruff.lint]\nextend-select = [\n    \"W\",  # pyflakes warnings\n    \"I\", # isort\n    \"N\", # pep8 naming\n    \"UP\", # pyupgrade\n    \"ANN\", # flake8 annotations\n    \"ERA\", # eradicate\n    \"PL\", # pylint\n    \"TRY\", # tryceratops\n    \"RUF\", # ruf,\n    \"FA102\" # future-required-type-annotation\n]\n\nextend-ignore = [\n    \"TRY003\"\n]\n[project]\nname = \"pyagnostics\"\ndescription = \"\"\nlicense = \"MIT\"\nkeywords = []\nversion = \"2.0.3\"\ndynamic = [\"classifiers\"]\nreadme = \"README.md\"\nauthors = [{name = \"RISQ Capital\", email = \"dev@risqcapital.com\"}]\nrequires-python = '>=3.11,<4'\ndependencies = ['rich (>=13,<15)']\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA2NTE4M2NmY2I0ODMwNjJkYTE0YTMwOGQ1OWQzNGY0ZDU0YWQ3MTkxCnBhcmVudCBmMGZhN2RlOTlmY2U2OTA0ZTExODdmMTg2M2QyZTUzYTdjZTkzNjBiCmF1dGhvciBCZW4gUGlsZ3JpbSA8YmVuamFtaW4ucGlsZ3JpbUByaXNxY2FwaXRhbC5jb20+IDE3Njg0OTU5NjkgKzAwMDAKY29tbWl0dGVyIEdpdEh1YiA8bm9yZXBseUBnaXRodWIuY29tPiAxNzY4NDk1OTY5ICswMDAwCmdwZ3NpZyAtLS0tLUJFR0lOIFBHUCBTSUdOQVRVUkUtLS0tLQogCiB3c0ZjQkFBQkNBQVFCUUpwYVJ0aENSQzFhUTd1dTVVaGxBQUFEYjRRQUY4SkpCMU92aDVKdDVEQVA1Z3g3NThRCiArdTY0dDdNV2F3K1haUERNSUd3dkxPdmIreVM1WVM2blN6SUk5Wkt4M0xjRkhYM1lHZXFZM2Vsa0d0OElBWmVQCiBqYmQxZ2NYMklFdEFvTEF5S0RYdlAyTWdJa3hUeHhHbnlyUkg4VUozdHRIelNMOTlqRWVUdVVQakZVRmMzcG1GCiBPaUxVc2h0UVhQZWRoNXFLcjVrQ1BFeWl2T2IwTWlZQjJUci90dnhqM3IwNVYrUzdhSm0zTUZtOW5oVkFwR2V3CiBLd01uUjl5bGJDczlSc2lnV0FYN0txaGNSdmwwanpoOWFVUWhtblRMaUdjNFByOXNvUkduQTNFRExSZGhyTXZ1CiB4aUlFUnRBdTJXYVJkenltQ1V5V3Rnd21kM2NXdUNqbGRKMi9KVGhDZU5XZ3p4OW9qOUlnV0lYdUZRTnVHRDFxCiArNXpiNU9jUmxnSnJUMVJuWnhicUJ1OC83L2VXTFg2VTRoRVVnNGtOL3AwbnFIMzZoREthNkkvelBzNVlia1Y3CiBwSm9uUThtTTJWTlA4RTBRbHZTdHBHQVh3ekZzUU1xYVcrQVhkTm95KzdKcVpabHlqbmZ2TWJPYmkzMVl1Vk4zCiB3cjdoOVd4VmtBYjh5Q0pkS1ZjclNCU041bFFZdjdyaHVzY1FzRlNuSU9WbFdTV0NYWDI1OGpiYWxpdlQ2QnlVCiBIWk9IdHVyTWZvdkdZZCs0QU5yUE52RWpNeElPSnNyYVJjZlFsUG5ZR0J0bysyQUI0NjRLdEJTVmN0eTRYNWVYCiBCSjZPSEVrNkthMG5MS1B1V0JwL20vYno2N3JZbzg2WENwemR2UkNkUVAvK2c5M3dOam1oVTFzd2x0WHNSVjFpCiBrU2JVNEVOSWlyR3V6UTd5RXk3SwogPVFuUk8KIC0tLS0tRU5EIFBHUCBTSUdOQVRVUkUtLS0tLQogCgpmZWF0OiBpbXByb3ZlIHNvdXJjZSBzcGFucyBhbmQgYWRkIHRlc3RzICgjMTA2KQoKIyMgU3VtbWFyeQotIHN1cHBvcnQgY29udGV4dCBsaW5lcyBhbmQgcHJvcGVyIGNvbHVtbiB0cmFja2luZyBpbiBgSW5NZW1vcnlTb3VyY2VgCi0gcHJlc2VydmUgd2hpdGVzcGFjZSB3aGVuIHJlbmRlcmluZyBsYWJlbGVkIHNvdXJjZSBibG9ja3MKLSBhZGQgYSBgdGVzdHMvYCBkaXJlY3Rvcnkgd2l0aCBjb3ZlcmFnZSBmb3Igc291cmNlIHNwYW5zIGFuZCByZXBvcnQKcmVuZGVyaW5nCi0gYWRkIHB5dGVzdCB0byBwcmUtY29tbWl0IGFuZCBkZXYgZGVwcwoKIyMgVGVzdGluZwotIGBwb2V0cnkgcnVuIHB5dGVzdGA=",
+      "receipt": {
+        "commit": {
+          "message": "feat: improve source spans and add tests (#106)\n\n## Summary\n- support context lines and proper column tracking in `InMemorySource`\n- preserve whitespace when rendering labeled source blocks\n- add a `tests/` directory with coverage for source spans and report\nrendering\n- add pytest to pre-commit and dev deps\n\n## Testing\n- `poetry run pytest`",
+          "parents": [
+            {
+              "sha": "f0fa7de99fce6904e1187f1863d2e53a7ce9360b"
+            }
+          ],
+          "sha": "0791eab064981a5d2b5474cfb351a2e88879957d",
+          "tree": {
+            "sha": "65183cfcb483062da14a308d59d34f4d54ad7191"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "4607368e58375ef50fd87a3d30a76c0535815774e61ae05d709e87860612def0",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2024 RISQ Capital Limited\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "src/pyagnostics/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "src/pyagnostics/_test.py": "f5088062ab934a70a367216353bff84bede884ace943f597a06e56d3c85d6476",
+          "src/pyagnostics/exceptions.py": "a3023c4ac3dce5f29b4cd0e938b3cd801aa9dbdfcc3f1b11ad22bb0bec5eebd9",
+          "src/pyagnostics/protocols.py": "8f13059e21fa89629c33c41fd2691ecdc31320cea666367c602f1810ad977667",
+          "src/pyagnostics/report.py": "5ee0b06e674ab4a1d46b3e9abc6939070a5f497e4fafe8cbd3dcd768b7d56460",
+          "src/pyagnostics/severity.py": "880e4ec7ab3204d26b0bf0d7cce9642053d6190aadbb0f366d681f0906641a67",
+          "src/pyagnostics/source.py": "c1477c3cf963d5c6b354a2e93938704a660709ac1eeb835943f485c6c0f4932e",
+          "src/pyagnostics/spans.py": "d068800e7906caba8dcb597bf2cb5b1a46eb26fd69e921b728791f909960cb79",
+          "tests/test_report.py": "b0a99dd7b0e9260f525f4448caa41bc1164cf231a689a4f59f5fc53ff164715a",
+          "tests/test_source.py": "34d89fdcd5ed710673d2b8079d2003af859a9b9117bab53a3ba97eecb6625516"
+        },
+        "tree": {
+          "sha": "65183cfcb483062da14a308d59d34f4d54ad7191",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "6ae67dfc2c251c5ca8630d7b21909991a4a8618d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/dependabot.yaml",
+              "sha": "e0596c87b05e0b3fc16b6b9ba4393ce4a3b48ee1",
+              "size": 196,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "c5e98f97ec3cc712bac98a91873b0fd5c7a6ef80",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/pre-commit.yaml",
+              "sha": "70a86b4a24b23e48e283c7fd2e968a36ec73b7ca",
+              "size": 1403,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/release-please.yml",
+              "sha": "b8cc2744dacd375fe576464c96e59f8f2c61d20b",
+              "size": 1981,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "7ff8e981adbf356ac07ba0bd7a0efa5013379279",
+              "size": 32,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "a52e109200dfc1aea00847f82c73096a1a1fdb6f",
+              "size": 864,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".python-version",
+              "sha": "e4fba2183587225f216eeada4c78dfab6b2e65f5",
+              "size": 5,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.md",
+              "sha": "7fb1b3e9af3f96b78b197fb78382b785c9f1d5ca",
+              "size": 3713,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CODEOWNERS",
+              "sha": "c1b6b385a1aa092f5b2ea0904c771c9ec3b0a803",
+              "size": 22,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "ca306c249b7231a2958535ab9b3cff82819a646a",
+              "size": 1077,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "f5048da7252228ae53af3d45be018ff188d0dbc4",
+              "size": 366,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "example.png",
+              "sha": "38098c7352c9e0a36d95ad26cc2fd45a9760d7e4",
+              "size": 20547,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "d5964034ef725a8524c473d812dc736095100450",
+              "size": 28537,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "d81c59cdf4aff33ca82218c1c6abb0f0d1f23537",
+              "size": 1074,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "693c8fa304b167a885c680b7e130bffe9c30936e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/pyagnostics",
+              "sha": "182b8023f0ae211ea01cfe0ee0862d355666da56",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/pyagnostics/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/pyagnostics/_test.py",
+              "sha": "0d4b8798249ad346c43dc545a5687f4f1c0b21fa",
+              "size": 1411,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/pyagnostics/exceptions.py",
+              "sha": "b80c0353ffc0e8d0f8ff3a2e34322dd516bec7e8",
+              "size": 3001,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/pyagnostics/protocols.py",
+              "sha": "da9d38745d90e86c4dc9f7e76455bf8f827a2344",
+              "size": 1797,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/pyagnostics/py.typed",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/pyagnostics/report.py",
+              "sha": "346131e6a28fd3933df3297c0fbea07f3b891ac8",
+              "size": 12069,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/pyagnostics/severity.py",
+              "sha": "9530b4355ccaa193cdf8794ea7600dad575ccb29",
+              "size": 559,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/pyagnostics/source.py",
+              "sha": "183dcce10633b289474a393ca5292c84b1dd1d94",
+              "size": 2780,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/pyagnostics/spans.py",
+              "sha": "46b839c7f8de1103d18b9caa72eca85c6176ea0f",
+              "size": 600,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "0a2bcfb2b376cfa66b6066eb8efb2093c4776968",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_report.py",
+              "sha": "d405133d87101c1a9ae502e790de20c17a1969c1",
+              "size": 358,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_source.py",
+              "sha": "bd4e1af874b62117ebeae5fedb70ce632397b612",
+              "size": 660,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA0YWRkYmMyM2E5YmNjMDIxZDYxN2UyYzdlMmQzMTRlNDdmMTUyY2VjCnBhcmVudCAwNzkxZWFiMDY0OTgxYTVkMmI1NDc0Y2ZiMzUxYTJlODg4Nzk5NTdkCmF1dGhvciBCZW4gUGlsZ3JpbSA8YmVuamFtaW4ucGlsZ3JpbUByaXNxY2FwaXRhbC5jb20+IDE3Njg4MjMwMjYgKzAwMDAKY29tbWl0dGVyIEdpdEh1YiA8bm9yZXBseUBnaXRodWIuY29tPiAxNzY4ODIzMDI2ICswMDAwCmdwZ3NpZyAtLS0tLUJFR0lOIFBHUCBTSUdOQVRVUkUtLS0tLQogCiB3c0ZjQkFBQkNBQVFCUUpwYmhqeUNSQzFhUTd1dTVVaGxBQUEyMGtRQURyOE5jbFRobkVIQkc1RUlNRjlvTm50CiBjRVBGampScks2TklBSHJHWTNIRWh4TzNzbDNxYmxrbUZKSVdvVzJGbXM5WUJDeEhudFFxWWNwNnV0b3piaUg2CiBSRXZtZVlodGJKZDc0UUdzVTBwTjdSQTJoMThiY3V1SzVzS00wNUVVbmxHMUpsODN0S3RPYTQwVkVic05pa2hLCiA0QkxlOVNDdjMveDlrL01OME9tb0hMTjN2bldJNFhMZHpxcmduMUlpeXVDeEJ5U0JDZm16Tk5XM0NXUjVQZkduCiArYTJZSjU0d1A5cFZxc3pEbGJFcVlKZTNNNEx0cWJ6NnpyVjlpaVZEUmZwc0UrQXNiUTFnU2h2NWRUQVZWYVVICiBBcHdIZU9QMFRDMytmZjBNQThLNlB2QW9zK1h1R3hEZkRNdmNzOUdjVXNhazhZeUU1cGQyRW9saDJDT0FSeEJaCiBHRDluYzg1alM4S3NQOTJTK1NHN1hqOVZGQzJOblV3djhlYTBmRXliZldjWUJnVktWUDU0V0hnQlZpWWU0b05ICiBVU2xQc2lZL2tkSlh6bk45NlFESTBSN3lrZGdYVU51Q3kzTHhwUitHOWhZaHN6WkhnRmJVWGg5VlFXakl5Mk5WCiBmeFMyNmRRQVpqcmRsTG42eDNpT29NN3hTT1VNc3hPOTB6WFVKN3k0N0VNMVpZNXdwbEo1L3MzcW55Z3dKcmY0CiBUOGY1SUVGTUtJR3NCbGZzZzZ3MnNLOHNrUy9jZ00vUS91Tk9pMmZWZkVkTE9FYVhFSXNYMGpXSXVoUG1WaXdPCiBnTHBpWkpDcFU3NjdJS3JmTE1UazN2c3Z6a1JEUlByMEJoK0YzWDhPZVJ4TTQ2SmNIb1JQUnhQK1pDWk9RWTNmCiBFUWRFSWdFSjVXdHE4bWJJRXZBWgogPWpzbEIKIC0tLS0tRU5EIFBHUCBTSUdOQVRVUkUtLS0tLQogCgpmaXg6IHJlbmRlciBsYWJlbHMgb24gd3JhcHBlZCBsaW5lcyAoIzEwOCkKCiMjIFN1bW1hcnkKLSB3cmFwIGxvbmcgc291cmNlIGxpbmVzIHRvIGNvbnNvbGUgd2lkdGggYW5kIHJlbWFwIGxhYmVsIHBvc2l0aW9ucwotIHJlbmRlciBsYWJlbHMgb24gd3JhcHBlZCBzZWdtZW50cyB3aXRob3V0IGFkZGluZyBibGFuayBsaW5lcwotIGFkZCByZWdyZXNzaW9uIHRlc3QgZm9yIHdyYXBwZWQgbGFiZWwgcmVuZGVyaW5nCgojIyBUZXN0aW5nCi0gYHBvZXRyeSBydW4gcHl0ZXN0YA==",
+      "receipt": {
+        "commit": {
+          "message": "fix: render labels on wrapped lines (#108)\n\n## Summary\n- wrap long source lines to console width and remap label positions\n- render labels on wrapped segments without adding blank lines\n- add regression test for wrapped label rendering\n\n## Testing\n- `poetry run pytest`",
+          "parents": [
+            {
+              "sha": "0791eab064981a5d2b5474cfb351a2e88879957d"
+            }
+          ],
+          "sha": "e2e154ebbf73dc468ddd8b7f9e78e28784885775",
+          "tree": {
+            "sha": "4addbc23a9bcc021d617e2c7e2d314e47f152cec"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "4607368e58375ef50fd87a3d30a76c0535815774e61ae05d709e87860612def0",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2024 RISQ Capital Limited\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "src/pyagnostics/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "src/pyagnostics/_test.py": "f5088062ab934a70a367216353bff84bede884ace943f597a06e56d3c85d6476",
+          "src/pyagnostics/exceptions.py": "a3023c4ac3dce5f29b4cd0e938b3cd801aa9dbdfcc3f1b11ad22bb0bec5eebd9",
+          "src/pyagnostics/protocols.py": "8f13059e21fa89629c33c41fd2691ecdc31320cea666367c602f1810ad977667",
+          "src/pyagnostics/report.py": "c36eb2a2d95c631b7da5f8a666558b86e07ec417462608f43d63549efd53ae6a",
+          "src/pyagnostics/severity.py": "880e4ec7ab3204d26b0bf0d7cce9642053d6190aadbb0f366d681f0906641a67",
+          "src/pyagnostics/source.py": "c1477c3cf963d5c6b354a2e93938704a660709ac1eeb835943f485c6c0f4932e",
+          "src/pyagnostics/spans.py": "d068800e7906caba8dcb597bf2cb5b1a46eb26fd69e921b728791f909960cb79",
+          "tests/test_report.py": "795741408978721cc4682ac893ae3d59f259d8d55a661e490643990fb7e2967b",
+          "tests/test_source.py": "34d89fdcd5ed710673d2b8079d2003af859a9b9117bab53a3ba97eecb6625516"
+        },
+        "tree": {
+          "sha": "4addbc23a9bcc021d617e2c7e2d314e47f152cec",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "6ae67dfc2c251c5ca8630d7b21909991a4a8618d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/dependabot.yaml",
+              "sha": "e0596c87b05e0b3fc16b6b9ba4393ce4a3b48ee1",
+              "size": 196,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "c5e98f97ec3cc712bac98a91873b0fd5c7a6ef80",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/pre-commit.yaml",
+              "sha": "70a86b4a24b23e48e283c7fd2e968a36ec73b7ca",
+              "size": 1403,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/release-please.yml",
+              "sha": "b8cc2744dacd375fe576464c96e59f8f2c61d20b",
+              "size": 1981,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "7ff8e981adbf356ac07ba0bd7a0efa5013379279",
+              "size": 32,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "a52e109200dfc1aea00847f82c73096a1a1fdb6f",
+              "size": 864,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".python-version",
+              "sha": "e4fba2183587225f216eeada4c78dfab6b2e65f5",
+              "size": 5,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.md",
+              "sha": "7fb1b3e9af3f96b78b197fb78382b785c9f1d5ca",
+              "size": 3713,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CODEOWNERS",
+              "sha": "c1b6b385a1aa092f5b2ea0904c771c9ec3b0a803",
+              "size": 22,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "ca306c249b7231a2958535ab9b3cff82819a646a",
+              "size": 1077,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "f5048da7252228ae53af3d45be018ff188d0dbc4",
+              "size": 366,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "example.png",
+              "sha": "38098c7352c9e0a36d95ad26cc2fd45a9760d7e4",
+              "size": 20547,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "d5964034ef725a8524c473d812dc736095100450",
+              "size": 28537,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "d81c59cdf4aff33ca82218c1c6abb0f0d1f23537",
+              "size": 1074,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "265f3b39d2dc35c2aff4a511cc4830ff7d8ce51d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/pyagnostics",
+              "sha": "a3bc6deb8fac7da60db6d8e79e71745fe50cccc8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/pyagnostics/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/pyagnostics/_test.py",
+              "sha": "0d4b8798249ad346c43dc545a5687f4f1c0b21fa",
+              "size": 1411,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/pyagnostics/exceptions.py",
+              "sha": "b80c0353ffc0e8d0f8ff3a2e34322dd516bec7e8",
+              "size": 3001,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/pyagnostics/protocols.py",
+              "sha": "da9d38745d90e86c4dc9f7e76455bf8f827a2344",
+              "size": 1797,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/pyagnostics/py.typed",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/pyagnostics/report.py",
+              "sha": "93bbb73c75b743cc89349381dde6feecbe5ec9b8",
+              "size": 13602,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/pyagnostics/severity.py",
+              "sha": "9530b4355ccaa193cdf8794ea7600dad575ccb29",
+              "size": 559,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/pyagnostics/source.py",
+              "sha": "183dcce10633b289474a393ca5292c84b1dd1d94",
+              "size": 2780,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/pyagnostics/spans.py",
+              "sha": "46b839c7f8de1103d18b9caa72eca85c6176ea0f",
+              "size": 600,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "2e6c10a504a4362c7bdf9d4c9c6bd9098735f178",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_report.py",
+              "sha": "c00419ca2463f5b84d1b32f7a8a0a4bf0d1a5f84",
+              "size": 1346,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_source.py",
+              "sha": "bd4e1af874b62117ebeae5fedb70ce632397b612",
+              "size": 660,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

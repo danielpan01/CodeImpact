@@ -23,6 +23,8 @@ export const states = [
   "comparison-horizon-bypass",
   "comparison-horizon-plugin",
   "comparison-horizon-empty",
+  "comparison-meridian-recovery",
+  "comparison-meridian-ownership",
   "comparison-prism-recovery",
   "comparison-prism-withdrawal",
   "comparison-collision",
@@ -98,6 +100,23 @@ export async function renderState(page: Page, state: State, theme: Theme) {
       await expect(page.getByRole("dialog")).toContainText(
         "Horizon keeps the fallback",
       );
+      return { release: () => {} };
+    }
+    if (state === "comparison-meridian-recovery") {
+      await page.getByRole("button", { name: "Trace socket call" }).click();
+      await page.getByRole("button", { name: "Recovered 4" }).click();
+      await page.locator(".atlas-row").first().click();
+      await expect(page.locator(".prism-site")).toBeVisible();
+      return { release: () => {} };
+    }
+    if (state === "comparison-meridian-ownership") {
+      await page
+        .getByRole("region", { name: "Ownership checks" })
+        .locator("summary")
+        .click();
+      await expect(
+        page.getByText("Fallback restored", { exact: true }),
+      ).toBeVisible();
       return { release: () => {} };
     }
     if (

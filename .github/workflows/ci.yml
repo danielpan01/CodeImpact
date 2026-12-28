@@ -378,3 +378,36 @@ jobs:
         run: make verify-prism-resources verify-prism-comparisons
       - name: Verify all eight independent reconstructions
         run: make verify-prism-determinism
+      - name: Share only the authenticated Prism materialization
+        uses: actions/upload-artifact@v4
+        with:
+          name: prism-reference
+          path: reports/prism-v1.json
+          if-no-files-found: error
+          retention-days: 1
+  meridian:
+    needs: prism
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: make setup-python
+      - uses: actions/download-artifact@v4
+        with:
+          name: prism-reference
+          path: reports
+      - name: Authenticate source, reviews and historical safety controls
+        run: make verify-meridian-source verify-meridian-safety review-meridian
+      - name: Rebuild the first observation and independently verify all claims
+        run: make evaluate-meridian audit-meridian
+      - name: Check the first cold trial and every browser projection
+        timeout-minutes: 45
+        run: make verify-meridian-resources verify-meridian-comparisons
+      - name: Reconstruct all eight modes in independent processes
+        run: make verify-meridian-determinism

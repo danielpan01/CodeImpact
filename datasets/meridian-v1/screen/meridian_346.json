@@ -1,0 +1,365 @@
+{
+  "change_url": "https://github.com/fpcorso/light-cache/commit/c7894aeb206fcbf3aa6530290ec2d30313fc3439",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_cacher.py::test_get_cache_path_with_directory",
+        "tests/test_cacher.py::test_get_cache_path_with_dot_directory",
+        "tests/test_cacher.py::test_get_cache_path_with_empty_directory",
+        "tests/test_cacher.py::test_get_cache_path_with_nested_directory",
+        "tests/test_cacher.py::test_get_cache_path_without_directory",
+        "tests/test_cacher.py::test_is_cache_directory_needed_with_dot_directory",
+        "tests/test_cacher.py::test_is_cache_directory_needed_with_empty_directory",
+        "tests/test_cacher.py::test_is_cache_directory_needed_with_none_directory",
+        "tests/test_cacher.py::test_is_cache_directory_needed_with_valid_directory",
+        "tests/test_cacher.py::test_is_expired_with_future_expiration",
+        "tests/test_cacher.py::test_is_expired_with_invalid_items",
+        "tests/test_cacher.py::test_is_expired_with_no_expiration",
+        "tests/test_cacher.py::test_is_expired_with_past_expiration"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 13,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_cacher.py::test_get_cache_path_with_directory",
+        "tests/test_cacher.py::test_get_cache_path_with_dot_directory",
+        "tests/test_cacher.py::test_get_cache_path_with_empty_directory",
+        "tests/test_cacher.py::test_get_cache_path_with_nested_directory",
+        "tests/test_cacher.py::test_get_cache_path_without_directory",
+        "tests/test_cacher.py::test_is_cache_directory_needed_with_dot_directory",
+        "tests/test_cacher.py::test_is_cache_directory_needed_with_empty_directory",
+        "tests/test_cacher.py::test_is_cache_directory_needed_with_none_directory",
+        "tests/test_cacher.py::test_is_cache_directory_needed_with_valid_directory",
+        "tests/test_cacher.py::test_is_expired_with_future_expiration",
+        "tests/test_cacher.py::test_is_expired_with_invalid_items",
+        "tests/test_cacher.py::test_is_expired_with_no_expiration",
+        "tests/test_cacher.py::test_is_expired_with_past_expiration"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 13,
+      "unparseable_files": []
+    }
+  },
+  "id": "meridian_346",
+  "inputs": {
+    "base": {
+      "files": {
+        "src/__init__.py": "",
+        "src/simple_cache/__init__.py": "from .cacher import Cacher",
+        "src/simple_cache/cacher.py": "import datetime\nimport logging\nimport os\nimport pickle\n\nlogger = logging.getLogger(__name__)\n\n\nclass Cacher:\n    def __init__(self, persist_cache: bool = True, keep_cache_in_memory: bool = True, namespace: str = 'general_cache', cache_directory: str = '.cache'):\n        self.persist_cache = persist_cache\n        self.keep_cache_in_memory = keep_cache_in_memory\n        self.namespace = namespace\n        self.cache_directory = cache_directory\n        self.cache = {}\n        self._ensure_cache_directory_exists()\n        self.remove_expired_items()\n\n        # If we are using object-caching, go ahead and load the cache in now to be used.\n        if self.keep_cache_in_memory:\n            self.cache = self.load_cache()\n\n    def get_cached_item(self, key: str) -> dict | list | None:\n        cache = self.load_cache()\n\n        if key not in cache:\n            return None\n\n        item = cache[key].copy()\n        if self._is_expired(item):\n            del cache[key]\n            self.save_cache(cache)\n            return None\n\n        logger.debug(f\"Cache hit for key: {key}\")\n        return item['data']\n\n    def cache_item(self, key: str, item: dict | list, expires_in_hours: int = 24):\n        cache = self.load_cache()\n\n        prepared_item = {\n            'expires': datetime.datetime.now() + datetime.timedelta(hours=expires_in_hours),\n            'data': item\n        }\n\n        cache[key] = prepared_item\n        self.save_cache(cache)\n\n    def save_cache(self, data: dict) -> None:\n        if self.keep_cache_in_memory:\n            self.cache = data\n\n        if self.persist_cache:\n            filename = self._get_cache_path()\n            try:\n                with open(filename, 'wb') as cache_file:\n                    pickle.dump(data, cache_file)\n            except Exception as e:\n                logger.error(f\"Failed to write cache to file: {e}\")\n\n    def load_cache(self) -> dict:\n        if self.keep_cache_in_memory:\n            return self.cache\n\n        filename = self._get_cache_path()\n        try:\n            with open(filename, 'rb') as cache_file:\n                data = pickle.load(cache_file)\n        except (FileNotFoundError, EOFError):\n            data = {}\n\n        return data\n\n    def remove_expired_items(self):\n        cache = self.load_cache()\n\n        expired = [k for k, v in cache.items() if self._is_expired(v)]\n        for key in expired:\n            del cache[key]\n\n        self.save_cache(cache)\n\n    def _get_cache_path(self) -> str:\n        if self._is_cache_directory_needed():\n            filename = os.path.join(self.cache_directory, f\"{self.namespace}.pkl\")\n        else:\n            filename = f\"{self.namespace}.pkl\"\n\n        return filename\n\n    def _ensure_cache_directory_exists(self) -> None:\n        if not self._is_cache_directory_needed():\n            return\n\n        try:\n            os.makedirs(self.cache_directory, mode=0o700, exist_ok=True)\n        except OSError as e:\n            logger.error(f\"Failed to create cache directory: {e}\")\n\n    def _is_cache_directory_needed(self) -> bool:\n        return bool(self.cache_directory) and self.cache_directory != '.'\n\n    @staticmethod\n    def _is_expired(item: dict) -> bool:\n        \"\"\"\n        Check if a cache item is expired.\n        Returns True if:\n        - item is not a dict\n        - 'expires' key is missing\n        - 'expires' value is not a datetime\n        - expiration time is in the past\n        \"\"\"\n        if not isinstance(item, dict):\n            return True\n\n        try:\n            expiration = item.get('expires')\n            if not isinstance(expiration, datetime.datetime):\n                return True\n            return expiration < datetime.datetime.now()\n        except Exception:\n            # Catch any comparison errors or other unexpected issues\n            return True\n",
+        "tests/__init__.py": "",
+        "tests/test_cacher.py": "from datetime import datetime, timedelta\nimport os\n\nimport pytest\n\nfrom src.simple_cache import Cacher\n\n\ndef test_is_cache_directory_needed_with_valid_directory():\n    cacher = Cacher(namespace='test', cache_directory='test_dir')\n    assert cacher._is_cache_directory_needed() is True\n\ndef test_is_cache_directory_needed_with_dot_directory():\n    cacher = Cacher(namespace='test', cache_directory='.')\n    assert cacher._is_cache_directory_needed() is False\n\ndef test_is_cache_directory_needed_with_none_directory():\n    cacher = Cacher(namespace='test', cache_directory=None)\n    assert cacher._is_cache_directory_needed() is False\n\ndef test_is_cache_directory_needed_with_empty_directory():\n    cacher = Cacher(namespace='test', cache_directory='')\n    assert cacher._is_cache_directory_needed() is False\n\ndef test_is_expired_with_no_expiration():\n    item = {'data': 'test'}\n    assert Cacher._is_expired(item) is True\n\ndef test_is_expired_with_future_expiration():\n    future_time = datetime.now() + timedelta(hours=1)\n    item = {'data': 'test', 'expires': future_time}\n    assert Cacher._is_expired(item) is False\n\ndef test_is_expired_with_past_expiration():\n    past_time = datetime.now() - timedelta(hours=1)\n    item = {'data': 'test', 'expires': past_time}\n    assert Cacher._is_expired(item) is True\n\n@pytest.mark.parametrize(\"invalid_item\", [\n    {'expires': 'not a datetime'},  # String instead of datetime\n    {'expires': None},              # None value\n    {'expires': 123},               # Integer\n    {'expires': []},                # List\n    None,                           # None instead of dict\n    [],                             # List instead of dict\n    \"string\",                       # String instead of dict\n    42,                            # Integer instead of dict\n    {},                            # Empty dict\n    {'data': 'test'},              # Missing expires key\n])\ndef test_is_expired_with_invalid_items(invalid_item):\n    \"\"\"Test that invalid items are considered expired\"\"\"\n    assert Cacher._is_expired(invalid_item) is True\n\ndef test_get_cache_path_with_directory():\n    \"\"\"Test cache path generation with a directory\"\"\"\n    cacher = Cacher(namespace='test_cache', cache_directory='cache_dir')\n    expected = os.path.join('cache_dir', 'test_cache.pkl')\n    assert cacher._get_cache_path() == expected\n\ndef test_get_cache_path_without_directory():\n    \"\"\"Test cache path generation with no directory (None)\"\"\"\n    cacher = Cacher(namespace='test_cache', cache_directory=None)\n    assert cacher._get_cache_path() == 'test_cache.pkl'\n\ndef test_get_cache_path_with_dot_directory():\n    \"\"\"Test cache path generation with the '.' directory\"\"\"\n    cacher = Cacher(namespace='test_cache', cache_directory='.')\n    assert cacher._get_cache_path() == 'test_cache.pkl'\n\ndef test_get_cache_path_with_empty_directory():\n    \"\"\"Test cache path generation with an empty string directory\"\"\"\n    cacher = Cacher(namespace='test_cache', cache_directory='')\n    assert cacher._get_cache_path() == 'test_cache.pkl'\n\ndef test_get_cache_path_with_nested_directory():\n    \"\"\"Test cache path generation with a nested directory path\"\"\"\n    nested_path = os.path.join('path', 'to', 'cache')\n    cacher = Cacher(namespace='test_cache', cache_directory=nested_path)\n    expected = os.path.join('path', 'to', 'cache', 'test_cache.pkl')\n    assert cacher._get_cache_path() == expected\n"
+      }
+    },
+    "head": {
+      "files": {
+        "src/__init__.py": "",
+        "src/simple_cache/__init__.py": "from .cacher import Cacher",
+        "src/simple_cache/cacher.py": "import datetime\nimport logging\nimport os\nimport pickle\n\nlogger = logging.getLogger(__name__)\n\n\nclass Cacher:\n    def __init__(self, persist_cache: bool = True, keep_cache_in_memory: bool = True, namespace: str = 'general_cache', cache_directory: str = '.cache'):\n        self.persist_cache = persist_cache\n        self.keep_cache_in_memory = keep_cache_in_memory\n        self.namespace = namespace\n        self.cache_directory = cache_directory\n        self.cache = {}\n\n        # Make sure the cache directory exists if we need it.\n        if self.persist_cache:\n            self._ensure_cache_directory_exists()\n\n        # Remove all expired items from the existing cache, if any.\n        self.remove_expired_items()\n\n        # If we are using object-caching, go ahead and load the cache in now to be used.\n        if self.keep_cache_in_memory:\n            self.cache = self.load_cache()\n\n    def get_cached_item(self, key: str) -> dict | list | None:\n        cache = self.load_cache()\n\n        if key not in cache:\n            return None\n\n        item = cache[key].copy()\n        if self._is_expired(item):\n            del cache[key]\n            self.save_cache(cache)\n            return None\n\n        logger.debug(f\"Cache hit for key: {key}\")\n        return item['data']\n\n    def cache_item(self, key: str, item: dict | list, expires_in_hours: int = 24):\n        cache = self.load_cache()\n\n        prepared_item = {\n            'expires': datetime.datetime.now() + datetime.timedelta(hours=expires_in_hours),\n            'data': item\n        }\n\n        cache[key] = prepared_item\n        self.save_cache(cache)\n\n    def save_cache(self, data: dict) -> None:\n        if self.keep_cache_in_memory:\n            self.cache = data\n\n        if self.persist_cache:\n            filename = self._get_cache_path()\n            try:\n                with open(filename, 'wb') as cache_file:\n                    pickle.dump(data, cache_file)\n            except Exception as e:\n                logger.error(f\"Failed to write cache to file: {e}\")\n\n    def load_cache(self) -> dict:\n        if self.keep_cache_in_memory:\n            return self.cache\n\n        filename = self._get_cache_path()\n        try:\n            with open(filename, 'rb') as cache_file:\n                data = pickle.load(cache_file)\n        except (FileNotFoundError, EOFError):\n            data = {}\n\n        return data\n\n    def remove_expired_items(self):\n        cache = self.load_cache()\n\n        expired = [k for k, v in cache.items() if self._is_expired(v)]\n        for key in expired:\n            del cache[key]\n\n        self.save_cache(cache)\n\n    def _get_cache_path(self) -> str:\n        if self._is_cache_directory_needed():\n            filename = os.path.join(self.cache_directory, f\"{self.namespace}.pkl\")\n        else:\n            filename = f\"{self.namespace}.pkl\"\n\n        return filename\n\n    def _ensure_cache_directory_exists(self) -> None:\n        if not self._is_cache_directory_needed():\n            return\n\n        try:\n            os.makedirs(self.cache_directory, mode=0o700, exist_ok=True)\n        except OSError as e:\n            logger.error(f\"Failed to create cache directory: {e}\")\n\n    def _is_cache_directory_needed(self) -> bool:\n        return bool(self.cache_directory) and self.cache_directory != '.'\n\n    @staticmethod\n    def _is_expired(item: dict) -> bool:\n        \"\"\"\n        Check if a cache item is expired.\n        Returns True if:\n        - item is not a dict\n        - 'expires' key is missing\n        - 'expires' value is not a datetime\n        - expiration time is in the past\n        \"\"\"\n        if not isinstance(item, dict):\n            return True\n\n        try:\n            expiration = item.get('expires')\n            if not isinstance(expiration, datetime.datetime):\n                return True\n            return expiration < datetime.datetime.now()\n        except Exception:\n            # Catch any comparison errors or other unexpected issues\n            return True\n",
+        "tests/__init__.py": "",
+        "tests/test_cacher.py": "from datetime import datetime, timedelta\nimport os\n\nimport pytest\n\nfrom src.simple_cache import Cacher\n\n\ndef test_is_cache_directory_needed_with_valid_directory():\n    cacher = Cacher(namespace='test', cache_directory='test_dir')\n    assert cacher._is_cache_directory_needed() is True\n\ndef test_is_cache_directory_needed_with_dot_directory():\n    cacher = Cacher(namespace='test', cache_directory='.')\n    assert cacher._is_cache_directory_needed() is False\n\ndef test_is_cache_directory_needed_with_none_directory():\n    cacher = Cacher(namespace='test', cache_directory=None)\n    assert cacher._is_cache_directory_needed() is False\n\ndef test_is_cache_directory_needed_with_empty_directory():\n    cacher = Cacher(namespace='test', cache_directory='')\n    assert cacher._is_cache_directory_needed() is False\n\ndef test_is_expired_with_no_expiration():\n    item = {'data': 'test'}\n    assert Cacher._is_expired(item) is True\n\ndef test_is_expired_with_future_expiration():\n    future_time = datetime.now() + timedelta(hours=1)\n    item = {'data': 'test', 'expires': future_time}\n    assert Cacher._is_expired(item) is False\n\ndef test_is_expired_with_past_expiration():\n    past_time = datetime.now() - timedelta(hours=1)\n    item = {'data': 'test', 'expires': past_time}\n    assert Cacher._is_expired(item) is True\n\n@pytest.mark.parametrize(\"invalid_item\", [\n    {'expires': 'not a datetime'},  # String instead of datetime\n    {'expires': None},              # None value\n    {'expires': 123},               # Integer\n    {'expires': []},                # List\n    None,                           # None instead of dict\n    [],                             # List instead of dict\n    \"string\",                       # String instead of dict\n    42,                            # Integer instead of dict\n    {},                            # Empty dict\n    {'data': 'test'},              # Missing expires key\n])\ndef test_is_expired_with_invalid_items(invalid_item):\n    \"\"\"Test that invalid items are considered expired\"\"\"\n    assert Cacher._is_expired(invalid_item) is True\n\ndef test_get_cache_path_with_directory():\n    \"\"\"Test cache path generation with a directory\"\"\"\n    cacher = Cacher(namespace='test_cache', cache_directory='cache_dir')\n    expected = os.path.join('cache_dir', 'test_cache.pkl')\n    assert cacher._get_cache_path() == expected\n\ndef test_get_cache_path_without_directory():\n    \"\"\"Test cache path generation with no directory (None)\"\"\"\n    cacher = Cacher(namespace='test_cache', cache_directory=None)\n    assert cacher._get_cache_path() == 'test_cache.pkl'\n\ndef test_get_cache_path_with_dot_directory():\n    \"\"\"Test cache path generation with the '.' directory\"\"\"\n    cacher = Cacher(namespace='test_cache', cache_directory='.')\n    assert cacher._get_cache_path() == 'test_cache.pkl'\n\ndef test_get_cache_path_with_empty_directory():\n    \"\"\"Test cache path generation with an empty string directory\"\"\"\n    cacher = Cacher(namespace='test_cache', cache_directory='')\n    assert cacher._get_cache_path() == 'test_cache.pkl'\n\ndef test_get_cache_path_with_nested_directory():\n    \"\"\"Test cache path generation with a nested directory path\"\"\"\n    nested_path = os.path.join('path', 'to', 'cache')\n    cacher = Cacher(namespace='test_cache', cache_directory=nested_path)\n    expected = os.path.join('path', 'to', 'cache', 'test_cache.pkl')\n    assert cacher._get_cache_path() == expected\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "fpcorso/light-cache",
+  "repository_url": "https://github.com/fpcorso/light-cache",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[project]\nname = \"simple-cache\"\nversion = \"1.0.0\"\ndescription = \"A simple caching tool for disk-based or object-based caching\"\nkeywords = [ \"cache\" ]\nauthors = [\n    {name = \"Frank Corso\",email = \"frank@frankcorso.me\"}\n]\nlicense = {text = \"MIT\"}\nreadme = \"README.md\"\nrequires-python = \">=3.10\"\ndependencies = [\n]\n\n[project.urls]\nrepository = \"https://github.com/fpcorso/simple-cache\"\n\n\n[build-system]\nrequires = [\"poetry-core>=2.0.0,<3.0.0\"]\nbuild-backend = \"poetry.core.masonry.api\"\n\n[tool.poetry.group.test.dependencies]\npytest = \"^8.4.1\"\n\n\n[tool.poetry.group.dev.dependencies]\nblack = \"^25.1.0\"\n\n"
+    },
+    "head": {
+      "pyproject.toml": "[project]\nname = \"simple-cache\"\nversion = \"1.0.0\"\ndescription = \"A simple caching tool for disk-based or object-based caching\"\nkeywords = [ \"cache\" ]\nauthors = [\n    {name = \"Frank Corso\",email = \"frank@frankcorso.me\"}\n]\nlicense = {text = \"MIT\"}\nreadme = \"README.md\"\nrequires-python = \">=3.10\"\ndependencies = [\n]\n\n[project.urls]\nrepository = \"https://github.com/fpcorso/simple-cache\"\n\n\n[build-system]\nrequires = [\"poetry-core>=2.0.0,<3.0.0\"]\nbuild-backend = \"poetry.core.masonry.api\"\n\n[tool.poetry.group.test.dependencies]\npytest = \"^8.4.1\"\n\n\n[tool.poetry.group.dev.dependencies]\nblack = \"^25.1.0\"\n\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBjMmJhNjU1OWE0ZDNjMDNlZTYxNGIxN2U2YzNiZWRiMGNjNDM0YzVlCnBhcmVudCBjMDMwZjMyODBjMTI5YTM5MjlmYTQzYmM4ZTE3YWU0NGExNWQwOWVkCmF1dGhvciBGcmFuayBDb3JzbyA8ZnJhbmtAZnJhbmtjb3Jzby5tZT4gMTc1MDYxNzg3MiAtMDQwMApjb21taXR0ZXIgRnJhbmsgQ29yc28gPGZyYW5rQGZyYW5rY29yc28ubWU+IDE3NTA2MTc4NzIgLTA0MDAKCkFkZCB0ZXN0cyBmb3IgbW9yZSBoZWxwZXIgbWV0aG9kcyBhbmQgZml4IGlzc3VlcyBkaXNjb3ZlcmVkIGR1cmluZyB0ZXN0aW5nCg==",
+      "receipt": {
+        "commit": {
+          "message": "Add tests for more helper methods and fix issues discovered during testing\n",
+          "parents": [
+            {
+              "sha": "c030f3280c129a3929fa43bc8e17ae44a15d09ed"
+            }
+          ],
+          "sha": "597ba5ceea7640f0f26c284777e8301186da844f",
+          "tree": {
+            "sha": "c2ba6559a4d3c03ee614b17e6c3bedb0cc434c5e"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "5aac11c4d12aa8bcd8dd80024cd87f0667166a7a6efed575073a0ca8d8833e1d",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2025 Frank Corso\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "src/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "src/simple_cache/__init__.py": "850dfb1e541f066cb4684776b6e12cfeaf64d3f493dfa15e22b470373e555a03",
+          "src/simple_cache/cacher.py": "d477d2dfaa0cf6c257236c3eeff77b44818faaa52ae3b2a444c28e19f1464eb1",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_cacher.py": "d4201055d232e5076f477fdd329cd5e0b01f516a600046789499ca1eb028d66d"
+        },
+        "tree": {
+          "sha": "c2ba6559a4d3c03ee614b17e6c3bedb0cc434c5e",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "bfd4d2f0a00504a51e1997edf009fef127b14d47",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "bb3c0ec7cdd26f24d8582e6be6d51b41f71069cb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/test.yaml",
+              "sha": "081f0ca339e08da6513462c31ae2b4aba4c5aa64",
+              "size": 697,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "4acd8ec2d4ed7436cd954cfaa16cbe5b934e478d",
+              "size": 136,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "6ce5a4c96e110e15349d4433ac702bba0d71659d",
+              "size": 1068,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "19d5d0951aad7089a2b063f5d218ee42d094800f",
+              "size": 517,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "3192e0c2c2400c05c6384cd4ea824fabcc5f124c",
+              "size": 599,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "6ac99debced2f6df9d34b54300b8b4fb281b6115",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src/simple_cache",
+              "sha": "6c884fe1b040e9e2e5b9281cc57efb1245fa7bbb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/simple_cache/__init__.py",
+              "sha": "3cc1acfa878d7ce755afc41466c7978209655be6",
+              "size": 26,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/simple_cache/cacher.py",
+              "sha": "2f9bc0914291dc3d5411c1dd83fd318cd2c0f626",
+              "size": 3819,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "56d3f4745129de2193f03ef7efee30e66b198788",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_cacher.py",
+              "sha": "6281acd2c525570da74dbbe6497c1742a410d1d8",
+              "size": 3401,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA5NTIwY2FlYjFhZDM5MTk0MTY0ZWY2ZmNkYzc0YWI3NDIxZWU3ZWYzCnBhcmVudCA1OTdiYTVjZWVhNzY0MGYwZjI2YzI4NDc3N2U4MzAxMTg2ZGE4NDRmCmF1dGhvciBGcmFuayBDb3JzbyA8ZnJhbmtAZnJhbmtjb3Jzby5tZT4gMTc1MDYxODgxNCAtMDQwMApjb21taXR0ZXIgRnJhbmsgQ29yc28gPGZyYW5rQGZyYW5rY29yc28ubWU+IDE3NTA2MTg4MTQgLTA0MDAKCk9ubHkgY3JlYXRlIGNhY2hlIGRpcmVjdG9yeSBpZiB3ZSBhcmUgcGVyc2lzdGluZyB0aGUgZGF0YQo=",
+      "receipt": {
+        "commit": {
+          "message": "Only create cache directory if we are persisting the data\n",
+          "parents": [
+            {
+              "sha": "597ba5ceea7640f0f26c284777e8301186da844f"
+            }
+          ],
+          "sha": "c7894aeb206fcbf3aa6530290ec2d30313fc3439",
+          "tree": {
+            "sha": "9520caeb1ad39194164ef6fcdc74ab7421ee7ef3"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "5aac11c4d12aa8bcd8dd80024cd87f0667166a7a6efed575073a0ca8d8833e1d",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2025 Frank Corso\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "src/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "src/simple_cache/__init__.py": "850dfb1e541f066cb4684776b6e12cfeaf64d3f493dfa15e22b470373e555a03",
+          "src/simple_cache/cacher.py": "120c9c5c42b501d67de4dd0ad62385a9497a95fa2ea23d1c0b983ce4100f21d0",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_cacher.py": "d4201055d232e5076f477fdd329cd5e0b01f516a600046789499ca1eb028d66d"
+        },
+        "tree": {
+          "sha": "9520caeb1ad39194164ef6fcdc74ab7421ee7ef3",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "bfd4d2f0a00504a51e1997edf009fef127b14d47",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "bb3c0ec7cdd26f24d8582e6be6d51b41f71069cb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/test.yaml",
+              "sha": "081f0ca339e08da6513462c31ae2b4aba4c5aa64",
+              "size": 697,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "4acd8ec2d4ed7436cd954cfaa16cbe5b934e478d",
+              "size": 136,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "6ce5a4c96e110e15349d4433ac702bba0d71659d",
+              "size": 1068,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "19d5d0951aad7089a2b063f5d218ee42d094800f",
+              "size": 517,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "3192e0c2c2400c05c6384cd4ea824fabcc5f124c",
+              "size": 599,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "795cac7bb282661554bb184a8e5575bf65118c08",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src/simple_cache",
+              "sha": "223b22bf8f1b7357125d9d5b4a7e2780b0396457",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/simple_cache/__init__.py",
+              "sha": "3cc1acfa878d7ce755afc41466c7978209655be6",
+              "size": 26,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/simple_cache/cacher.py",
+              "sha": "758db968820bf77fb2ade64fa4e7eee973ac2b4e",
+              "size": 3986,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "56d3f4745129de2193f03ef7efee30e66b198788",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_cacher.py",
+              "sha": "6281acd2c525570da74dbbe6497c1742a410d1d8",
+              "size": 3401,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

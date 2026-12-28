@@ -1,5 +1,54 @@
 # Validation record
 
+## Meridian v1 · milestones 88–90
+
+**Selection stays offline.** The [case study](MERIDIAN_CASE_STUDY.md)
+and [study ledger](../datasets/meridian-v1/README.md) distinguish draft
+source judgments from runtime outcomes. The Prism branch at `9f28e35`
+and the subsequent [merge](https://github.com/danielpan01/CodeImpact/pull/181)
+at `5403634` have identical trees. All successor results are local.
+
+* [Development](../datasets/meridian-v1/RESULTS.md) has 536 supported
+  pairs. The duplicate package owners in `horizon_082` and 12 labels
+  remain recorded separately. On unchanged tests, shipped, Horizon,
+  Prism and Meridian combined respectively selected 1,179, 1,363, 1,382
+  and 1,393 affected definitions. Draft extras were 949, 732, 726 and
+  723. All four kept 411 uncertain selections. Combined had no protected
+  loss, weaker path, reinstated veto or affected-count drop at any budget.
+* The [earlier 28 projects](../datasets/meridian-v1/MISSES.md) are
+  development data. Two empty queues gained 11 affected picks, all
+  conditional. Three [guarded exclusions](../datasets/meridian-v1/EXTRAS.md)
+  in two other projects also qualified without those assumptions.
+  Precision rose from 63.81% to 69.03% and recall from 57.76% to 67.24%.
+* The [first prospective observation](../datasets/meridian-v1/fresh-first.json)
+  has SHA-256 `521d4c65bba0693006567ec0e62fa71ba3c687540e90bb957270cc2fe421013d`.
+  Two agent drafts were sealed before measurement. Human review remains
+  pending. All 36 orders tied across 12 general and 12 enriched projects.
+  Of 241 unchanged definitions, the engines selected 28 affected, 47
+  unaffected and two uncertain ones. Precision was 37.33%, recall 41.79%,
+  F1 39.44%, classified accuracy 61.95% and selection reduction 68.05%.
+  The [39 misses](../datasets/meridian-v1/FRESH_MISSES.md) all preceded
+  caller tracing. [Forty extras](../datasets/meridian-v1/FRESH_EXTRAS.md)
+  had conservative evidence and seven had resolved calls. No strict gain
+  or replication occurred.
+* The inherited safety controls passed. A [post-freeze review](../datasets/meridian-v1/REVIEW.md)
+  reproduced two unsupported inherited script paths when TestCase
+  overwrote the named methods during class creation. Both proof passes
+  missed these writes. This is an additional veto. No case was relabeled.
+* The [local checks](../datasets/meridian-v1/CHECKS.md) include all eight
+  seeds/order/preparation combinations and both readers' comparison sets
+  (2,240 Meridian and 2,144 Prism files). The full suite passed 8,660
+  tests with 120 warnings, 92% production statement coverage and one
+  macOS skip verified on Linux ARM64. The final serial browser run passed
+  581 tests. The visual and accessibility gates passed 32 and 152 checks.
+  Axe left 50 incomplete contrast checks, none on the new views.
+* The [first resource trial](../datasets/meridian-v1/PERFORMANCE.md)
+  used 1,998 independent processes. Python-aioretry failed its median
+  gate at +26.232% against shipped, 0.792 ms above the +25% allowance.
+  Riprova passed at +18.243% and Traitlets at +3.400%. All 51 memory
+  comparisons passed with a maximum additional peak of 10.953 MiB.
+  The timing result is an independent release veto.
+
 ## Prism v1 · milestones 85–87
 
 **Offline only.** [PR #180](https://github.com/danielpan01/CodeImpact/pull/180)

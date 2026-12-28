@@ -1,0 +1,491 @@
+{
+  "change_url": "https://github.com/pykit3/k3ut/commit/520578dc04aa8655a234924662e259d8814ed429",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "test/test_ut.py::TestDd.test_dd_reports_its_caller",
+        "test/test_ut.py::TestProcError.test_nothing",
+        "test/test_ut.py::TestWaitListening.test_wait_listening_bounds_each_wait_by_timeout",
+        "test/test_ut.py::TestWaitListening.test_wait_listening_closes_its_socket",
+        "test/test_ut.py::TestWaitListening.test_wait_listening_closes_the_socket_when_setsockopt_fails",
+        "test/test_ut.py::TestWaitListening.test_wait_listening_connects_after_a_refusal",
+        "test/test_ut.py::TestWaitListening.test_wait_listening_gives_up_after_timeout",
+        "test/test_ut.py::TestWaitListening.test_wait_listening_gives_up_on_a_hanging_connect",
+        "test/test_ut.py::TestWaitListening.test_wait_listening_rejects_a_nonpositive_interval",
+        "test/test_ut.py::TestWaitListening.test_wait_listening_retries_a_failed_socket"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 10,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "test/test_ut.py::TestDd.test_dd_reports_its_caller",
+        "test/test_ut.py::TestProcError.test_nothing",
+        "test/test_ut.py::TestWaitListening.test_wait_listening_bounds_each_wait_by_timeout",
+        "test/test_ut.py::TestWaitListening.test_wait_listening_closes_its_socket",
+        "test/test_ut.py::TestWaitListening.test_wait_listening_closes_the_socket_when_setsockopt_fails",
+        "test/test_ut.py::TestWaitListening.test_wait_listening_connects_after_a_refusal",
+        "test/test_ut.py::TestWaitListening.test_wait_listening_gives_up_after_timeout",
+        "test/test_ut.py::TestWaitListening.test_wait_listening_gives_up_on_a_hanging_connect",
+        "test/test_ut.py::TestWaitListening.test_wait_listening_rejects_a_nonpositive_interval",
+        "test/test_ut.py::TestWaitListening.test_wait_listening_retries_a_failed_socket"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 10,
+      "unparseable_files": []
+    }
+  },
+  "id": "meridian_300",
+  "inputs": {
+    "base": {
+      "files": {
+        "__init__.py": "\"\"\"\nunittest utility\n\"\"\"\n\nimport inspect\nimport logging\nimport os\nimport socket\nimport sys\nimport tempfile\nimport time\nimport unittest\n\ntmpdir = tempfile.gettempdir()\n\n_glb = {\n    \"pykitut_logger\": None,\n}\n\ndebug_to_stderr = os.environ.get(\"UT_DEBUG\") == \"1\"\n\n\n# TODO make this configurable\n# logging.basicConfig(level='INFO',\n#                     format='[%(asctime)s,%(process)d-%(thread)d,%(filename)s,%(lineno)d,%(levelname)s] %(message)s',\n#                     datefmt='%H:%M:%S'\n#                     )\n\n# logger = logging.getLogger('kazoo')\n# logger.setLevel('INFO')\n\n\nclass Timer:\n    def __init__(self):\n        self.start = None\n        self.end = None\n\n    def __enter__(self):\n        self.start = time.time()\n        return self\n\n    def __exit__(self, errtype, errval, _traceback):\n        self.end = time.time()\n\n    def spent(self):\n        return (self.end or time.time()) - self.start\n\n\nclass ContextFilter(logging.Filter):\n    \"\"\"\n    Add correct func, line number, line info to log record.\n\n    To fix the issue that when test case function use dd() instead of\n    logger.debug(), logging alwasy print context info of dd(), but not the\n    caller test_xxx.\n    \"\"\"\n\n    def filter(self, record):\n        # skip this function\n        stack = inspect.stack()[1:]\n\n        for i, (frame, path, ln, func, line, xx) in enumerate(stack):\n            if frame.f_globals.get(\"__name__\") == __name__ and func == \"dd\":\n                # this frame is dd(), find the caller\n                _, path, ln, func, _line, _xx = stack[i + 1]\n\n                record._fn = os.path.basename(path)\n                record._ln = ln\n                record._func = func\n                return True\n\n        record._fn = record.filename\n        record._ln = record.lineno\n        record._func = record.funcName\n        return True\n\n\ndef _init():\n    if _glb[\"pykitut_logger\"] is not None:\n        return\n\n    log_name = \"pykitut\"\n    lvl = \"DEBUG\"\n    base_dir = tmpdir\n    log_fn = log_name + \".out\"\n\n    logger = logging.getLogger(log_name)\n    logger.setLevel(lvl)\n\n    # do not add 2 handlers to one logger by default\n    if len(logger.handlers) == 0:\n        log_path = os.path.join(base_dir, log_fn)\n        fmt = \"[%(asctime)s %(process)d-%(thread)d %(_fn)s:%(_ln)d %(_func)s] %(levelname)s %(message)s\"\n        datefmt = \"%H:%M:%S\"\n\n        fh = logging.FileHandler(log_path)\n        fh.setFormatter(logging.Formatter(fmt=fmt, datefmt=datefmt))\n        logger.addHandler(fh)\n\n        logger.addFilter(ContextFilter())\n\n        if debug_to_stderr:\n            fmt = \"[%(asctime)s %(process)d-%(thread)d %(_fn)s:%(_ln)d %(_func)s] %(levelname)s\\n%(message)s\"\n\n            stream = sys.stderr\n            stdhandler = logging.StreamHandler(stream)\n            stdhandler.setFormatter(logging.Formatter(fmt=fmt, datefmt=datefmt))\n            stdhandler.setLevel(lvl)\n\n            logger.addHandler(stdhandler)\n\n    _glb[\"pykitut_logger\"] = logger\n\n\ndef dd(*msg):\n    \"\"\"\n    debug level logging in a test case function test_xx.\n\n    dd() write log to stdout if unittest verbosity is 2.\n    And dd always write log to log file in /tmp dir.\n    \"\"\"\n\n    s = \" \".join([str(x) for x in msg])\n\n    _init()\n\n    logger = _glb[\"pykitut_logger\"]\n    if logger:\n        logger.debug(s)\n\n\ndef get_ut_verbosity():\n    \"\"\"\n    Return the verbosity setting of the currently running unittest\n    program, or 0 if none is running.\n    \"\"\"\n\n    frame = _find_frame_by_self(unittest.TestProgram)\n    if frame is None:\n        return 0\n\n    self = frame.f_locals.get(\"self\")\n\n    return self.verbosity\n\n\ndef get_case_logger():\n    \"\"\"\n    Get a case specific logger.\n    The logger name is: `<module>.<class>.<function>`,\n    such as: `pykit.strutil.test.test_strutil.TestStrutil.test_format_line`\n\n    It must be called inside a test_* function of unittest.TestCase, or no\n    correct module/class/function name can be found.\n    \"\"\"\n\n    frame = _find_frame_by_self(unittest.TestCase)\n\n    self = frame.f_locals.get(\"self\")\n\n    module_name = frame.f_globals.get(\"__name__\")\n    class_name = self.__class__.__name__\n    func_name = frame.f_code.co_name\n\n    nm = module_name + \".\" + class_name + \".\" + func_name\n\n    logger = logging.getLogger(nm)\n    for f in logger.filters:\n        if isinstance(f, ContextFilter):\n            break\n    else:\n        logger.addFilter(ContextFilter())\n\n    return logger\n\n\ndef _find_frame_by_self(clz):\n    \"\"\"\n    Find the first frame on stack in which there is local variable 'self' of\n    type clz.\n    \"\"\"\n\n    frame = inspect.currentframe()\n\n    while frame:\n        self = frame.f_locals.get(\"self\")\n        if isinstance(self, clz):\n            return frame\n\n        frame = frame.f_back\n\n    return None\n\n\ndef wait_listening(ip, port, timeout=15, interval=0.5):\n    # Wait at most `timeout` second for a tcp listening service to serve.\n\n    if interval <= 0:\n        raise ValueError(f\"interval must be positive: {interval!r}\")\n\n    deadline = time.monotonic() + timeout\n    while True:\n        try:\n            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:\n                sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)\n                # A connect() to a target that drops the SYN blocks for the OS connect timeout. So it gets the time\n                # left, but at least 1 ms, because a timeout of 0 would make the socket non-blocking.\n                remaining = deadline - time.monotonic()\n                sock.settimeout(max(remaining, 0.001))\n                sock.connect((ip, port))\n            return\n        except OSError:\n            dd(f\"trying to connect to {(ip, port)!s} failed\")\n            remaining = deadline - time.monotonic()\n            if remaining <= 0:\n                raise\n            time.sleep(min(interval, remaining))\n\n\ndef has_env(kv):\n    # kv: KEY=value\n\n    k, v = kv.split(\"=\", 1)\n    return os.environ.get(k) == v\n\n\ndef pyver():\n    return sys.version\n\n\ndef __getattr__(name: str) -> str:\n    # importlib.metadata takes about 20 ms to import, so it is loaded only\n    # when __version__ is read\n    if name != \"__version__\":\n        raise AttributeError(f\"module {__name__!r} has no attribute {name!r}\")\n\n    from importlib.metadata import version\n\n    return version(\"k3ut\")\n",
+        "test/__init__.py": "",
+        "test/test_ut.py": "import inspect\nimport socket\nimport time\nimport unittest\nimport warnings\nfrom unittest import mock\n\nimport k3ut\n\ndd = k3ut.dd\n\n\nclass TestProcError(unittest.TestCase):\n    def test_nothing(self):\n        pass\n\n\nclass TestDd(unittest.TestCase):\n    def test_dd_reports_its_caller(self):\n        # The first dd() call installs ContextFilter on the \"pykitut\" logger.\n        dd(\"init\")\n\n        with self.assertLogs(\"pykitut\", level=\"DEBUG\") as cm:\n            dd_line = inspect.currentframe().f_lineno + 1\n            dd(\"hello\")\n\n        record = cm.records[0]\n        self.assertEqual(\"test_ut.py\", record._fn)\n        self.assertEqual(dd_line, record._ln)\n        self.assertEqual(\"test_dd_reports_its_caller\", record._func)\n\n\nclass TestWaitListening(unittest.TestCase):\n    def test_wait_listening_gives_up_after_timeout(self):\n        # Nothing is bound to a port just released, so every connect() is refused.\n        srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\n        srv.bind((\"127.0.0.1\", 0))\n        port = srv.getsockname()[1]\n        srv.close()\n\n        t0 = time.time()\n        with self.assertRaises(ConnectionRefusedError):\n            k3ut.wait_listening(\"127.0.0.1\", port, timeout=0.2, interval=0.1)\n        spent = time.time() - t0\n\n        self.assertLess(spent, 2)\n\n    def test_wait_listening_gives_up_on_a_hanging_connect(self):\n        # When the accept queue is full, the kernel drops a new SYN, so connect() hangs.\n        srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\n        srv.bind((\"127.0.0.1\", 0))\n        srv.listen(1)\n        port = srv.getsockname()[1]\n\n        clients = []\n        for _ in range(100):\n            c = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\n            c.settimeout(0.2)\n            try:\n                c.connect((\"127.0.0.1\", port))\n            except TimeoutError:\n                c.close()\n                break\n            clients.append(c)\n        else:\n            self.fail(\"the accept queue never filled\")\n\n        t0 = time.time()\n        with self.assertRaises(TimeoutError):\n            k3ut.wait_listening(\"127.0.0.1\", port, timeout=0.5, interval=0.1)\n        spent = time.time() - t0\n\n        for c in clients:\n            c.close()\n        srv.close()\n\n        self.assertLess(spent, 2)\n\n    def test_wait_listening_bounds_each_wait_by_timeout(self):\n        # interval is longer than timeout, so the time left must bound both connect() and the sleep after it.\n        sock = mock.MagicMock()\n        sock.__enter__.return_value = sock\n        sock.connect.side_effect = TimeoutError(\"timed out\")\n\n        t0 = time.monotonic()\n        with mock.patch(\"socket.socket\", return_value=sock), self.assertRaises(TimeoutError):\n            k3ut.wait_listening(\"127.0.0.1\", 1, timeout=0.05, interval=1)\n        spent = time.monotonic() - t0\n\n        first_timeout = sock.settimeout.call_args_list[0].args[0]\n        self.assertLessEqual(first_timeout, 0.05)\n        self.assertLess(spent, 0.5)\n\n    def test_wait_listening_rejects_a_nonpositive_interval(self):\n        for interval in (0, -1):\n            with self.assertRaises(ValueError):\n                k3ut.wait_listening(\"127.0.0.1\", 1, timeout=0.05, interval=interval)\n\n    def test_wait_listening_retries_a_failed_socket(self):\n        # socket() fails when the process runs out of file descriptors.\n        with (\n            mock.patch(\"socket.socket\", side_effect=OSError(24, \"Too many open files\")) as socket_cls,\n            self.assertRaises(OSError) as ctx,\n        ):\n            k3ut.wait_listening(\"127.0.0.1\", 1, timeout=0.05, interval=0.01)\n\n        self.assertEqual(24, ctx.exception.errno)\n        self.assertGreater(socket_cls.call_count, 1)\n\n    def test_wait_listening_connects_after_a_refusal(self):\n        sock = mock.MagicMock()\n        sock.__enter__.return_value = sock\n        sock.connect.side_effect = [ConnectionRefusedError(61, \"Connection refused\"), None]\n\n        with mock.patch(\"socket.socket\", return_value=sock):\n            k3ut.wait_listening(\"127.0.0.1\", 1, timeout=1, interval=0.01)\n\n        self.assertEqual([mock.call((\"127.0.0.1\", 1))] * 2, sock.connect.call_args_list)\n\n    def test_wait_listening_closes_the_socket_when_setsockopt_fails(self):\n        sock = mock.MagicMock()\n        sock.__enter__.return_value = sock\n        sock.setsockopt.side_effect = OSError(22, \"Invalid argument\")\n\n        with mock.patch(\"socket.socket\", return_value=sock), self.assertRaises(OSError) as ctx:\n            k3ut.wait_listening(\"127.0.0.1\", 1, timeout=0.05, interval=0.01)\n\n        self.assertEqual(22, ctx.exception.errno)\n        self.assertEqual(0, sock.connect.call_count)\n        self.assertEqual(sock.setsockopt.call_count, sock.__exit__.call_count)\n\n    def test_wait_listening_closes_its_socket(self):\n        srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\n        srv.bind((\"127.0.0.1\", 0))\n        srv.listen(1)\n        port = srv.getsockname()[1]\n\n        # CPython warns with ResourceWarning when it frees a socket that is still open.\n        with warnings.catch_warnings(record=True) as caught:\n            warnings.simplefilter(\"always\", ResourceWarning)\n            k3ut.wait_listening(\"127.0.0.1\", port)\n        srv.close()\n\n        unclosed = [w for w in caught if issubclass(w.category, ResourceWarning)]\n        self.assertEqual([], unclosed)\n"
+      }
+    },
+    "head": {
+      "files": {
+        "__init__.py": "\"\"\"\nunittest utility\n\"\"\"\n\nimport inspect\nimport logging\nimport os\nimport socket\nimport sys\nimport tempfile\nimport time\nimport unittest\n\ntmpdir = tempfile.gettempdir()\n\n_glb = {\n    \"pykitut_logger\": None,\n}\n\ndebug_to_stderr = os.environ.get(\"UT_DEBUG\") == \"1\"\n\n\n# TODO make this configurable\n# logging.basicConfig(level='INFO',\n#                     format='[%(asctime)s,%(process)d-%(thread)d,%(filename)s,%(lineno)d,%(levelname)s] %(message)s',\n#                     datefmt='%H:%M:%S'\n#                     )\n\n# logger = logging.getLogger('kazoo')\n# logger.setLevel('INFO')\n\n\nclass Timer:\n    def __init__(self):\n        self.start = None\n        self.end = None\n\n    def __enter__(self):\n        self.start = time.time()\n        return self\n\n    def __exit__(self, errtype, errval, _traceback):\n        self.end = time.time()\n\n    def spent(self):\n        return (self.end or time.time()) - self.start\n\n\nclass ContextFilter(logging.Filter):\n    \"\"\"\n    Add correct func, line number, line info to log record.\n\n    To fix the issue that when test case function use dd() instead of\n    logger.debug(), logging alwasy print context info of dd(), but not the\n    caller test_xxx.\n    \"\"\"\n\n    def filter(self, record):\n        # Walk up only to dd(), skipping this function: inspect.stack() would also read the source of every frame.\n        frame = inspect.currentframe().f_back\n\n        while frame is not None:\n            if frame.f_globals.get(\"__name__\") == __name__ and frame.f_code.co_name == \"dd\":\n                # this frame is dd(), find the caller\n                caller = frame.f_back\n\n                record._fn = os.path.basename(caller.f_code.co_filename)\n                record._ln = caller.f_lineno\n                record._func = caller.f_code.co_name\n                return True\n\n            frame = frame.f_back\n\n        record._fn = record.filename\n        record._ln = record.lineno\n        record._func = record.funcName\n        return True\n\n\ndef _init():\n    if _glb[\"pykitut_logger\"] is not None:\n        return\n\n    log_name = \"pykitut\"\n    lvl = \"DEBUG\"\n    base_dir = tmpdir\n    log_fn = log_name + \".out\"\n\n    logger = logging.getLogger(log_name)\n    logger.setLevel(lvl)\n\n    # do not add 2 handlers to one logger by default\n    if len(logger.handlers) == 0:\n        log_path = os.path.join(base_dir, log_fn)\n        fmt = \"[%(asctime)s %(process)d-%(thread)d %(_fn)s:%(_ln)d %(_func)s] %(levelname)s %(message)s\"\n        datefmt = \"%H:%M:%S\"\n\n        fh = logging.FileHandler(log_path)\n        fh.setFormatter(logging.Formatter(fmt=fmt, datefmt=datefmt))\n        logger.addHandler(fh)\n\n        logger.addFilter(ContextFilter())\n\n        if debug_to_stderr:\n            fmt = \"[%(asctime)s %(process)d-%(thread)d %(_fn)s:%(_ln)d %(_func)s] %(levelname)s\\n%(message)s\"\n\n            stream = sys.stderr\n            stdhandler = logging.StreamHandler(stream)\n            stdhandler.setFormatter(logging.Formatter(fmt=fmt, datefmt=datefmt))\n            stdhandler.setLevel(lvl)\n\n            logger.addHandler(stdhandler)\n\n    _glb[\"pykitut_logger\"] = logger\n\n\ndef dd(*msg):\n    \"\"\"\n    debug level logging in a test case function test_xx.\n\n    dd() write log to stdout if unittest verbosity is 2.\n    And dd always write log to log file in /tmp dir.\n    \"\"\"\n\n    s = \" \".join([str(x) for x in msg])\n\n    _init()\n\n    logger = _glb[\"pykitut_logger\"]\n    if logger:\n        logger.debug(s)\n\n\ndef get_ut_verbosity():\n    \"\"\"\n    Return the verbosity setting of the currently running unittest\n    program, or 0 if none is running.\n    \"\"\"\n\n    frame = _find_frame_by_self(unittest.TestProgram)\n    if frame is None:\n        return 0\n\n    self = frame.f_locals.get(\"self\")\n\n    return self.verbosity\n\n\ndef get_case_logger():\n    \"\"\"\n    Get a case specific logger.\n    The logger name is: `<module>.<class>.<function>`,\n    such as: `pykit.strutil.test.test_strutil.TestStrutil.test_format_line`\n\n    It must be called inside a test_* function of unittest.TestCase, or no\n    correct module/class/function name can be found.\n    \"\"\"\n\n    frame = _find_frame_by_self(unittest.TestCase)\n\n    self = frame.f_locals.get(\"self\")\n\n    module_name = frame.f_globals.get(\"__name__\")\n    class_name = self.__class__.__name__\n    func_name = frame.f_code.co_name\n\n    nm = module_name + \".\" + class_name + \".\" + func_name\n\n    logger = logging.getLogger(nm)\n    for f in logger.filters:\n        if isinstance(f, ContextFilter):\n            break\n    else:\n        logger.addFilter(ContextFilter())\n\n    return logger\n\n\ndef _find_frame_by_self(clz):\n    \"\"\"\n    Find the first frame on stack in which there is local variable 'self' of\n    type clz.\n    \"\"\"\n\n    frame = inspect.currentframe()\n\n    while frame:\n        self = frame.f_locals.get(\"self\")\n        if isinstance(self, clz):\n            return frame\n\n        frame = frame.f_back\n\n    return None\n\n\ndef wait_listening(ip, port, timeout=15, interval=0.5):\n    # Wait at most `timeout` second for a tcp listening service to serve.\n\n    if interval <= 0:\n        raise ValueError(f\"interval must be positive: {interval!r}\")\n\n    deadline = time.monotonic() + timeout\n    while True:\n        try:\n            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:\n                sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)\n                # A connect() to a target that drops the SYN blocks for the OS connect timeout. So it gets the time\n                # left, but at least 1 ms, because a timeout of 0 would make the socket non-blocking.\n                remaining = deadline - time.monotonic()\n                sock.settimeout(max(remaining, 0.001))\n                sock.connect((ip, port))\n            return\n        except OSError:\n            dd(f\"trying to connect to {(ip, port)!s} failed\")\n            remaining = deadline - time.monotonic()\n            if remaining <= 0:\n                raise\n            time.sleep(min(interval, remaining))\n\n\ndef has_env(kv):\n    # kv: KEY=value\n\n    k, v = kv.split(\"=\", 1)\n    return os.environ.get(k) == v\n\n\ndef pyver():\n    return sys.version\n\n\ndef __getattr__(name: str) -> str:\n    # importlib.metadata takes about 20 ms to import, so it is loaded only\n    # when __version__ is read\n    if name != \"__version__\":\n        raise AttributeError(f\"module {__name__!r} has no attribute {name!r}\")\n\n    from importlib.metadata import version\n\n    return version(\"k3ut\")\n",
+        "test/__init__.py": "",
+        "test/test_ut.py": "import inspect\nimport socket\nimport time\nimport unittest\nimport warnings\nfrom unittest import mock\n\nimport k3ut\n\ndd = k3ut.dd\n\n\nclass TestProcError(unittest.TestCase):\n    def test_nothing(self):\n        pass\n\n\nclass TestDd(unittest.TestCase):\n    def test_dd_reports_its_caller(self):\n        # The first dd() call installs ContextFilter on the \"pykitut\" logger.\n        dd(\"init\")\n\n        with self.assertLogs(\"pykitut\", level=\"DEBUG\") as cm:\n            dd_line = inspect.currentframe().f_lineno + 1\n            dd(\"hello\")\n\n        record = cm.records[0]\n        self.assertEqual(\"test_ut.py\", record._fn)\n        self.assertEqual(dd_line, record._ln)\n        self.assertEqual(\"test_dd_reports_its_caller\", record._func)\n\n\nclass TestWaitListening(unittest.TestCase):\n    def test_wait_listening_gives_up_after_timeout(self):\n        # Nothing is bound to a port just released, so every connect() is refused.\n        srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\n        srv.bind((\"127.0.0.1\", 0))\n        port = srv.getsockname()[1]\n        srv.close()\n\n        t0 = time.time()\n        with self.assertRaises(ConnectionRefusedError):\n            k3ut.wait_listening(\"127.0.0.1\", port, timeout=0.2, interval=0.1)\n        spent = time.time() - t0\n\n        self.assertLess(spent, 2)\n\n    def test_wait_listening_gives_up_on_a_hanging_connect(self):\n        # When the accept queue is full, the kernel drops a new SYN, so connect() hangs.\n        srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\n        srv.bind((\"127.0.0.1\", 0))\n        srv.listen(1)\n        port = srv.getsockname()[1]\n\n        clients = []\n        for _ in range(100):\n            c = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\n            c.settimeout(0.2)\n            try:\n                c.connect((\"127.0.0.1\", port))\n            except TimeoutError:\n                c.close()\n                break\n            clients.append(c)\n        else:\n            self.fail(\"the accept queue never filled\")\n\n        t0 = time.time()\n        with self.assertRaises(TimeoutError):\n            k3ut.wait_listening(\"127.0.0.1\", port, timeout=0.5, interval=0.1)\n        spent = time.time() - t0\n\n        for c in clients:\n            c.close()\n        srv.close()\n\n        self.assertLess(spent, 2)\n\n    def test_wait_listening_bounds_each_wait_by_timeout(self):\n        # interval is longer than timeout, so the time left must bound both connect() and the sleep after it.\n        sock = mock.MagicMock()\n        sock.__enter__.return_value = sock\n        sock.connect.side_effect = TimeoutError(\"timed out\")\n\n        t0 = time.monotonic()\n        with mock.patch(\"socket.socket\", return_value=sock), self.assertRaises(TimeoutError):\n            k3ut.wait_listening(\"127.0.0.1\", 1, timeout=0.05, interval=1)\n        spent = time.monotonic() - t0\n\n        first_timeout = sock.settimeout.call_args_list[0].args[0]\n        self.assertLessEqual(first_timeout, 0.05)\n        self.assertLess(spent, 0.5)\n\n    def test_wait_listening_rejects_a_nonpositive_interval(self):\n        for interval in (0, -1):\n            with self.assertRaises(ValueError):\n                k3ut.wait_listening(\"127.0.0.1\", 1, timeout=0.05, interval=interval)\n\n    def test_wait_listening_retries_a_failed_socket(self):\n        # socket() fails when the process runs out of file descriptors.\n        with (\n            mock.patch(\"socket.socket\", side_effect=OSError(24, \"Too many open files\")) as socket_cls,\n            self.assertRaises(OSError) as ctx,\n        ):\n            k3ut.wait_listening(\"127.0.0.1\", 1, timeout=0.05, interval=0.01)\n\n        self.assertEqual(24, ctx.exception.errno)\n        self.assertGreater(socket_cls.call_count, 1)\n\n    def test_wait_listening_connects_after_a_refusal(self):\n        sock = mock.MagicMock()\n        sock.__enter__.return_value = sock\n        sock.connect.side_effect = [ConnectionRefusedError(61, \"Connection refused\"), None]\n\n        with mock.patch(\"socket.socket\", return_value=sock):\n            k3ut.wait_listening(\"127.0.0.1\", 1, timeout=1, interval=0.01)\n\n        self.assertEqual([mock.call((\"127.0.0.1\", 1))] * 2, sock.connect.call_args_list)\n\n    def test_wait_listening_closes_the_socket_when_setsockopt_fails(self):\n        sock = mock.MagicMock()\n        sock.__enter__.return_value = sock\n        sock.setsockopt.side_effect = OSError(22, \"Invalid argument\")\n\n        with mock.patch(\"socket.socket\", return_value=sock), self.assertRaises(OSError) as ctx:\n            k3ut.wait_listening(\"127.0.0.1\", 1, timeout=0.05, interval=0.01)\n\n        self.assertEqual(22, ctx.exception.errno)\n        self.assertEqual(0, sock.connect.call_count)\n        self.assertEqual(sock.setsockopt.call_count, sock.__exit__.call_count)\n\n    def test_wait_listening_closes_its_socket(self):\n        srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\n        srv.bind((\"127.0.0.1\", 0))\n        srv.listen(1)\n        port = srv.getsockname()[1]\n\n        # CPython warns with ResourceWarning when it frees a socket that is still open.\n        with warnings.catch_warnings(record=True) as caught:\n            warnings.simplefilter(\"always\", ResourceWarning)\n            k3ut.wait_listening(\"127.0.0.1\", port)\n        srv.close()\n\n        unclosed = [w for w in caught if issubclass(w.category, ResourceWarning)]\n        self.assertEqual([], unclosed)\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "pykit3/k3ut",
+  "repository_url": "https://github.com/pykit3/k3ut",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[build-system]\nrequires = [\"setuptools>=77.0\"]\nbuild-backend = \"setuptools.build_meta\"\n\n[project]\nname = \"k3ut\"\nversion = \"0.1.22\"\ndescription = \"Unittest utilities with debug logging and test helpers\"\nreadme = \"README.md\"\nlicense = \"MIT\"\nrequires-python = \">=3.10\"\nauthors = [\n    { name = \"Zhang Yanpo\", email = \"drdr.xp@gmail.com\" }\n]\nkeywords = [\"unittest\", \"testing\", \"debug\", \"logging\", \"utility\"]\nclassifiers = [\n    \"Development Status :: 4 - Beta\",\n    \"Intended Audience :: Developers\",\n    \"Topic :: Software Development :: Libraries\",\n    \"Programming Language :: Python :: 3\",\n    \"Programming Language :: Python :: 3.10\",\n    \"Programming Language :: Python :: 3.11\",\n    \"Programming Language :: Python :: 3.12\",\n    \"Programming Language :: Python :: 3.13\",\n    \"Programming Language :: Python :: 3.14\",\n]\ndependencies = []\n\n[project.urls]\nHomepage = \"https://github.com/pykit3/k3ut\"\nDocumentation = \"https://k3ut.readthedocs.io\"\n\n[project.optional-dependencies]\ndev = [\n    \"pytest>=7.0\",\n    \"ruff\",\n    \"coverage\",\n]\npublish = [\n    \"build\",\n    \"twine\",\n    \"pk3\",\n]\ndocs = [\n    \"mkdocs>=1.5\",\n    \"mkdocs-material>=9.0\",\n    \"mkdocstrings[python]>=0.24\",\n]\n\n[tool.setuptools]\npackages = [\"k3ut\"]\n\n[tool.setuptools.package-dir]\nk3ut = \".\"\n\n[tool.ruff]\nline-length = 120\n"
+    },
+    "head": {
+      "pyproject.toml": "[build-system]\nrequires = [\"setuptools>=77.0\"]\nbuild-backend = \"setuptools.build_meta\"\n\n[project]\nname = \"k3ut\"\nversion = \"0.1.22\"\ndescription = \"Unittest utilities with debug logging and test helpers\"\nreadme = \"README.md\"\nlicense = \"MIT\"\nrequires-python = \">=3.10\"\nauthors = [\n    { name = \"Zhang Yanpo\", email = \"drdr.xp@gmail.com\" }\n]\nkeywords = [\"unittest\", \"testing\", \"debug\", \"logging\", \"utility\"]\nclassifiers = [\n    \"Development Status :: 4 - Beta\",\n    \"Intended Audience :: Developers\",\n    \"Topic :: Software Development :: Libraries\",\n    \"Programming Language :: Python :: 3\",\n    \"Programming Language :: Python :: 3.10\",\n    \"Programming Language :: Python :: 3.11\",\n    \"Programming Language :: Python :: 3.12\",\n    \"Programming Language :: Python :: 3.13\",\n    \"Programming Language :: Python :: 3.14\",\n]\ndependencies = []\n\n[project.urls]\nHomepage = \"https://github.com/pykit3/k3ut\"\nDocumentation = \"https://k3ut.readthedocs.io\"\n\n[project.optional-dependencies]\ndev = [\n    \"pytest>=7.0\",\n    \"ruff\",\n    \"coverage\",\n]\npublish = [\n    \"build\",\n    \"twine\",\n    \"pk3\",\n]\ndocs = [\n    \"mkdocs>=1.5\",\n    \"mkdocs-material>=9.0\",\n    \"mkdocstrings[python]>=0.24\",\n]\n\n[tool.setuptools]\npackages = [\"k3ut\"]\n\n[tool.setuptools.package-dir]\nk3ut = \".\"\n\n[tool.ruff]\nline-length = 120\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBlZmI4MDBkZGZlYWM2YTA0YTNhNjk4MWUxZGQ2YzNkYWRiZjBmMzNmCnBhcmVudCA4ZWIyMWNhODg3OWQ3YzA2N2IzZDNkNGE4MzVkNzBlMzJmODA2NzJiCmF1dGhvciBaaGFuZyBZYW5wbyA8ZHJkci54cEBnbWFpbC5jb20+IDE3OTE3Mzk5NTEgKzA4MDAKY29tbWl0dGVyIFpoYW5nIFlhbnBvIDxkcmRyLnhwQGdtYWlsLmNvbT4gMTc5MTczOTk2NCArMDgwMAoKdGVzdDogd2FpdF9saXN0ZW5pbmc6IGNoZWNrIHJldHJpZXMgb2YgY29ubmVjdCgpIGFuZCBzZXRzb2Nrb3B0KCkKCiMgU3VtbWFyeQoKYHRlc3Rfd2FpdF9saXN0ZW5pbmdfY29ubmVjdHNfYWZ0ZXJfYV9yZWZ1c2FsYCBjaGVja3MgdGhhdApgd2FpdF9saXN0ZW5pbmcoKWAgcmV0dXJucyBhZnRlciBvbmUgcmVmdXNlZCBgY29ubmVjdCgpYCBhbmQgb25lIHRoYXQKc3VjY2VlZHMuIGB0ZXN0X3dhaXRfbGlzdGVuaW5nX2Nsb3Nlc190aGVfc29ja2V0X3doZW5fc2V0c29ja29wdF9mYWlsc2AKY2hlY2tzIHRoYXQgYSBmYWlsaW5nIGBzZXRzb2Nrb3B0KClgIGlzIHJldHJpZWQsIHRoYXQgZWFjaCBzb2NrZXQgaXMKY2xvc2VkLCBhbmQgdGhhdCBpdHMgYE9TRXJyb3JgIGlzIHJhaXNlZCBvbmNlIGB0aW1lb3V0YCBoYXMgcGFzc2VkLgoKIyBEZXRhaWxzCgpCb3RoIHRlc3RzIG1vY2sgYHNvY2tldC5zb2NrZXRgLCBzbyB0aGV5IG5lZWQgbm8gbGlzdGVuaW5nIHBvcnQgYW5kIGRvCm5vdCBkZXBlbmQgb24gaG93IGZhc3QgdGhlIE9TIHJlZnVzZXMgb3IgYWNjZXB0cyBhIGNvbm5lY3Rpb24uCg==",
+      "receipt": {
+        "commit": {
+          "message": "test: wait_listening: check retries of connect() and setsockopt()\n\n# Summary\n\n`test_wait_listening_connects_after_a_refusal` checks that\n`wait_listening()` returns after one refused `connect()` and one that\nsucceeds. `test_wait_listening_closes_the_socket_when_setsockopt_fails`\nchecks that a failing `setsockopt()` is retried, that each socket is\nclosed, and that its `OSError` is raised once `timeout` has passed.\n\n# Details\n\nBoth tests mock `socket.socket`, so they need no listening port and do\nnot depend on how fast the OS refuses or accepts a connection.\n",
+          "parents": [
+            {
+              "sha": "8eb21ca8879d7c067b3d3d4a835d70e32f80672b"
+            }
+          ],
+          "sha": "6b9c00d96f6209d43b66c20ac39d6a6a0eb4cd9c",
+          "tree": {
+            "sha": "efb800ddfeac6a04a3a6981e1dd6c3dadbf0f33f"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "79f0dcd8cb9f290a6cc7c93609a457eed618b264fa0b239aefa6f2ed8013766d",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2020 张炎泼\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "__init__.py": "0dc1d084ae8d64ec1f8d06c1d18c58aca6807bceb4008195819ef26497c3b0ee",
+          "test/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "test/test_ut.py": "68902152ed27ff61da78c2c0c3beb26d5071fe8c391406cbd022c0b3387ca42a"
+        },
+        "tree": {
+          "sha": "efb800ddfeac6a04a3a6981e1dd6c3dadbf0f33f",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "336f2426023a1476819b93059691f2bbf7fee6bf",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/settings.yml",
+              "sha": "0b09a47b5335cb8e0dc306e3ebd4c771a1df2bdf",
+              "size": 136,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "1115624add25bd8317810260de0f129c082aa6cc",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-package.yml",
+              "sha": "55a0c145debf29b44bb877595735a34a7533c854",
+              "size": 133,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-publish.yml",
+              "sha": "ca6f16637b1dc9b4b4e341d4bcb42636f78b6cde",
+              "size": 218,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "94d8aab1cc0c0ad4d704c335e0f70afdadba4210",
+              "size": 1826,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".readthedocs.yaml",
+              "sha": "3e517dffa8e11c84d296988a041a10743bccf19c",
+              "size": 196,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "76db880e3d7995bda05cb18fb0abecdbb1ac5f9d",
+              "size": 1066,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "603d666d43ce0b062e867a8c1140fccb917d5c99",
+              "size": 28,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "e5186b26016be1dfb7504f4affe02790606c5ef4",
+              "size": 774,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "__init__.py",
+              "sha": "1592f021ba0237a28470b4f38baa30e2a2b33845",
+              "size": 6273,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "_building",
+              "sha": "1df1cb081d0cd4fa9d9492423aa1cd93a962c0ad",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "_building/LICENSE",
+              "sha": "76db880e3d7995bda05cb18fb0abecdbb1ac5f9d",
+              "size": 1066,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "_building/README.md",
+              "sha": "0ee458e59640f1a365230524650f9b10a1431ba9",
+              "size": 654,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "_building/common.mk",
+              "sha": "571715a69eecff378698d43721c63d3e081919c1",
+              "size": 584,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "_building/workflows",
+              "sha": "79c41d1ff31e66b5939d3446e777de4a56efa573",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "_building/workflows/python-package.yml",
+              "sha": "b411c2da10c7650d1e181cfe5f8576abed6b4116",
+              "size": 1248,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "_building/workflows/python-publish.yml",
+              "sha": "d45b531d1831d39926dc2fa8c17066ea42741134",
+              "size": 862,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "3da67e59ca91463d6d7bf927ffe527eb24be4595",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/index.md",
+              "sha": "0da0557b4f39c850b7cf84b0501fe0e97e17e9a5",
+              "size": 1032,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mkdocs.yml",
+              "sha": "c4a586427a2bb1c0746144baa38265adf2374e58",
+              "size": 535,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "130cc10b32a7297156ad50afb5cfc06e7eb3bcb2",
+              "size": 1291,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "test",
+              "sha": "c7ef4940787e317c4fe3625be8b60f6e82f9a4ac",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "test/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test/test_ut.py",
+              "sha": "91abcd481651934629bb5c097b00f7755c95ef43",
+              "size": 5355,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBjNmE0OTlkZGQ3OWZhNDk2MGQwYzdjMzIxODc5OTM2OTgyOTZjYzZlCnBhcmVudCA2YjljMDBkOTZmNjIwOWQ0M2I2NmMyMGFjMzlkNmE2YTBlYjRjZDljCmF1dGhvciBaaGFuZyBZYW5wbyA8ZHJkci54cEBnbWFpbC5jb20+IDE3OTE3NDAwMDcgKzA4MDAKY29tbWl0dGVyIFpoYW5nIFlhbnBvIDxkcmRyLnhwQGdtYWlsLmNvbT4gMTc5MTc0MDAwNyArMDgwMAoKcGVyZjogZGQ6IGZpbmQgdGhlIGNhbGxlciBieSB3YWxraW5nIGZyYW1lcyB1cCB0byBkZCgpCgojIFN1bW1hcnkKCmBDb250ZXh0RmlsdGVyLmZpbHRlcigpYCBub3cgZm9sbG93cyBgZl9iYWNrYCBmcm9tIGl0cyBjYWxsZXIgdW50aWwgaXQKcmVhY2hlcyBgZGQoKWAsIGluc3RlYWQgb2YgYnVpbGRpbmcgdGhlIHdob2xlIGBpbnNwZWN0LnN0YWNrKClgIGZvcgplYWNoIGxvZyByZWNvcmQuIEEgYGRkKClgIGNhbGwgNDAgZnJhbWVzIGRlZXAgZHJvcHMgZnJvbSBhYm91dCA2MDAgdXMKdG8gMTQgdXMuCgojIERldGFpbHMKCmBpbnNwZWN0LnN0YWNrKClgIGJ1aWxkcyBhIGBGcmFtZUluZm9gIHdpdGggdGhlIHNvdXJjZSBsaW5lIG9mIGV2ZXJ5CmZyYW1lIG9uIHRoZSBzdGFjay4gVGhlIGZpbHRlciBuZWVkcyBvbmx5IHRoZSBmcmFtZSBvZiBgZGQoKWAgYW5kIGl0cwpjYWxsZXIsIGFuZCBpdCBzdGlsbCByZXBvcnRzIHRoZSBjYWxsZXIncyBmaWxlIG5hbWUsIGxpbmUgYW5kIGZ1bmN0aW9uLgpTdGFydGluZyBmcm9tIHRoZSBjYWxsZXIgb2YgYGZpbHRlcigpYCBrZWVwcyB0aGUgY3VycmVudCBmcmFtZSBvdXQgb2YgYQpsb2NhbCwgc28gbm8gZnJhbWUgcmVmZXJlbmNlIGN5Y2xlIGZvcm1zLgo=",
+      "receipt": {
+        "commit": {
+          "message": "perf: dd: find the caller by walking frames up to dd()\n\n# Summary\n\n`ContextFilter.filter()` now follows `f_back` from its caller until it\nreaches `dd()`, instead of building the whole `inspect.stack()` for\neach log record. A `dd()` call 40 frames deep drops from about 600 us\nto 14 us.\n\n# Details\n\n`inspect.stack()` builds a `FrameInfo` with the source line of every\nframe on the stack. The filter needs only the frame of `dd()` and its\ncaller, and it still reports the caller's file name, line and function.\nStarting from the caller of `filter()` keeps the current frame out of a\nlocal, so no frame reference cycle forms.\n",
+          "parents": [
+            {
+              "sha": "6b9c00d96f6209d43b66c20ac39d6a6a0eb4cd9c"
+            }
+          ],
+          "sha": "520578dc04aa8655a234924662e259d8814ed429",
+          "tree": {
+            "sha": "c6a499ddd79fa4960d0c7c32187993698296cc6e"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "79f0dcd8cb9f290a6cc7c93609a457eed618b264fa0b239aefa6f2ed8013766d",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2020 张炎泼\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "__init__.py": "a0ba07af0055684a838c0ccbab10f09f360e66f4bf6f3d5c77e755072e8b0550",
+          "test/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "test/test_ut.py": "68902152ed27ff61da78c2c0c3beb26d5071fe8c391406cbd022c0b3387ca42a"
+        },
+        "tree": {
+          "sha": "c6a499ddd79fa4960d0c7c32187993698296cc6e",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "336f2426023a1476819b93059691f2bbf7fee6bf",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/settings.yml",
+              "sha": "0b09a47b5335cb8e0dc306e3ebd4c771a1df2bdf",
+              "size": 136,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "1115624add25bd8317810260de0f129c082aa6cc",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-package.yml",
+              "sha": "55a0c145debf29b44bb877595735a34a7533c854",
+              "size": 133,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-publish.yml",
+              "sha": "ca6f16637b1dc9b4b4e341d4bcb42636f78b6cde",
+              "size": 218,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "94d8aab1cc0c0ad4d704c335e0f70afdadba4210",
+              "size": 1826,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".readthedocs.yaml",
+              "sha": "3e517dffa8e11c84d296988a041a10743bccf19c",
+              "size": 196,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "76db880e3d7995bda05cb18fb0abecdbb1ac5f9d",
+              "size": 1066,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "603d666d43ce0b062e867a8c1140fccb917d5c99",
+              "size": 28,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "e5186b26016be1dfb7504f4affe02790606c5ef4",
+              "size": 774,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "__init__.py",
+              "sha": "99df6080c5e5af94e0904d1cdfee107090ab50c8",
+              "size": 6410,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "_building",
+              "sha": "1df1cb081d0cd4fa9d9492423aa1cd93a962c0ad",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "_building/LICENSE",
+              "sha": "76db880e3d7995bda05cb18fb0abecdbb1ac5f9d",
+              "size": 1066,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "_building/README.md",
+              "sha": "0ee458e59640f1a365230524650f9b10a1431ba9",
+              "size": 654,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "_building/common.mk",
+              "sha": "571715a69eecff378698d43721c63d3e081919c1",
+              "size": 584,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "_building/workflows",
+              "sha": "79c41d1ff31e66b5939d3446e777de4a56efa573",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "_building/workflows/python-package.yml",
+              "sha": "b411c2da10c7650d1e181cfe5f8576abed6b4116",
+              "size": 1248,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "_building/workflows/python-publish.yml",
+              "sha": "d45b531d1831d39926dc2fa8c17066ea42741134",
+              "size": 862,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "3da67e59ca91463d6d7bf927ffe527eb24be4595",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/index.md",
+              "sha": "0da0557b4f39c850b7cf84b0501fe0e97e17e9a5",
+              "size": 1032,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mkdocs.yml",
+              "sha": "c4a586427a2bb1c0746144baa38265adf2374e58",
+              "size": 535,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "130cc10b32a7297156ad50afb5cfc06e7eb3bcb2",
+              "size": 1291,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "test",
+              "sha": "c7ef4940787e317c4fe3625be8b60f6e82f9a4ac",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "test/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test/test_ut.py",
+              "sha": "91abcd481651934629bb5c097b00f7755c95ef43",
+              "size": 5355,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

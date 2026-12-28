@@ -1,0 +1,397 @@
+{
+  "change_url": "https://github.com/egormkn/run-in-subdirectory/commit/c2fa7bfcbf82b2c7b4154bdc05ea97389c4b660c",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_run_in_subdirectory.py::test_allows_passing_command_as_the_first_positional_argument",
+        "tests/test_run_in_subdirectory.py::test_executable_is_searched_in_path",
+        "tests/test_run_in_subdirectory.py::test_prints_help",
+        "tests/test_run_in_subdirectory.py::test_propagates_return_code_from_subprocess",
+        "tests/test_run_in_subdirectory.py::test_runs_command_in_current_directory",
+        "tests/test_run_in_subdirectory.py::test_runs_command_in_directory_at_specified_level",
+        "tests/test_run_in_subdirectory.py::test_runs_command_in_specified_directory",
+        "tests/test_run_in_subdirectory.py::test_uses_arguments_from_sys_argv_by_default"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 8,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_run_in_subdirectory.py::test_allows_passing_command_as_the_first_positional_argument",
+        "tests/test_run_in_subdirectory.py::test_executable_is_searched_in_path",
+        "tests/test_run_in_subdirectory.py::test_prints_help",
+        "tests/test_run_in_subdirectory.py::test_propagates_return_code_from_subprocess",
+        "tests/test_run_in_subdirectory.py::test_runs_command_in_current_directory",
+        "tests/test_run_in_subdirectory.py::test_runs_command_in_directory_at_specified_level",
+        "tests/test_run_in_subdirectory.py::test_runs_command_in_specified_directory",
+        "tests/test_run_in_subdirectory.py::test_uses_arguments_from_sys_argv_by_default"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 8,
+      "unparseable_files": []
+    }
+  },
+  "id": "meridian_271",
+  "inputs": {
+    "base": {
+      "files": {
+        "src/run_in_subdirectory/__init__.py": "from .run_in_subdirectory import main\n\n__all__ = [\"main\"]\n",
+        "src/run_in_subdirectory/__main__.py": "from . import main\n\nraise SystemExit(main())\n",
+        "src/run_in_subdirectory/run_in_subdirectory.py": "#!/usr/bin/env python\n\nfrom __future__ import annotations\n\nimport argparse\nimport shlex\nimport shutil\nimport subprocess\nimport sys\nimport textwrap\nfrom collections.abc import Sequence\nfrom getopt import GetoptError, getopt\nfrom pathlib import Path\n\n\ndef get_parser() -> argparse.ArgumentParser:\n    parser = argparse.ArgumentParser(\n        description=\"Runs the command in a subdirectory and fixes paths in arguments.\",\n        epilog=textwrap.dedent(\n            \"\"\"\\\n            example:\n              When this program is executed with the following command:\n                %(prog)s -d client/ npx --no eslint client/src/index.ts\n              Then the command will be executed:\n                npx --no eslint src/index.ts\n              and the current working directory will be set to client/\n            \"\"\"\n        ),\n        formatter_class=argparse.RawDescriptionHelpFormatter,\n    )\n    parser.add_argument(\"-v\", \"--verbose\", action=\"store_true\", help=\"Print information about a command to be called\")\n    group = parser.add_mutually_exclusive_group(required=True)\n    group.add_argument(\n        \"-l\", \"--level\", type=int, default=0, help=\"Subdirectory level (%(default)s for top-level directory)\"\n    )\n    group.add_argument(\"-d\", \"--directory\", type=str, help=\"Subdirectory within which the subprocess will be executed\")\n    parser.add_argument(\"executable\", type=str, help=\"Executable to run\")\n    parser.add_argument(\"args\", nargs=\"*\", type=str, default=[], help=\"Sequence of program arguments\")\n    return parser\n\n\ndef main(argv: Sequence[str] | None = None) -> int:\n    if argv is None:\n        argv = sys.argv[1:]\n\n    parser = get_parser()\n\n    directory = None\n    level = 0\n    verbose = False\n\n    try:\n        options, command = getopt(argv, \"hvl:d:\", [\"help\", \"verbose\", \"level=\", \"directory=\"])\n        for option, value in options:\n            if option in (\"-h\", \"--help\"):\n                parser.print_help()\n                return 0\n            elif option in (\"-v\", \"--verbose\"):\n                verbose = True\n            elif option in (\"-d\", \"--directory\"):\n                if level != 0:\n                    raise GetoptError(\"option -d/--directory is not allowed with option -l/--level\")\n                try:\n                    directory = Path(value).resolve()\n                except Exception:\n                    raise GetoptError(f\"option {option} requires a directory as an argument, got {value}\", option)\n            elif option in (\"-l\", \"--level\"):\n                if directory is not None:\n                    raise GetoptError(\"option -l/--level is not allowed with option -d/--directory\")\n                try:\n                    level = int(value)\n                    if level < 0:\n                        raise ValueError\n                except Exception:\n                    raise GetoptError(\n                        f\"option {option} requires a non-negative integer as an argument, got {value}\", option\n                    )\n\n        if not command or not shlex.split(command[0]):\n            raise GetoptError(\"executable is required\")\n\n        executable, *command_args = command\n        executable, *args = shlex.split(executable)\n        args = [*args, *command_args]\n\n        if level > 0 and not args:\n            raise GetoptError(f\"option -l/--level requires a file path as the last argument to {parser.prog}\")\n    except GetoptError as e:\n        print(e, file=sys.stderr)\n        parser.print_usage(sys.stderr)\n        return 1\n\n    if level == 0 and directory is None:\n        directory = Path.cwd()\n    elif level > 0:\n        try:\n            last_argument_path = Path(args[-1]).resolve().relative_to(Path.cwd())\n            parents = last_argument_path.parents\n            if len(parents) - 1 < level:\n                raise Exception(f\"path {last_argument_path} doesn't have a subdirectory at level {level}\")\n            directory = parents[-level - 1]\n        except Exception as e:\n            print(e, file=sys.stderr)\n            return 1\n\n    if not directory.is_dir():\n        print(f\"directory {directory} does not exist\", file=sys.stderr)\n        return 1\n\n    executable_path = shutil.which(executable)\n    if executable_path:\n        executable = executable_path\n    else:\n        print(f\"executable {executable} not found\", file=sys.stderr)\n        return 1\n\n    def fix_relative_path(arg: str) -> str:\n        arg_path = Path(arg).resolve()\n        if arg_path.exists():\n            try:\n                arg = str(arg_path.relative_to(directory))\n            except ValueError:\n                pass\n        return arg\n\n    executable, *args = [fix_relative_path(arg) for arg in [executable, *args]]\n\n    if verbose:\n        print(f\"calling `{shlex.join([executable, *args])}` from {directory}\")\n\n    try:\n        subprocess.run([executable, *args], cwd=directory, check=True)\n        return 0\n    except subprocess.CalledProcessError as ex:\n        return ex.returncode\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+        "tests/__init__.py": "",
+        "tests/test_run_in_subdirectory.py": "from __future__ import annotations\n\nimport shlex\nimport shutil\nimport subprocess\nimport sys\nfrom dataclasses import dataclass, field\nfrom pathlib import Path\n\nimport pytest\n\nfrom run_in_subdirectory import main\n\n\n@pytest.fixture\ndef cwd(tmp_path, monkeypatch):\n    monkeypatch.chdir(tmp_path)\n    return tmp_path\n\n\n@pytest.fixture\ndef which(request, monkeypatch):\n    def which_fn(x: str) -> str:\n        return x\n\n    which_fn_marker = request.node.get_closest_marker(\"which\")\n    if which_fn_marker is not None:\n        which_fn = which_fn_marker.args[0]\n    monkeypatch.setattr(shutil, \"which\", which_fn)\n    return which_fn\n\n\n@dataclass\nclass Result:\n    command: list[str] = field(default_factory=list)\n    directory: Path = field(default_factory=Path.cwd)\n    return_code: int = 1\n    stdout: str = \"\"\n    stderr: str = \"\"\n\n\n@pytest.fixture\ndef command_that_returns_with_nonzero_code():\n    return [\"false\"]\n\n\n@pytest.fixture\ndef run_in_subdirectory(request, which, capsys, monkeypatch, command_that_returns_with_nonzero_code):\n    def fn(*args, **kwargs):\n        result = Result()\n\n        def subprocess_run(command, *args, cwd, **kwargs):\n            result.command = command\n            result.directory = Path(cwd).resolve()\n            if command == command_that_returns_with_nonzero_code:\n                raise subprocess.CalledProcessError(1, command)\n\n        monkeypatch.setattr(subprocess, \"run\", subprocess_run)\n\n        result.return_code = main(*args, **kwargs)\n\n        captured = capsys.readouterr()\n        result.stdout = captured.out\n        result.stderr = captured.err\n\n        return result\n\n    return fn\n\n\ndef test_runs_command_in_current_directory(run_in_subdirectory, cwd):\n    command = [\"prettier\", \"-w\", \"-u\"]\n    args = command\n    result = run_in_subdirectory(args)\n    assert result.command == command\n    assert result.directory == cwd\n    assert result.return_code == 0\n\n\ndef test_allows_passing_command_as_the_first_positional_argument(run_in_subdirectory):\n    command = [\"prettier\", \"-w\", \"-u\"]\n    args = [shlex.join(command)]\n    result = run_in_subdirectory(args)\n    assert result.command == command\n    assert result.return_code == 0\n\n\n@pytest.mark.which.with_args(lambda x: str(Path(\"/usr/bin\") / x))\ndef test_executable_is_searched_in_path(run_in_subdirectory, which):\n    command = [\"prettier\", \"-w\", \"-u\"]\n    args = command\n    result = run_in_subdirectory(args)\n    assert result.command == [which(\"prettier\"), \"-w\", \"-u\"]\n    assert result.return_code == 0\n\n\ndef test_uses_arguments_from_sys_argv_by_default(run_in_subdirectory, monkeypatch):\n    command = [\"prettier\", \"-w\", \"-u\"]\n    monkeypatch.setattr(sys, \"argv\", [\"run-in-subdirectory\", *command])\n    result = run_in_subdirectory()\n    assert result.command == command\n    assert result.return_code == 0\n\n\ndef test_prints_help(run_in_subdirectory):\n    args = [\"-h\"]\n    result = run_in_subdirectory(args)\n    assert result.stdout.startswith(\"usage: \")\n    assert result.stderr == \"\"\n    assert result.return_code == 0\n\n\ndef test_runs_command_in_specified_directory(run_in_subdirectory, cwd):\n    directory = cwd / \"web\" / \"client\"\n    directory.mkdir(parents=True, exist_ok=True)\n    command = [\"prettier\", \"-w\", \"-u\"]\n    args = [\"-d\", str(directory), *command]\n    result = run_in_subdirectory(args)\n    assert result.command == command\n    assert result.directory == directory\n    assert result.return_code == 0\n\n\ndef test_runs_command_in_directory_at_specified_level(run_in_subdirectory, cwd):\n    directory = cwd / \"web\" / \"client\"\n    directory.mkdir(parents=True, exist_ok=True)\n    command = [\"prettier\", \"-w\", \"-u\", str(directory / \"file.txt\")]\n    args = [\"-l\", \"2\", *command]\n    result = run_in_subdirectory(args)\n    assert result.command == command\n    assert result.directory == directory\n    assert result.return_code == 0\n\n\ndef test_propagates_return_code_from_subprocess(run_in_subdirectory, command_that_returns_with_nonzero_code):\n    command = command_that_returns_with_nonzero_code\n    args = command\n    result = run_in_subdirectory(args)\n    assert result.command == command\n    assert result.return_code == 1\n"
+      }
+    },
+    "head": {
+      "files": {
+        "src/run_in_subdirectory/__init__.py": "from .run_in_subdirectory import main\n\n__all__ = [\"main\"]\n",
+        "src/run_in_subdirectory/__main__.py": "from . import main\n\nraise SystemExit(main())\n",
+        "src/run_in_subdirectory/run_in_subdirectory.py": "#!/usr/bin/env python\n\nfrom __future__ import annotations\n\nimport argparse\nimport shlex\nimport shutil\nimport subprocess\nimport sys\nimport textwrap\nfrom collections.abc import Sequence\nfrom getopt import GetoptError, getopt\nfrom pathlib import Path\n\n\ndef get_parser() -> argparse.ArgumentParser:\n    parser = argparse.ArgumentParser(\n        description=\"Runs the command in a subdirectory and fixes paths in arguments.\",\n        epilog=textwrap.dedent(\n            \"\"\"\\\n            example:\n              When this program is executed with the following command:\n                %(prog)s -d client/ npx --no eslint client/src/index.ts\n              Then the command will be executed:\n                npx --no eslint src/index.ts\n              and the current working directory will be set to client/\n            \"\"\"\n        ),\n        formatter_class=argparse.RawDescriptionHelpFormatter,\n    )\n    parser.add_argument(\"-v\", \"--verbose\", action=\"store_true\", help=\"Print information about a command to be called\")\n    group = parser.add_mutually_exclusive_group(required=True)\n    group.add_argument(\n        \"-l\", \"--level\", type=int, default=0, help=\"Subdirectory level (%(default)s for top-level directory)\"\n    )\n    group.add_argument(\"-d\", \"--directory\", type=str, help=\"Subdirectory within which the subprocess will be executed\")\n    parser.add_argument(\"executable\", type=str, help=\"Executable to run\")\n    parser.add_argument(\"args\", nargs=\"*\", type=str, default=[], help=\"Sequence of program arguments\")\n    return parser\n\n\ndef main(argv: Sequence[str] | None = None) -> int:\n    if argv is None:\n        argv = sys.argv[1:]\n\n    parser = get_parser()\n\n    directory = None\n    level = 0\n    verbose = False\n\n    try:\n        options, command = getopt(argv, \"hvl:d:\", [\"help\", \"verbose\", \"level=\", \"directory=\"])\n        for option, value in options:\n            if option in (\"-h\", \"--help\"):\n                parser.print_help()\n                return 0\n            elif option in (\"-v\", \"--verbose\"):\n                verbose = True\n            elif option in (\"-d\", \"--directory\"):\n                if level != 0:\n                    raise GetoptError(\"option -d/--directory is not allowed with option -l/--level\")\n                try:\n                    directory = Path(value).resolve()\n                except Exception:\n                    raise GetoptError(f\"option {option} requires a directory as an argument, got {value}\", option)\n            elif option in (\"-l\", \"--level\"):\n                if directory is not None:\n                    raise GetoptError(\"option -l/--level is not allowed with option -d/--directory\")\n                try:\n                    level = int(value)\n                    if level < 0:\n                        raise ValueError\n                except Exception:\n                    raise GetoptError(\n                        f\"option {option} requires a non-negative integer as an argument, got {value}\", option\n                    )\n\n        if not command or not shlex.split(command[0]):\n            raise GetoptError(\"executable is required\")\n\n        executable, *command_args = command\n        executable, *args = shlex.split(executable)\n        args = [*args, *command_args]\n\n        if level > 0 and not args:\n            raise GetoptError(f\"option -l/--level requires a file path as the last argument to {parser.prog}\")\n    except GetoptError as e:\n        print(e, file=sys.stderr)\n        parser.print_usage(sys.stderr)\n        return 1\n\n    if level == 0 and directory is None:\n        directory = Path.cwd()\n    elif level > 0:\n        try:\n            last_argument_path = Path(args[-1]).resolve().relative_to(Path.cwd())\n            parents = last_argument_path.parents\n            if len(parents) - 1 < level:\n                raise Exception(f\"path {last_argument_path} doesn't have a subdirectory at level {level}\")\n            directory = parents[-level - 1]\n        except Exception as e:\n            print(e, file=sys.stderr)\n            return 1\n\n    if not directory.is_dir():\n        print(f\"directory {directory} does not exist\", file=sys.stderr)\n        return 1\n\n    executable_path = shutil.which(executable)\n    if executable_path:\n        executable = executable_path\n    else:\n        print(f\"executable {executable} not found\", file=sys.stderr)\n        return 1\n\n    def fix_relative_path(arg: str) -> str:\n        arg_path = Path(arg)\n        if not arg_path.is_absolute() and arg_path.exists():\n            arg_path = arg_path.resolve()\n            try:\n                arg = str(arg_path.relative_to(directory))\n            except ValueError:\n                arg = str(arg_path)\n        return arg\n\n    executable, *args = [fix_relative_path(arg) for arg in [executable, *args]]\n\n    if verbose:\n        print(f\"calling `{shlex.join([executable, *args])}` from {directory}\")\n\n    try:\n        subprocess.run([executable, *args], cwd=directory, check=True)\n        return 0\n    except subprocess.CalledProcessError as ex:\n        return ex.returncode\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+        "tests/__init__.py": "",
+        "tests/test_run_in_subdirectory.py": "from __future__ import annotations\n\nimport shlex\nimport shutil\nimport subprocess\nimport sys\nfrom dataclasses import dataclass, field\nfrom pathlib import Path\n\nimport pytest\n\nfrom run_in_subdirectory import main\n\n\n@pytest.fixture\ndef cwd(tmp_path, monkeypatch):\n    monkeypatch.chdir(tmp_path)\n    return tmp_path\n\n\n@pytest.fixture\ndef which(request, monkeypatch):\n    def which_fn(x: str) -> str:\n        return x\n\n    which_fn_marker = request.node.get_closest_marker(\"which\")\n    if which_fn_marker is not None:\n        which_fn = which_fn_marker.args[0]\n    monkeypatch.setattr(shutil, \"which\", which_fn)\n    return which_fn\n\n\n@dataclass\nclass Result:\n    command: list[str] = field(default_factory=list)\n    directory: Path = field(default_factory=Path.cwd)\n    return_code: int = 1\n    stdout: str = \"\"\n    stderr: str = \"\"\n\n\n@pytest.fixture\ndef command_that_returns_with_nonzero_code():\n    return [\"false\"]\n\n\n@pytest.fixture\ndef run_in_subdirectory(request, which, capsys, monkeypatch, command_that_returns_with_nonzero_code):\n    def fn(*args, **kwargs):\n        result = Result()\n\n        def subprocess_run(command, *args, cwd, **kwargs):\n            result.command = command\n            result.directory = Path(cwd).resolve()\n            if command == command_that_returns_with_nonzero_code:\n                raise subprocess.CalledProcessError(1, command)\n\n        monkeypatch.setattr(subprocess, \"run\", subprocess_run)\n\n        result.return_code = main(*args, **kwargs)\n\n        captured = capsys.readouterr()\n        result.stdout = captured.out\n        result.stderr = captured.err\n\n        return result\n\n    return fn\n\n\ndef test_runs_command_in_current_directory(run_in_subdirectory, cwd):\n    command = [\"prettier\", \"-w\", \"-u\"]\n    args = command\n    result = run_in_subdirectory(args)\n    assert result.command == command\n    assert result.directory == cwd\n    assert result.return_code == 0\n\n\ndef test_allows_passing_command_as_the_first_positional_argument(run_in_subdirectory):\n    command = [\"prettier\", \"-w\", \"-u\"]\n    args = [shlex.join(command)]\n    result = run_in_subdirectory(args)\n    assert result.command == command\n    assert result.return_code == 0\n\n\n@pytest.mark.which.with_args(lambda x: str(Path(\"/usr/bin\") / x))\ndef test_executable_is_searched_in_path(run_in_subdirectory, which):\n    command = [\"prettier\", \"-w\", \"-u\"]\n    args = command\n    result = run_in_subdirectory(args)\n    assert result.command == [which(\"prettier\"), \"-w\", \"-u\"]\n    assert result.return_code == 0\n\n\ndef test_uses_arguments_from_sys_argv_by_default(run_in_subdirectory, monkeypatch):\n    command = [\"prettier\", \"-w\", \"-u\"]\n    monkeypatch.setattr(sys, \"argv\", [\"run-in-subdirectory\", *command])\n    result = run_in_subdirectory()\n    assert result.command == command\n    assert result.return_code == 0\n\n\ndef test_prints_help(run_in_subdirectory):\n    args = [\"-h\"]\n    result = run_in_subdirectory(args)\n    assert result.stdout.startswith(\"usage: \")\n    assert result.stderr == \"\"\n    assert result.return_code == 0\n\n\ndef test_runs_command_in_specified_directory(run_in_subdirectory, cwd):\n    directory = cwd / \"web\" / \"client\"\n    directory.mkdir(parents=True, exist_ok=True)\n    command = [\"prettier\", \"-w\", \"-u\"]\n    args = [\"-d\", str(directory), *command]\n    result = run_in_subdirectory(args)\n    assert result.command == command\n    assert result.directory == directory\n    assert result.return_code == 0\n\n\ndef test_runs_command_in_directory_at_specified_level(run_in_subdirectory, cwd):\n    directory = cwd / \"web\" / \"client\"\n    directory.mkdir(parents=True, exist_ok=True)\n    command = [\"prettier\", \"-w\", \"-u\", str(directory / \"file.txt\")]\n    args = [\"-l\", \"2\", *command]\n    result = run_in_subdirectory(args)\n    assert result.command == command\n    assert result.directory == directory\n    assert result.return_code == 0\n\n\ndef test_propagates_return_code_from_subprocess(run_in_subdirectory, command_that_returns_with_nonzero_code):\n    command = command_that_returns_with_nonzero_code\n    args = command\n    result = run_in_subdirectory(args)\n    assert result.command == command\n    assert result.return_code == 1\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "egormkn/run-in-subdirectory",
+  "repository_url": "https://github.com/egormkn/run-in-subdirectory",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[build-system]\nrequires = [\"poetry-core\"]\nbuild-backend = \"poetry.core.masonry.api\"\n\n[tool.poetry]\nname = \"run-in-subdirectory\"\nversion = \"0.1.0\"\ndescription = \"A command-line utility for running commands in a subdirectory (e.g., linters on a monorepo) with a set of pre-commit hooks\"\nlicense = \"MIT\"\nauthors = [\"Egor Makarenko <egormkn@yandex.ru>\"]\nreadme = \"README.md\"\nrepository = \"https://github.com/egormkn/run-in-subdirectory\"\nkeywords = [\"pre-commit\", \"subdirectory\", \"subfolder\", \"monorepo\", \"hook\"]\npackages = [{include = \"run_in_subdirectory\", from = \"src\"}]\nclassifiers = [\n    \"Development Status :: 4 - Beta\",\n    \"Environment :: Console\",\n    \"Intended Audience :: Developers\",\n    \"Topic :: Software Development\",\n    \"Topic :: Software Development :: Version Control :: Git\",\n    \"Topic :: Utilities\"\n]\n\n[tool.poetry.dependencies]\npython = \"^3.8\"\n\n[tool.poetry.group.dev.dependencies]\nblack = \"^24.2.0\"\nisort = \"^5.13.2\"\nruff = \"^0.2.2\"\n\n[tool.poetry.group.test.dependencies]\npytest = \"^8.0.1\"\npytest-cov = \"^4.1.0\"\n\n[tool.poetry.scripts]\nrun-in-subdirectory = { callable = \"run_in_subdirectory:main\" }\n\n[tool.black]\nline-length = 120\n\n[tool.isort]\nprofile = \"black\"\nline_length = 120\nskip_gitignore = true\n\n[tool.coverage.report]\nexclude_also = [\"if __name__ == \\\"__main__\\\":\"]\n"
+    },
+    "head": {
+      "pyproject.toml": "[build-system]\nrequires = [\"poetry-core\"]\nbuild-backend = \"poetry.core.masonry.api\"\n\n[tool.poetry]\nname = \"run-in-subdirectory\"\nversion = \"0.1.0\"\ndescription = \"A command-line utility for running commands in a subdirectory (e.g., linters on a monorepo) with a set of pre-commit hooks\"\nlicense = \"MIT\"\nauthors = [\"Egor Makarenko <egormkn@yandex.ru>\"]\nreadme = \"README.md\"\nrepository = \"https://github.com/egormkn/run-in-subdirectory\"\nkeywords = [\"pre-commit\", \"subdirectory\", \"subfolder\", \"monorepo\", \"hook\"]\npackages = [{include = \"run_in_subdirectory\", from = \"src\"}]\nclassifiers = [\n    \"Development Status :: 4 - Beta\",\n    \"Environment :: Console\",\n    \"Intended Audience :: Developers\",\n    \"Topic :: Software Development\",\n    \"Topic :: Software Development :: Version Control :: Git\",\n    \"Topic :: Utilities\"\n]\n\n[tool.poetry.dependencies]\npython = \"^3.8\"\n\n[tool.poetry.group.dev.dependencies]\nblack = \"^24.2.0\"\nisort = \"^5.13.2\"\nruff = \"^0.2.2\"\n\n[tool.poetry.group.test.dependencies]\npytest = \"^8.0.1\"\npytest-cov = \"^4.1.0\"\n\n[tool.poetry.scripts]\nrun-in-subdirectory = { callable = \"run_in_subdirectory:main\" }\n\n[tool.black]\nline-length = 120\n\n[tool.isort]\nprofile = \"black\"\nline_length = 120\nskip_gitignore = true\n\n[tool.coverage.report]\nexclude_also = [\"if __name__ == \\\"__main__\\\":\"]\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBhYmExN2ZlYzFkMGE5NWJlYzYyYWU0OTgxZmM1MjZmZjUyYTYzOGVkCnBhcmVudCBlNjk2MDIzMWUyMjI4ZDAzODczZGU4YzlkNzQ5MDMyYTQyZDk1YmE4CmF1dGhvciBFZ29yIE1ha2FyZW5rbyA8ZWdvcm1rbkB5YW5kZXgucnU+IDE3MDg4OTM1MjMgKzA1MDAKY29tbWl0dGVyIEVnb3IgTWFrYXJlbmtvIDxlZ29ybWtuQHlhbmRleC5ydT4gMTcwODg5MzUyMyArMDUwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogaVFJekJBQUJDZ0FkRmlFRU11N3A0ZjFuMzVLTzByUHJ0RUxQZmZmYmpoVUZBbVhicFZjQUNna1F0RUxQZmZmYgogamhYczZRLytMSEY1eE9BUGFkVHBBbTFwNW0xaWNLNmh0d09wSXhEU2hLbm1VVk91UGptaThKbGY2czRsakUwVwogajNUT0VldE9MUTRZd1JkNlJqUjhOblo5eVZxSEdmUVhBc05PNGo5U3lxNFZDSk8zQWFYeXFGR0R2VXM1UDdGWgogektqeG1vQmxqZ2tIMUJYclRXVVRGSkFqS3B6aVVLelpiUmxpVVZ0RGo0M0lLVmdZRUY2UUxjU0cvTGJtd0srRgogbnJXdHNhVlc5Z0tGMjh2MndTUE9NbFVBMk9EMmNxdEcyeSsxdEx5QTErVVp0MlV1TmZPNmpaakxldTR0aUxCRAogVzdTbG1QUGxNbHlETW5iNzFUS0lJMndQWmpXSUZOMEtpL2hVWkNGVHVuMDNXUDZtY3pwTElhbXg0eVlicllnRAogdGdGN3YwcFFCcFY4cFVNNUIwdUxQRWZlRnpVUDJ5Zm9rUDBUK0RzUGYwODRRZHVGQ1VpN2s2RkNtMTZXaXRGdgogaUd6ZnNPK0xKdU5aUSs1VjI3ZUVjejdlZVZob0ttMGk3eCs1U3dlTWlpSTU5MnJ5bTIrVzVxQVZ2TGRWeXVMbgogbVN6amV5WWUxUTBxQzlDUHk3NDEwc3JnY2JXeXBsZUhQRWZ1S2U3NU1KSjdPeGFQYmY2VU1FVXRjVElzV05UeQogQWtrMXJ1WWJZV0tuZjdKK0RGV1ZwQ1NUR0pzRWhhSkZ6Mzh2Y1g0ditMeWZUN2dORGIwS2RtTlhPZXlHNUNCdwogVWNlalpJM1A0YTFjbTM3OXV6SzE1MndQV3l2cjZwU3NrOTlCU2wvb25uZkcvcDhhSnEyczNMMTIxM3h3MHRLYwogdTJCMjFVMmRzZEhhRG05M1pCSFF1MEhJQlRLaUFjZkY0Tzg0OTIrb0o3Q2xUSkw3RTRjPQogPW5RUUcKIC0tLS0tRU5EIFBHUCBTSUdOQVRVUkUtLS0tLQoKc3R5bGU6IHVzZSBsb3dlcmNhc2UgZm9yIGVycm9yIG1lc3NhZ2VzCg==",
+      "receipt": {
+        "commit": {
+          "message": "style: use lowercase for error messages\n",
+          "parents": [
+            {
+              "sha": "e6960231e2228d03873de8c9d749032a42d95ba8"
+            }
+          ],
+          "sha": "c119991c59f9a0ef181f320213601403ad485f13",
+          "tree": {
+            "sha": "aba17fec1d0a95bec62ae4981fc526ff52a638ed"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "17ac931c9968649e38a8a7f404124e134d7e79b1d37a88bd73c9e9bf1d5e055b",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2024 Egor Makarenko\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "src/run_in_subdirectory/__init__.py": "2097c0da70ea111eb152877c2f8ce41cded02fb5b6feb03e7f554bc8bbbc26a5",
+          "src/run_in_subdirectory/__main__.py": "0472e2ffee01c7582c667fb3eb1ef01023e7d584f175cef8cb475e45e6bd1736",
+          "src/run_in_subdirectory/run_in_subdirectory.py": "f9118141c32e261a72b2e34676db18619c62a6698c47bdac6c378dc1c17076fa",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_run_in_subdirectory.py": "be2a87cf5102581ac4c85001b8a41fb881fc04037569c5fe91ccfb84dc2dd8e5"
+        },
+        "tree": {
+          "sha": "aba17fec1d0a95bec62ae4981fc526ff52a638ed",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "af4c5f3c34c9e9007012d1e063aa33aec8e398d6",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "8b43078a4997367adab31de0053e6fcf1f742fae",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/workflow.yml",
+              "sha": "8431f045e4f6696898d002962ee23fe7bdcae92f",
+              "size": 1763,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "e5c29bf9a6511a339b2584db9c4fabd12496af84",
+              "size": 3097,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "5dcc58f07026d3574ed1ca3ec74b90619f9e98ec",
+              "size": 1384,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-hooks.yaml",
+              "sha": "43fa381852fdd2745eb3540d2f3b1c0b6dbf7099",
+              "size": 1009,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "cd616838bde555a2b72495e8a78bf145d0efac73",
+              "size": 1071,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "ec8999ccf2b45eeef0b045cd2c587bda4adb929e",
+              "size": 3173,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "60627f8b3e744323ff2579a83e1cc0d8a4f30437",
+              "size": 22561,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "142bf427d636da3722fae968e5348542977e4476",
+              "size": 1295,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "edbc1c8ec62296dfe2ed841e01d9b2929cbc251b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/run_in_subdirectory",
+              "sha": "2aabc960ec924a130e27652395a84ec0f84326bb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/run_in_subdirectory/__init__.py",
+              "sha": "5407fc09566a5fd5dcd4a85f2199faf473cd4ef7",
+              "size": 58,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/run_in_subdirectory/__main__.py",
+              "sha": "0476defb05befd2ed18c70fa717d42db88217083",
+              "size": 45,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "src/run_in_subdirectory/run_in_subdirectory.py",
+              "sha": "fe3e7348cfaab51fda13dd182a2db3c0c89cf473",
+              "size": 5009,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "76791f8e435d9fa94683f7bb90f52a5f52c279a4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_run_in_subdirectory.py",
+              "sha": "644b32aaec437f4d17be20d812eda0d178be8bc4",
+              "size": 4148,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSAwMzZhNGIyNTliOGZjZmEwOGE4ZTY5OWZiZGMxNGUxZDc5MDZkYWY2CnBhcmVudCBjMTE5OTkxYzU5ZjlhMGVmMTgxZjMyMDIxMzYwMTQwM2FkNDg1ZjEzCmF1dGhvciBFZ29yIE1ha2FyZW5rbyA8ZWdvcm1rbkB5YW5kZXgucnU+IDE3MDg4OTM2MjIgKzA1MDAKY29tbWl0dGVyIEVnb3IgTWFrYXJlbmtvIDxlZ29ybWtuQHlhbmRleC5ydT4gMTcwODg5MzYyMiArMDUwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogaVFJekJBQUJDZ0FkRmlFRU11N3A0ZjFuMzVLTzByUHJ0RUxQZmZmYmpoVUZBbVhicGJvQUNna1F0RUxQZmZmYgogamhWM1l4QUFzOGFtY1ROdVhPaUJPZEdZNE9qWnV3aEx5S2lWTFlOL2NDWEpHRVJleHVwd1kxWkUzQk4wMitpWQogaVZCRnJQK0RyMmxyeVRjWlJkcE02SGliWmtxRGtmQTJSenVGYjFxcTExTjAxb3lOMDdYdklkdXVlZWdkRWN1aAogaVNSc0NWVzZJK3RvcTVzS1h5dUF4N1QwN282d0dWWE9JbU5oK0Y3ek52Q0U1cFM2WFl4Q05hYjBJOWFLOVRrQgogcGs2OENiMk8wbHJHdjNhSUxyR0Jqd3dQdmxXRGFobVE5WkxsTnFqVisyMGFlYWVYNU16M21ZUStyNUZyVVpzWQogcmJtSWUyQW9VaFMweHUrbitYUWpPL3NiZEJJVTVJeFRXZnhzWXlrTWs1T2dXTVBuMjVWVTl4UXRKYlNrZy8xUQogT2NOSDRiYlpjOU5STnJIaFhWZ01LOFJZYVg2dmJDbDVaVjF5YURHOGZ1Vm9BUkswc1BsZVhjWngxdU9KcCtJVwogdkJjeEpPd2V4MHdWQzVMQUpTM1ZaMHhTZXVBc2xCZExNTFRva1F3OW5MSWpoWUErMDR6UXljdExkVmdOSWJDegogcW1xdi9PUGc1NVYyZWRZRGZ0SVN0TFFlRjF0NFY2TnVBdEgzanlGUnpaODk1VUdhbWprdTFHK3hPaytpbzJXSgogK1VYM2ZtNmt4RmgwUS9SbDBxUVFDdjRVSURObm93SVhQQnl6RmtNS3ZhLzEzSUd1dGV3b0dSRXVvTlhGSmY3VAogOVVLUUtwZ04rMkl6VEtuK0hpZTZYcjRQOHpZWndFRWpXSFN3bUpENTBsMURZRjRWLzR4M2MvTy9ueFJiK3VSSgogY2JmbGdhbitNNWtoZVZSR2JyaStOWi9odUgxWkpaN3JEUjBZSFd2bjRPS3Y0STlKc1VrPQogPXBxZ0wKIC0tLS0tRU5EIFBHUCBTSUdOQVRVUkUtLS0tLQoKZml4OiBtYWtlIGZpbGUgcGF0aHMgcmVsYXRpdmUgdG8gZGlyZWN0b3J5IG9yIHRyYW5zZm9ybSB0byBhYnNvbHV0ZQo=",
+      "receipt": {
+        "commit": {
+          "message": "fix: make file paths relative to directory or transform to absolute\n",
+          "parents": [
+            {
+              "sha": "c119991c59f9a0ef181f320213601403ad485f13"
+            }
+          ],
+          "sha": "c2fa7bfcbf82b2c7b4154bdc05ea97389c4b660c",
+          "tree": {
+            "sha": "036a4b259b8fcfa08a8e699fbdc14e1d7906daf6"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "17ac931c9968649e38a8a7f404124e134d7e79b1d37a88bd73c9e9bf1d5e055b",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2024 Egor Makarenko\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "src/run_in_subdirectory/__init__.py": "2097c0da70ea111eb152877c2f8ce41cded02fb5b6feb03e7f554bc8bbbc26a5",
+          "src/run_in_subdirectory/__main__.py": "0472e2ffee01c7582c667fb3eb1ef01023e7d584f175cef8cb475e45e6bd1736",
+          "src/run_in_subdirectory/run_in_subdirectory.py": "7128c08913da4006dcf8e0baa45dd83ef7cb3aad3bdf9bcb7cc0ad8e4678300e",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_run_in_subdirectory.py": "be2a87cf5102581ac4c85001b8a41fb881fc04037569c5fe91ccfb84dc2dd8e5"
+        },
+        "tree": {
+          "sha": "036a4b259b8fcfa08a8e699fbdc14e1d7906daf6",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "af4c5f3c34c9e9007012d1e063aa33aec8e398d6",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "8b43078a4997367adab31de0053e6fcf1f742fae",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/workflow.yml",
+              "sha": "8431f045e4f6696898d002962ee23fe7bdcae92f",
+              "size": 1763,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "e5c29bf9a6511a339b2584db9c4fabd12496af84",
+              "size": 3097,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "5dcc58f07026d3574ed1ca3ec74b90619f9e98ec",
+              "size": 1384,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-hooks.yaml",
+              "sha": "43fa381852fdd2745eb3540d2f3b1c0b6dbf7099",
+              "size": 1009,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "cd616838bde555a2b72495e8a78bf145d0efac73",
+              "size": 1071,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "ec8999ccf2b45eeef0b045cd2c587bda4adb929e",
+              "size": 3173,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "60627f8b3e744323ff2579a83e1cc0d8a4f30437",
+              "size": 22561,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "142bf427d636da3722fae968e5348542977e4476",
+              "size": 1295,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "dc9f86a6e2008e1e8dc990c5c5091d68df56e413",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/run_in_subdirectory",
+              "sha": "ae5c5c578953619a6c1411bd2a3b5b5cae553ffe",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/run_in_subdirectory/__init__.py",
+              "sha": "5407fc09566a5fd5dcd4a85f2199faf473cd4ef7",
+              "size": 58,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/run_in_subdirectory/__main__.py",
+              "sha": "0476defb05befd2ed18c70fa717d42db88217083",
+              "size": 45,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "src/run_in_subdirectory/run_in_subdirectory.py",
+              "sha": "4fc45e0cca6196240fd5e20dae7466b86a76f6d7",
+              "size": 5087,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "76791f8e435d9fa94683f7bb90f52a5f52c279a4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_run_in_subdirectory.py",
+              "sha": "644b32aaec437f4d17be20d812eda0d178be8bc4",
+              "size": 4148,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

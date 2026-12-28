@@ -1,3 +1,5 @@
+import { MeridianSafety } from "./MeridianSafety";
+import meridianLicenses from "./meridian-licenses.json" with { type: "json" };
 import {
   useLayoutEffect,
   useMemo,
@@ -30,9 +32,9 @@ import {
 import { reviewLimits } from "./test-review";
 import "./comparison.css";
 
-const licenses = { ...horizonLicenses, ...prismLicenses };
+const licenses = { ...horizonLicenses, ...prismLicenses, ...meridianLicenses };
 const pageSize = 25;
-const studies = {
+const horizonExamples = {
   inject: {
     title: "Trace callable",
     repository: "xlevus/python-diana",
@@ -58,6 +60,21 @@ const studies = {
     load: () => import("./horizon-preprocess.json"),
   },
 };
+const meridianExamples = {
+  recover: {
+    title: "Trace socket call",
+    repository: "dgzlopes/tcp-latency",
+    hint: "See why four calls depend on local socket setup, then inspect what stops the negative range.",
+    load: () => import("./meridian-recover.json"),
+  },
+  guard: {
+    title: "Check default argument",
+    repository: "amhsirak/jsonwiz",
+    hint: "Follow the default value through every call. Compare the bypass with the original resolved path.",
+    load: () => import("./meridian-guard.json"),
+  },
+};
+const studies = { ...horizonExamples, ...meridianExamples };
 const shortcuts = [
   ["recovered", "Recovered"],
   ["missed", "Missed"],
@@ -156,13 +173,19 @@ function FileInfo({ view, budget }: { view: Comparison; budget: Budget }) {
         </p>
         {data?.atlas && (
           <p>
-            {data.prism ? "Prism" : data.horizon ? "Horizon" : "Atlas"} compares
-            frozen experimental judgments. The local checksum and bundled study
-            digest identify the recorded projection. They cannot verify upstream
-            source or runtime behavior. A timeline shows supported static steps
-            in one revision. Steps in a conditional timeline depend on the
-            listed scenario. Unresolved prerequisites leave the evidence
-            incomplete.
+            {data.meridian
+              ? "Meridian"
+              : data.prism
+                ? "Prism"
+                : data.horizon
+                  ? "Horizon"
+                  : "Atlas"}{" "}
+            compares frozen experimental judgments. The local checksum and
+            bundled study digest identify the recorded projection. They cannot
+            verify upstream source or runtime behavior. A timeline shows
+            supported static steps in one revision. Steps in a conditional
+            timeline depend on the listed scenario. Unresolved prerequisites
+            leave the evidence incomplete.
           </p>
         )}
         {data && (
@@ -189,7 +212,7 @@ function FileInfo({ view, budget }: { view: Comparison; budget: Budget }) {
             <dd>
               <code>{data.head}</code>
             </dd>
-            {(data.horizon || data.prism) &&
+            {(data.horizon || data.prism || data.meridian) &&
               Object.hasOwn(licenses, view.case) && (
                 <div>
                   <dt>Source attribution</dt>
@@ -204,17 +227,19 @@ function FileInfo({ view, budget }: { view: Comparison; budget: Budget }) {
         )}
         <p>
           <code>
-            {data?.prism
-              ? "prism-comparison-v1"
-              : data?.horizon
-                ? "horizon-comparison-v1"
-                : data?.atlas
-                  ? "atlas-comparison-v1"
-                  : data?.lifecycle
-                    ? "lifecycle-comparison-v1"
-                    : data
-                      ? "semantic-comparison-v1"
-                      : "impact-comparison-v1"}
+            {data?.meridian
+              ? "meridian-comparison-v1"
+              : data?.prism
+                ? "prism-comparison-v1"
+                : data?.horizon
+                  ? "horizon-comparison-v1"
+                  : data?.atlas
+                    ? "atlas-comparison-v1"
+                    : data?.lifecycle
+                      ? "lifecycle-comparison-v1"
+                      : data
+                        ? "semantic-comparison-v1"
+                        : "impact-comparison-v1"}
           </code>{" "}
           · Local file. Use the offline evaluation to verify its source and
           history.
@@ -676,7 +701,9 @@ export default function ComparisonView() {
             device
           </p>
         </div>
-        {(file?.view.experiment?.horizon || file?.view.experiment?.prism) && (
+        {(file?.view.experiment?.horizon ||
+          file?.view.experiment?.prism ||
+          file?.view.experiment?.meridian) && (
           <button
             className="text-button"
             disabled={busy}
@@ -731,36 +758,47 @@ export default function ComparisonView() {
       ) : (
         <>
           <CollisionReview />
-          <section
-            className="horizon-examples"
-            aria-labelledby="horizon-examples-title"
-          >
-            <div>
-              <h2 id="horizon-examples-title">Atlas to Horizon</h2>
-              <p>
-                Four development changes · Draft source judgments · Pending
-                human review
-              </p>
-            </div>
-            <ul>
-              {(Object.keys(studies) as (keyof typeof studies)[]).map((key) => {
-                const { title, repository, hint } = studies[key];
-                return (
-                  <li key={key}>
-                    <code>{repository}</code>
-                    <p>{hint}</p>
-                    <button
-                      className="text-button"
-                      disabled={busy}
-                      onClick={() => void open(undefined, false, key)}
-                    >
-                      {title} <Icon name="arrow" />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
+          {(
+            [
+              ["Atlas to Horizon", horizonExamples, "horizon", "Four"],
+              ["Prism to Meridian", meridianExamples, "meridian", "Two"],
+            ] as const
+          ).map(([heading, examples, name, count]) => (
+            <section
+              key={name}
+              className={"horizon-examples " + name + "-examples"}
+              aria-label={heading}
+            >
+              <div>
+                <h2>{heading}</h2>
+                <p>
+                  {count} development changes · Draft source judgments · Pending
+                  human review
+                </p>
+              </div>
+              <ul>
+                {(Object.keys(examples) as (keyof typeof studies)[]).map(
+                  (key) => {
+                    const { title, repository, hint } = studies[key];
+                    return (
+                      <li key={key}>
+                        <code>{repository}</code>
+                        <p>{hint}</p>
+                        <button
+                          className="text-button"
+                          disabled={busy}
+                          onClick={() => void open(undefined, false, key)}
+                        >
+                          {title} <Icon name="arrow" />
+                        </button>
+                      </li>
+                    );
+                  },
+                )}
+              </ul>
+            </section>
+          ))}
+          <MeridianSafety />
           <section className="atlas-start">
             <div>
               <span className="eyebrow">Atlas · Authored illustration</span>
@@ -817,11 +855,12 @@ export default function ComparisonView() {
                 OUTPUT=comparison.json
               </code>
               <p>
-                Accepts draft prism-comparison-v1, horizon-comparison-v1,
-                atlas-comparison-v1, lifecycle-comparison-v1,
-                semantic-comparison-v1 and impact-comparison-v1 files up to 8
-                MiB. The viewer checks evidence, ranks and counts. Use the
-                offline evaluation to verify the recorded source.
+                Accepts draft meridian-comparison-v1, prism-comparison-v1,
+                horizon-comparison-v1, atlas-comparison-v1,
+                lifecycle-comparison-v1, semantic-comparison-v1 and
+                impact-comparison-v1 files up to 8 MiB. The viewer checks
+                evidence, ranks and counts. Use the offline evaluation to verify
+                the recorded source.
               </p>
             </section>
           </div>

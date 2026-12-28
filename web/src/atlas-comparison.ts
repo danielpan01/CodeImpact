@@ -67,6 +67,13 @@ export const historical = {
 };
 export type InheritedScenario = keyof typeof historical;
 export const scenarios = {
+  "socket-setup-v1":
+    "Assume a local IPv4 stream socket can be created and configured, and any preceding clock or sleep calls complete. No connection or network response is established.",
+  "native-package-v1":
+    "Assume the native package for this revision is installed and its recorded exports are available. The native implementation is outside Python source analysis.",
+  "pytest-provider-v1":
+    "Assume ordinary pytest delivery of the recorded local fixture with no competing plugins, overrides or setup failures.",
+
   "http-session-v1":
     "Assume the HTTP session opens normally and its get method is available. No network response is assumed.",
   "async-loop-v1":

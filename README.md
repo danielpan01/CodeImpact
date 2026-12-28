@@ -7,7 +7,7 @@ or a function that just disappeared. CodeImpact compares two revisions,
 ranks tests for review and shows the source behind each recommendation.
 It runs locally. The analyzed project stays inert.
 
-[Quick start](#quick-start) · [Usage](docs/USAGE.md) · [Architecture](docs/ARCHITECTURE.md) · [Validation](docs/VALIDATION.md) · [Portfolio walkthrough](docs/HORIZON_PORTFOLIO.md) · [Case study](docs/PRISM_CASE_STUDY.md)
+[Quick start](#quick-start) · [Usage](docs/USAGE.md) · [Architecture](docs/ARCHITECTURE.md) · [Validation](docs/VALIDATION.md) · [Portfolio walkthrough](docs/HORIZON_PORTFOLIO.md) · [Case study](docs/MERIDIAN_CASE_STUDY.md)
 
 ![A Python change, its recommended tests and the supporting dependency path](docs/screenshots/horizon/03-demo.png)
 
@@ -34,8 +34,9 @@ is local too. Ctrl-C stops both processes.
    **Focus path in Map**.
 4. Flag a follow-up in **Review plan**. Download the review as Markdown.
 5. Open [Compare experiments](http://127.0.0.1:5173/?compare) and choose
-   **Inspect collision**. See how loading a Python child module can change
-   which object an import returns. This read-only example runs offline.
+   **Trace socket call**. Compare the base and head evidence. Try **Check
+   default argument** to see why an explicit call can still miss an edit.
+   These read-only research examples run offline.
 
 ### Review a change
 
@@ -112,22 +113,19 @@ cd web && npm run test:e2e
 
 ### Offline research
 
-[Prism v1](docs/PRISM_CASE_STUDY.md) tests whether tracing package imports,
-arguments and setup can improve recommendations. It uses a separate checker
-to reconstruct the source evidence. **The production analyzer is unchanged.**
+**An explicit call can reach the right function and still miss the changed
+line.** The [Meridian case study](docs/MERIDIAN_CASE_STUDY.md) shows
+how CodeImpact checks arguments, receiver identity and startup effects
+in each revision. It also explains why the candidate stays offline.
 
-On a previously studied panel, Prism removed six draft false positives.
-With explicit environment assumptions it recovered 19 draft affected tests
-across four previously empty queues. On 28 new projects it made **no change**
-to Horizon’s selections. Both selected 67 of 116 draft affected unchanged
-tests and 38 draft false positives. The [frozen study](datasets/prism-v1/README.md)
-includes disagreements between two prediction-blind agent reviews. Human
-review is pending. Five [adversarial examples](datasets/prism-v1/REVIEW.md)
-also show why this version must stay offline.
+On 28 development projects, the candidate recovered 11 draft affected
+tests under explicit environment assumptions and removed three extra
+picks. On **24 previously unseen projects**, it produced the same orders
+as the earlier engines. Among unchanged tests it selected 28 of 67 draft
+affected definitions, 47 unaffected ones and two uncertain ones.
+These judgments come from source inspection by agents. Human review is
+pending. The study measures recommendations. It cannot establish runtime failures.
 
-Try the [comparison walkthrough](docs/DASHBOARD_REVIEW.md#prism-comparisons)
-with the included [recovery](web/tests/prism-call.json) and
-[withdrawal](web/tests/prism-cut.json) files. No experimental analysis
-runs in the browser.
+[Try the comparison](docs/DASHBOARD_REVIEW.md#meridian-comparisons) · [Reproduce the study](datasets/meridian-v1/README.md) · [Prism](docs/PRISM_CASE_STUDY.md) · [Earlier research](docs/RESEARCH_HISTORY.md)
 
 [Horizon study](docs/HORIZON_CASE_STUDY.md) · [Lifecycle study](datasets/lifecycle-flow-v1/README.md) · [Safe Runner](datasets/safe-runner-v1/README.md) · [Atlas](datasets/atlas-v1/README.md) · [Dashboard guide](docs/DASHBOARD_REVIEW.md) · [Roadmap](docs/BUILD_PLAN.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

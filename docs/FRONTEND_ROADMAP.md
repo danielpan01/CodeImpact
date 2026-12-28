@@ -45,6 +45,18 @@ failed API configuration request.
 [Reopened phone report](../web/tests/quality/baselines/saved-report-phone-dark.png) ·
 [Validation record](VALIDATION.md#offline-report-reopening)
 
+## Meridian evidence review
+
+The [Meridian walkthrough](DASHBOARD_REVIEW.md#meridian-comparisons)
+extends the same local comparison screen. It adds two development
+examples, first missing links, original Prism diagnostics, bilateral
+guard details and five authored ownership controls. Its separate
+study digest prevents a locally recomputed checksum from inventing
+a published claim. Follow-up work should test whether reviewers can
+distinguish a call attempt from successful execution, and a restored
+fallback from a new affected-test prediction. Human usability review
+remains open.
+
 ## Prism evidence review
 
 The [Prism walkthrough](DASHBOARD_REVIEW.md#prism-comparisons) extends the

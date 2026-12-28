@@ -1,0 +1,1197 @@
+{
+  "version": "meridian-comparison-v1",
+  "study": {
+    "candidate": "combined",
+    "prior": {
+      "candidate": "combined",
+      "prior": {
+        "candidate": "combined",
+        "atlas": {
+          "case": "prism_145",
+          "repository": "dgzlopes/tcp-latency",
+          "population": "prism-general",
+          "review": "draft",
+          "reference": "safe_runner",
+          "candidate": "combined",
+          "provenance": {
+            "inputs_sha256": "f6f5c2856d93554dac55cfc2dd330df9d593be957030ec0916f5bad027bead99",
+            "files": {
+              "setup.py": {
+                "base": 35,
+                "head": 35
+              },
+              "tcp_latency/__init__.py": {
+                "base": 1,
+                "head": 1
+              },
+              "tcp_latency/tcp_latency.py": {
+                "base": 159,
+                "head": 156
+              },
+              "tests/tcp_latency_test.py": {
+                "base": 33,
+                "head": 33
+              }
+            },
+            "base": "37110b5978e5a84d07ab7c934c9f46d777edb384c2caabf1f3dd0cb20a4b1213",
+            "head": "f357d934f81533c63c2a27893e6a4a053425e7c4c1fad56093daa7d85050aa6e"
+          },
+          "targets": {},
+          "definitions": {
+            "tests/tcp_latency_test.py::test_latencyPoint_return_is_float": {
+              "head": [10, 12]
+            },
+            "tests/tcp_latency_test.py::test_latencyPoint_unreachable_host": {
+              "head": [5, 7]
+            },
+            "tests/tcp_latency_test.py::test_tcpLatency_multiple_runs": {
+              "head": [20, 25]
+            },
+            "tests/tcp_latency_test.py::test_tcpLatency_negative_runs": {
+              "head": [15, 17]
+            },
+            "tests/tcp_latency_test.py::test_tcpLatency_valid_list_return": {
+              "head": [28, 33]
+            }
+          },
+          "graph": {
+            "source": "safe-runner-v1",
+            "edges": {}
+          },
+          "rows": [
+            {
+              "test": "tests/tcp_latency_test.py::test_latencyPoint_return_is_float",
+              "direct": false,
+              "label": "affected",
+              "rationale": "Direct probes attempt the edited connection before resolving success, even for the unreachable host.",
+              "reference": {
+                "rank": null,
+                "witness": null,
+                "withheld": null,
+                "decision": null
+              },
+              "rank": null,
+              "previous": {
+                "kind": "dependencies",
+                "reason": "pair — Changed signature or unmatched operation",
+                "action": "retain",
+                "assumptions": []
+              },
+              "inherited": null,
+              "proof": null
+            },
+            {
+              "test": "tests/tcp_latency_test.py::test_latencyPoint_unreachable_host",
+              "direct": false,
+              "label": "affected",
+              "rationale": "Direct probes attempt the edited connection before resolving success, even for the unreachable host.",
+              "reference": {
+                "rank": null,
+                "witness": null,
+                "withheld": null,
+                "decision": null
+              },
+              "rank": null,
+              "previous": {
+                "kind": "dependencies",
+                "reason": "pair — Changed signature or unmatched operation",
+                "action": "retain",
+                "assumptions": []
+              },
+              "inherited": null,
+              "proof": null
+            },
+            {
+              "test": "tests/tcp_latency_test.py::test_tcpLatency_multiple_runs",
+              "direct": false,
+              "label": "affected",
+              "rationale": "Positive run counts reach a first probe before any result is needed.",
+              "reference": {
+                "rank": null,
+                "witness": null,
+                "withheld": null,
+                "decision": null
+              },
+              "rank": null,
+              "previous": {
+                "kind": "dependencies",
+                "reason": "pair — Changed signature or unmatched operation",
+                "action": "retain",
+                "assumptions": []
+              },
+              "inherited": null,
+              "proof": null
+            },
+            {
+              "test": "tests/tcp_latency_test.py::test_tcpLatency_negative_runs",
+              "direct": false,
+              "label": "unaffected",
+              "rationale": "Negative runs produce an empty range and no probe.",
+              "reference": {
+                "rank": null,
+                "witness": null,
+                "withheld": null,
+                "decision": null
+              },
+              "rank": null,
+              "previous": {
+                "kind": "dependencies",
+                "reason": "pair — Changed signature or unmatched operation",
+                "action": "retain",
+                "assumptions": []
+              },
+              "inherited": null,
+              "proof": null
+            },
+            {
+              "test": "tests/tcp_latency_test.py::test_tcpLatency_valid_list_return",
+              "direct": false,
+              "label": "affected",
+              "rationale": "Positive run counts reach a first probe before any result is needed.",
+              "reference": {
+                "rank": null,
+                "witness": null,
+                "withheld": null,
+                "decision": null
+              },
+              "rank": null,
+              "previous": {
+                "kind": "dependencies",
+                "reason": "pair — Changed signature or unmatched operation",
+                "action": "retain",
+                "assumptions": []
+              },
+              "inherited": null,
+              "proof": null
+            }
+          ],
+          "counts": [5, 0, 0]
+        },
+        "scenario": null,
+        "order": [],
+        "proofs": {},
+        "diagnostics": {
+          "tests/tcp_latency_test.py::test_latencyPoint_return_is_float": "Check the matched name, arguments and earlier exits.",
+          "tests/tcp_latency_test.py::test_latencyPoint_unreachable_host": "Check the matched name, arguments and earlier exits."
+        },
+        "questions": [
+          {
+            "phase": "prerequisite",
+            "symbol": "tests/tcp_latency_test.py::test_latencyPoint_return_is_float",
+            "site": [11, 18, 11, 50],
+            "snippet": "    latency_run = latency_point(host='google.com')",
+            "detail": "Check the matched name, arguments and earlier exits."
+          },
+          {
+            "phase": "prerequisite",
+            "symbol": "tests/tcp_latency_test.py::test_latencyPoint_unreachable_host",
+            "site": [6, 27, 6, 64],
+            "snippet": "    non_existent_latency = latency_point(host='nonexistenthost')",
+            "detail": "Check the matched name, arguments and earlier exits."
+          }
+        ],
+        "coverage": "Check unresolved delivery.",
+        "definitions": {
+          "tests/tcp_latency_test.py::test_latencyPoint_return_is_float": {
+            "head": [10, 12]
+          },
+          "tests/tcp_latency_test.py::test_latencyPoint_unreachable_host": {
+            "head": [5, 7]
+          }
+        },
+        "targets": {}
+      },
+      "proofs": {},
+      "order": [],
+      "definitions": {},
+      "targets": {}
+    },
+    "proofs": {
+      "tests/tcp_latency_test.py::test_latencyPoint_return_is_float": {
+        "kind": "scoped-call",
+        "reason": "Bound arguments reach the changed operation in both revisions.",
+        "action": "add",
+        "assumptions": ["socket-setup-v1"],
+        "base": [
+          {
+            "phase": "test",
+            "symbol": "tests/tcp_latency_test.py::test_latencyPoint_return_is_float",
+            "site": [10, 0, 12, 41],
+            "snippet": "def test_latencyPoint_return_is_float():",
+            "detail": "Enter the unchanged test."
+          },
+          {
+            "phase": "argument",
+            "symbol": "tests/tcp_latency_test.py::test_latencyPoint_return_is_float",
+            "site": [10, 0, 12, 41],
+            "snippet": "def test_latencyPoint_return_is_float():",
+            "detail": "Bind no arguments"
+          },
+          {
+            "phase": "import",
+            "symbol": "tests/tcp_latency_test.py::<module>",
+            "site": [1, 0, 1, 37],
+            "snippet": "from tcp_latency import latency_point",
+            "detail": "Resolve latency_point to tcp_latency/tcp_latency.py::latency_point"
+          },
+          {
+            "phase": "import",
+            "symbol": "tcp_latency/__init__.py::<module>",
+            "site": [1, 0, 1, 37],
+            "snippet": "from tcp_latency.tcp_latency import *  # noqa: F403 F401",
+            "detail": "Resolve latency_point to tcp_latency/tcp_latency.py::latency_point"
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tests/tcp_latency_test.py::test_latencyPoint_return_is_float",
+            "site": [11, 18, 11, 50],
+            "snippet": "    latency_run = latency_point(host='google.com')",
+            "detail": "Invoke tcp_latency/tcp_latency.py::latency_point"
+          },
+          {
+            "phase": "argument",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [104, 18, 104, 27],
+            "snippet": "def latency_point(host: str, port: int = 443, timeout: float = 5) -> Optional[float]:",
+            "detail": "Bind host='google.com', port=443, timeout=5"
+          },
+          {
+            "phase": "import",
+            "symbol": "tcp_latency/tcp_latency.py::<module>",
+            "site": [3, 0, 3, 13],
+            "snippet": "import socket",
+            "detail": "Resolve socket to socket"
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [110, 8, 110, 57],
+            "snippet": "    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)",
+            "detail": "Invoke socket.socket"
+          },
+          {
+            "phase": "binding",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [110, 4, 110, 57],
+            "snippet": "    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)",
+            "detail": "Write s=stream"
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [111, 4, 111, 25],
+            "snippet": "    s.settimeout(timeout)",
+            "detail": "Invoke stream.settimeout"
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [114, 14, 114, 25],
+            "snippet": "    s_start = monotonic()",
+            "detail": "Invoke time.monotonic"
+          },
+          {
+            "phase": "binding",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [114, 4, 114, 25],
+            "snippet": "    s_start = monotonic()",
+            "detail": "Write s_start=clock"
+          },
+          {
+            "phase": "prerequisite",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [117, 4, 127, 19],
+            "snippet": "    try:",
+            "detail": "Enter protected body before any handler."
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [118, 25, 118, 34],
+            "snippet": "        s.connect((host, int(port)))",
+            "detail": "Invoke int"
+          },
+          {
+            "phase": "operation",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [118, 8, 118, 36],
+            "snippet": "        s.connect((host, int(port)))",
+            "detail": "Enter edited call stream.connect with (('google.com', 443),) {}."
+          }
+        ],
+        "head": [
+          {
+            "phase": "test",
+            "symbol": "tests/tcp_latency_test.py::test_latencyPoint_return_is_float",
+            "site": [10, 0, 12, 41],
+            "snippet": "def test_latencyPoint_return_is_float():",
+            "detail": "Enter the unchanged test."
+          },
+          {
+            "phase": "argument",
+            "symbol": "tests/tcp_latency_test.py::test_latencyPoint_return_is_float",
+            "site": [10, 0, 12, 41],
+            "snippet": "def test_latencyPoint_return_is_float():",
+            "detail": "Bind no arguments"
+          },
+          {
+            "phase": "import",
+            "symbol": "tests/tcp_latency_test.py::<module>",
+            "site": [1, 0, 1, 37],
+            "snippet": "from tcp_latency import latency_point",
+            "detail": "Resolve latency_point to tcp_latency/tcp_latency.py::latency_point"
+          },
+          {
+            "phase": "import",
+            "symbol": "tcp_latency/__init__.py::<module>",
+            "site": [1, 0, 1, 37],
+            "snippet": "from tcp_latency.tcp_latency import *  # noqa: F403 F401",
+            "detail": "Resolve latency_point to tcp_latency/tcp_latency.py::latency_point"
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tests/tcp_latency_test.py::test_latencyPoint_return_is_float",
+            "site": [11, 18, 11, 50],
+            "snippet": "    latency_run = latency_point(host='google.com')",
+            "detail": "Invoke tcp_latency/tcp_latency.py::latency_point"
+          },
+          {
+            "phase": "argument",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [104, 18, 104, 27],
+            "snippet": "def latency_point(host: str, port: int = 443, timeout: float = 5) -> Optional[float]:",
+            "detail": "Bind host='google.com', port=443, timeout=5"
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [111, 14, 111, 25],
+            "snippet": "    s_start = monotonic()",
+            "detail": "Invoke time.monotonic"
+          },
+          {
+            "phase": "binding",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [111, 4, 111, 25],
+            "snippet": "    s_start = monotonic()",
+            "detail": "Write s_start=clock"
+          },
+          {
+            "phase": "prerequisite",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [114, 4, 124, 19],
+            "snippet": "    try:",
+            "detail": "Enter protected body before any handler."
+          },
+          {
+            "phase": "import",
+            "symbol": "tcp_latency/tcp_latency.py::<module>",
+            "site": [3, 0, 3, 13],
+            "snippet": "import socket",
+            "detail": "Resolve socket to socket"
+          },
+          {
+            "phase": "operation",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [115, 12, 115, 68],
+            "snippet": "        s = socket.create_connection((host,port), timeout = timeout)",
+            "detail": "Enter edited call socket.create_connection with (('google.com', 443),) {'timeout': 5}."
+          }
+        ]
+      },
+      "tests/tcp_latency_test.py::test_latencyPoint_unreachable_host": {
+        "kind": "scoped-call",
+        "reason": "Bound arguments reach the changed operation in both revisions.",
+        "action": "add",
+        "assumptions": ["socket-setup-v1"],
+        "base": [
+          {
+            "phase": "test",
+            "symbol": "tests/tcp_latency_test.py::test_latencyPoint_unreachable_host",
+            "site": [5, 0, 7, 35],
+            "snippet": "def test_latencyPoint_unreachable_host():",
+            "detail": "Enter the unchanged test."
+          },
+          {
+            "phase": "argument",
+            "symbol": "tests/tcp_latency_test.py::test_latencyPoint_unreachable_host",
+            "site": [5, 0, 7, 35],
+            "snippet": "def test_latencyPoint_unreachable_host():",
+            "detail": "Bind no arguments"
+          },
+          {
+            "phase": "import",
+            "symbol": "tests/tcp_latency_test.py::<module>",
+            "site": [1, 0, 1, 37],
+            "snippet": "from tcp_latency import latency_point",
+            "detail": "Resolve latency_point to tcp_latency/tcp_latency.py::latency_point"
+          },
+          {
+            "phase": "import",
+            "symbol": "tcp_latency/__init__.py::<module>",
+            "site": [1, 0, 1, 37],
+            "snippet": "from tcp_latency.tcp_latency import *  # noqa: F403 F401",
+            "detail": "Resolve latency_point to tcp_latency/tcp_latency.py::latency_point"
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tests/tcp_latency_test.py::test_latencyPoint_unreachable_host",
+            "site": [6, 27, 6, 64],
+            "snippet": "    non_existent_latency = latency_point(host='nonexistenthost')",
+            "detail": "Invoke tcp_latency/tcp_latency.py::latency_point"
+          },
+          {
+            "phase": "argument",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [104, 18, 104, 27],
+            "snippet": "def latency_point(host: str, port: int = 443, timeout: float = 5) -> Optional[float]:",
+            "detail": "Bind host='nonexistenthost', port=443, timeout=5"
+          },
+          {
+            "phase": "import",
+            "symbol": "tcp_latency/tcp_latency.py::<module>",
+            "site": [3, 0, 3, 13],
+            "snippet": "import socket",
+            "detail": "Resolve socket to socket"
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [110, 8, 110, 57],
+            "snippet": "    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)",
+            "detail": "Invoke socket.socket"
+          },
+          {
+            "phase": "binding",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [110, 4, 110, 57],
+            "snippet": "    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)",
+            "detail": "Write s=stream"
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [111, 4, 111, 25],
+            "snippet": "    s.settimeout(timeout)",
+            "detail": "Invoke stream.settimeout"
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [114, 14, 114, 25],
+            "snippet": "    s_start = monotonic()",
+            "detail": "Invoke time.monotonic"
+          },
+          {
+            "phase": "binding",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [114, 4, 114, 25],
+            "snippet": "    s_start = monotonic()",
+            "detail": "Write s_start=clock"
+          },
+          {
+            "phase": "prerequisite",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [117, 4, 127, 19],
+            "snippet": "    try:",
+            "detail": "Enter protected body before any handler."
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [118, 25, 118, 34],
+            "snippet": "        s.connect((host, int(port)))",
+            "detail": "Invoke int"
+          },
+          {
+            "phase": "operation",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [118, 8, 118, 36],
+            "snippet": "        s.connect((host, int(port)))",
+            "detail": "Enter edited call stream.connect with (('nonexistenthost', 443),) {}."
+          }
+        ],
+        "head": [
+          {
+            "phase": "test",
+            "symbol": "tests/tcp_latency_test.py::test_latencyPoint_unreachable_host",
+            "site": [5, 0, 7, 35],
+            "snippet": "def test_latencyPoint_unreachable_host():",
+            "detail": "Enter the unchanged test."
+          },
+          {
+            "phase": "argument",
+            "symbol": "tests/tcp_latency_test.py::test_latencyPoint_unreachable_host",
+            "site": [5, 0, 7, 35],
+            "snippet": "def test_latencyPoint_unreachable_host():",
+            "detail": "Bind no arguments"
+          },
+          {
+            "phase": "import",
+            "symbol": "tests/tcp_latency_test.py::<module>",
+            "site": [1, 0, 1, 37],
+            "snippet": "from tcp_latency import latency_point",
+            "detail": "Resolve latency_point to tcp_latency/tcp_latency.py::latency_point"
+          },
+          {
+            "phase": "import",
+            "symbol": "tcp_latency/__init__.py::<module>",
+            "site": [1, 0, 1, 37],
+            "snippet": "from tcp_latency.tcp_latency import *  # noqa: F403 F401",
+            "detail": "Resolve latency_point to tcp_latency/tcp_latency.py::latency_point"
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tests/tcp_latency_test.py::test_latencyPoint_unreachable_host",
+            "site": [6, 27, 6, 64],
+            "snippet": "    non_existent_latency = latency_point(host='nonexistenthost')",
+            "detail": "Invoke tcp_latency/tcp_latency.py::latency_point"
+          },
+          {
+            "phase": "argument",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [104, 18, 104, 27],
+            "snippet": "def latency_point(host: str, port: int = 443, timeout: float = 5) -> Optional[float]:",
+            "detail": "Bind host='nonexistenthost', port=443, timeout=5"
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [111, 14, 111, 25],
+            "snippet": "    s_start = monotonic()",
+            "detail": "Invoke time.monotonic"
+          },
+          {
+            "phase": "binding",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [111, 4, 111, 25],
+            "snippet": "    s_start = monotonic()",
+            "detail": "Write s_start=clock"
+          },
+          {
+            "phase": "prerequisite",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [114, 4, 124, 19],
+            "snippet": "    try:",
+            "detail": "Enter protected body before any handler."
+          },
+          {
+            "phase": "import",
+            "symbol": "tcp_latency/tcp_latency.py::<module>",
+            "site": [3, 0, 3, 13],
+            "snippet": "import socket",
+            "detail": "Resolve socket to socket"
+          },
+          {
+            "phase": "operation",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [115, 12, 115, 68],
+            "snippet": "        s = socket.create_connection((host,port), timeout = timeout)",
+            "detail": "Enter edited call socket.create_connection with (('nonexistenthost', 443),) {'timeout': 5}."
+          }
+        ]
+      },
+      "tests/tcp_latency_test.py::test_tcpLatency_multiple_runs": {
+        "kind": "scoped-call",
+        "reason": "Bound arguments reach the changed operation in both revisions.",
+        "action": "add",
+        "assumptions": ["socket-setup-v1"],
+        "base": [
+          {
+            "phase": "test",
+            "symbol": "tests/tcp_latency_test.py::test_tcpLatency_multiple_runs",
+            "site": [20, 0, 25, 53],
+            "snippet": "def test_tcpLatency_multiple_runs():",
+            "detail": "Enter the unchanged test."
+          },
+          {
+            "phase": "argument",
+            "symbol": "tests/tcp_latency_test.py::test_tcpLatency_multiple_runs",
+            "site": [20, 0, 25, 53],
+            "snippet": "def test_tcpLatency_multiple_runs():",
+            "detail": "Bind no arguments"
+          },
+          {
+            "phase": "binding",
+            "symbol": "tests/tcp_latency_test.py::test_tcpLatency_multiple_runs",
+            "site": [21, 4, 21, 29],
+            "snippet": "    number_of_iterations = 10",
+            "detail": "Write number_of_iterations=10"
+          },
+          {
+            "phase": "import",
+            "symbol": "tests/tcp_latency_test.py::<module>",
+            "site": [2, 0, 2, 39],
+            "snippet": "from tcp_latency import measure_latency",
+            "detail": "Resolve measure_latency to tcp_latency/tcp_latency.py::measure_latency"
+          },
+          {
+            "phase": "import",
+            "symbol": "tcp_latency/__init__.py::<module>",
+            "site": [1, 0, 1, 37],
+            "snippet": "from tcp_latency.tcp_latency import *  # noqa: F403 F401",
+            "detail": "Resolve measure_latency to tcp_latency/tcp_latency.py::measure_latency"
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tests/tcp_latency_test.py::test_tcpLatency_multiple_runs",
+            "site": [22, 20, 24, 5],
+            "snippet": "    multiple_runs = measure_latency(",
+            "detail": "Invoke tcp_latency/tcp_latency.py::measure_latency"
+          },
+          {
+            "phase": "argument",
+            "symbol": "tcp_latency/tcp_latency.py::measure_latency",
+            "site": [59, 8, 59, 17],
+            "snippet": "        host: str,",
+            "detail": "Bind host='google.com', port=443, timeout=5, runs=10, wait=1, human_output=False"
+          },
+          {
+            "phase": "binding",
+            "symbol": "tcp_latency/tcp_latency.py::measure_latency",
+            "site": [71, 4, 71, 23],
+            "snippet": "    latency_points = []",
+            "detail": "Write latency_points=empty list"
+          },
+          {
+            "phase": "iteration",
+            "symbol": "tcp_latency/tcp_latency.py::measure_latency",
+            "site": [73, 13, 73, 24],
+            "snippet": "    for i in range(runs):",
+            "detail": "First element of range(10) sets i=0."
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tcp_latency/tcp_latency.py::measure_latency",
+            "site": [74, 8, 74, 19],
+            "snippet": "        sleep(wait)",
+            "detail": "Invoke time.sleep"
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tcp_latency/tcp_latency.py::measure_latency",
+            "site": [75, 29, 77, 9],
+            "snippet": "        last_latency_point = latency_point(",
+            "detail": "Invoke tcp_latency/tcp_latency.py::latency_point"
+          },
+          {
+            "phase": "argument",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [104, 18, 104, 27],
+            "snippet": "def latency_point(host: str, port: int = 443, timeout: float = 5) -> Optional[float]:",
+            "detail": "Bind host='google.com', port=443, timeout=5"
+          },
+          {
+            "phase": "import",
+            "symbol": "tcp_latency/tcp_latency.py::<module>",
+            "site": [3, 0, 3, 13],
+            "snippet": "import socket",
+            "detail": "Resolve socket to socket"
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [110, 8, 110, 57],
+            "snippet": "    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)",
+            "detail": "Invoke socket.socket"
+          },
+          {
+            "phase": "binding",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [110, 4, 110, 57],
+            "snippet": "    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)",
+            "detail": "Write s=stream"
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [111, 4, 111, 25],
+            "snippet": "    s.settimeout(timeout)",
+            "detail": "Invoke stream.settimeout"
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [114, 14, 114, 25],
+            "snippet": "    s_start = monotonic()",
+            "detail": "Invoke time.monotonic"
+          },
+          {
+            "phase": "binding",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [114, 4, 114, 25],
+            "snippet": "    s_start = monotonic()",
+            "detail": "Write s_start=clock"
+          },
+          {
+            "phase": "prerequisite",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [117, 4, 127, 19],
+            "snippet": "    try:",
+            "detail": "Enter protected body before any handler."
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [118, 25, 118, 34],
+            "snippet": "        s.connect((host, int(port)))",
+            "detail": "Invoke int"
+          },
+          {
+            "phase": "operation",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [118, 8, 118, 36],
+            "snippet": "        s.connect((host, int(port)))",
+            "detail": "Enter edited call stream.connect with (('google.com', 443),) {}."
+          }
+        ],
+        "head": [
+          {
+            "phase": "test",
+            "symbol": "tests/tcp_latency_test.py::test_tcpLatency_multiple_runs",
+            "site": [20, 0, 25, 53],
+            "snippet": "def test_tcpLatency_multiple_runs():",
+            "detail": "Enter the unchanged test."
+          },
+          {
+            "phase": "argument",
+            "symbol": "tests/tcp_latency_test.py::test_tcpLatency_multiple_runs",
+            "site": [20, 0, 25, 53],
+            "snippet": "def test_tcpLatency_multiple_runs():",
+            "detail": "Bind no arguments"
+          },
+          {
+            "phase": "binding",
+            "symbol": "tests/tcp_latency_test.py::test_tcpLatency_multiple_runs",
+            "site": [21, 4, 21, 29],
+            "snippet": "    number_of_iterations = 10",
+            "detail": "Write number_of_iterations=10"
+          },
+          {
+            "phase": "import",
+            "symbol": "tests/tcp_latency_test.py::<module>",
+            "site": [2, 0, 2, 39],
+            "snippet": "from tcp_latency import measure_latency",
+            "detail": "Resolve measure_latency to tcp_latency/tcp_latency.py::measure_latency"
+          },
+          {
+            "phase": "import",
+            "symbol": "tcp_latency/__init__.py::<module>",
+            "site": [1, 0, 1, 37],
+            "snippet": "from tcp_latency.tcp_latency import *  # noqa: F403 F401",
+            "detail": "Resolve measure_latency to tcp_latency/tcp_latency.py::measure_latency"
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tests/tcp_latency_test.py::test_tcpLatency_multiple_runs",
+            "site": [22, 20, 24, 5],
+            "snippet": "    multiple_runs = measure_latency(",
+            "detail": "Invoke tcp_latency/tcp_latency.py::measure_latency"
+          },
+          {
+            "phase": "argument",
+            "symbol": "tcp_latency/tcp_latency.py::measure_latency",
+            "site": [59, 8, 59, 17],
+            "snippet": "        host: str,",
+            "detail": "Bind host='google.com', port=443, timeout=5, runs=10, wait=1, human_output=False"
+          },
+          {
+            "phase": "binding",
+            "symbol": "tcp_latency/tcp_latency.py::measure_latency",
+            "site": [71, 4, 71, 23],
+            "snippet": "    latency_points = []",
+            "detail": "Write latency_points=empty list"
+          },
+          {
+            "phase": "iteration",
+            "symbol": "tcp_latency/tcp_latency.py::measure_latency",
+            "site": [73, 13, 73, 24],
+            "snippet": "    for i in range(runs):",
+            "detail": "First element of range(10) sets i=0."
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tcp_latency/tcp_latency.py::measure_latency",
+            "site": [74, 8, 74, 19],
+            "snippet": "        sleep(wait)",
+            "detail": "Invoke time.sleep"
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tcp_latency/tcp_latency.py::measure_latency",
+            "site": [75, 29, 77, 9],
+            "snippet": "        last_latency_point = latency_point(",
+            "detail": "Invoke tcp_latency/tcp_latency.py::latency_point"
+          },
+          {
+            "phase": "argument",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [104, 18, 104, 27],
+            "snippet": "def latency_point(host: str, port: int = 443, timeout: float = 5) -> Optional[float]:",
+            "detail": "Bind host='google.com', port=443, timeout=5"
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [111, 14, 111, 25],
+            "snippet": "    s_start = monotonic()",
+            "detail": "Invoke time.monotonic"
+          },
+          {
+            "phase": "binding",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [111, 4, 111, 25],
+            "snippet": "    s_start = monotonic()",
+            "detail": "Write s_start=clock"
+          },
+          {
+            "phase": "prerequisite",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [114, 4, 124, 19],
+            "snippet": "    try:",
+            "detail": "Enter protected body before any handler."
+          },
+          {
+            "phase": "import",
+            "symbol": "tcp_latency/tcp_latency.py::<module>",
+            "site": [3, 0, 3, 13],
+            "snippet": "import socket",
+            "detail": "Resolve socket to socket"
+          },
+          {
+            "phase": "operation",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [115, 12, 115, 68],
+            "snippet": "        s = socket.create_connection((host,port), timeout = timeout)",
+            "detail": "Enter edited call socket.create_connection with (('google.com', 443),) {'timeout': 5}."
+          }
+        ]
+      },
+      "tests/tcp_latency_test.py::test_tcpLatency_valid_list_return": {
+        "kind": "scoped-call",
+        "reason": "Bound arguments reach the changed operation in both revisions.",
+        "action": "add",
+        "assumptions": ["socket-setup-v1"],
+        "base": [
+          {
+            "phase": "test",
+            "symbol": "tests/tcp_latency_test.py::test_tcpLatency_valid_list_return",
+            "site": [28, 0, 33, 49],
+            "snippet": "def test_tcpLatency_valid_list_return():",
+            "detail": "Enter the unchanged test."
+          },
+          {
+            "phase": "argument",
+            "symbol": "tests/tcp_latency_test.py::test_tcpLatency_valid_list_return",
+            "site": [28, 0, 33, 49],
+            "snippet": "def test_tcpLatency_valid_list_return():",
+            "detail": "Bind no arguments"
+          },
+          {
+            "phase": "import",
+            "symbol": "tests/tcp_latency_test.py::<module>",
+            "site": [2, 0, 2, 39],
+            "snippet": "from tcp_latency import measure_latency",
+            "detail": "Resolve measure_latency to tcp_latency/tcp_latency.py::measure_latency"
+          },
+          {
+            "phase": "import",
+            "symbol": "tcp_latency/__init__.py::<module>",
+            "site": [1, 0, 1, 37],
+            "snippet": "from tcp_latency.tcp_latency import *  # noqa: F403 F401",
+            "detail": "Resolve measure_latency to tcp_latency/tcp_latency.py::measure_latency"
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tests/tcp_latency_test.py::test_tcpLatency_valid_list_return",
+            "site": [29, 18, 29, 52],
+            "snippet": "    latency_run = measure_latency(host='google.com')",
+            "detail": "Invoke tcp_latency/tcp_latency.py::measure_latency"
+          },
+          {
+            "phase": "argument",
+            "symbol": "tcp_latency/tcp_latency.py::measure_latency",
+            "site": [59, 8, 59, 17],
+            "snippet": "        host: str,",
+            "detail": "Bind host='google.com', port=443, timeout=5, runs=1, wait=1, human_output=False"
+          },
+          {
+            "phase": "binding",
+            "symbol": "tcp_latency/tcp_latency.py::measure_latency",
+            "site": [71, 4, 71, 23],
+            "snippet": "    latency_points = []",
+            "detail": "Write latency_points=empty list"
+          },
+          {
+            "phase": "iteration",
+            "symbol": "tcp_latency/tcp_latency.py::measure_latency",
+            "site": [73, 13, 73, 24],
+            "snippet": "    for i in range(runs):",
+            "detail": "First element of range(1) sets i=0."
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tcp_latency/tcp_latency.py::measure_latency",
+            "site": [74, 8, 74, 19],
+            "snippet": "        sleep(wait)",
+            "detail": "Invoke time.sleep"
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tcp_latency/tcp_latency.py::measure_latency",
+            "site": [75, 29, 77, 9],
+            "snippet": "        last_latency_point = latency_point(",
+            "detail": "Invoke tcp_latency/tcp_latency.py::latency_point"
+          },
+          {
+            "phase": "argument",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [104, 18, 104, 27],
+            "snippet": "def latency_point(host: str, port: int = 443, timeout: float = 5) -> Optional[float]:",
+            "detail": "Bind host='google.com', port=443, timeout=5"
+          },
+          {
+            "phase": "import",
+            "symbol": "tcp_latency/tcp_latency.py::<module>",
+            "site": [3, 0, 3, 13],
+            "snippet": "import socket",
+            "detail": "Resolve socket to socket"
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [110, 8, 110, 57],
+            "snippet": "    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)",
+            "detail": "Invoke socket.socket"
+          },
+          {
+            "phase": "binding",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [110, 4, 110, 57],
+            "snippet": "    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)",
+            "detail": "Write s=stream"
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [111, 4, 111, 25],
+            "snippet": "    s.settimeout(timeout)",
+            "detail": "Invoke stream.settimeout"
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [114, 14, 114, 25],
+            "snippet": "    s_start = monotonic()",
+            "detail": "Invoke time.monotonic"
+          },
+          {
+            "phase": "binding",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [114, 4, 114, 25],
+            "snippet": "    s_start = monotonic()",
+            "detail": "Write s_start=clock"
+          },
+          {
+            "phase": "prerequisite",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [117, 4, 127, 19],
+            "snippet": "    try:",
+            "detail": "Enter protected body before any handler."
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [118, 25, 118, 34],
+            "snippet": "        s.connect((host, int(port)))",
+            "detail": "Invoke int"
+          },
+          {
+            "phase": "operation",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [118, 8, 118, 36],
+            "snippet": "        s.connect((host, int(port)))",
+            "detail": "Enter edited call stream.connect with (('google.com', 443),) {}."
+          }
+        ],
+        "head": [
+          {
+            "phase": "test",
+            "symbol": "tests/tcp_latency_test.py::test_tcpLatency_valid_list_return",
+            "site": [28, 0, 33, 49],
+            "snippet": "def test_tcpLatency_valid_list_return():",
+            "detail": "Enter the unchanged test."
+          },
+          {
+            "phase": "argument",
+            "symbol": "tests/tcp_latency_test.py::test_tcpLatency_valid_list_return",
+            "site": [28, 0, 33, 49],
+            "snippet": "def test_tcpLatency_valid_list_return():",
+            "detail": "Bind no arguments"
+          },
+          {
+            "phase": "import",
+            "symbol": "tests/tcp_latency_test.py::<module>",
+            "site": [2, 0, 2, 39],
+            "snippet": "from tcp_latency import measure_latency",
+            "detail": "Resolve measure_latency to tcp_latency/tcp_latency.py::measure_latency"
+          },
+          {
+            "phase": "import",
+            "symbol": "tcp_latency/__init__.py::<module>",
+            "site": [1, 0, 1, 37],
+            "snippet": "from tcp_latency.tcp_latency import *  # noqa: F403 F401",
+            "detail": "Resolve measure_latency to tcp_latency/tcp_latency.py::measure_latency"
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tests/tcp_latency_test.py::test_tcpLatency_valid_list_return",
+            "site": [29, 18, 29, 52],
+            "snippet": "    latency_run = measure_latency(host='google.com')",
+            "detail": "Invoke tcp_latency/tcp_latency.py::measure_latency"
+          },
+          {
+            "phase": "argument",
+            "symbol": "tcp_latency/tcp_latency.py::measure_latency",
+            "site": [59, 8, 59, 17],
+            "snippet": "        host: str,",
+            "detail": "Bind host='google.com', port=443, timeout=5, runs=1, wait=1, human_output=False"
+          },
+          {
+            "phase": "binding",
+            "symbol": "tcp_latency/tcp_latency.py::measure_latency",
+            "site": [71, 4, 71, 23],
+            "snippet": "    latency_points = []",
+            "detail": "Write latency_points=empty list"
+          },
+          {
+            "phase": "iteration",
+            "symbol": "tcp_latency/tcp_latency.py::measure_latency",
+            "site": [73, 13, 73, 24],
+            "snippet": "    for i in range(runs):",
+            "detail": "First element of range(1) sets i=0."
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tcp_latency/tcp_latency.py::measure_latency",
+            "site": [74, 8, 74, 19],
+            "snippet": "        sleep(wait)",
+            "detail": "Invoke time.sleep"
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tcp_latency/tcp_latency.py::measure_latency",
+            "site": [75, 29, 77, 9],
+            "snippet": "        last_latency_point = latency_point(",
+            "detail": "Invoke tcp_latency/tcp_latency.py::latency_point"
+          },
+          {
+            "phase": "argument",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [104, 18, 104, 27],
+            "snippet": "def latency_point(host: str, port: int = 443, timeout: float = 5) -> Optional[float]:",
+            "detail": "Bind host='google.com', port=443, timeout=5"
+          },
+          {
+            "phase": "invocation",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [111, 14, 111, 25],
+            "snippet": "    s_start = monotonic()",
+            "detail": "Invoke time.monotonic"
+          },
+          {
+            "phase": "binding",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [111, 4, 111, 25],
+            "snippet": "    s_start = monotonic()",
+            "detail": "Write s_start=clock"
+          },
+          {
+            "phase": "prerequisite",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [114, 4, 124, 19],
+            "snippet": "    try:",
+            "detail": "Enter protected body before any handler."
+          },
+          {
+            "phase": "import",
+            "symbol": "tcp_latency/tcp_latency.py::<module>",
+            "site": [3, 0, 3, 13],
+            "snippet": "import socket",
+            "detail": "Resolve socket to socket"
+          },
+          {
+            "phase": "operation",
+            "symbol": "tcp_latency/tcp_latency.py::latency_point",
+            "site": [115, 12, 115, 68],
+            "snippet": "        s = socket.create_connection((host,port), timeout = timeout)",
+            "detail": "Enter edited call socket.create_connection with (('google.com', 443),) {'timeout': 5}."
+          }
+        ]
+      }
+    },
+    "order": [
+      "tests/tcp_latency_test.py::test_latencyPoint_return_is_float",
+      "tests/tcp_latency_test.py::test_latencyPoint_unreachable_host",
+      "tests/tcp_latency_test.py::test_tcpLatency_multiple_runs",
+      "tests/tcp_latency_test.py::test_tcpLatency_valid_list_return"
+    ],
+    "definitions": {
+      "tests/tcp_latency_test.py::test_latencyPoint_return_is_float": {
+        "base": [10, 12],
+        "head": [10, 12]
+      },
+      "tests/tcp_latency_test.py::<module>": {
+        "base": [1, 33],
+        "head": [1, 33]
+      },
+      "tcp_latency/__init__.py::<module>": {
+        "base": [1, 1],
+        "head": [1, 1]
+      },
+      "tcp_latency/tcp_latency.py::latency_point": {
+        "base": [104, 132],
+        "head": [104, 129]
+      },
+      "tcp_latency/tcp_latency.py::<module>": {
+        "base": [1, 159],
+        "head": [1, 156]
+      },
+      "tests/tcp_latency_test.py::test_latencyPoint_unreachable_host": {
+        "base": [5, 7],
+        "head": [5, 7]
+      },
+      "tests/tcp_latency_test.py::test_tcpLatency_multiple_runs": {
+        "base": [20, 25],
+        "head": [20, 25]
+      },
+      "tcp_latency/tcp_latency.py::measure_latency": {
+        "base": [58, 101],
+        "head": [58, 101]
+      },
+      "tests/tcp_latency_test.py::test_tcpLatency_valid_list_return": {
+        "base": [28, 33],
+        "head": [28, 33]
+      }
+    },
+    "targets": {
+      "tcp_latency/tcp_latency.py::latency_point": {
+        "base": [104, 132],
+        "head": [104, 129]
+      }
+    },
+    "stops": {
+      "tests/tcp_latency_test.py::test_tcpLatency_negative_runs": "Empty or unknown range"
+    },
+    "prior_stops": {
+      "tests/tcp_latency_test.py::test_latencyPoint_return_is_float": "No bilateral statement prefix or supported process launch",
+      "tests/tcp_latency_test.py::test_latencyPoint_unreachable_host": "No bilateral statement prefix or supported process launch",
+      "tests/tcp_latency_test.py::test_tcpLatency_multiple_runs": "No bilateral statement prefix or supported process launch",
+      "tests/tcp_latency_test.py::test_tcpLatency_negative_runs": "No bilateral statement prefix or supported process launch",
+      "tests/tcp_latency_test.py::test_tcpLatency_valid_list_return": "No bilateral statement prefix or supported process launch"
+    }
+  },
+  "pool": "unchanged",
+  "budget": "all",
+  "checksum": "2c1e689eebb2064230b86ece188e077e3b274daa785663d1bc3d2929ee1e220d"
+}

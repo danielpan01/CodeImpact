@@ -1,0 +1,1089 @@
+{
+  "author": "Codex, Meridian source reviewer B",
+  "blind_sha256": "648a34a9b1de304c9129f0b3609cc1c5d0c96df1ca9a489649a80f0b01625eac",
+  "cases": {
+    "meridian_025": {
+      "tests/test_asid.py::TestAsid.test_addr": {
+        "label": "unaffected",
+        "rationale": "Lines 92-94 initialize registers and an idle SID. Both addr calls (113,118) use lohi, _encode_code and _sysex (asid.py 256-267,278-279) without bit-state, diff, copy or update operations."
+      },
+      "tests/test_asid.py::TestAsid.test_load": {
+        "label": "unaffected",
+        "rationale": "Setup at 92-94 only constructs Asid. The byte arrays at 133-189 go to load and _encode_code (asid.py 256-270), a distinct packing path with no changed operations."
+      },
+      "tests/test_asid.py::TestAsid.test_loaddiffs": {
+        "label": "affected",
+        "rationale": "Lines 125-127 supply two nine-element arrays to Asid.loaddiffs. Each pair enters its comparison loop and the new index tracking at asid.py 224-235, even though equal trailing entries skip the terminal append."
+      },
+      "tests/test_asid.py::TestAsid.test_update": {
+        "label": "affected",
+        "rationale": "The initialized Asid at 92-94 receives update at 98. The added register check (asid.py 321-324) runs even when the registers exist."
+      },
+      "tests/test_asid.py::TestAsidSid.test_asid_sid": {
+        "label": "affected",
+        "rationale": "Lines 50-51 pass vol=15 to AsidSid.set_state. It encodes four control bits at asid.py 173, reaching the changed leftover calculation (base 86, head 88)."
+      },
+      "tests/test_asid.py::TestBitOps.test_encodebits": {
+        "label": "affected",
+        "rationale": "The first four-bit tuple at 40 enters encodebits, completes its loop and computes leftover using the tracked index (asid.py base 86, head 81-88)."
+      },
+      "tests/test_asid.py::TestBitOps.test_lohi": {
+        "label": "unaffected",
+        "rationale": "Lines 26-37 call only lohi, which performs its own bounds check, shifts and masks (asid.py 65-73). No setup or module initialization calls the edited functions."
+      },
+      "tests/test_asm.py::TestAsm.test_xa": {
+        "label": "unaffected",
+        "rationale": "The xa import and call at 4-9 lead to the separate assembler helper (asm.py 6-16). Its temporary file and subprocess path never dispatches to Asid or encodebits."
+      }
+    },
+    "meridian_026": {
+      "tests/test_dkjason_import.py::test_import_dkjason": {
+        "label": "unaffected",
+        "rationale": "Import assertions at 6-15 only load the package version, definitions and constants. Neither Django setup nor module initialization encodes dates or builds JSONP."
+      },
+      "tests/test_jason.py::test_class_dumps": {
+        "label": "unaffected",
+        "rationale": "At 76-86 C supplies __json__ returning 42 and D has a single integer field. The encoder paths at jason.py 52-53,76-78 avoid both date returns and no callback is requested."
+      },
+      "tests/test_jason.py::test_dictviews": {
+        "label": "unaffected",
+        "rationale": "Lines 67-69 round-trip keys and values views with only a string and integer through iterable conversion (jason.py 86-87) and decoding, bypassing date formatting and JSONP."
+      },
+      "tests/test_jason.py::test_django_queryset_dumps": {
+        "label": "unaffected",
+        "rationale": "The empty QuerySet at 131-132 goes through jason.py 73-74 to an empty list, with no dates to encode or dispatch through jsonp."
+      },
+      "tests/test_jason.py::test_dumps": {
+        "label": "affected",
+        "rationale": "The first dumps call (40) supplies a datetime to DkJSONEncoder via jason.py 95-98, executing the revised ISO string construction at 62-63."
+      },
+      "tests/test_jason.py::test_generator": {
+        "label": "unaffected",
+        "rationale": "The generator at 51 yields nothing. The encoder converts it to a list at jason.py 86-87 without date formatting or a callback."
+      },
+      "tests/test_jason.py::test_jason_eval": {
+        "label": "unaffected",
+        "rationale": "The helper at 25-27 round-trips lists, strings and an empty dict (32-35) via dumps and loads. Native JSON values avoid custom date encoding and JSONP."
+      },
+      "tests/test_jason.py::test_jasonval": {
+        "label": "unaffected",
+        "rationale": "jsonval at 56 sends three strings through dumps and HttpResponse (jason.py 199-205). No date objects or callback branch are present."
+      },
+      "tests/test_jason.py::test_jsonname": {
+        "label": "unaffected",
+        "rationale": "Line 167 calls jsonname directly. String replacement at jason.py 185-188 is independent of the encoder and callback builder."
+      },
+      "tests/test_jason.py::test_jsonp": {
+        "label": "affected",
+        "rationale": "The dict passed at 183 fails _is_simpleval (jason.py 36-41), so jsonp executes the revised double dump and callback assembly at 214 in both versions."
+      },
+      "tests/test_jason.py::test_loads": {
+        "label": "unaffected",
+        "rationale": "Lines 136-163 use loads and its decoding hook (jason.py 122-176). Rebuilding dates from text does not invoke their encoder or jsonp."
+      },
+      "tests/test_jason.py::test_mapping": {
+        "label": "unaffected",
+        "rationale": "The empty Bar mapping at 114-127 reaches dict conversion at jason.py 80-81. Neither date formatting nor JSONP runs."
+      },
+      "tests/test_jason.py::test_response": {
+        "label": "affected",
+        "rationale": "The request factory supplies callback=cb at 176. response forwards 42 to jsonp (jason.py 194-195), selecting the changed simple-value expression at 211-212."
+      },
+      "tests/test_jason.py::test_set_dumps": {
+        "label": "affected",
+        "rationale": "Line 95 dumps a datetime.date via the default encoder (jason.py 95-98), selecting the changed date string at 64-65 after the datetime check fails."
+      }
+    },
+    "meridian_027": {
+      "tests/test_epyjson.py::test_audit": {
+        "label": "unaffected",
+        "rationale": "Lines 207-210 load and audit the graph. The checks in utils.py 901-928 validate structure without balancing, scaling or converting phases."
+      },
+      "tests/test_epyjson.py::test_collapse": {
+        "label": "unaffected",
+        "rationale": "Lines 66-73 call collapse_elem on ln3_4 (utils.py 156-183) and query connectivity. Neither graph construction nor collapse calls the three edited transforms."
+      },
+      "tests/test_epyjson.py::test_loads_with_y_and_i": {
+        "label": "affected",
+        "rationale": "Added test at 231-261. The inline mixed-load network at 213-228 is passed to all three changed utilities to exercise power, admittance and current handling."
+      },
+      "tests/test_epyjson.py::test_make_radial": {
+        "label": "unaffected",
+        "rationale": "Lines 87-89 call make_radial (utils.py 713-758) from in1. Its traversal does not enter the following single-phase function or the load transforms."
+      },
+      "tests/test_epyjson.py::test_make_single_phased": {
+        "label": "affected",
+        "rationale": "Lines 113-116 clone a fixture containing two-ended line ln2_3 and powered load ld8. The re-exported make_single_phased runs the new line pop and changed load conversion (utils.py 792-798,815-826)."
+      },
+      "tests/test_epyjson.py::test_make_single_phased_b0_chg": {
+        "label": "affected",
+        "rationale": "Added test at 264-279. Its explicit ln1 contains b0_chg and make_single_phased at 275 now removes that key (utils.py 798)."
+      },
+      "tests/test_epyjson.py::test_quick_tests": {
+        "label": "unaffected",
+        "rationale": "Lines 12-51 use EJson graph reads, traversal, cloning and graph edits (ejson.py 109-440). Those methods and their local callbacks never dispatch to the three changed utils functions."
+      },
+      "tests/test_epyjson.py::test_reduce": {
+        "label": "unaffected",
+        "rationale": "Lines 197-203 inspect lines around reduce_network. The reduction loop (utils.py 547-571) only merges strings, shorts and duplicates and prunes hanging nodes, avoiding every changed transform."
+      },
+      "tests/test_epyjson.py::test_reduce_merge_dups": {
+        "label": "unaffected",
+        "rationale": "Lines 187-193 check merged line impedances via reduce_network and merge_dups (utils.py 563,283-338), independent of single-phase conversion and load adjustment."
+      },
+      "tests/test_epyjson.py::test_reduce_merge_shorts": {
+        "label": "unaffected",
+        "rationale": "The short circuit input at 180-183 uses the ordinary reduction loop (utils.py 551-567) including merge_short_circuits. No phase or load transform is invoked."
+      },
+      "tests/test_epyjson.py::test_reduce_merge_strings": {
+        "label": "unaffected",
+        "rationale": "The impedance helper at 148-149 only reads line fields. The reduction at 152 calls merge_strings and other topology edits (utils.py 554-564), bypassing the edited transforms."
+      },
+      "tests/test_epyjson.py::test_reduce_remove_hanging": {
+        "label": "unaffected",
+        "rationale": "The hanging-spur test at 166-172 reaches remove_hanging_nodes via reduce_network (utils.py 551-567). No pass adjusts loads or converts phases."
+      },
+      "tests/test_epyjson.py::test_remove_not_live": {
+        "label": "unaffected",
+        "rationale": "Lines 99-101 use remove_not_live (utils.py 136-155) and component queries. Removing inactive elements neither balances nor scales loads or converts phases."
+      },
+      "tests/test_epyjson.py::test_remove_unconnected": {
+        "label": "unaffected",
+        "rationale": "Lines 93-95 call EJson.remove_unconnected_nodes (ejson.py 243-254), a graph method independent of the three edited utilities."
+      },
+      "tests/test_epyjson.py::test_reorder": {
+        "label": "unaffected",
+        "rationale": "Lines 77-83 use EJson.reorder and connection queries (ejson.py 333-363,181-196). The graph traversal and reading path bypass the edited utilities."
+      },
+      "tests/test_epyjson.py::test_round_trip": {
+        "label": "unaffected",
+        "rationale": "Lines 55-62 read, write and reload raw network data through ejson.py 109-139 and its dumper, without a phase or load transformation."
+      },
+      "tests/test_epyjson.py::test_set_loads": {
+        "label": "affected",
+        "rationale": "Both generic fixtures contain ld8 with three s entries. Line 106 calls the package export set_balanced_loads and reaches the edited power assignment (utils.py base 868-870, head 893-896), followed by scaling at 108."
+      }
+    },
+    "meridian_037": {
+      "tests/test_all.py::test_hdf5": {
+        "label": "unaffected",
+        "rationale": "The local h5 import at 24 and save/load calls at 37-38 only use HDF5 helpers. The package initializer contains a docstring and no VideoWriter construction."
+      },
+      "tests/test_all.py::test_trivial": {
+        "label": "unaffected",
+        "rationale": "The assertion at 7 compares literal booleans. Collection only imports NumPy and no fixture opens a writer."
+      },
+      "tests/test_all.py::test_trivial2": {
+        "label": "unaffected",
+        "rationale": "The False comparison at 10 has no calls. The video import and writer construction are local to another test (13-14)."
+      },
+      "tests/test_all.py::test_video": {
+        "label": "affected",
+        "rationale": "The local import at 13 supplies VideoWriter. Line 14 leaves codec at its libx264 default (video.py 175), selecting the edited crf option at 182-184 before frame writing."
+      }
+    },
+    "meridian_038": {
+      "tests/test_FrontendConfig.py::test_frontend_config": {
+        "label": "unaffected",
+        "rationale": "Construction and three FrontendConfig getters (5-9) use only configuration values. Package settings checks do not invoke prepare_form_data."
+      },
+      "tests/test_MosparoField.py::test_mosparo_field": {
+        "label": "unaffected",
+        "rationale": "MosparoField setup and getters (12-16) only configure the widget and credentials. validate returns True at fields.py 77-78 without verification."
+      },
+      "tests/test_MosparoField.py::test_mosparo_field_custom_args": {
+        "label": "unaffected",
+        "rationale": "Lines 21-35 check explicit credentials, validate and read widget configuration. None of those methods dispatches to verify_data or its field loop."
+      },
+      "tests/test_MosparoField.py::test_mosparo_field_custom_widget": {
+        "label": "unaffected",
+        "rationale": "The custom widget at 39-43 fails the MosparoWidget check during construction (fields.py 39-42), before any data preparation."
+      },
+      "tests/test_MosparoField.py::test_mosparo_field_verify_data": {
+        "label": "affected",
+        "rationale": "Lines 68-75 supply both tokens and a name CharField. verify_data at 107 calls prepare_form_data (fields.py 96), where name passes the type filter and reaches the new class check at 167-175."
+      },
+      "tests/test_MosparoField.py::test_mosparo_field_verify_data_validation_error": {
+        "label": "affected",
+        "rationale": "The name field and both tokens at 342-348 take verify_data (382) through fields.py 96,167-175. The expected validation error comes after class filtering."
+      },
+      "tests/test_MosparoField.py::test_mosparo_field_verify_data_with_after_data_callback": {
+        "label": "affected",
+        "rationale": "The tokenized form at 280-290 includes name. Line 331 enters prepare_form_data and checks widget classes (fields.py 167-175) before invoking the after-data callback at 191-192."
+      },
+      "tests/test_MosparoField.py::test_mosparo_field_verify_data_with_after_data_callback.test_callback": {
+        "label": "unaffected",
+        "rationale": "This nested callback at 324-326 only appends to a list and returns data. Its caller at fields.py 191-192 has already left the edited loop. The callback itself never enters that loop."
+      },
+      "tests/test_MosparoField.py::test_mosparo_field_verify_data_with_ignored_callback": {
+        "label": "affected",
+        "rationale": "Both tokens at 161-164 allow verification at 202. The callback clears ignored types (195-198), so the new class condition at fields.py 174 is evaluated even for the password widget."
+      },
+      "tests/test_MosparoField.py::test_mosparo_field_verify_data_with_ignored_callback.test_callback": {
+        "label": "unaffected",
+        "rationale": "The nested definition at 195-196 only returns an empty list. Its caller resumes preparation at fields.py 154 and later enters the changed loop, outside this definition."
+      },
+      "tests/test_MosparoField.py::test_mosparo_field_verify_data_with_ignored_field": {
+        "label": "affected",
+        "rationale": "Newly added lines 110-152 submit an email widget with the ignored class. verify_data at 152 drives the new skip condition at fields.py 174-175."
+      },
+      "tests/test_MosparoField.py::test_mosparo_field_verify_data_with_verifiable_callback": {
+        "label": "affected",
+        "rationale": "Line 266 verifies a form with both tokens and a name CharField (215-225). Adding TestInput to verifiable types leaves name eligible for the edited widget-class check at fields.py 167-175."
+      },
+      "tests/test_MosparoField.py::test_mosparo_field_verify_data_with_verifiable_callback.test_callback": {
+        "label": "unaffected",
+        "rationale": "The local helper at 259-261 adds TestInput to a list. Control returns to fields.py 162-165 before its caller checks classes. The helper has no call back into verification."
+      },
+      "tests/test_MosparoField.py::test_mosparo_field_verify_data_without_mosparo_tokens": {
+        "label": "unaffected",
+        "rationale": "Line 59 calls verify_data on a form without the two tokens (52-55). The guard at fields.py 88-94 raises before the prepare_form_data call."
+      },
+      "tests/test_MosparoForm.py::test_mosparo_form": {
+        "label": "unaffected",
+        "rationale": "The field instance at 16 overrides verify_data to set a flag only (11-12). Form validation at 20 dispatches to that override via forms.py 19, skipping the base preparation loop."
+      },
+      "tests/test_MosparoForm.py::test_mosparo_form_without_field": {
+        "label": "unaffected",
+        "rationale": "The form at 26-29 only has name. Validation at 31 reaches forms.py 16-17 and stops before verify_data."
+      },
+      "tests/test_MosparoWidget.py::test_mosparo_widget": {
+        "label": "unaffected",
+        "rationale": "The widget and FrontendConfig at 6-16 build rendering context alone. No form, verifier or field preparation runs during setup or the test."
+      }
+    },
+    "meridian_046": {
+      "tests/test_basic.py::TestScrapeWithDateRange.test_scrape_with_date_range_lang_query": {
+        "label": "affected",
+        "rationale": "Lines 177-197 replace driver dependencies and prefill driver, but scrape_with_date_range unconditionally calls the real setup_driver (core.py 291). It builds the changed options at 61-80 before using the mocks."
+      },
+      "tests/test_basic.py::TestScrapeWithDateRange.test_scrape_with_date_range_no_driver": {
+        "label": "unaffected",
+        "rationale": "The decorator at 120 replaces setup_driver itself and 124 sets False. The range call at 127 returns at core.py 291-292 without executing any real option setup."
+      },
+      "tests/test_basic.py::TestScrapeWithDateRange.test_scrape_with_date_range_success": {
+        "label": "affected",
+        "rationale": "Lines 137-151 mock Chrome and its manager, leaving setup_driver intact. The range call at 166 reaches core.py 291 then the edited options at 61-80 despite the assigned mock driver."
+      },
+      "tests/test_basic.py::TestTwitterScraper.test_init_custom_values": {
+        "label": "unaffected",
+        "rationale": "Lines 20-32 pass settings and inspect stored attributes. The constructor at core.py 25-40 only assigns fields, leaving setup_driver untouched."
+      },
+      "tests/test_basic.py::TestTwitterScraper.test_init_default_values": {
+        "label": "unaffected",
+        "rationale": "Lines 10-18 check defaults set at core.py 25-40. Neither the package re-export nor scraper construction starts driver setup."
+      },
+      "tests/test_basic.py::TestTwitterScraper.test_login_with_token": {
+        "label": "unaffected",
+        "rationale": "The fixture constructs an idle scraper (conftest.py 7-14). Lines 80-86 supply a mock driver directly to login, which uses it at core.py 124-128 without setup."
+      },
+      "tests/test_basic.py::TestTwitterScraper.test_login_without_token": {
+        "label": "unaffected",
+        "rationale": "Lines 71-74 assign the mock driver and clear the token. login returns at core.py 119-121 and the fixture never builds driver options."
+      },
+      "tests/test_basic.py::TestTwitterScraper.test_quit_with_driver": {
+        "label": "unaffected",
+        "rationale": "Lines 39-43 give quit an existing mock. Fixture initialization only stores settings and cleanup at core.py 396-403 never calls setup_driver."
+      },
+      "tests/test_basic.py::TestTwitterScraper.test_quit_with_no_driver": {
+        "label": "unaffected",
+        "rationale": "Lines 34-37 quit a fresh scraper. The empty driver and directory set at core.py 39-40 skip both cleanup branches, with no option construction."
+      },
+      "tests/test_basic.py::TestTwitterScraper.test_save_to_csv": {
+        "label": "unaffected",
+        "rationale": "Lines 104-114 write the fixture DataFrame and read it with pandas. Neither the fixtures nor save_to_csv (core.py 405 onward) start driver setup."
+      },
+      "tests/test_basic.py::TestTwitterScraper.test_scrape_tweets_returns_list": {
+        "label": "unaffected",
+        "rationale": "Lines 90-100 install a mock driver before calling scrape_tweets directly. The method uses that driver at core.py 179-199, bypassing the range method and setup."
+      },
+      "tests/test_basic.py::TestTwitterScraper.test_setup_driver_failure": {
+        "label": "affected",
+        "rationale": "Line 65 calls the real setup_driver. The changed options (core.py 61-80) precede manager construction at 84, where the exception configured at 63 can occur."
+      },
+      "tests/test_basic.py::TestTwitterScraper.test_setup_driver_success": {
+        "label": "affected",
+        "rationale": "Line 53 calls setup_driver on the scraper fixture. The manager and driver are mocked at 45-51, leaving option construction at core.py 61-80 active."
+      },
+      "tests/test_basic.py::TestUtilities.test_date_format": {
+        "label": "unaffected",
+        "rationale": "Lines 242-247 only format a datetime. Module imports and fixture declarations never start a driver."
+      },
+      "tests/test_basic.py::TestUtilities.test_url_encoding": {
+        "label": "unaffected",
+        "rationale": "Lines 233-238 only quote text with urllib. There is no fixture or module-level call to setup_driver."
+      },
+      "tests/test_new_features.py::TestNewFeatures.test_auto_resume": {
+        "label": "unaffected",
+        "rationale": "The instance patch at 41 substitutes a constant result for setup_driver during the range call at 49. CSV resume logic never enters the real option builder."
+      },
+      "tests/test_new_features.py::TestNewFeatures.test_download_media_success": {
+        "label": "unaffected",
+        "rationale": "Lines 10-27 exercise download_media with a mocked HTTP response. Construction and the download path (core.py 134-160) do not configure a driver."
+      },
+      "tests/test_new_features.py::TestNewFeatures.test_scrape_with_media_download": {
+        "label": "unaffected",
+        "rationale": "The patches at 88-91 include the instance setup_driver method. The range call at 93 uses that replacement, and media download has no second path to setup."
+      }
+    },
+    "meridian_051": {
+      "tests/test_dfa.py::TestDFA.test_add_state": {
+        "label": "unaffected",
+        "rationale": "The two add_state calls at 136,144 use Dfa.add_state (dfa.py 86-99) and inspect State fields. The imported minimize function is never invoked."
+      },
+      "tests/test_dfa.py::TestDFA.test_dfa_equivalence": {
+        "label": "unaffected",
+        "rationale": "Line 83 uses Dfa.__eq__, which compares canonical transitions and accepting states at dfa.py 187-302 without calling minimize."
+      },
+      "tests/test_dfa.py::TestDFA.test_dump_json": {
+        "label": "unaffected",
+        "rationale": "The JSON round trip at 291-295 uses Dfa serialization and equality (dfa.py 304-368,187-302). None invokes the separate minimizer."
+      },
+      "tests/test_dfa.py::TestDFA.test_empty_string": {
+        "label": "unaffected",
+        "rationale": "Line 25 passes an empty string to Dfa.run (dfa.py 148-173). The start state determines acceptance directly, without creating partitions."
+      },
+      "tests/test_dfa.py::TestDFA.test_intersection": {
+        "label": "unaffected",
+        "rationale": "The intersection at 327 uses the product construction at dfa.py 370-478. Comparison with the hand-built DFA at 350 uses canonical equality alone, bypassing minimize."
+      },
+      "tests/test_dfa.py::TestDFA.test_intersection2": {
+        "label": "unaffected",
+        "rationale": "Lines 385-411 compare the second product with a manually built machine. Dfa.intersection and __eq__ (dfa.py 465-478,187-302) do not minimize."
+      },
+      "tests/test_dfa.py::TestDFA.test_invalid_symbol": {
+        "label": "unaffected",
+        "rationale": "The run call at 62 rejects symbol 2 in dfa.py 148-173. Neither construction nor symbol validation dispatches to minimize."
+      },
+      "tests/test_dfa.py::TestDFA.test_invalid_transition": {
+        "label": "unaffected",
+        "rationale": "Lines 92-93 test an invalid symbol through add_transition (dfa.py 100-147), which validates directly before any minimization."
+      },
+      "tests/test_dfa.py::TestDFA.test_minimize": {
+        "label": "affected",
+        "rationale": "Line 206 explicitly minimizes the six-state machine with transitions at 169-185. The resulting partitions feed the edited state-name construction at minimize.py base 88-93, head 91-97."
+      },
+      "tests/test_dfa.py::TestDFA.test_minimize_2": {
+        "label": "affected",
+        "rationale": "Line 273 passes the seven states and complete transitions at 216-236 to minimize. It initializes the new template at 24 and formats partition names at 91-97."
+      },
+      "tests/test_dfa.py::TestDFA.test_multiples_of_three": {
+        "label": "unaffected",
+        "rationale": "Lines 40-53 install transitions and run binary strings. Dfa.add_transition and run (dfa.py 100-173) only manipulate or follow the supplied states."
+      },
+      "tests/test_dfa.py::TestDFA.test_odd_ones": {
+        "label": "unaffected",
+        "rationale": "Lines 115-127 add D/E transitions and run sample inputs. Dfa.run (dfa.py 148-173) walks that table without a call to minimize."
+      },
+      "tests/test_dfa.py::TestDFA.test_same_transition_twice": {
+        "label": "unaffected",
+        "rationale": "Lines 102-105 repeat a transition for the same state and symbol. Dfa.add_transition (dfa.py 100-147) checks duplicates independently of the minimizer."
+      },
+      "tests/test_dfa.py::TestDFA.test_union": {
+        "label": "unaffected",
+        "rationale": "Line 446 uses union's product construction (dfa.py 489-502,370-463). The hand-built comparison at 470 invokes canonical equality, which also avoids minimize."
+      }
+    },
+    "meridian_104": {
+      "tests/test_app_config.py::test_app_config": {
+        "label": "unaffected",
+        "rationale": "Lines 26-99 construct and reopen AppConfig. Its JSON and TypeAdapter accessors (app_config.py 37-111) use the config package independently of Variable.set_from_str."
+      },
+      "tests/test_variable.py::test_variable": {
+        "label": "affected",
+        "rationale": "Variable(1) at 16 has no deserializer. The call at 19 matches neither str, Enum nor bool, reaching the default conversion (variable.py base 113-114, head 113-121), including the new valid_values check."
+      }
+    },
+    "meridian_132": {
+      "tests/test_astatine.py::test_get_attribute_name": {
+        "label": "unaffected",
+        "rationale": "Each parsed expression at 259-261 is consumed by get_attribute_name. Its recursion follows names, attributes and calls (__init__.py 216-236), never is_type_checking."
+      },
+      "tests/test_astatine.py::test_get_constants": {
+        "label": "unaffected",
+        "rationale": "Lines 296-298 pass assignment trees to get_constants (__init__.py 260-286), which reads targets and literals without the edited conditional recognizer."
+      },
+      "tests/test_astatine.py::test_get_constants_error": {
+        "label": "unaffected",
+        "rationale": "The malformed list at 302-305 fails during literal conversion in get_constants (__init__.py 276-286), bypassing is_type_checking throughout."
+      },
+      "tests/test_astatine.py::test_get_contextmanagers": {
+        "label": "unaffected",
+        "rationale": "The with statements at 264-280 enter get_contextmanagers and get_attribute_name (__init__.py 239-257,216-236), with no type-check guard traversal."
+      },
+      "tests/test_astatine.py::test_get_docstring_lineno": {
+        "label": "unaffected",
+        "rationale": "The parameter helper at 92-94 parses declaration nodes. Line 143 reads docstring positions (__init__.py 155-184), which never dispatches to is_type_checking."
+      },
+      "tests/test_astatine.py::test_get_toplevel_comments": {
+        "label": "unaffected",
+        "rationale": "Lines 33-51 pass source strings to the comment scanner (__init__.py 85-103). The scanner and regression check never inspect type-checking nodes."
+      },
+      "tests/test_astatine.py::test_is_type_checking": {
+        "label": "affected",
+        "rationale": "The False row at 57 creates an If. Visitor.visit_If at 85-87 calls is_type_checking through visit at 89, reaching the version-specific constant check (__init__.py base 116-117, head 116-121)."
+      },
+      "tests/test_astatine.py::test_kwargs_from_node": {
+        "label": "unaffected",
+        "rationale": "Lines 233-241 parse calls and map arguments with kwargs_from_node (__init__.py 187-213). Neither parameter construction nor argument mapping invokes the edited predicate."
+      },
+      "tests/test_astatine.py::test_mark_text_ranges": {
+        "label": "unaffected",
+        "rationale": "Even rows containing an if statement only parse, mark and walk the tree at 205-216. mark_text_ranges (__init__.py 135-154) never invokes is_type_checking."
+      }
+    },
+    "meridian_133": {
+      "tests/test_client.py::TestKittySplitAPI.test_get_users": {
+        "label": "unaffected",
+        "rationale": "The mocked session at 22-37 supplies party forms. Both construction and the explicit call at 41-42 use decorated get_users (client.py 73-76,93-98) and KittySplitUserParser, bypassing parse_expenses."
+      },
+      "tests/test_client.py::TestKittySplitAPI.test_init": {
+        "label": "unaffected",
+        "rationale": "Lines 14-20 replace get_users with a mock. Construction at client.py 73-77 only extracts an ID, creates a session and initializes user state."
+      },
+      "tests/test_parser.py::TestCSRFHTMLParser.test_handle_starttag_should_not_set_csrf_token_if_input_tag_with_different_name_or_value": {
+        "label": "unaffected",
+        "rationale": "Setup at 12-13 creates CSRFHTMLParser. The different input name at 28-31 misses its token condition (kitty_parser.py 20-28), independent of expense extraction."
+      },
+      "tests/test_parser.py::TestCSRFHTMLParser.test_handle_starttag_should_not_set_csrf_token_if_tag_is_not_input": {
+        "label": "unaffected",
+        "rationale": "The button at 36-39 fails the input guard of CSRFHTMLParser.handle_starttag (kitty_parser.py 20-21). Setup only creates the token parser."
+      },
+      "tests/test_parser.py::TestCSRFHTMLParser.test_handle_starttag_should_set_csrf_token_if_input_tag_with_correct_name_and_value": {
+        "label": "unaffected",
+        "rationale": "Lines 18-23 store the token through CSRFHTMLParser.handle_starttag (kitty_parser.py 20-28). Neither setup nor that handler parses expense entries."
+      },
+      "tests/test_parser.py::TestKittySplitUserParser.test_handle_starttag_with_button": {
+        "label": "unaffected",
+        "rationale": "Lines 59-63 provide existing IDs to the user parser's button branch (kitty_parser.py 51-52), which selects an ID without extracting expenses."
+      },
+      "tests/test_parser.py::TestKittySplitUserParser.test_handle_starttag_with_form": {
+        "label": "unaffected",
+        "rationale": "Lines 46-48 call the user parser's form branch (kitty_parser.py 39-44) to set in_form. No expense HTML is processed."
+      },
+      "tests/test_parser.py::TestKittySplitUserParser.test_handle_starttag_with_input": {
+        "label": "unaffected",
+        "rationale": "Lines 51-56 set in_form and append an input ID via kitty_parser.py 45-50. This user handler never calls parse_expenses."
+      },
+      "tests/test_parser.py::TestKittySplitUserParser.test_parse": {
+        "label": "unaffected",
+        "rationale": "The two forms at 66-77 go through KittySplitUserParser.feed at 79 and its tag/data callbacks (kitty_parser.py 39-58), independent of the expense function."
+      },
+      "tests/test_parser.py::TestParseExpenses.test_parse_expenses": {
+        "label": "affected",
+        "rationale": "The first call at 225 uses ALL on German HTML. The matching purchase at 94 has a share span at 110, reaching the changed normalization (kitty_parser.py base 244-246, head 244-250)."
+      }
+    },
+    "meridian_159": {
+      "tests/test_smoke.py::test_convert_openapi_v3_mocks_http_call": {
+        "label": "unaffected",
+        "rationale": "Lines 85-116 exercise convert_openapi_v3 through a mocked POST and local JSON write (convert_openapi.py 32-68). This converter never builds the generator config."
+      },
+      "tests/test_smoke.py::test_convert_openapi_v3_raises_on_http_error": {
+        "label": "unaffected",
+        "rationale": "The mocked 503 at 163 takes the converter's HTTP error branch (convert_openapi.py 53-57). No call enters generate_api or _process_config."
+      },
+      "tests/test_smoke.py::test_convert_openapi_v3_raises_on_invalid_input_json": {
+        "label": "unaffected",
+        "rationale": "The malformed input at 140-155 is rejected by the converter's JSON read (convert_openapi.py 34-40), independent of generator configuration."
+      },
+      "tests/test_smoke.py::test_convert_openapi_v3_raises_on_invalid_response_json": {
+        "label": "unaffected",
+        "rationale": "The mock at 179-180 raises on response.json. convert_openapi.py 59-64 handles that failure directly without generator configuration."
+      },
+      "tests/test_smoke.py::test_convert_openapi_v3_raises_on_missing_input_file": {
+        "label": "unaffected",
+        "rationale": "The absent source at 119-137 fails during the converter's file open (convert_openapi.py 34), bypassing the generator module."
+      },
+      "tests/test_smoke.py::test_convert_openapi_v3_wraps_request_error_with_context": {
+        "label": "unaffected",
+        "rationale": "Lines 191-209 exercise the request exception wrapper at convert_openapi.py 42-52. It never delegates to the generator or Config.from_sources."
+      },
+      "tests/test_smoke.py::test_funapi_has_no_console_script_entry_points": {
+        "label": "unaffected",
+        "rationale": "Lines 310-313 inspect installed distribution metadata. Reading entry points does not invoke the API or _process_config."
+      },
+      "tests/test_smoke.py::test_generate_api_builds_config_and_delegates_without_network": {
+        "label": "affected",
+        "rationale": "Lines 271-276 supply a single local path and mock only generate. The real _process_config call (core.py 103-111) accepts UTF-8 and reaches the edited Config.from_sources arguments at 65-72."
+      },
+      "tests/test_smoke.py::test_generate_api_passes_url_and_custom_template_through": {
+        "label": "affected",
+        "rationale": "Lines 292-299 supply one URL, output path and overwrite flag. The valid source and default config reach core.py 65-72 via 103-111 before the mocked generate call."
+      },
+      "tests/test_smoke.py::test_generate_api_rejects_unknown_encoding": {
+        "label": "unaffected",
+        "rationale": "The path at 240 is valid as a source, but invalid-encoding triggers _process_config's LookupError branch (core.py 50-53) before Config.from_sources."
+      },
+      "tests/test_smoke.py::test_generate_api_rejects_url_and_path_together": {
+        "label": "unaffected",
+        "rationale": "Line 233 passes both URL and path. The mutually exclusive source check raises at core.py 45-46 before the changed call."
+      },
+      "tests/test_smoke.py::test_generate_api_requires_url_or_path": {
+        "label": "unaffected",
+        "rationale": "Line 225 passes neither source. _process_config takes the missing-input branch at core.py 47-48 before constructing a config."
+      },
+      "tests/test_smoke.py::test_generate_api_wraps_config_load_error": {
+        "label": "unaffected",
+        "rationale": "The load_from_path patch at 248-252 raises OSError when line 255 passes config_path. The wrapper at core.py 58-63 raises before the edited call."
+      },
+      "tests/test_smoke.py::test_import_convert_submodule": {
+        "label": "unaffected",
+        "rationale": "Lines 36-39 only load funapi.convert and check its exported callable. Its initializer imports the independent conversion function."
+      },
+      "tests/test_smoke.py::test_import_generate_submodule": {
+        "label": "unaffected",
+        "rationale": "Lines 43-46 check the exported generate_api for callability. The initializer imports the definition without calling it or _process_config."
+      },
+      "tests/test_smoke.py::test_import_submodules_does_not_initialize_logger": {
+        "label": "unaffected",
+        "rationale": "The logger patch and fresh imports at 51-71 only load definitions from the two submodules. Neither initializer invokes the config builder."
+      },
+      "tests/test_smoke.py::test_import_top_level_package": {
+        "label": "unaffected",
+        "rationale": "Line 32 imports the top-level package. Its initializer never calls generate_api or the changed _process_config."
+      }
+    },
+    "meridian_162": {
+      "tests/test_dijkstra.py::test_abstract_dijkstra_spf": {
+        "label": "unaffected",
+        "rationale": "Lines 42-48 instantiate Graph and call two abstract static methods directly (dijkstra.py 35-41). Both raise without constructing a shortest-path object."
+      },
+      "tests/test_dijkstra.py::test_dijkstra": {
+        "label": "affected",
+        "rationale": "After building the graph at 14-30, line 32 constructs the re-exported DijkstraSPF. The subclass at dijkstra.py 56-64 inherits AbstractDijkstraSPF.__init__, including the changed set and source initialization at 15-20."
+      },
+      "tests/test_graph.py::test_graph": {
+        "label": "unaffected",
+        "rationale": "Lines 9-14 use Graph edge storage and lookup (graph.py 12-29). The package imports DijkstraSPF but never instantiates it."
+      },
+      "tests/test_graph.py::test_random_graph": {
+        "label": "unaffected",
+        "rationale": "The seeded generator at 18-19 creates only Graph and edges (graph.py 49-60). Adjacency and text reporting at 20-21 also bypass shortest-path construction."
+      }
+    },
+    "meridian_232": {
+      "tests/test_generic.py::TestDecorators.test_handler": {
+        "label": "unaffected",
+        "rationale": "Lines 153-154 construct LoggingDecorator and look up a module logger using the setup handler (decorator.py 76-88). No error wrapper is created or invoked."
+      },
+      "tests/test_generic.py::TestDecorators.test_log_on_end": {
+        "label": "unaffected",
+        "rationale": "Lines 77-84 configure LogOnEnd, then add two integers. Its executor logs the successful result (decorator.py 200-214) without using LogOnError."
+      },
+      "tests/test_generic.py::TestDecorators.test_log_on_end_w_parentheses": {
+        "label": "unaffected",
+        "rationale": "Lines 96-97 invoke the wrapper returned by the log_on_end factory (__init__.py 15-18). The result goes through LogOnEnd's success logger at decorator.py 200-204."
+      },
+      "tests/test_generic.py::TestDecorators.test_log_on_end_w_trace_stack": {
+        "label": "unaffected",
+        "rationale": "The integer call at 104 follows LogOnEnd with stack logging enabled (decorator.py 200-214). Stack formatting has no path to LogOnError._on_error."
+      },
+      "tests/test_generic.py::TestDecorators.test_log_on_end_wo_parentheses": {
+        "label": "unaffected",
+        "rationale": "The direct callable argument at 90 selects __init__.py 16-17. The wrapper at 91 runs LogOnEnd's result path (decorator.py 200-204), bypassing the error subclass."
+      },
+      "tests/test_generic.py::TestDecorators.test_log_on_error": {
+        "label": "affected",
+        "rationale": "The factory at 109 wraps generic_func in LogOnError. Mixed addition at 11 from the call at 111 raises TypeError, caught at decorator.py 253-257 and passed into the changed exception check at 270-272."
+      },
+      "tests/test_generic.py::TestDecorators.test_log_on_error_w_parentheses": {
+        "label": "affected",
+        "rationale": "The factory returned at 126 wraps generic_func. Line 128 adds an integer to a string, so LogOnError catches TypeError and reaches its revised reraised check (decorator.py 253-257,270-272)."
+      },
+      "tests/test_generic.py::TestDecorators.test_log_on_error_w_trace_stack": {
+        "label": "affected",
+        "rationale": "Lines 136-138 invoke the trace-enabled LogOnError wrapper. The invalid addition at 11 raises before trace logging, entering _on_error (decorator.py 256-257,270-272)."
+      },
+      "tests/test_generic.py::TestDecorators.test_log_on_error_wo_parentheses": {
+        "label": "affected",
+        "rationale": "The direct callable at 117 selects __init__.py 22-23. Line 119 makes generic_func raise TypeError, which matches the default BaseException filter at decorator.py 248-249,270-272."
+      },
+      "tests/test_generic.py::TestDecorators.test_log_on_start": {
+        "label": "unaffected",
+        "rationale": "Lines 48-54 use LogOnStart with a custom message. Its executor at decorator.py 158-169 logs before adding two integers and never calls the error handler."
+      },
+      "tests/test_generic.py::TestDecorators.test_log_on_start_w_parentheses": {
+        "label": "unaffected",
+        "rationale": "The factory application at 65 and call at 66 use LogOnStart (decorator.py 158-169). That wrapper and generic_func with integer arguments bypass _on_error."
+      },
+      "tests/test_generic.py::TestDecorators.test_log_on_start_w_trace_stack": {
+        "label": "unaffected",
+        "rationale": "Lines 70-72 enable trace logging for LogOnStart. Its stack and entry messages (decorator.py 158-169) do not invoke LogOnError."
+      },
+      "tests/test_generic.py::TestDecorators.test_log_on_start_wo_parentheses": {
+        "label": "unaffected",
+        "rationale": "Lines 60-61 pass generic_func directly to log_on_start (__init__.py 9-12). The resulting LogOnStart executor logs and adds integers independently of the error subclass."
+      },
+      "tests/test_generic.py::TestDecorators.test_logger_handler": {
+        "label": "unaffected",
+        "rationale": "Lines 149-150 supply both the setup logger and handler to LoggingDecorator. get_logger (decorator.py 76-88) returns the logger without wrapping or invoking generic_func."
+      },
+      "tests/test_generic.py::TestDecorators.test_set_stack_trace": {
+        "label": "unaffected",
+        "rationale": "Lines 143-146 use stack_trace.py 8-23 to set frame limits. Setup only attaches a mock logging handler, with no decorated error call."
+      }
+    },
+    "meridian_246": {
+      "tests/test_recognizer.py::test_check_string_group": {
+        "label": "unaffected",
+        "rationale": "The fixture at 13-15 initializes Recognizer. Each row at 70-85 calls only the cached character classifier (recognizer.py 231-259), outside single-code matching."
+      },
+      "tests/test_recognizer.py::test_encode_format": {
+        "label": "affected",
+        "rationale": "The parameter table at 174-183 changes the year and adds a Sunday example. Line 186 invokes encode_format, whose second pass enters single-code recognition (recognizer.py 227-228)."
+      },
+      "tests/test_recognizer.py::test_match_patterns": {
+        "label": "unaffected",
+        "rationale": "Lines 55-59 call _match_patterns directly. That first pass (recognizer.py 51-64) returns after common-format handling without proceeding to _recognize_single_codes."
+      },
+      "tests/test_recognizer.py::test_recognize_single_codes": {
+        "label": "affected",
+        "rationale": "The mask at 148 contains a zero run. Lines 169-171 set it and call _recognize_single_codes, which feeds the unmatched segment into the edited call (recognizer.py base 90-92, head 86-88)."
+      },
+      "tests/test_recognizer.py::test_retrieve_unmatched": {
+        "label": "unaffected",
+        "rationale": "Lines 63-67 query _retrieve_unmatched, which returns zero spans (recognizer.py 202-205). The caller that would consume spans in the edited operation is never invoked."
+      },
+      "tests/test_recognizer.py::test_split_format_components": {
+        "label": "unaffected",
+        "rationale": "The fixture constructs an idle Recognizer. Line 140 calls _split_format_components (recognizer.py 111-118), which uses only the group classifier and returns before any matching."
+      },
+      "tests/test_strf_codes.py::test_generate_format_regex": {
+        "label": "unaffected",
+        "rationale": "The mocked codes fixture at 16-40 supplies StrfCodes. Line 122 expands a regex using get_regex (strf_codes.py 846-866) with no Recognizer callback."
+      },
+      "tests/test_strf_codes.py::test_get_format_types": {
+        "label": "unaffected",
+        "rationale": "Line 110 uses StrfCodes.get_format_types (strf_codes.py 825-843) and get_type. Neither the fixture nor these lookups initiates recognition."
+      },
+      "tests/test_strf_codes.py::test_get_regex": {
+        "label": "unaffected",
+        "rationale": "Lines 42-60 pass explicit code and affix to StrfCodes.get_regex (strf_codes.py 772-804). The standalone code table never invokes Recognizer."
+      },
+      "tests/test_strf_codes.py::test_get_regex_optional_affix": {
+        "label": "unaffected",
+        "rationale": "The unpacked arguments at 80 select get_regex options in strf_codes.py 772-804. That lookup and its fixture bypass both edited Recognizer methods."
+      },
+      "tests/test_strf_codes.py::test_get_type": {
+        "label": "unaffected",
+        "rationale": "Lines 83-94 query StrfCodes.get_type (strf_codes.py 805-824) directly, with no single-code recognition or mask update."
+      }
+    },
+    "meridian_271": {
+      "tests/test_run_in_subdirectory.py::test_allows_passing_command_as_the_first_positional_argument": {
+        "label": "affected",
+        "rationale": "The joined argument at 81-83 reaches main through the fixture at 48-60. After splitting (82-84 in run_in_subdirectory.py), mocked which succeeds and the comprehension at 127 calls the changed helper at 118."
+      },
+      "tests/test_run_in_subdirectory.py::test_executable_is_searched_in_path": {
+        "label": "affected",
+        "rationale": "Lines 88-92 make which return an absolute executable. The comprehension at run_in_subdirectory.py 127 still invokes fix_relative_path and its revised absolute-path handling at 118-120."
+      },
+      "tests/test_run_in_subdirectory.py::test_prints_help": {
+        "label": "unaffected",
+        "rationale": "The fixture at 48-60 forwards only -h (106-107). main prints help and returns at run_in_subdirectory.py 55-57 before any argument path correction."
+      },
+      "tests/test_run_in_subdirectory.py::test_propagates_return_code_from_subprocess": {
+        "label": "affected",
+        "rationale": "The fixture supplies false at 43-44. Even with no further arguments, main applies fix_relative_path to the executable (run_in_subdirectory.py 118,127) before the simulated process failure."
+      },
+      "tests/test_run_in_subdirectory.py::test_runs_command_in_current_directory": {
+        "label": "affected",
+        "rationale": "Lines 71-74 pass prettier and two flags. The temporary cwd and mocked which at 15-30 satisfy main's checks, reaching the path conversion at run_in_subdirectory.py 118 through 127."
+      },
+      "tests/test_run_in_subdirectory.py::test_runs_command_in_directory_at_specified_level": {
+        "label": "affected",
+        "rationale": "Lines 125-129 create web/client and supply a file beneath it. Level two resolves to that directory at run_in_subdirectory.py 95-106, allowing argument mapping at 127 through the changed path helper."
+      },
+      "tests/test_run_in_subdirectory.py::test_runs_command_in_specified_directory": {
+        "label": "affected",
+        "rationale": "Lines 114-118 create and pass a valid directory with -d. The fixture supplies a nonempty executable, so main maps the command via fix_relative_path (run_in_subdirectory.py 118,127)."
+      },
+      "tests/test_run_in_subdirectory.py::test_uses_arguments_from_sys_argv_by_default": {
+        "label": "affected",
+        "rationale": "Lines 98-100 patch argv and invoke the fixture without explicit args. main reads argv at run_in_subdirectory.py 43-44 and applies the edited path helper at 118,127 after mocked lookup."
+      }
+    },
+    "meridian_273": {
+      "tests/test_mockend.py::TestEndPoints.test_abortion": {
+        "label": "unaffected",
+        "rationale": "The configured users GET at 140-148 validates successfully (__init__.py 26-36) and aborts at 70-71, bypassing both the missing-path return and pagination."
+      },
+      "tests/test_mockend.py::TestEndPoints.test_chuck_response": {
+        "label": "affected",
+        "rationale": "The configuration key at 67 changes to chunked. This is a direct edit to the GET test at 63-76 irrespective of the service's pagination branch."
+      },
+      "tests/test_mockend.py::TestEndPoints.test_delay_endpoint": {
+        "label": "unaffected",
+        "rationale": "The GET at 60 has a users key and a noninteractive response (47-56). It takes the normal return from validate_path and skips pagination at __init__.py 86."
+      },
+      "tests/test_mockend.py::TestEndPoints.test_dummy_mode": {
+        "label": "unaffected",
+        "rationale": "The users POST at 151-163 matches an existing path. Dummy mode returns at __init__.py 73-81 before pagination and no invalid path occurs."
+      },
+      "tests/test_mockend.py::TestEndPoints.test_interactive_delete": {
+        "label": "affected",
+        "rationale": "The delete scenario at 243-264 now belongs to TestEndPoints, replacing the prior TestInteractiveMode definition. This head ID directly covers a POST, DELETE and listing."
+      },
+      "tests/test_mockend.py::TestEndPoints.test_interactive_insert": {
+        "label": "affected",
+        "rationale": "The insertion test at 176-208 moves from TestInteractiveMode to TestEndPoints. This new head ID posts a user and checks collection and item reads."
+      },
+      "tests/test_mockend.py::TestEndPoints.test_interactive_invalid_path": {
+        "label": "affected",
+        "rationale": "New test at 165-174. It registers interactive users and requests an absent identifier, testing the 404 path directly."
+      },
+      "tests/test_mockend.py::TestEndPoints.test_interactive_mode_pagination": {
+        "label": "affected",
+        "rationale": "The new pagination test at 78-121 posts three records and requests two from Alice. The collection GET at 109 reaches the edited ordering and response assembly (__init__.py 95-100)."
+      },
+      "tests/test_mockend.py::TestEndPoints.test_interactive_update": {
+        "label": "affected",
+        "rationale": "Lines 210-241 place the POST, PUT and GET scenario under TestEndPoints instead of the base TestInteractiveMode class. Its head definition has a new ID."
+      },
+      "tests/test_mockend.py::TestEndPoints.test_invalid_method": {
+        "label": "unaffected",
+        "rationale": "The users key exists at 127-135, so validation avoids __init__.py 34. The POST at 137 has no configured method and stops at 65-68 before pagination."
+      },
+      "tests/test_mockend.py::TestEndPoints.test_invalid_path": {
+        "label": "affected",
+        "rationale": "Isolated setup at 9-10 creates a client with module config still empty (__init__.py 14). The GET at 124 invokes validate_path via 60 and misses users, reaching the revised return at 34."
+      },
+      "tests/test_mockend.py::TestEndPoints.test_nested_endpoints": {
+        "label": "affected",
+        "rationale": "The nested response email at 32 changes in the test itself (25-44). The client reads that configured payload at 44."
+      },
+      "tests/test_mockend.py::TestEndPoints.test_simple_endpoint": {
+        "label": "unaffected",
+        "rationale": "Lines 13-23 register a valid users GET. It returns normally from validate_path at __init__.py 36 and has no interactive flag to enter pagination at 86-100."
+      },
+      "tests/test_mockend.py::TestPathValidator.test_interactive_mode_path_validation": {
+        "label": "unaffected",
+        "rationale": "The local interactive users config at 298-305 makes validate_path return JohnDoe at __init__.py 31-32. It never takes the absent-key return or invokes the service."
+      },
+      "tests/test_mockend.py::TestPathValidator.test_nested_path_validation": {
+        "label": "unaffected",
+        "rationale": "All three segments supplied at 281-292 are present. validate_path returns through __init__.py 36 and this direct validator call never dispatches to pagination."
+      },
+      "tests/test_mockend.py::TestPathValidator.test_simple_path_validation": {
+        "label": "unaffected",
+        "rationale": "The sole users key at 269-275 exists. The direct validator call reaches __init__.py 36 without taking the edited missing-key branch or entering the request handler."
+      }
+    },
+    "meridian_276": {
+      "test/test_runner.py::RunnerTest.test_prune": {
+        "label": "unaffected",
+        "rationale": "Lines 12-13 build the suite and enumerate pruned_suites (__init__.py 372-378). Graph initialization records test nodes but no run_suite or _run_test follows."
+      },
+      "test/test_smoke.py::SmokeTest.test_sample_module": {
+        "label": "affected",
+        "rationale": "Lines 17-19 initialize and run the model at verbosity 1. The first suite records test_1 before any threaded block (sample.py 8-15), so the serial traversal reaches __init__.py 362-364,391-403,413-416."
+      },
+      "test/test_smoke.py::SmokeTest.test_sample_suite": {
+        "label": "affected",
+        "rationale": "Lines 24-26 initialize and run my_suite with verbosity 1. Its initial test_1 (sample.py 10) is a direct child dispatched at __init__.py 398-403, entering the changed message at 416."
+      },
+      "test/test_smoke.py::SmokeTest.test_sample_tests": {
+        "label": "unaffected",
+        "rationale": "In isolation the import at 29 only registers definitions. test_1.calls starts empty (__init__.py 299-309) and there is no suite initialization before 32, so run_tests at 366-378 has no suite to execute."
+      },
+      "test/test_smoke.py::SmokeTest.test_skip": {
+        "label": "unaffected",
+        "rationale": "Lines 34-36 declare an empty skipped test. Logging setup at 6-9 neither creates a runner nor visits a test node."
+      }
+    },
+    "meridian_279": {
+      "tests/test_report.py::test_labeled_source_block_preserves_whitespace": {
+        "label": "affected",
+        "rationale": "Lines 11-14 pass a LabeledSourceBlock containing two lines to Rich Console.print, which consumes its __rich_console__ generator. The revised split at report.py 41 runs before any label handling."
+      },
+      "tests/test_report.py::test_labeled_source_block_renders_label_on_wrapped_line": {
+        "label": "affected",
+        "rationale": "Added lines 40-53 print a 60-character block with a final label through a width-20 console, exercising the wrapping and label-placement logic at report.py 58-147."
+      },
+      "tests/test_report.py::test_labeled_source_block_wraps_with_line_numbers": {
+        "label": "affected",
+        "rationale": "Added lines 20-37 print a narrow labeled block and inspect line numbers. Rendering enters the changed line splitting and wrapping at report.py 41-95."
+      },
+      "tests/test_source.py::test_read_span_with_context_lines": {
+        "label": "unaffected",
+        "rationale": "Lines 6-18 call InMemorySource.read_span (source.py 36-88) and inspect returned values. Neither span construction nor text access renders a LabeledSourceBlock."
+      }
+    },
+    "meridian_300": {
+      "test/test_ut.py::TestDd.test_dd_reports_its_caller": {
+        "label": "affected",
+        "rationale": "The dd alias at 10 is called at 21 and 25. _init installs ContextFilter on the fresh logger (__init__.py 89-102), and debug at 131 runs the edited frame walk at 58-72."
+      },
+      "test/test_ut.py::TestProcError.test_nothing": {
+        "label": "unaffected",
+        "rationale": "Lines 14-15 contain only pass. The module-level dd assignment at 10 binds a function without initializing the logger or invoking its filter."
+      },
+      "test/test_ut.py::TestWaitListening.test_wait_listening_bounds_each_wait_by_timeout": {
+        "label": "affected",
+        "rationale": "The context mock at 81-87 raises TimeoutError on connect. The OSError handler (__init__.py 214-215) calls dd, which initializes the logger at 127 and emits at 131 through the edited filter at 60."
+      },
+      "test/test_ut.py::TestWaitListening.test_wait_listening_closes_its_socket": {
+        "label": "unaffected",
+        "rationale": "Lines 133-141 create a listening loopback socket before the single client connection. In isolated execution wait_listening returns at __init__.py 213, bypassing the exception-only dd call and filter."
+      },
+      "test/test_ut.py::TestWaitListening.test_wait_listening_closes_the_socket_when_setsockopt_fails": {
+        "label": "affected",
+        "rationale": "The mock at 121-126 raises OSError during setsockopt. It enters __init__.py 214-215 and calls dd before retrying, so the fresh logger's ContextFilter runs the changed walk at 60."
+      },
+      "test/test_ut.py::TestWaitListening.test_wait_listening_connects_after_a_refusal": {
+        "label": "affected",
+        "rationale": "Lines 111-116 force an initial ConnectionRefusedError. The handler at __init__.py 214-215 calls dd and logs through ContextFilter at 60 before the later successful connect."
+      },
+      "test/test_ut.py::TestWaitListening.test_wait_listening_gives_up_after_timeout": {
+        "label": "affected",
+        "rationale": "Lines 36-43 release the loopback port without a listener. In isolation the refused connection reaches __init__.py 214-215 and dd logs through the edited ContextFilter at 60 before timeout."
+      },
+      "test/test_ut.py::TestWaitListening.test_wait_listening_gives_up_on_a_hanging_connect": {
+        "label": "uncertain",
+        "rationale": "Lines 56-66 require local queue saturation and can fail before 70. Whether the kernel times out again in wait_listening, routing OSError through dd (__init__.py 214-215) and the edited filter, depends on socket behavior and timing."
+      },
+      "test/test_ut.py::TestWaitListening.test_wait_listening_rejects_a_nonpositive_interval": {
+        "label": "unaffected",
+        "rationale": "Both intervals at 95-97 fail the early check at __init__.py 200-201. No socket error handler, dd call or logging filter runs."
+      },
+      "test/test_ut.py::TestWaitListening.test_wait_listening_retries_a_failed_socket": {
+        "label": "affected",
+        "rationale": "Lines 101-105 force socket creation itself to raise OSError inside the try at __init__.py 205-206. The catch at 214-215 logs via dd and the edited ContextFilter at 60."
+      }
+    },
+    "meridian_306": {
+      "tests/test_bar.py::test_bar": {
+        "label": "unaffected",
+        "rationale": "The helper at 7 and direct call at 8 exercise bar with text and fractional rows (arbtt_chart.py 166-223). It draws existing rows without calling blank."
+      },
+      "tests/test_input.py::test_load_inputs": {
+        "label": "unaffected",
+        "rationale": "The local CSV helper at 21 delegates to load_inputs (arbtt_chart.py 46-59). Reading, filtering and merging category tables stop before any blank header or separator rows are built."
+      },
+      "tests/test_input.py::test_read_blank_separated_stdin": {
+        "label": "unaffected",
+        "rationale": "Lines 12-17 call read_blank_separated (arbtt_chart.py 16-17), which splits a text stream. The unrelated DataFrame blank helper is never entered."
+      },
+      "tests/test_prepare.py::test_prepare": {
+        "label": "affected",
+        "rationale": "The helper at 15-17 takes the first nonempty input at 20-33 through prepare_bartables and prepare_one_bartable (arbtt_chart.py 122-130,112). blank then runs the edited index type check at 86-91."
+      }
+    },
+    "meridian_346": {
+      "tests/test_cacher.py::test_get_cache_path_with_directory": {
+        "label": "affected",
+        "rationale": "Line 57 constructs the exported Cacher with cache_dir and default persistence. It reaches the new guard at cacher.py 18-19 before querying the path at 59."
+      },
+      "tests/test_cacher.py::test_get_cache_path_with_dot_directory": {
+        "label": "affected",
+        "rationale": "Line 68 constructs Cacher with a dot directory. The persistence check at cacher.py 18 still runs before _ensure_cache_directory_exists returns at 97-98."
+      },
+      "tests/test_cacher.py::test_get_cache_path_with_empty_directory": {
+        "label": "affected",
+        "rationale": "Line 73 passes an empty directory but leaves persistence enabled. Constructor entry reaches the new condition at cacher.py 18 before the directory helper decides to skip."
+      },
+      "tests/test_cacher.py::test_get_cache_path_with_nested_directory": {
+        "label": "affected",
+        "rationale": "The nested path at 78-79 is passed to Cacher with default persistence. The changed constructor check at cacher.py 18-19 precedes directory creation and path lookup."
+      },
+      "tests/test_cacher.py::test_get_cache_path_without_directory": {
+        "label": "affected",
+        "rationale": "The None directory at 63 still enters Cacher.__init__ with persist_cache=True (cacher.py 10-19). The helper's later early return does not bypass that check."
+      },
+      "tests/test_cacher.py::test_is_cache_directory_needed_with_dot_directory": {
+        "label": "affected",
+        "rationale": "Line 14 instantiates Cacher with dot and default persistence. It evaluates the revised constructor branch (cacher.py 18-19) before testing directory need."
+      },
+      "tests/test_cacher.py::test_is_cache_directory_needed_with_empty_directory": {
+        "label": "affected",
+        "rationale": "Line 22 constructs Cacher with the empty string. Persistence retains its default, so cacher.py 18-19 runs before the false directory predicate."
+      },
+      "tests/test_cacher.py::test_is_cache_directory_needed_with_none_directory": {
+        "label": "affected",
+        "rationale": "Line 18 supplies None to Cacher. The new persistence guard at cacher.py 18-19 executes even though the directory predicate subsequently returns false."
+      },
+      "tests/test_cacher.py::test_is_cache_directory_needed_with_valid_directory": {
+        "label": "affected",
+        "rationale": "The test_dir constructor at 10 uses the default persist_cache=True. The changed branch at cacher.py 18-19 is reached before the explicit directory check."
+      },
+      "tests/test_cacher.py::test_is_expired_with_future_expiration": {
+        "label": "unaffected",
+        "rationale": "Lines 30-32 call _is_expired on the class. The static datetime comparison (cacher.py 108-128) requires no constructor, and package import only exports Cacher."
+      },
+      "tests/test_cacher.py::test_is_expired_with_invalid_items": {
+        "label": "unaffected",
+        "rationale": "All malformed values at 39-50 go to the class-level static method at 53. Its type guards (cacher.py 118-124) never create a Cacher."
+      },
+      "tests/test_cacher.py::test_is_expired_with_no_expiration": {
+        "label": "unaffected",
+        "rationale": "The missing-expiration dictionary at 26-27 is passed directly to Cacher._is_expired. The static lookup at cacher.py 121-124 bypasses __init__."
+      },
+      "tests/test_cacher.py::test_is_expired_with_past_expiration": {
+        "label": "unaffected",
+        "rationale": "Lines 35-37 call the static expiration check with a past timestamp. The comparison at cacher.py 125 does not instantiate Cacher or evaluate its persistence guard."
+      }
+    },
+    "meridian_351": {
+      "tests/event_test.py::EventTest.test_event": {
+        "label": "unaffected",
+        "rationale": "Lines 17-34 call get_request_context on missing, empty and populated contexts (logger.py 137-158). The helper extracts identifiers without emitting records or using _JSONFormatter."
+      },
+      "tests/logger_test.py::LoggerTest.test_dict": {
+        "label": "uncertain",
+        "rationale": "The dict at 121 is expanded separately at logger.py 230-232. Without explicit extras, entry to 264 depends on standard LogRecord fields such as taskName, absent from the reserved list (14-37) and interpreter-dependent."
+      },
+      "tests/logger_test.py::LoggerTest.test_error": {
+        "label": "uncertain",
+        "rationale": "The plain error at 72 provides no context or extras. The loop at logger.py 260-264 skips reserved fields, but a runtime supplying an unlisted field such as taskName would enter it. No single interpreter is pinned."
+      },
+      "tests/logger_test.py::LoggerTest.test_error_context": {
+        "label": "affected",
+        "rationale": "The error call at 168 uses account and error context (162-167). The filter merges these keys into the record at logger.py 194-199, so they pass the reserved-field guard into the changed block at 264-278."
+      },
+      "tests/logger_test.py::LoggerTest.test_exception": {
+        "label": "uncertain",
+        "rationale": "The exception at 93 uses reserved exc_info, handled at logger.py 244-255. Any unreserved record field entering 264 depends on the interpreter, including whether LogRecord carries taskName."
+      },
+      "tests/logger_test.py::LoggerTest.test_extra": {
+        "label": "affected",
+        "rationale": "Line 102 explicitly supplies bar as an extra field. The scoped logger's formatter (logger.py 161-170,282-285) visits this nonreserved key at 260-266 and runs the revised serialization check."
+      },
+      "tests/logger_test.py::LoggerTest.test_info": {
+        "label": "uncertain",
+        "rationale": "The plain message at 36 adds no extra keys. Whether all record fields are filtered at logger.py 260-263 depends on the interpreter's standard fields. For example taskName is absent from the reserved list at 14-37."
+      },
+      "tests/logger_test.py::LoggerTest.test_info_with_args": {
+        "label": "uncertain",
+        "rationale": "Line 188 supplies formatting arguments consumed at logger.py 234-237. Both args and msg are reserved. The edited block at 264 can still run for interpreter-specific attributes such as taskName."
+      },
+      "tests/logger_test.py::LoggerTest.test_info_with_no_args": {
+        "label": "uncertain",
+        "rationale": "The literal placeholders at 208 remain in reserved msg. With no explicit context, entry to logger.py 264 depends on whether the standard LogRecord supplies additional fields such as taskName outside 14-37."
+      },
+      "tests/logger_test.py::LoggerTest.test_json_logger_exception_includes_error": {
+        "label": "affected",
+        "rationale": "The logger constructed at 245 has parentContext. Its exception call at 249 copies that key into extra (logger.py 65-69), reaching the changed nonreserved-field block at 260-278 independently of exception formatting."
+      },
+      "tests/logger_test.py::LoggerTest.test_json_logger_will_log_additional_context_using_child": {
+        "label": "affected",
+        "rationale": "Lines 225-227 merge parentContext and childContext via JsonLogger.child. _log forwards both in extra (logger.py 58-69), so _getjsondata reaches the revised block at 260-278."
+      },
+      "tests/logger_test.py::LoggerTest.test_non_json_serializable_value_with_failing_model_dump": {
+        "label": "affected",
+        "rationale": "Added lines 293-310 log bad_model whose model_dump returns another unserializable instance. The test targets the new fallback to string conversion at logger.py 270-276."
+      },
+      "tests/logger_test.py::LoggerTest.test_non_json_serializable_value_with_working_model_dump": {
+        "label": "affected",
+        "rationale": "Newly added lines 272-291 log a model with a dictionary-producing model_dump, exercising the edited alternate serialization path at logger.py 269-274."
+      },
+      "tests/logger_test.py::LoggerTest.test_non_json_serializable_value_without_model_dump": {
+        "label": "affected",
+        "rationale": "Added lines 257-270 pass custom_obj without model_dump to the scoped logger. The test exercises the new string fallback at logger.py 267-278."
+      },
+      "tests/logger_test.py::LoggerTest.test_normal_context": {
+        "label": "affected",
+        "rationale": "Lines 138-144 supply normal context account. The INFO filter updates the record at logger.py 194-199 with that public key, which enters the changed handling at 260-266."
+      },
+      "tests/logger_test.py::LoggerTest.test_warn": {
+        "label": "uncertain",
+        "rationale": "The warning at 54 supplies no extra or nonempty context. The formatter at logger.py 260-264 depends on the runtime's LogRecord fields, since taskName where present is unreserved and the Python version is unpinned."
+      }
+    },
+    "meridian_352": {
+      "tests/memori_test.py::test_append_suffix": {
+        "label": "unaffected",
+        "rationale": "Lines 677-679 append a suffix using pathman.py 50-74 and its PathManager counterpart at 160-181. Neither path runs a Stage or compares its stored inputs."
+      },
+      "tests/memori_test.py::test_create_output_path": {
+        "label": "unaffected",
+        "rationale": "Lines 530-546 test rejection of an invalid signature and a valid output directory. The decorator at helpers.py 52-65 creates paths and calls a local tuple-returning function without Stage execution or hash checks."
+      },
+      "tests/memori_test.py::test_create_symlink_to_folder": {
+        "label": "unaffected",
+        "rationale": "Lines 609-624 use create_symlink_to_folder for new and existing paths (helpers.py 210-242). These filesystem operations never invoke either edited Stage method."
+      },
+      "tests/memori_test.py::test_create_symlink_to_path": {
+        "label": "unaffected",
+        "rationale": "Lines 588-604 create, replace and resolve links via helpers.py 162-209. No Stage instance runs or checks stored data."
+      },
+      "tests/memori_test.py::test_create_symlinks_to_input_files": {
+        "label": "unaffected",
+        "rationale": "The decorator at 570-583 processes two temporary files via helpers.py 107-161 and calls a local tuple-returning function. Neither link processing nor that body enters Stage."
+      },
+      "tests/memori_test.py::test_get_path_and_prefix": {
+        "label": "unaffected",
+        "rationale": "Lines 671-673 exercise the direct and PathManager prefix routines (pathman.py 27-49,150-159). Both operate on filenames independently of stage execution and hashing."
+      },
+      "tests/memori_test.py::test_get_prefix": {
+        "label": "unaffected",
+        "rationale": "Lines 665-667 extract a basename prefix via pathman.py 6-26 and 140-149. Package import only binds Stage and these calls never run it."
+      },
+      "tests/memori_test.py::test_get_wrapped_callable": {
+        "label": "unaffected",
+        "rationale": "Lines 518-523 decorate and unwrap a local function. The metadata traversal at helpers.py 24-31 and signature check at 52-56 do not execute stages or compare stored hashes."
+      },
+      "tests/memori_test.py::test_get_wrapped_callable.test_function_with_decorator": {
+        "label": "unaffected",
+        "rationale": "The nested function at 518-520 only returns its three arguments. Its output-path decorator (helpers.py 52-65) can create a directory and call that body, with no Stage dispatch."
+      },
+      "tests/memori_test.py::test_hashable": {
+        "label": "affected",
+        "rationale": "After the hash comparisons, lines 483-511 create a fresh temporary directory and Stage. With no previous output there (stage.py 220-237), the first run takes the changed result-reset branch at 165-168."
+      },
+      "tests/memori_test.py::test_pipeline": {
+        "label": "affected",
+        "rationale": "Lines 201-215 construct stage0 in a new temporary directory and call pipeline0.run. The start edge forwards to stage0.run (pipeline.py 57-61), where absent hashes enable stage.py 165-168."
+      },
+      "tests/memori_test.py::test_redefine_result_key": {
+        "label": "unaffected",
+        "rationale": "Line 283 calls redefine_result_key directly. It copies the dictionary and replaces a key at pipeline.py 152-159 without invoking Pipeline.run or Stage checks."
+      },
+      "tests/memori_test.py::test_repath": {
+        "label": "unaffected",
+        "rationale": "Lines 689-691 change a directory prefix using pathman.py 103-124 and PathManager.repath at 204 onward. Path manipulation never runs or validates a stage."
+      },
+      "tests/memori_test.py::test_replace_suffix": {
+        "label": "unaffected",
+        "rationale": "Lines 683-685 exercise both replace_suffix paths (pathman.py 75-102,182-203). Neither manipulates Stage results or stored hashes."
+      },
+      "tests/memori_test.py::test_stage": {
+        "label": "affected",
+        "rationale": "The test directly adds the z2 output scenario at 100-109. Its repeated Stage.run calls exercise output-key changes and result reset (stage.py 165-168,233-235)."
+      },
+      "tests/memori_test.py::test_use_abspaths": {
+        "label": "unaffected",
+        "rationale": "Lines 555-563 wrap a local tuple function with use_abspaths (helpers.py 68-106). Only argument paths are transformed, without Stage processing."
+      },
+      "tests/memori_test.py::test_use_output_path_working_directory": {
+        "label": "unaffected",
+        "rationale": "The wrapper at 649-659 changes working directory and calls a local getcwd function (helpers.py 269-298). Neither that wrapper nor the undecorated comparison enters Stage."
+      },
+      "tests/memori_test.py::test_working_directory": {
+        "label": "unaffected",
+        "rationale": "Lines 629-642 enter and leave working_directory twice (helpers.py 243-268). The context changes directories and restores them without stage execution or hash comparison."
+      }
+    },
+    "meridian_356": {
+      "tests/test_yamltopy.py::test_should_fail_if_input_is_not_found": {
+        "label": "unaffected",
+        "rationale": "Lines 39-41 patch argv with a nonexistent input. main calls load_yaml at yamltopy.py 69, where open at 22 raises before save_py or its changed directory guard."
+      },
+      "tests/test_yamltopy.py::test_should_handle_custom_name": {
+        "label": "affected",
+        "rationale": "Lines 62-64 supply the captured YAML, CUSTOM and tmp/output3.py. main loads and generates content, then calls save_py at yamltopy.py 69-71, reaching the revised folder check at 39."
+      },
+      "tests/test_yamltopy.py::test_should_handle_json": {
+        "label": "affected",
+        "rationale": "The captured JSON mapping at tests/not-yaml.json is valid YAML input. Lines 45-47 route it to tmp/output1.py via main (yamltopy.py 69-71), reaching save_py's changed folder guard at 39."
+      },
+      "tests/test_yamltopy.py::test_should_handle_yaml": {
+        "label": "affected",
+        "rationale": "The argv patch at 54-56 names the supplied YAML fixture and tmp/output2.py. The package export main loads that data and calls save_py (yamltopy.py 69-71), evaluating the changed directory check at 39."
+      }
+    }
+  },
+  "human_review": "pending",
+  "status": "draft",
+  "version": 1
+}

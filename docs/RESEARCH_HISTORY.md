@@ -4,7 +4,17 @@ This is the repository guide as of the semantic-flow study. The [current
 overview](../README.md), [lifecycle report](../datasets/lifecycle-flow-v1/README.md),
 [Safe Runner](../datasets/safe-runner-v1/README.md),
 [Atlas](../datasets/atlas-v1/README.md),
-[Horizon](../datasets/horizon-v1/README.md) and the [Prism case study](PRISM_CASE_STUDY.md) cover subsequent work.
+[Horizon](../datasets/horizon-v1/README.md), [Prism](PRISM_CASE_STUDY.md)
+and [Meridian](MERIDIAN_CASE_STUDY.md) cover subsequent work.
+
+The [Meridian study](../datasets/meridian-v1/README.md) adds separate
+ownership checks and guarded calls above 29 historical orders. It preserves
+the [earlier adverse results](../datasets/prism-v1/REVIEW.md) and reports
+a prospective tie on 24 new projects. The [recorded decisions](../datasets/meridian-v1/RESULTS.md)
+separate development, fresh observations, label sensitivity and fixed
+budgets. A [class-creation counterexample](../datasets/meridian-v1/REVIEW.md)
+and a [python-aioretry timing failure](../datasets/meridian-v1/PERFORMANCE.md)
+also block promotion. Experimental selection remains offline.
 Commands below run from the repository root.
 Historical validation numbers, scope and next steps describe their respective studies.
 

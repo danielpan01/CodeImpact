@@ -1,0 +1,465 @@
+{
+  "change_url": "https://github.com/liskin/arbtt-chart/commit/7a03970f6630e59191b417cdf66cfd64d37d0bc3",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_bar.py::test_bar",
+        "tests/test_input.py::test_load_inputs",
+        "tests/test_input.py::test_read_blank_separated_stdin",
+        "tests/test_prepare.py::test_prepare"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 4,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_bar.py::test_bar",
+        "tests/test_input.py::test_load_inputs",
+        "tests/test_input.py::test_read_blank_separated_stdin",
+        "tests/test_prepare.py::test_prepare"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 4,
+      "unparseable_files": []
+    }
+  },
+  "id": "meridian_306",
+  "inputs": {
+    "base": {
+      "files": {
+        ".readme.md/include.py": "#!/usr/bin/env python3\n\nfrom __future__ import annotations\n\nfrom pathlib import Path\nimport re\nfrom sys import stdin\nfrom sys import stdout\n\n\ndef include(m: re.Match[str]) -> str:\n    f = Path(m[1]).read_text()\n    return f\"<!-- include {m[1]} -->\\n{f}<!-- end include -->\"\n\n\ndef includes(s: str) -> str:\n    return re.sub(r\"(?s)<!-- include (\\S+) .*? end include -->\", include, s)\n\n\nif __name__ == \"__main__\":\n    stdout.write(includes(stdin.read()))\n",
+        "arbtt_chart.py": "#!/usr/bin/env python3\n\nimport argparse\nfrom collections import namedtuple\nimport curses\nfrom functools import reduce\nfrom io import StringIO\nfrom shutil import get_terminal_size\nfrom sys import stdin\nfrom sys import stdout\n\nimport numpy as np  # type: ignore [import]\nimport pandas as pd  # type: ignore [import]\n\n\ndef read_blank_separated(f):\n    return filter(None, (s.strip(\"\\n\") for s in f.read().split(\"\\n\\n\")))\n\n\ndef read_csv(inp):\n    def convert_time(t):\n        if t.isdigit():\n            return pd.to_timedelta(int(t), unit='s')\n        else:\n            return pd.to_timedelta(t)\n\n    return pd.read_csv(\n        StringIO(inp),\n        index_col='Tag',\n        usecols=['Tag', 'Time'],\n        converters={'Time': convert_time}\n    )\n\n\ndef has_meaningful_data(table):\n    total = table['Time'].sum()\n    return not table.empty and not pd.isna(total) and total.total_seconds() > 0\n\n\ndef extract_category(table):\n    [category] = table.index.str.extract(r'^([\\w-]+):', expand=False).dropna().unique()\n    prefix = category + \":\"\n    return category, table.rename(lambda s: s[len(prefix) if s.startswith(prefix) else 0:])\n\n\ndef load_inputs(csvs):\n    inputs = {}\n    for csv in csvs:\n        table = read_csv(csv)\n        if not has_meaningful_data(table):\n            continue\n\n        category, table = extract_category(table)\n        if category in inputs:\n            inputs[category] = inputs[category].add(table, fill_value=pd.Timedelta(0))\n        else:\n            inputs[category] = table\n\n    return inputs\n\n\nPreprocessed = namedtuple('Preprocessed', 'category time_sum table table_totals')\n\n\ndef preprocess(category, table, args):\n    if args.subtags:\n        table = table.set_index(pd.MultiIndex.from_frame(\n            table.index.str.extract(r'^(\\(.*\\)$|\\w*)-?(.*)'),\n            names=['Tag', 'SubTag']))\n\n    # sort\n    table['TimeTag'] = table.groupby(level='Tag').transform('sum')\n    table.sort_values(['TimeTag', 'Time'], ascending=False, inplace=True)\n    table.drop('TimeTag', axis='columns', inplace=True)\n\n    # separate total(-ish) rows\n    totals_m = table.index.get_level_values('Tag').str.contains(args.totals_re)\n    table, table_totals = table[~totals_m], table[totals_m]\n\n    time_sum = table['Time'].sum()\n    return Preprocessed(category=category, time_sum=time_sum, table=table, table_totals=table_totals)\n\n\ndef blank(df):\n    some_name = df.index[0]\n    if type(some_name) == tuple:\n        name = tuple('' for _ in some_name)\n    elif type(some_name) == str:\n        name = ''\n    else:\n        raise Exception(f\"blank: unexpected type ({type(some_name)})\")\n\n    index = df.index.take([0]).reindex([name])[0]\n    return pd.DataFrame({'Time': [''], 'Type': ['text']}, index=index)\n\n\ndef prepare_one_bartable(time_total, prep, args):\n    hour_frac = pd.to_timedelta('01:00:00') / time_total\n\n    table = prep.table.assign(Frac=prep.table['Time'] / time_total)\n    table['FracAbove'] = table['Frac'].shift(1, fill_value=0).cumsum() if args.stacked else 0\n    table['HourFrac'] = hour_frac\n    table['Time'] = table['Time'].map(fmt_time)\n    table['Type'] = 'bar'\n\n    table_totals = prep.table_totals.assign(Frac=prep.table_totals['Time'] / time_total)\n    table_totals['FracAbove'] = 0\n    table_totals['HourFrac'] = hour_frac\n    table_totals['Time'] = table_totals['Time'].map(fmt_time)\n    table_totals['Type'] = 'total_bar'\n\n    blank_line = blank(table)\n    header_line1 = blank_line.rename(lambda _: prep.category, level='Tag')\n    header_line2 = header_line1.rename(lambda s: f\"{'═' * len(s)}\", level='Tag')\n\n    if len(table_totals):\n        table_totals = pd.concat([blank_line, table_totals])\n\n    return pd.concat([header_line1, header_line2, table, table_totals])\n\n\ndef prepare_bartables(inputs, args):\n    preprocessed = [preprocess(category, table, args=args)\n                    for category, table in inputs.items()]\n    time_total = max(prep.time_sum for prep in preprocessed)\n\n    return reduce(\n        lambda a, b: pd.concat([a, blank(a), b]),\n        (prepare_one_bartable(time_total, prep, args=args) for prep in preprocessed)\n    )\n\n\ndef draw_bartables(width, table):\n    for level in table.index.names:\n        width -= table.index.get_level_values(level).str.len().max() + 1\n    width -= 1\n\n    time_col = table['Time']\n    width -= time_col.str.len().max() + 2\n\n    bar_col = table.apply(lambda r: bar(width, r), axis=1)\n\n    return pd.DataFrame({'Time': time_col, 'Bar': bar_col})\n\n\ndef setup_width():\n    width, _ = get_terminal_size()\n    pd.set_option('display.width', width)\n    pd.set_option('max_colwidth', width)\n    return width\n\n\ndef fmt_time(td):\n    return strfdelta(td, \"{hours:02}:{minutes:02}:{seconds:02}\")\n\n\ndef strfdelta(tdelta, fmt):\n    tdelta = tdelta.to_pytimedelta()\n    d = {}\n    d['hours'], rem = divmod(tdelta.seconds, 3600)\n    d['hours'] += 24 * tdelta.days\n    d['minutes'], d['seconds'] = divmod(rem, 60)\n    return fmt.format(**d)\n\n\ndef bar(width, r):\n    if r.Type == 'text':\n        return ''\n\n    # characters\n    bar_char_pad = \"·\"\n    bar_chars_left = \"▏▎▍▌▋▊▉█\"\n    bar_chars_right = \"▕▐\"\n\n    left_pad_width = r.FracAbove * width\n    bar_width = r.Frac * width\n\n    # left pad\n    left_pad_width_full = int(left_pad_width)\n    left_pad_width_sub = int((left_pad_width - left_pad_width_full) * 8)\n    left_pad = left_pad_width_full * bar_char_pad\n\n    # bar starts by a right half/eighth block if left pad rounds up\n    if left_pad_width_sub > 5:\n        bar = bar_chars_right[0]\n        bar_width -= 0.25\n    elif left_pad_width_sub > 3:\n        if bar_width > 0.5:\n            bar = bar_chars_right[1]\n            bar_width -= 0.5\n        else:\n            bar = bar_chars_right[0]\n            bar_width -= 0.25\n    else:\n        bar = \"\"\n\n    # bar body and left partial block\n    bar_width = bar_width if bar_width > 0 and len(left_pad) + len(bar) < width else 0\n    bar_width_full = int(bar_width)\n    bar_width_sub = int((bar_width - bar_width_full) * 8)\n    bar += bar_width_full * bar_chars_left[7]\n    if bar_width - bar_width_full > 0:\n        bar += bar_chars_left[bar_width_sub]\n\n    # right pad\n    right_pad_width = width - len(left_pad) - len(bar)\n    right_pad = right_pad_width * \"·\"\n\n    bar = left_pad + bar + right_pad\n\n    # hour markers\n    if r.HourFrac * width > 2:\n        for hour in np.arange(r.HourFrac, 1, r.HourFrac):\n            hour_col = int(hour * width)\n            if hour_col < len(bar):\n                if bar[hour_col] == bar_char_pad:\n                    bar = bar[:hour_col] + '÷' + bar[hour_col+1:]\n                elif bar[hour_col] == bar_chars_left[7]:\n                    bar = bar[:hour_col] + '▓' + bar[hour_col+1:]\n\n    return bar\n\n\ndef alternating_bg(output):\n    if stdout.isatty():\n        curses.setupterm()\n        if curses.tigetnum(\"colors\") == 256:\n            c0 = curses.tigetstr('sgr0').decode()\n            c1 = curses.tparm(curses.tigetstr('setab'), 236).decode()\n            c2 = curses.tparm(curses.tigetstr('setab'), 232).decode()\n\n            return \"\\n\".join(\n                (c1 if i % 2 else c2) + line + c0\n                for i, line in enumerate(output.split(\"\\n\")))\n\n    return output\n\n\ndef parse_cmdline_args(*args) -> argparse.Namespace:\n    parser = argparse.ArgumentParser(\n        description=\"\"\"\n        Plot charts from arbtt-stats to terminal.\n        Expects `arbtt-stats --output-format=csv --category=…` or\n        `arbtt-stats --output-format=csv --each-category` output on stdin.\n        \"\"\",\n    )\n    parser.add_argument(\n        '--no-stacked', dest='stacked', action='store_false',\n        help=\"don't stack bar chart\",\n    )\n    parser.add_argument(\n        '--subtags', dest='subtags', action='store_true',\n        help=\"recognize subtags (separated by '-') and sort them together\",\n    )\n    totals_re_default = r'^\\(total time\\)$'\n    parser.add_argument(\n        '--totals-re', dest='totals_re', default=totals_re_default,\n        help=f\"totals row regexp, default: {totals_re_default}\", metavar='RE',\n    )\n    return parser.parse_args(*args)\n\n\ndef main() -> None:\n    args = parse_cmdline_args()\n\n    inputs = load_inputs(read_blank_separated(stdin))\n    if not inputs:\n        return print('(no meaningful inputs)')\n\n    bartables = prepare_bartables(inputs, args)\n    output = draw_bartables(width=setup_width(), table=bartables)\n    print(alternating_bg(output.to_string(header=False, index_names=False)))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "cram-noescape.py": "#!/usr/bin/env python3\n\nimport runpy\n\nimport cram  # type: ignore [import]\n\ncram._test._needescape = lambda _: False\nrunpy.run_module('cram')\n",
+        "tests/test_bar.py": "from types import SimpleNamespace\n\nimport arbtt_chart as ac\n\n\ndef test_bar():\n    def b(**kwargs): return ac.bar(20, SimpleNamespace(Type='bar', HourFrac=0.5, **kwargs))\n    assert ac.bar(20, SimpleNamespace(Type='text')) == \"\"\n    assert b(FracAbove=0,     Frac=1    ) == \"██████████▓█████████\"\n    assert b(FracAbove=0,     Frac=0.5  ) == \"██████████÷·········\"\n    assert b(FracAbove=0,     Frac=0.4  ) == \"████████··÷·········\"\n    assert b(FracAbove=0,     Frac=0.43 ) == \"████████▋·÷·········\"\n    assert b(FracAbove=0.1,   Frac=0.43 ) == \"··████████▋·········\"\n    assert b(FracAbove=0.13,  Frac=0.43 ) == \"··▐███████▓▏········\"\n    assert b(FracAbove=0.145, Frac=0.43 ) == \"··▕███████▓▍········\"\n    assert b(FracAbove=0.1,   Frac=0.01 ) == \"··▎·······÷·········\"\n    assert b(FracAbove=0.125, Frac=0.015) == \"··▕▏······÷·········\"\n    assert b(FracAbove=0.145, Frac=0.01 ) == \"··▕·······÷·········\"\n    assert b(FracAbove=0.125, Frac=0.027) == \"··▐▏······÷·········\"\n",
+        "tests/test_input.py": "import io\nimport textwrap\n\nimport pandas as pd  # type: ignore [import]\nimport pandas.testing as pdt  # type: ignore [import]\nimport pytest  # type: ignore [import]\n\nimport arbtt_chart as ac\n\n\ndef test_read_blank_separated_stdin():\n    def r(i): return list(ac.read_blank_separated(io.StringIO(i)))\n    assert r(\"\") == []\n    assert r(\"a\\nb\\n\") == [\"a\\nb\"]\n    assert r(\"a\\n\\nb\\n\\n\") == [\"a\", \"b\"]\n    assert r(\"a\\n\\n\\nb\\n\\n\\n\") == [\"a\", \"b\"]\n    assert r(\"a\\n\\n\\n\\nb\\n\\n\\n\\n\") == [\"a\", \"b\"]\n\n\ndef test_load_inputs():\n    def ld(csvs): return ac.load_inputs(textwrap.dedent(csv.strip(\"\\n\")) for csv in csvs)\n\n    # no meaningful data\n    assert ld([\"\"\"\n               Tag,Time\n               \"\"\"]) == {}\n    assert ld([\"\"\"\n               Tag,Time\n               _,00:00:00\n               \"\"\"]) == {}\n\n    # single entry\n    i = ld([\"\"\"\n            Tag,Time\n            a:y,00:01:00\n            \"\"\"])\n    assert list(i.keys()) == ['a']\n    pdt.assert_frame_equal(\n        i['a'],\n        pd.DataFrame(\n            {'Time': [pd.to_timedelta('00:01:00')]},\n            index=pd.Index(['y'], name='Tag'),\n        ),\n    )\n\n    # one category\n    i = ld([\"\"\"\n            Tag,Time\n            a:y,00:01:00\n            a:z,00:02:00\n            \"\"\"])\n    assert list(i.keys()) == ['a']\n    pdt.assert_frame_equal(\n        i['a'],\n        pd.DataFrame(\n            {'Time': [pd.to_timedelta('00:01:00'), pd.to_timedelta('00:02:00')]},\n            index=pd.Index(['y', 'z'], name='Tag'),\n        ),\n    )\n\n    # one category and totals\n    i = ld([\"\"\"\n            Tag,Time\n            a:y,00:01:00\n            z,00:02:00\n            \"\"\"])\n    assert list(i.keys()) == ['a']\n    pdt.assert_frame_equal(\n        i['a'],\n        pd.DataFrame(\n            {'Time': [pd.to_timedelta(t) for t in ['00:01:00', '00:02:00']]},\n            index=pd.Index(['y', 'z'], name='Tag'),\n        ),\n    )\n\n    # different categories\n    with pytest.raises(ValueError):\n        ld([\"\"\"\n            Tag,Time\n            a:y,00:01:00\n            b:z,00:02:00\n            \"\"\"])\n\n    # time in seconds\n    i = ld([\"\"\"\n            Tag,Time\n            a:y,180\n            \"\"\"])\n    assert list(i.keys()) == ['a']\n    pdt.assert_frame_equal(\n        i['a'],\n        pd.DataFrame(\n            {'Time': [pd.to_timedelta('00:03:00')]},\n            index=pd.Index(['y'], name='Tag'),\n        ),\n    )\n\n    # two inputs, one category\n    i = ld([\"\"\"\n            Tag,Time\n            a:y,00:01:00\n            a:z,00:02:00\n            \"\"\",\n            \"\"\"\n            Tag,Time\n            a:x,00:03:00\n            a:z,00:04:00\n            \"\"\",\n            ])\n    assert list(i.keys()) == ['a']\n    pdt.assert_frame_equal(\n        i['a'],\n        pd.DataFrame(\n            {'Time': [pd.to_timedelta(t) for t in ['00:03:00', '00:01:00', '00:06:00']]},\n            index=pd.Index(['x', 'y', 'z'], name='Tag'),\n        ),\n    )\n\n    # two inputs, two categories\n    i = ld([\"\"\"\n            Tag,Time\n            a:y,00:01:00\n            a:z,00:02:00\n            \"\"\",\n            \"\"\"\n            Tag,Time\n            b:x,00:03:00\n            b:z,00:04:00\n            \"\"\",\n            ])\n    assert list(i.keys()) == ['a', 'b']\n    pdt.assert_frame_equal(\n        i['a'],\n        pd.DataFrame(\n            {'Time': [pd.to_timedelta(t) for t in ['00:01:00', '00:02:00']]},\n            index=pd.Index(['y', 'z'], name='Tag'),\n        ),\n    )\n    pdt.assert_frame_equal(\n        i['b'],\n        pd.DataFrame(\n            {'Time': [pd.to_timedelta(t) for t in ['00:03:00', '00:04:00']]},\n            index=pd.Index(['x', 'z'], name='Tag'),\n        ),\n    )\n",
+        "tests/test_prepare.py": "from math import nan\nimport textwrap\n\nimport pandas as pd  # type: ignore [import]\nimport pandas.testing as pdt  # type: ignore [import]\n\nimport arbtt_chart as ac\n\n\ndef ld(csvs):\n    return ac.load_inputs(textwrap.dedent(csv.strip(\"\\n\")) for csv in csvs)\n\n\ndef test_prepare():\n    def prep(csvs, args=[]):\n        args = ac.parse_cmdline_args(args)\n        return ac.prepare_bartables(ld(csvs), args)\n\n    # one category and totals\n    in1 = \"\"\"\n        Tag,Time\n        a:x-y,00:01:00\n        (unmatched time),00:02:00\n        (total time),00:03:00\n        \"\"\"\n    out1 = pd.DataFrame(\n        {'Time': ['', '', '00:02:00', '00:01:00', '', '00:03:00'],\n         'Type': ['text', 'text', 'bar', 'bar', 'text', 'total_bar'],\n         'Frac': [nan, nan, 2/3, 1/3, nan, 1],\n         'FracAbove': [nan, nan, 0, 2/3, nan, 0],\n         'HourFrac': [nan, nan, 20, 20, nan, 20]},\n        index=pd.Index(['a', '═', '(unmatched time)', 'x-y', '', '(total time)'], name='Tag'))\n    pdt.assert_frame_equal(prep([in1]), out1)\n\n    # same, different totals\n    in1_totals = \"\"\"\n        Tag,Time\n        a:x-y,00:01:00\n        (unmatched),00:02:00\n        (screen),00:03:00\n        \"\"\"\n    out1_totals = out1.set_index(\n        pd.Index(['a', '═', '(unmatched)', 'x-y', '', '(screen)'], name='Tag'))\n    pdt.assert_frame_equal(\n        prep([in1_totals], args=[\"--totals-re\", \"^\\\\(screen\"]),\n        out1_totals)\n\n    # same, subtags\n    out1_subtags = out1.set_index(\n        pd.MultiIndex.from_tuples(\n            [('a', ''), ('═', ''), ('(unmatched time)', ''), ('x', 'y'), ('', ''), ('(total time)', '')],\n            names=['Tag', 'SubTag']))\n    pdt.assert_frame_equal(prep([in1], args=[\"--subtags\"]), out1_subtags)\n\n    # two categories and totals\n    in2 = \"\"\"\n        Tag,Time\n        b:z,00:01:00\n        (unmatched time),00:02:00\n        (total time),00:03:00\n        \"\"\"\n    blank = pd.DataFrame(\n        {'Time': [''], 'Type': ['text'], 'Frac': [nan], 'FracAbove': [nan], 'HourFrac': [nan]},\n        index=pd.Index([''], name='Tag'))\n    out2 = out1.set_index(\n        pd.Index(['b', '═', '(unmatched time)', 'z', '', '(total time)'], name='Tag'))\n    pdt.assert_frame_equal(prep([in1, in2]), pd.concat([out1, blank, out2]))\n\n    # three categories, subtags\n    in3 = \"\"\"\n        Tag,Time\n        c:z,00:01:00\n        (unmatched time),00:02:00\n        (total time),00:03:00\n        \"\"\"\n    out2_subtags = out1.set_index(\n        pd.MultiIndex.from_tuples(\n            [('b', ''), ('═', ''), ('(unmatched time)', ''), ('z', ''), ('', ''), ('(total time)', '')],\n            names=['Tag', 'SubTag']))\n    out3_subtags = out1.set_index(\n        pd.MultiIndex.from_tuples(\n            [('c', ''), ('═', ''), ('(unmatched time)', ''), ('z', ''), ('', ''), ('(total time)', '')],\n            names=['Tag', 'SubTag']))\n    blank_subtags = blank.set_index(pd.MultiIndex.from_tuples([('', '')], names=['Tag', 'SubTag']))\n    pdt.assert_frame_equal(\n        prep([in1, in2, in3], args=[\"--subtags\"]),\n        pd.concat([out1_subtags, blank_subtags, out2_subtags, blank_subtags, out3_subtags]))\n"
+      }
+    },
+    "head": {
+      "files": {
+        ".readme.md/include.py": "#!/usr/bin/env python3\n\nfrom __future__ import annotations\n\nfrom pathlib import Path\nimport re\nfrom sys import stdin\nfrom sys import stdout\n\n\ndef include(m: re.Match[str]) -> str:\n    f = Path(m[1]).read_text()\n    return f\"<!-- include {m[1]} -->\\n{f}<!-- end include -->\"\n\n\ndef includes(s: str) -> str:\n    return re.sub(r\"(?s)<!-- include (\\S+) .*? end include -->\", include, s)\n\n\nif __name__ == \"__main__\":\n    stdout.write(includes(stdin.read()))\n",
+        "arbtt_chart.py": "#!/usr/bin/env python3\n\nimport argparse\nfrom collections import namedtuple\nimport curses\nfrom functools import reduce\nfrom io import StringIO\nfrom shutil import get_terminal_size\nfrom sys import stdin\nfrom sys import stdout\n\nimport numpy as np  # type: ignore [import]\nimport pandas as pd  # type: ignore [import]\n\n\ndef read_blank_separated(f):\n    return filter(None, (s.strip(\"\\n\") for s in f.read().split(\"\\n\\n\")))\n\n\ndef read_csv(inp):\n    def convert_time(t):\n        if t.isdigit():\n            return pd.to_timedelta(int(t), unit='s')\n        else:\n            return pd.to_timedelta(t)\n\n    return pd.read_csv(\n        StringIO(inp),\n        index_col='Tag',\n        usecols=['Tag', 'Time'],\n        converters={'Time': convert_time}\n    )\n\n\ndef has_meaningful_data(table):\n    total = table['Time'].sum()\n    return not table.empty and not pd.isna(total) and total.total_seconds() > 0\n\n\ndef extract_category(table):\n    [category] = table.index.str.extract(r'^([\\w-]+):', expand=False).dropna().unique()\n    prefix = category + \":\"\n    return category, table.rename(lambda s: s[len(prefix) if s.startswith(prefix) else 0:])\n\n\ndef load_inputs(csvs):\n    inputs = {}\n    for csv in csvs:\n        table = read_csv(csv)\n        if not has_meaningful_data(table):\n            continue\n\n        category, table = extract_category(table)\n        if category in inputs:\n            inputs[category] = inputs[category].add(table, fill_value=pd.Timedelta(0))\n        else:\n            inputs[category] = table\n\n    return inputs\n\n\nPreprocessed = namedtuple('Preprocessed', 'category time_sum table table_totals')\n\n\ndef preprocess(category, table, args):\n    if args.subtags:\n        table = table.set_index(pd.MultiIndex.from_frame(\n            table.index.str.extract(r'^(\\(.*\\)$|\\w*)-?(.*)'),\n            names=['Tag', 'SubTag']))\n\n    # sort\n    table['TimeTag'] = table.groupby(level='Tag').transform('sum')\n    table.sort_values(['TimeTag', 'Time'], ascending=False, inplace=True)\n    table.drop('TimeTag', axis='columns', inplace=True)\n\n    # separate total(-ish) rows\n    totals_m = table.index.get_level_values('Tag').str.contains(args.totals_re)\n    table, table_totals = table[~totals_m], table[totals_m]\n\n    time_sum = table['Time'].sum()\n    return Preprocessed(category=category, time_sum=time_sum, table=table, table_totals=table_totals)\n\n\ndef blank(df):\n    some_name = df.index[0]\n    if isinstance(some_name, tuple):\n        name = tuple('' for _ in some_name)\n    elif isinstance(some_name, str):\n        name = ''\n    else:\n        raise Exception(f\"blank: unexpected type ({type(some_name)})\")\n\n    index = df.index.take([0]).reindex([name])[0]\n    return pd.DataFrame({'Time': [''], 'Type': ['text']}, index=index)\n\n\ndef prepare_one_bartable(time_total, prep, args):\n    hour_frac = pd.to_timedelta('01:00:00') / time_total\n\n    table = prep.table.assign(Frac=prep.table['Time'] / time_total)\n    table['FracAbove'] = table['Frac'].shift(1, fill_value=0).cumsum() if args.stacked else 0\n    table['HourFrac'] = hour_frac\n    table['Time'] = table['Time'].map(fmt_time)\n    table['Type'] = 'bar'\n\n    table_totals = prep.table_totals.assign(Frac=prep.table_totals['Time'] / time_total)\n    table_totals['FracAbove'] = 0\n    table_totals['HourFrac'] = hour_frac\n    table_totals['Time'] = table_totals['Time'].map(fmt_time)\n    table_totals['Type'] = 'total_bar'\n\n    blank_line = blank(table)\n    header_line1 = blank_line.rename(lambda _: prep.category, level='Tag')\n    header_line2 = header_line1.rename(lambda s: f\"{'═' * len(s)}\", level='Tag')\n\n    if len(table_totals):\n        table_totals = pd.concat([blank_line, table_totals])\n\n    return pd.concat([header_line1, header_line2, table, table_totals])\n\n\ndef prepare_bartables(inputs, args):\n    preprocessed = [preprocess(category, table, args=args)\n                    for category, table in inputs.items()]\n    time_total = max(prep.time_sum for prep in preprocessed)\n\n    return reduce(\n        lambda a, b: pd.concat([a, blank(a), b]),\n        (prepare_one_bartable(time_total, prep, args=args) for prep in preprocessed)\n    )\n\n\ndef draw_bartables(width, table):\n    for level in table.index.names:\n        width -= table.index.get_level_values(level).str.len().max() + 1\n    width -= 1\n\n    time_col = table['Time']\n    width -= time_col.str.len().max() + 2\n\n    bar_col = table.apply(lambda r: bar(width, r), axis=1)\n\n    return pd.DataFrame({'Time': time_col, 'Bar': bar_col})\n\n\ndef setup_width():\n    width, _ = get_terminal_size()\n    pd.set_option('display.width', width)\n    pd.set_option('max_colwidth', width)\n    return width\n\n\ndef fmt_time(td):\n    return strfdelta(td, \"{hours:02}:{minutes:02}:{seconds:02}\")\n\n\ndef strfdelta(tdelta, fmt):\n    tdelta = tdelta.to_pytimedelta()\n    d = {}\n    d['hours'], rem = divmod(tdelta.seconds, 3600)\n    d['hours'] += 24 * tdelta.days\n    d['minutes'], d['seconds'] = divmod(rem, 60)\n    return fmt.format(**d)\n\n\ndef bar(width, r):\n    if r.Type == 'text':\n        return ''\n\n    # characters\n    bar_char_pad = \"·\"\n    bar_chars_left = \"▏▎▍▌▋▊▉█\"\n    bar_chars_right = \"▕▐\"\n\n    left_pad_width = r.FracAbove * width\n    bar_width = r.Frac * width\n\n    # left pad\n    left_pad_width_full = int(left_pad_width)\n    left_pad_width_sub = int((left_pad_width - left_pad_width_full) * 8)\n    left_pad = left_pad_width_full * bar_char_pad\n\n    # bar starts by a right half/eighth block if left pad rounds up\n    if left_pad_width_sub > 5:\n        bar = bar_chars_right[0]\n        bar_width -= 0.25\n    elif left_pad_width_sub > 3:\n        if bar_width > 0.5:\n            bar = bar_chars_right[1]\n            bar_width -= 0.5\n        else:\n            bar = bar_chars_right[0]\n            bar_width -= 0.25\n    else:\n        bar = \"\"\n\n    # bar body and left partial block\n    bar_width = bar_width if bar_width > 0 and len(left_pad) + len(bar) < width else 0\n    bar_width_full = int(bar_width)\n    bar_width_sub = int((bar_width - bar_width_full) * 8)\n    bar += bar_width_full * bar_chars_left[7]\n    if bar_width - bar_width_full > 0:\n        bar += bar_chars_left[bar_width_sub]\n\n    # right pad\n    right_pad_width = width - len(left_pad) - len(bar)\n    right_pad = right_pad_width * \"·\"\n\n    bar = left_pad + bar + right_pad\n\n    # hour markers\n    if r.HourFrac * width > 2:\n        for hour in np.arange(r.HourFrac, 1, r.HourFrac):\n            hour_col = int(hour * width)\n            if hour_col < len(bar):\n                if bar[hour_col] == bar_char_pad:\n                    bar = bar[:hour_col] + '÷' + bar[hour_col+1:]\n                elif bar[hour_col] == bar_chars_left[7]:\n                    bar = bar[:hour_col] + '▓' + bar[hour_col+1:]\n\n    return bar\n\n\ndef alternating_bg(output):\n    if stdout.isatty():\n        curses.setupterm()\n        if curses.tigetnum(\"colors\") == 256:\n            c0 = curses.tigetstr('sgr0').decode()\n            c1 = curses.tparm(curses.tigetstr('setab'), 236).decode()\n            c2 = curses.tparm(curses.tigetstr('setab'), 232).decode()\n\n            return \"\\n\".join(\n                (c1 if i % 2 else c2) + line + c0\n                for i, line in enumerate(output.split(\"\\n\")))\n\n    return output\n\n\ndef parse_cmdline_args(*args) -> argparse.Namespace:\n    parser = argparse.ArgumentParser(\n        description=\"\"\"\n        Plot charts from arbtt-stats to terminal.\n        Expects `arbtt-stats --output-format=csv --category=…` or\n        `arbtt-stats --output-format=csv --each-category` output on stdin.\n        \"\"\",\n    )\n    parser.add_argument(\n        '--no-stacked', dest='stacked', action='store_false',\n        help=\"don't stack bar chart\",\n    )\n    parser.add_argument(\n        '--subtags', dest='subtags', action='store_true',\n        help=\"recognize subtags (separated by '-') and sort them together\",\n    )\n    totals_re_default = r'^\\(total time\\)$'\n    parser.add_argument(\n        '--totals-re', dest='totals_re', default=totals_re_default,\n        help=f\"totals row regexp, default: {totals_re_default}\", metavar='RE',\n    )\n    return parser.parse_args(*args)\n\n\ndef main() -> None:\n    args = parse_cmdline_args()\n\n    inputs = load_inputs(read_blank_separated(stdin))\n    if not inputs:\n        return print('(no meaningful inputs)')\n\n    bartables = prepare_bartables(inputs, args)\n    output = draw_bartables(width=setup_width(), table=bartables)\n    print(alternating_bg(output.to_string(header=False, index_names=False)))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "cram-noescape.py": "#!/usr/bin/env python3\n\nimport runpy\n\nimport cram  # type: ignore [import]\n\ncram._test._needescape = lambda _: False\nrunpy.run_module('cram')\n",
+        "tests/test_bar.py": "from types import SimpleNamespace\n\nimport arbtt_chart as ac\n\n\ndef test_bar():\n    def b(**kwargs): return ac.bar(20, SimpleNamespace(Type='bar', HourFrac=0.5, **kwargs))\n    assert ac.bar(20, SimpleNamespace(Type='text')) == \"\"\n    assert b(FracAbove=0,     Frac=1    ) == \"██████████▓█████████\"\n    assert b(FracAbove=0,     Frac=0.5  ) == \"██████████÷·········\"\n    assert b(FracAbove=0,     Frac=0.4  ) == \"████████··÷·········\"\n    assert b(FracAbove=0,     Frac=0.43 ) == \"████████▋·÷·········\"\n    assert b(FracAbove=0.1,   Frac=0.43 ) == \"··████████▋·········\"\n    assert b(FracAbove=0.13,  Frac=0.43 ) == \"··▐███████▓▏········\"\n    assert b(FracAbove=0.145, Frac=0.43 ) == \"··▕███████▓▍········\"\n    assert b(FracAbove=0.1,   Frac=0.01 ) == \"··▎·······÷·········\"\n    assert b(FracAbove=0.125, Frac=0.015) == \"··▕▏······÷·········\"\n    assert b(FracAbove=0.145, Frac=0.01 ) == \"··▕·······÷·········\"\n    assert b(FracAbove=0.125, Frac=0.027) == \"··▐▏······÷·········\"\n",
+        "tests/test_input.py": "import io\nimport textwrap\n\nimport pandas as pd  # type: ignore [import]\nimport pandas.testing as pdt  # type: ignore [import]\nimport pytest  # type: ignore [import]\n\nimport arbtt_chart as ac\n\n\ndef test_read_blank_separated_stdin():\n    def r(i): return list(ac.read_blank_separated(io.StringIO(i)))\n    assert r(\"\") == []\n    assert r(\"a\\nb\\n\") == [\"a\\nb\"]\n    assert r(\"a\\n\\nb\\n\\n\") == [\"a\", \"b\"]\n    assert r(\"a\\n\\n\\nb\\n\\n\\n\") == [\"a\", \"b\"]\n    assert r(\"a\\n\\n\\n\\nb\\n\\n\\n\\n\") == [\"a\", \"b\"]\n\n\ndef test_load_inputs():\n    def ld(csvs): return ac.load_inputs(textwrap.dedent(csv.strip(\"\\n\")) for csv in csvs)\n\n    # no meaningful data\n    assert ld([\"\"\"\n               Tag,Time\n               \"\"\"]) == {}\n    assert ld([\"\"\"\n               Tag,Time\n               _,00:00:00\n               \"\"\"]) == {}\n\n    # single entry\n    i = ld([\"\"\"\n            Tag,Time\n            a:y,00:01:00\n            \"\"\"])\n    assert list(i.keys()) == ['a']\n    pdt.assert_frame_equal(\n        i['a'],\n        pd.DataFrame(\n            {'Time': [pd.to_timedelta('00:01:00')]},\n            index=pd.Index(['y'], name='Tag'),\n        ),\n    )\n\n    # one category\n    i = ld([\"\"\"\n            Tag,Time\n            a:y,00:01:00\n            a:z,00:02:00\n            \"\"\"])\n    assert list(i.keys()) == ['a']\n    pdt.assert_frame_equal(\n        i['a'],\n        pd.DataFrame(\n            {'Time': [pd.to_timedelta('00:01:00'), pd.to_timedelta('00:02:00')]},\n            index=pd.Index(['y', 'z'], name='Tag'),\n        ),\n    )\n\n    # one category and totals\n    i = ld([\"\"\"\n            Tag,Time\n            a:y,00:01:00\n            z,00:02:00\n            \"\"\"])\n    assert list(i.keys()) == ['a']\n    pdt.assert_frame_equal(\n        i['a'],\n        pd.DataFrame(\n            {'Time': [pd.to_timedelta(t) for t in ['00:01:00', '00:02:00']]},\n            index=pd.Index(['y', 'z'], name='Tag'),\n        ),\n    )\n\n    # different categories\n    with pytest.raises(ValueError):\n        ld([\"\"\"\n            Tag,Time\n            a:y,00:01:00\n            b:z,00:02:00\n            \"\"\"])\n\n    # time in seconds\n    i = ld([\"\"\"\n            Tag,Time\n            a:y,180\n            \"\"\"])\n    assert list(i.keys()) == ['a']\n    pdt.assert_frame_equal(\n        i['a'],\n        pd.DataFrame(\n            {'Time': [pd.to_timedelta('00:03:00')]},\n            index=pd.Index(['y'], name='Tag'),\n        ),\n    )\n\n    # two inputs, one category\n    i = ld([\"\"\"\n            Tag,Time\n            a:y,00:01:00\n            a:z,00:02:00\n            \"\"\",\n            \"\"\"\n            Tag,Time\n            a:x,00:03:00\n            a:z,00:04:00\n            \"\"\",\n            ])\n    assert list(i.keys()) == ['a']\n    pdt.assert_frame_equal(\n        i['a'],\n        pd.DataFrame(\n            {'Time': [pd.to_timedelta(t) for t in ['00:03:00', '00:01:00', '00:06:00']]},\n            index=pd.Index(['x', 'y', 'z'], name='Tag'),\n        ),\n    )\n\n    # two inputs, two categories\n    i = ld([\"\"\"\n            Tag,Time\n            a:y,00:01:00\n            a:z,00:02:00\n            \"\"\",\n            \"\"\"\n            Tag,Time\n            b:x,00:03:00\n            b:z,00:04:00\n            \"\"\",\n            ])\n    assert list(i.keys()) == ['a', 'b']\n    pdt.assert_frame_equal(\n        i['a'],\n        pd.DataFrame(\n            {'Time': [pd.to_timedelta(t) for t in ['00:01:00', '00:02:00']]},\n            index=pd.Index(['y', 'z'], name='Tag'),\n        ),\n    )\n    pdt.assert_frame_equal(\n        i['b'],\n        pd.DataFrame(\n            {'Time': [pd.to_timedelta(t) for t in ['00:03:00', '00:04:00']]},\n            index=pd.Index(['x', 'z'], name='Tag'),\n        ),\n    )\n",
+        "tests/test_prepare.py": "from math import nan\nimport textwrap\n\nimport pandas as pd  # type: ignore [import]\nimport pandas.testing as pdt  # type: ignore [import]\n\nimport arbtt_chart as ac\n\n\ndef ld(csvs):\n    return ac.load_inputs(textwrap.dedent(csv.strip(\"\\n\")) for csv in csvs)\n\n\ndef test_prepare():\n    def prep(csvs, args=[]):\n        args = ac.parse_cmdline_args(args)\n        return ac.prepare_bartables(ld(csvs), args)\n\n    # one category and totals\n    in1 = \"\"\"\n        Tag,Time\n        a:x-y,00:01:00\n        (unmatched time),00:02:00\n        (total time),00:03:00\n        \"\"\"\n    out1 = pd.DataFrame(\n        {'Time': ['', '', '00:02:00', '00:01:00', '', '00:03:00'],\n         'Type': ['text', 'text', 'bar', 'bar', 'text', 'total_bar'],\n         'Frac': [nan, nan, 2/3, 1/3, nan, 1],\n         'FracAbove': [nan, nan, 0, 2/3, nan, 0],\n         'HourFrac': [nan, nan, 20, 20, nan, 20]},\n        index=pd.Index(['a', '═', '(unmatched time)', 'x-y', '', '(total time)'], name='Tag'))\n    pdt.assert_frame_equal(prep([in1]), out1)\n\n    # same, different totals\n    in1_totals = \"\"\"\n        Tag,Time\n        a:x-y,00:01:00\n        (unmatched),00:02:00\n        (screen),00:03:00\n        \"\"\"\n    out1_totals = out1.set_index(\n        pd.Index(['a', '═', '(unmatched)', 'x-y', '', '(screen)'], name='Tag'))\n    pdt.assert_frame_equal(\n        prep([in1_totals], args=[\"--totals-re\", \"^\\\\(screen\"]),\n        out1_totals)\n\n    # same, subtags\n    out1_subtags = out1.set_index(\n        pd.MultiIndex.from_tuples(\n            [('a', ''), ('═', ''), ('(unmatched time)', ''), ('x', 'y'), ('', ''), ('(total time)', '')],\n            names=['Tag', 'SubTag']))\n    pdt.assert_frame_equal(prep([in1], args=[\"--subtags\"]), out1_subtags)\n\n    # two categories and totals\n    in2 = \"\"\"\n        Tag,Time\n        b:z,00:01:00\n        (unmatched time),00:02:00\n        (total time),00:03:00\n        \"\"\"\n    blank = pd.DataFrame(\n        {'Time': [''], 'Type': ['text'], 'Frac': [nan], 'FracAbove': [nan], 'HourFrac': [nan]},\n        index=pd.Index([''], name='Tag'))\n    out2 = out1.set_index(\n        pd.Index(['b', '═', '(unmatched time)', 'z', '', '(total time)'], name='Tag'))\n    pdt.assert_frame_equal(prep([in1, in2]), pd.concat([out1, blank, out2]))\n\n    # three categories, subtags\n    in3 = \"\"\"\n        Tag,Time\n        c:z,00:01:00\n        (unmatched time),00:02:00\n        (total time),00:03:00\n        \"\"\"\n    out2_subtags = out1.set_index(\n        pd.MultiIndex.from_tuples(\n            [('b', ''), ('═', ''), ('(unmatched time)', ''), ('z', ''), ('', ''), ('(total time)', '')],\n            names=['Tag', 'SubTag']))\n    out3_subtags = out1.set_index(\n        pd.MultiIndex.from_tuples(\n            [('c', ''), ('═', ''), ('(unmatched time)', ''), ('z', ''), ('', ''), ('(total time)', '')],\n            names=['Tag', 'SubTag']))\n    blank_subtags = blank.set_index(pd.MultiIndex.from_tuples([('', '')], names=['Tag', 'SubTag']))\n    pdt.assert_frame_equal(\n        prep([in1, in2, in3], args=[\"--subtags\"]),\n        pd.concat([out1_subtags, blank_subtags, out2_subtags, blank_subtags, out3_subtags]))\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "liskin/arbtt-chart",
+  "repository_url": "https://github.com/liskin/arbtt-chart",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[build-system]\nrequires = [\n    \"setuptools >= 64.0\",\n    \"setuptools_scm[toml] >= 6.2\",\n]\nbuild-backend = \"setuptools.build_meta\"\n\n[project]\nname = \"arbtt-chart\"\ndynamic = [\"version\"]\nauthors = [{name = \"Tomáš Janoušek\", email = \"tomi@nomi.cz\"}]\nlicense = {text = \"MIT\"}\ndescription = '\"Plot charts from arbtt-stats to terminal\"'\nclassifiers = [\n    \"Development Status :: 5 - Production/Stable\",\n    \"Environment :: Console\",\n    \"License :: OSI Approved :: MIT License\",\n    \"Operating System :: OS Independent\",\n    \"Programming Language :: Python :: 3.7\",\n    \"Programming Language :: Python :: 3.8\",\n    \"Programming Language :: Python :: 3.9\",\n    \"Programming Language :: Python :: 3.10\",\n    \"Programming Language :: Python :: 3.11\",\n    \"Topic :: Utilities\",\n]\nurls = {Homepage = \"https://github.com/liskin/arbtt-chart\"}\nrequires-python = \"~= 3.7\"\ndependencies = [\n    \"pandas >= 1.0.0\",\n]\n\n[project.readme]\nfile = \"README.md\"\ncontent-type = \"text/markdown\"\n\n[project.optional-dependencies]\ndev = [\n    \"build >= 0.7\",\n    \"cram\",\n    \"flake8 >= 3.7.0\",\n    \"isort >= 5.0\",\n    \"mypy >= 0.900\",\n    \"twine\",\n]\ntest = [\n    \"pytest\",\n]\n\n[project.scripts]\narbtt-chart = \"arbtt_chart:main\"\n\n[tool.setuptools_scm]\n\n[tool.setuptools]\npy-modules = [\"arbtt_chart\"]\n# include-package-data = false\n\n[tool.mypy]\npython_executable = \".venv/bin/python3\"\nshow_error_codes = true\n\n[tool.isort]\nprofile = \"open_stack\"\n\n# vim:set et:\n",
+      "setup.cfg": "[flake8]\nextend-exclude = .venv\nmax-line-length = 120\nper-file-ignores =\n    tests/test_bar.py:E202\n"
+    },
+    "head": {
+      "pyproject.toml": "[build-system]\nrequires = [\n    \"setuptools >= 64.0\",\n    \"setuptools_scm[toml] >= 6.2\",\n]\nbuild-backend = \"setuptools.build_meta\"\n\n[project]\nname = \"arbtt-chart\"\ndynamic = [\"version\"]\nauthors = [{name = \"Tomáš Janoušek\", email = \"tomi@nomi.cz\"}]\nlicense = {text = \"MIT\"}\ndescription = '\"Plot charts from arbtt-stats to terminal\"'\nclassifiers = [\n    \"Development Status :: 5 - Production/Stable\",\n    \"Environment :: Console\",\n    \"License :: OSI Approved :: MIT License\",\n    \"Operating System :: OS Independent\",\n    \"Programming Language :: Python :: 3.7\",\n    \"Programming Language :: Python :: 3.8\",\n    \"Programming Language :: Python :: 3.9\",\n    \"Programming Language :: Python :: 3.10\",\n    \"Programming Language :: Python :: 3.11\",\n    \"Topic :: Utilities\",\n]\nurls = {Homepage = \"https://github.com/liskin/arbtt-chart\"}\nrequires-python = \"~= 3.7\"\ndependencies = [\n    \"pandas >= 1.0.0\",\n]\n\n[project.readme]\nfile = \"README.md\"\ncontent-type = \"text/markdown\"\n\n[project.optional-dependencies]\ndev = [\n    \"build >= 0.7\",\n    \"cram\",\n    \"flake8 >= 3.7.0\",\n    \"isort >= 5.0\",\n    \"mypy >= 0.900\",\n    \"twine\",\n]\ntest = [\n    \"pytest\",\n]\n\n[project.scripts]\narbtt-chart = \"arbtt_chart:main\"\n\n[tool.setuptools_scm]\n\n[tool.setuptools]\npy-modules = [\"arbtt_chart\"]\n# include-package-data = false\n\n[tool.mypy]\npython_executable = \".venv/bin/python3\"\nshow_error_codes = true\n\n[tool.isort]\nprofile = \"open_stack\"\n\n# vim:set et:\n",
+      "setup.cfg": "[flake8]\nextend-exclude = .venv\nmax-line-length = 120\nper-file-ignores =\n    tests/test_bar.py:E202\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA4ZTBhMzFlMTVmNmI5Nzc0MDZiM2ZhM2JmZjg4ZmUyZDYxNTM4MDk0CnBhcmVudCAyYzlkMTFkNGFmN2U3YjI3NTliZTcxNzQ3YzM4OWU2OTNjNDk2ZmE3CmF1dGhvciBUb21hcyBKYW5vdXNlayA8dG9taUBub21pLmN6PiAxNjc3NDI3MzU5ICswMDAwCmNvbW1pdHRlciBUb21hcyBKYW5vdXNlayA8dG9taUBub21pLmN6PiAxNjc3NDI3MzU5ICswMDAwCgpNb3ZlIGZyb20gc2V0dXAuY2ZnIHRvIHB5cHJvamVjdC50b21sCg==",
+      "receipt": {
+        "commit": {
+          "message": "Move from setup.cfg to pyproject.toml\n",
+          "parents": [
+            {
+              "sha": "2c9d11d4af7e7b2759be71747c389e693c496fa7"
+            }
+          ],
+          "sha": "f2f3ccc344392a5e702eb6f2c2ff530b4d3d7a5f",
+          "tree": {
+            "sha": "8e0a31e15f6b977406b3fa3bff88fe2d61538094"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "73da19ecc602880d6d545943ada1c6c4e5fe0870da654d44c6b6d46fb3599c52",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2021 Tomáš Janoušek\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          ".readme.md/include.py": "137772d085f34c50f580f4eede8c834d7974159cce25c7f1f045ff29fa4ac33b",
+          "arbtt_chart.py": "053964e1e41803b11b58345d7d0d26f3ca80b91bd62c091a751e4666a82fd4f4",
+          "cram-noescape.py": "ced4a2f6c9719da4245de5a8ba17ee77c4b822a13a398d41dcb54bc591071570",
+          "tests/test_bar.py": "71642d3a441743088e82f649cdb60adbde0a255e97577a99810545f2e1275504",
+          "tests/test_input.py": "5cc390c5688067b19eec5278128e3a5bb65216a108f82432050d713d51e849bf",
+          "tests/test_prepare.py": "726ed32fadb4f7a9213b3f643e2c64805ecdaa84d5bb146cfc6fbe54f0e6db2b"
+        },
+        "tree": {
+          "sha": "8e0a31e15f6b977406b3fa3bff88fe2d61538094",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "af3e8bf8fc8c6134d2f0259ad0bf3bb763232cbd",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/dependabot.yml",
+              "sha": "5ace4600a1f26e6892982f3e2f069ebfab108d87",
+              "size": 118,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "8d7032ad04e197e8489d160551b51f16fbaf4f63",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/check.yaml",
+              "sha": "11bcdef65d96148afa256245b0696ab7a5bdec74",
+              "size": 4484,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/pypi.yaml",
+              "sha": "f035bc996a70eff7760ee44b90f4ef8cd51cd96c",
+              "size": 540,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "0764840aa2a1604ff29e57f17a4f8c2ce8432412",
+              "size": 59,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".readme.md",
+              "sha": "8e253586100efe84392c199867f9a05cb9321e21",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".readme.md/common.sh",
+              "sha": "a739ab7537ffd662a9f222a167da784acc58e977",
+              "size": 95,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".readme.md/custom-multitable.md",
+              "sha": "bff7b546578c4db2b8ba49cd5599c7edd09e9acd",
+              "size": 2227,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".readme.md/custom.md",
+              "sha": "a96f1caf0159b152f200f1aa94acddfddfcd00a6",
+              "size": 1859,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".readme.md/help.md",
+              "sha": "e4c193b8076ddb33fb1a3c51ed9000094db0db1a",
+              "size": 776,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": ".readme.md/include.py",
+              "sha": "acd0bd661105ec671968a61cdfcb26e6bc10fc05",
+              "size": 452,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "2e91811981e137efbdd6a7ff92c8f588e9221c5e",
+              "size": 1074,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "299fbbf5cac8e993aa3f4e52d9c01b545f86be8e",
+              "size": 3249,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "1d2eecf96778a236fd8adc32d67297329c0f2ee6",
+              "size": 14727,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "arbtt_chart.py",
+              "sha": "c93010ed85616dfbf167e16dc45071a217bfe2a2",
+              "size": 8484,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "cram-noescape.py",
+              "sha": "31a41de98b1956daa7b9935519a673f1e35ce19b",
+              "size": 142,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "7cad52f58589eb0f38c64384cd7b8447150fc38b",
+              "size": 1431,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "a09f07a3f10c36fc9d7d4714161fd20f3a242635",
+              "size": 100,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "0c548dbdc37f721cb5d4fba86ea37c8364bfceb5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_bar.py",
+              "sha": "b50034d1dcf3604d49f37dc49a293442f0e59e16",
+              "size": 1278,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_input.py",
+              "sha": "236fec198204315f3d9ca2d48a7f042e5427660f",
+              "size": 3605,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_prepare.py",
+              "sha": "a513d41ccd9b2525c5a5cdc7b4e6654c991168ad",
+              "size": 3094,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA5ODRjNDk5ZDY0YTVkN2NmZTdmZTQ0YmQwY2QzNDg0MTI3MzgxYWZjCnBhcmVudCBmMmYzY2NjMzQ0MzkyYTVlNzAyZWI2ZjJjMmZmNTMwYjRkM2Q3YTVmCmF1dGhvciBUb21hcyBKYW5vdXNlayA8dG9taUBub21pLmN6PiAxNjkwODc2ODQ4ICswMTAwCmNvbW1pdHRlciBUb21hcyBKYW5vdXNlayA8dG9taUBub21pLmN6PiAxNjkwODc2ODQ4ICswMTAwCgpGaXggZmxha2U4IHdhcm5pbmdzIChFNzIxIGRvIG5vdCBjb21wYXJlIHR5cGVzKQo=",
+      "receipt": {
+        "commit": {
+          "message": "Fix flake8 warnings (E721 do not compare types)\n",
+          "parents": [
+            {
+              "sha": "f2f3ccc344392a5e702eb6f2c2ff530b4d3d7a5f"
+            }
+          ],
+          "sha": "7a03970f6630e59191b417cdf66cfd64d37d0bc3",
+          "tree": {
+            "sha": "984c499d64a5d7cfe7fe44bd0cd3484127381afc"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "73da19ecc602880d6d545943ada1c6c4e5fe0870da654d44c6b6d46fb3599c52",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2021 Tomáš Janoušek\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          ".readme.md/include.py": "137772d085f34c50f580f4eede8c834d7974159cce25c7f1f045ff29fa4ac33b",
+          "arbtt_chart.py": "ccfc20ac6f1bfd0b459d676871a625b7220a57d5141ff31c87de1410d01e0bee",
+          "cram-noescape.py": "ced4a2f6c9719da4245de5a8ba17ee77c4b822a13a398d41dcb54bc591071570",
+          "tests/test_bar.py": "71642d3a441743088e82f649cdb60adbde0a255e97577a99810545f2e1275504",
+          "tests/test_input.py": "5cc390c5688067b19eec5278128e3a5bb65216a108f82432050d713d51e849bf",
+          "tests/test_prepare.py": "726ed32fadb4f7a9213b3f643e2c64805ecdaa84d5bb146cfc6fbe54f0e6db2b"
+        },
+        "tree": {
+          "sha": "984c499d64a5d7cfe7fe44bd0cd3484127381afc",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "af3e8bf8fc8c6134d2f0259ad0bf3bb763232cbd",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/dependabot.yml",
+              "sha": "5ace4600a1f26e6892982f3e2f069ebfab108d87",
+              "size": 118,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "8d7032ad04e197e8489d160551b51f16fbaf4f63",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/check.yaml",
+              "sha": "11bcdef65d96148afa256245b0696ab7a5bdec74",
+              "size": 4484,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/pypi.yaml",
+              "sha": "f035bc996a70eff7760ee44b90f4ef8cd51cd96c",
+              "size": 540,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "0764840aa2a1604ff29e57f17a4f8c2ce8432412",
+              "size": 59,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".readme.md",
+              "sha": "8e253586100efe84392c199867f9a05cb9321e21",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".readme.md/common.sh",
+              "sha": "a739ab7537ffd662a9f222a167da784acc58e977",
+              "size": 95,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".readme.md/custom-multitable.md",
+              "sha": "bff7b546578c4db2b8ba49cd5599c7edd09e9acd",
+              "size": 2227,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".readme.md/custom.md",
+              "sha": "a96f1caf0159b152f200f1aa94acddfddfcd00a6",
+              "size": 1859,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".readme.md/help.md",
+              "sha": "e4c193b8076ddb33fb1a3c51ed9000094db0db1a",
+              "size": 776,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": ".readme.md/include.py",
+              "sha": "acd0bd661105ec671968a61cdfcb26e6bc10fc05",
+              "size": 452,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "2e91811981e137efbdd6a7ff92c8f588e9221c5e",
+              "size": 1074,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "299fbbf5cac8e993aa3f4e52d9c01b545f86be8e",
+              "size": 3249,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "1d2eecf96778a236fd8adc32d67297329c0f2ee6",
+              "size": 14727,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "arbtt_chart.py",
+              "sha": "070cef2107b713cc9d3877e7c010b2ffc083ff94",
+              "size": 8492,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "cram-noescape.py",
+              "sha": "31a41de98b1956daa7b9935519a673f1e35ce19b",
+              "size": 142,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "7cad52f58589eb0f38c64384cd7b8447150fc38b",
+              "size": 1431,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "a09f07a3f10c36fc9d7d4714161fd20f3a242635",
+              "size": 100,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "0c548dbdc37f721cb5d4fba86ea37c8364bfceb5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_bar.py",
+              "sha": "b50034d1dcf3604d49f37dc49a293442f0e59e16",
+              "size": 1278,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_input.py",
+              "sha": "236fec198204315f3d9ca2d48a7f042e5427660f",
+              "size": 3605,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_prepare.py",
+              "sha": "a513d41ccd9b2525c5a5cdc7b4e6654c991168ad",
+              "size": 3094,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

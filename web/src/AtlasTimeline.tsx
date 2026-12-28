@@ -138,7 +138,7 @@ function PrismSite({
   const steps = proof[revision]!;
   const find = (phase: Step["phase"]) => steps.find((s) => s.phase === phase);
   const step =
-    proof.kind === "closed-call"
+    proof.kind === "closed-call" || proof.kind === "guard-dominance"
       ? (find("guard") ?? find("argument") ?? find("bypass"))
       : proof.kind === "script"
         ? find("binding")

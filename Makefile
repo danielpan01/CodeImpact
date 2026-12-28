@@ -495,7 +495,7 @@ benchmark-impact:
 profile-impact:
 	@.venv/bin/python -m scripts.profile_impact
 check-fast: check-static
-	.venv/bin/pytest --no-cov tests/test_http_*.py tests/test_impact_*.py tests/test_scope_*.py tests/test_package_*.py tests/test_batch_*.py tests/test_helper_*.py tests/test_argument_*.py tests/test_receiver_*.py tests/test_semantic_*.py tests/test_lifecycle_*.py tests/test_safe*.py tests/test_atlas_*.py tests/test_horizon_*.py tests/test_prism_*.py tests/test_revision_evidence.py tests/test_transfer_replay.py
+	.venv/bin/pytest --no-cov tests/test_http_*.py tests/test_impact_*.py tests/test_scope_*.py tests/test_package_*.py tests/test_batch_*.py tests/test_helper_*.py tests/test_argument_*.py tests/test_receiver_*.py tests/test_semantic_*.py tests/test_lifecycle_*.py tests/test_safe*.py tests/test_atlas_*.py tests/test_horizon_*.py tests/test_prism_*.py tests/test_meridian_*.py tests/test_revision_evidence.py tests/test_transfer_replay.py
 	$(MAKE) evaluate evaluate-fixed-budget
 
 .PHONY: evaluate-module-scope compare-scope explain-scope benchmark-scope profile-scope
@@ -743,3 +743,52 @@ inventory-prism: reports/prism-v1.json
 verify-prism:
 	$(MAKE) test-prism verify-prism-source verify-prism-safety review-prism evaluate-prism audit-prism
 	$(MAKE) verify-prism-resources verify-prism-comparisons verify-prism-determinism
+
+# Meridian v1 consumes a hash-verified, immutable Prism materialization. In CI
+# only this artifact crosses jobs. Rebuild the earlier ladder if it is absent.
+.PHONY: meridian-input test-meridian review-meridian verify-meridian-safety verify-meridian-source
+.PHONY: evaluate-meridian-development evaluate-meridian verify-meridian-first audit-meridian
+.PHONY: verify-meridian-determinism verify-meridian-comparisons verify-meridian-resources
+.PHONY: profile-meridian benchmark-meridian export-meridian-comparison inventory-meridian
+.PHONY: compare-meridian explain-meridian verify-meridian
+meridian-input:
+	@test -f reports/prism-v1.json || $(MAKE) reports/prism-v1.json >&2
+test-meridian:
+	@.venv/bin/pytest --no-cov tests/test_meridian_*.py
+verify-meridian-source:
+	@.venv/bin/python -m scripts.meridian_screen
+	@.venv/bin/python -m scripts.verify_meridian --historical
+verify-meridian-safety:
+	@.venv/bin/python -m scripts.check_meridian
+review-meridian:
+	@.venv/bin/python -m scripts.review_meridian
+evaluate-meridian-development: meridian-input
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_meridian --development
+evaluate-meridian: meridian-input
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_meridian
+reports/meridian-v1/report.json: | meridian-input
+	@$(MAKE) evaluate-meridian >&2
+verify-meridian-first:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_meridian --fresh
+audit-meridian: reports/meridian-v1/report.json
+	@.venv/bin/python -m scripts.verify_meridian
+verify-meridian-determinism: meridian-input
+	@.venv/bin/python -m scripts.evaluate_meridian --determinism --workers "$${MERIDIAN_WORKERS:-2}"
+profile-meridian: meridian-input
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.profile_meridian
+benchmark-meridian:
+	@mkdir -p reports/meridian-v1
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_meridian "$${OUTPUT:-reports/meridian-v1/local-trial.json}"
+verify-meridian-resources:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_meridian --verify datasets/meridian-v1/resources.json
+verify-meridian-comparisons: reports/meridian-v1/report.json
+	@.venv/bin/python -m scripts.export_meridian_comparison --verify
+export-meridian-comparison: reports/meridian-v1/report.json
+	@.venv/bin/python -m scripts.export_meridian_comparison
+compare-meridian explain-meridian: reports/meridian-v1/report.json
+	@.venv/bin/python -m scripts.compare_meridian
+inventory-meridian: reports/meridian-v1/report.json
+	@.venv/bin/python -m scripts.compare_meridian --inventory
+verify-meridian:
+	$(MAKE) test-meridian verify-meridian-source verify-meridian-safety review-meridian evaluate-meridian
+	$(MAKE) audit-meridian verify-meridian-resources verify-meridian-comparisons verify-meridian-determinism

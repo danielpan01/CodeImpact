@@ -1,13 +1,13 @@
 # Build plan and portfolio strategy
 
-## Active roadmap — updated December 27, 2026
+## Active roadmap — updated December 28, 2026
 
 **Recommendation accuracy is the current priority.** Milestones 1–6 match their
 implemented technical scope, including local deployment preparation. Live hosting
 and the developer usability pilot remain owner-deferred. The v4 source-label pilot
 self-review is complete. The owner chose to skip the independent human-review pilot.
 
-Start with [the Prism decision and next three milestones](#next-decisions-after-prism).
+Start with [the Meridian decision](#next-decisions-after-meridian).
 Historical priorities below are preserved to explain the order of experiments.
 
 ### Accuracy milestones in order
@@ -606,6 +606,51 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     points of median headroom on Riprova. Reject the evidence-tier sort and
     keep all candidate behavior offline. The new [review UI](DASHBOARD_REVIEW.md)
     can be used independently of experimental inference.
+
+### Next decisions after Meridian
+
+**88 · Ownership and call reach.** The [successor](../datasets/meridian-v1/README.md)
+rechecks all five Prism counterexamples in both revisions and retains the
+earlier vetoes. It traces package exports, local decorator application,
+argument binding and first use into the edited operation. On the earlier
+28 projects, 11 newly reached definitions in two formerly empty queues
+require explicit installation or socket assumptions. There were no new
+source-only recoveries on that panel.
+
+**89 · Guarded exclusions and cost.** Three resolved calls in two unrelated
+development projects bypass the edited branch. Unchanged precision moved
+from 63.81% to 69.03% and recall from 57.76% to 67.24% in the combined arm.
+This remains 15 affected picks short of 93. At 93 affected picks, reaching
+80% precision would require 23 or fewer extras, against the 35 remaining.
+The [cost study](../datasets/meridian-v1/PERFORMANCE.md) separates
+request-local reuse from independent verification. Riprova passed at
++18.24%. Python-aioretry exceeded the 25% ceiling by 0.792 ms. Keep
+the current thresholds and measure the initialization cost in a fresh
+worker before extending client reuse.
+
+**90 · Prospective transfer.** All 36 orders tied on [24 new
+projects](../datasets/meridian-v1/FRESH.md). Unchanged results were
+28 TP, 47 FP, 39 FN, 112 TN and two uncertain picks. No strict gain,
+no replicated benefit and nine empty queues. Keep selection offline.
+
+Recommended sequence for the next cycle, subject to owner review
+
+1. **Make edit admission measurable.** Preserve the first result. Count
+   supported changes before scoring a caller. All 39 misses fell outside
+   the new terminal grammar. Begin with instance construction and selected
+   methods, which account for 24 misses across five projects. First
+   address the [post-freeze TestCase collision](../datasets/meridian-v1/REVIEW.md)
+   in both proof passes. Show where receiver setup, field identity or earlier failure
+   prevents reaching a method-body operation across independent projects.
+2. **Separate imports from execution.** Of the 47 fresh extras, 40 have
+   conservative evidence. Prove initialization and collection disjointness
+   before trying to remove any one of them. Keep the cached path, companion,
+   descriptor, instance and script controls, plus independent paths.
+3. **Test transfer before expanding scope.** Treat all 561 observations as
+   development material, including the unscorable layout. Preserve the
+   earlier reference ladder and protection and resource limits. Use another
+   predeclared, independently labeled panel. A higher development score or
+   a faster diagnostic alone cannot justify activation.
 
 ### Next decisions after Prism
 

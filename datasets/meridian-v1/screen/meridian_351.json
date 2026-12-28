@@ -1,0 +1,462 @@
+{
+  "change_url": "https://github.com/lifeomic/logging-py/commit/1a2ea4f0ec5590ea003a499376a93d68359b409d",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/event_test.py::EventTest.test_event",
+        "tests/logger_test.py::LoggerTest.test_dict",
+        "tests/logger_test.py::LoggerTest.test_error",
+        "tests/logger_test.py::LoggerTest.test_error_context",
+        "tests/logger_test.py::LoggerTest.test_exception",
+        "tests/logger_test.py::LoggerTest.test_extra",
+        "tests/logger_test.py::LoggerTest.test_info",
+        "tests/logger_test.py::LoggerTest.test_info_with_args",
+        "tests/logger_test.py::LoggerTest.test_info_with_no_args",
+        "tests/logger_test.py::LoggerTest.test_json_logger_exception_includes_error",
+        "tests/logger_test.py::LoggerTest.test_json_logger_will_log_additional_context_using_child",
+        "tests/logger_test.py::LoggerTest.test_normal_context",
+        "tests/logger_test.py::LoggerTest.test_warn"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 13,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/event_test.py::EventTest.test_event",
+        "tests/logger_test.py::LoggerTest.test_dict",
+        "tests/logger_test.py::LoggerTest.test_error",
+        "tests/logger_test.py::LoggerTest.test_error_context",
+        "tests/logger_test.py::LoggerTest.test_exception",
+        "tests/logger_test.py::LoggerTest.test_extra",
+        "tests/logger_test.py::LoggerTest.test_info",
+        "tests/logger_test.py::LoggerTest.test_info_with_args",
+        "tests/logger_test.py::LoggerTest.test_info_with_no_args",
+        "tests/logger_test.py::LoggerTest.test_json_logger_exception_includes_error",
+        "tests/logger_test.py::LoggerTest.test_json_logger_will_log_additional_context_using_child",
+        "tests/logger_test.py::LoggerTest.test_non_json_serializable_value_with_failing_model_dump",
+        "tests/logger_test.py::LoggerTest.test_non_json_serializable_value_with_working_model_dump",
+        "tests/logger_test.py::LoggerTest.test_non_json_serializable_value_without_model_dump",
+        "tests/logger_test.py::LoggerTest.test_normal_context",
+        "tests/logger_test.py::LoggerTest.test_warn"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 16,
+      "unparseable_files": []
+    }
+  },
+  "id": "meridian_351",
+  "inputs": {
+    "base": {
+      "files": {
+        "lifeomic_logging/__init__.py": "import logging\nfrom lifeomic_logging.logger import scoped_logger, get_request_context\n\nlogging.getLogger(\"aws_xray_sdk\").setLevel(logging.CRITICAL)\nlogging.getLogger(\"aws_xray_sdk.core.models.entity\").setLevel(logging.ERROR)\n\n__all__ = [\"scoped_logger\", \"get_request_context\"]\n",
+        "lifeomic_logging/logger.py": "import socket\nimport os\nfrom datetime import datetime\nimport threading\nimport uuid\nfrom collections import OrderedDict\nfrom logging import Formatter, Filter, StreamHandler, getLogger, INFO, Logger\nfrom json import dumps\nfrom contextlib import contextmanager\nfrom typing import Generator, Optional\n\nthread_local_storage = threading.local()\n\n_RESERVED_ATTRS = (\n    \"args\",\n    \"asctime\",\n    \"created\",\n    \"exc_info\",\n    \"exc_text\",\n    \"filename\",\n    \"funcName\",\n    \"levelname\",\n    \"levelno\",\n    \"lineno\",\n    \"module\",\n    \"msecs\",\n    \"message\",\n    \"msg\",\n    \"name\",\n    \"pathname\",\n    \"process\",\n    \"processName\",\n    \"relativeCreated\",\n    \"stack_info\",\n    \"thread\",\n    \"threadName\",\n)\n\n\nclass JsonLogger(Logger):\n    \"\"\"\n    A logger that logs in JSON format. Supports creating child loggers with\n    expanded context, similar to the NodeJS Bunyan logger.\n    \"\"\"\n\n    def __init__(\n        self,\n        name: str,\n        context: Optional[dict] = None,\n        level: int = INFO,\n    ):\n        super().__init__(name, level)\n        self.context = context if context is not None else {}\n        handler = StreamHandler()\n        handler.setFormatter(_JSONFormatter())\n        self.addHandler(handler)\n\n    def child(self, additional_context: dict):\n        child_context = {**self.context, **additional_context}\n        child_logger = self.__class__(\n            name=self.name, level=self.level, context=child_context\n        )\n        return child_logger\n\n    def _log(self, level, msg, args, exc_info=None, extra=None, stack_info=False):\n        if extra is None:\n            extra = {}\n        extra.update(self.context)\n        super()._log(level, msg, args, exc_info, extra, stack_info)\n\n\n@contextmanager\ndef scoped_logger(\n    logname: str,\n    normal_context: Optional[dict] = None,\n    error_context: Optional[dict] = None,\n    stream=None,\n    level: int = INFO,\n) -> Generator[Logger, None, None]:\n    \"\"\"Creates a scopped logger\n\n    Parameters\n    ----------\n    logname : str\n        The name of the logger\n    normal_context : dict, optional\n        Dict of values to add to the logger, by default None\n    error_context : dict, optional\n        Dict of values to add to the logger when an error occurs,\n        by default None\n    stream : Stream, optional\n        A stream to send the log events to, by default None\n    level : int, optional\n        The logging level, by default INFO\n\n    Returns\n    -------\n    logging.Logger\n        The scoped logger\n    \"\"\"\n\n    try:\n        _LoggingContextFilter.push_context(\n            normal_context, _LoggingContextFilter.tls_normal_context_field_name\n        )\n        _LoggingContextFilter.push_context(\n            error_context, _LoggingContextFilter.tls_error_context_field_name\n        )\n\n        yield _logger(logname, StreamHandler(stream), level)\n    finally:\n        _LoggingContextFilter.pop_context(\n            _LoggingContextFilter.tls_normal_context_field_name\n        )\n        _LoggingContextFilter.pop_context(\n            _LoggingContextFilter.tls_error_context_field_name\n        )\n\n\ndef get_request_context(lambda_context: dict) -> Optional[dict]:\n    \"\"\"Helper method to retrieve our most pertinent header information.\n        These are stored from the passed in lambda_context\n        object. Please see\n        https://docs.aws.amazon.com/lambda/latest/dg/python-logging.html\n        for the structure.\n\n    Parameters\n    ----------\n    lambda_context : dict\n        The lambda context\n\n    Returns\n    -------\n    dict\n        A dict of important properties for the request\n    \"\"\"\n    if not lambda_context:\n        return None\n\n    client_context = getattr(lambda_context, \"client_context\", None)\n    if not client_context:\n        return None\n\n    custom = getattr(client_context, \"custom\", None)\n    if not custom:\n        return None\n\n    request_user = custom.get(\"lifeomic-user\", \"(unknown user)\")\n    request_account = custom.get(\"lifeomic-account\", \"(unknown account)\")\n    request_correlation_id = custom.get(\"lifeomic-correlation-id\", str(uuid.uuid4()))\n    request_id = custom.get(\"lifeomic-request-id\", request_correlation_id)\n\n    return {\n        \"account\": request_account,\n        \"correlationId\": request_correlation_id,\n        \"requestId\": request_id,\n        \"user\": request_user,\n    }\n\n\ndef _logger(name: str, handler, level: int = INFO) -> Logger:\n    log = getLogger(name)\n\n    if not log.handlers:\n        textformatter = _JSONFormatter()\n        handler.setFormatter(textformatter)\n        log.addHandler(handler)\n\n    if not log.filters:\n        log.addFilter(_LoggingContextFilter())\n\n    log.setLevel(level)\n    log.propagate = False\n\n    return log\n\n\nclass _LoggingContextFilter(Filter):\n    logger_context_field_name = \"context\"\n    tls_normal_context_field_name = \"normal_request_context\"\n    tls_error_context_field_name = \"error_request_context\"\n\n    def __init__(self):\n        super(_LoggingContextFilter, self).__init__()\n\n    def filter(self, record):\n        normal_request_context = _LoggingContextFilter.merge_context(\n            self.tls_normal_context_field_name\n        )\n        error_request_context = _LoggingContextFilter.merge_context(\n            self.tls_error_context_field_name\n        )\n\n        log_context = normal_request_context.copy()\n        if record.levelname != \"INFO\":\n            log_context.update(error_request_context)\n\n        [log_context.pop(key, None) for key in _RESERVED_ATTRS]\n        record.__dict__.update(log_context)\n\n        return True\n\n    @staticmethod\n    def push_context(context, context_name):\n        existing_context = getattr(thread_local_storage, context_name, [])\n        existing_context.append(context if context else {})\n        setattr(thread_local_storage, context_name, existing_context)\n\n    @staticmethod\n    def merge_context(context_name):\n        contexts = getattr(thread_local_storage, context_name, None)\n        if contexts is None:\n            return {}\n        merged_context = {}\n        for context in contexts:\n            merged_context.update(context)\n        return merged_context\n\n    @staticmethod\n    def pop_context(context_name):\n        existing_context = getattr(thread_local_storage, context_name, [])\n        if len(existing_context) > 0:\n            existing_context.pop()\n\n\nclass _JSONFormatter(Formatter):\n    def _getjsondata(self, record):\n        fields = []\n        fields.append((\"name\", record.name))\n        if isinstance(record.msg, dict):\n            for key, value in record.msg.items():\n                fields.append((key, value))\n        else:\n            msg = str(record.msg)\n            if len(record.args) > 0:\n                msg = msg % record.args\n            fields.append((\"msg\", msg))\n\n        fields.append((\"severity\", record.levelname))\n        # Python logging levels are 10 less than what Bunyan uses\n        fields.append((\"level\", record.levelno + 10))\n        fields.append((\"time\", datetime.utcnow().isoformat()))\n\n        if record.exc_info:\n            fields.append(\n                (\n                    \"err\",\n                    {\n                        \"message\": self.formatException(record.exc_info),\n                        \"stack\": self.formatStack(record.stack_info)\n                        if record.stack_info\n                        else None,\n                    },\n                )\n            )\n\n        fields.append((\"hostname\", socket.gethostname()))\n        fields.append((\"pid\", os.getpid()))\n\n        for key, value in record.__dict__.items():\n            if key not in _RESERVED_ATTRS and not (\n                hasattr(key, \"startswith\") and key.startswith(\"_\")\n            ):\n                fields.append((key, value))\n\n        return OrderedDict(fields)\n\n    def format(self, record):\n        jsondata = self._getjsondata(record)\n        formattedjson = dumps(jsondata)\n        return formattedjson\n",
+        "lifeomic_logging/version.py": "__version__ = \"0.4.0\"\n",
+        "setup.py": "#!/usr/bin/env python\n\nimport os\n\nfrom setuptools import setup, find_packages\n\n_README_FILE = \"./README.md\"\n\nwith open(_README_FILE, \"r\") as file:\n    long_description = file.read()\n\npjoin = os.path.join\nhere = os.path.abspath(os.path.dirname(__file__))\nversion_ns = {}\nwith open(pjoin(here, \"lifeomic_logging\", \"version.py\")) as f:\n    exec(f.read(), {}, version_ns)\n\nsetup(\n    name=\"lifeomic_logging\",\n    version=version_ns[\"__version__\"],\n    description=\"LifeOmic Python Logging Library.\",\n    long_description=long_description,\n    long_description_content_type=\"text/markdown\",\n    url=\"https://github.com/lifeomic/logging-py\",\n    license=\"MIT\",\n    author=\"LifeOmic Development\",\n    author_email=\"development@lifeomic.com\",\n    packages=find_packages(exclude=(\"tests\",)),\n    include_package_data=True,\n    classifiers=[\n        \"Development Status :: 3 - Alpha\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Intended Audience :: Developers\",\n        \"Intended Audience :: Healthcare Industry\",\n        \"Natural Language :: English\",\n        \"Programming Language :: Python\",\n        \"Programming Language :: Python :: 3\",\n        \"Programming Language :: Python :: 3.6\",\n        \"Topic :: Utilities\",\n    ],\n)\n",
+        "tests/event_test.py": "import unittest\nfrom lifeomic_logging import get_request_context\n\n\nclass Context:\n    def __init__(self, client_context):\n        self.client_context = self.ClientContext(client_context)\n\n    class ClientContext:\n        def __init__(self, custom):\n            self.custom = custom\n\n\nclass EventTest(unittest.TestCase):\n\n    def test_event(self):\n        context = get_request_context(None)\n        self.assertIsNone(context)\n\n        context = get_request_context(Context({}))\n        self.assertIsNone(context)\n\n        context = get_request_context(Context({\n            \"lifeomic-user\": \"user\",\n            \"lifeomic-account\": \"acc\",\n            \"lifeomic-correlation-id\": \"1234\",\n            \"lifeomic-request-id\": \"5678\"\n        }))\n        self.assertDictEqual(context, {\n            \"account\": \"acc\",\n            \"correlationId\": \"1234\",\n            \"requestId\": \"5678\",\n            \"user\": \"user\"\n        })\n",
+        "tests/logger_test.py": "import unittest\nimport unittest.mock\nimport sys\nimport io\nfrom datetime import datetime\nimport json\nfrom lifeomic_logging import scoped_logger\nfrom lifeomic_logging.logger import JsonLogger\n\n\nclass LoggerTest(unittest.TestCase):\n    def setUp(self):\n        stderr_patcher = unittest.mock.patch(\"sys.stderr\", new_callable=io.StringIO)\n        self.addCleanup(stderr_patcher.stop)\n        self.mock_stderr = stderr_patcher.start()\n\n        datetime_patcher = unittest.mock.patch(\"lifeomic_logging.logger.datetime\")\n        self.addCleanup(datetime_patcher.stop)\n        self.mock_dt = datetime_patcher.start()\n        self.mock_dt.utcnow.return_value = datetime(1901, 12, 21)\n\n        socket_patcher = unittest.mock.patch(\"lifeomic_logging.logger.socket\")\n        self.addCleanup(socket_patcher.stop)\n        self.mock_socket = socket_patcher.start()\n        self.mock_socket.gethostname.return_value = \"hostname\"\n\n        os_patcher = unittest.mock.patch(\"lifeomic_logging.logger.os\")\n        self.addCleanup(os_patcher.stop)\n        self.os_patcher = os_patcher.start()\n        self.os_patcher.getpid.return_value = 1\n\n        self.maxDiff = 1500\n\n    def test_info(self):\n        with scoped_logger(\"test_info\", stream=sys.stderr) as logger:\n            logger.info(\"message\")\n\n        parsed = json.loads(self.mock_stderr.getvalue())\n        self.assertDictEqual(\n            parsed,\n            {\n                \"hostname\": \"hostname\",\n                \"level\": 30,\n                \"msg\": \"message\",\n                \"name\": \"test_info\",\n                \"pid\": 1,\n                \"severity\": \"INFO\",\n                \"time\": \"1901-12-21T00:00:00\",\n            },\n        )\n\n    def test_warn(self):\n        with scoped_logger(\"test_warning\", stream=sys.stderr) as logger:\n            logger.warning(\"message\")\n\n        parsed = json.loads(self.mock_stderr.getvalue())\n        self.assertDictEqual(\n            parsed,\n            {\n                \"hostname\": \"hostname\",\n                \"level\": 40,\n                \"msg\": \"message\",\n                \"name\": \"test_warning\",\n                \"pid\": 1,\n                \"severity\": \"WARNING\",\n                \"time\": \"1901-12-21T00:00:00\",\n            },\n        )\n\n    def test_error(self):\n        with scoped_logger(\"test_error\", stream=sys.stderr) as logger:\n            logger.error(\"message\")\n\n        parsed = json.loads(self.mock_stderr.getvalue())\n        self.assertDictEqual(\n            parsed,\n            {\n                \"hostname\": \"hostname\",\n                \"level\": 50,\n                \"msg\": \"message\",\n                \"name\": \"test_error\",\n                \"pid\": 1,\n                \"severity\": \"ERROR\",\n                \"time\": \"1901-12-21T00:00:00\",\n            },\n        )\n\n    def test_exception(self):\n        with scoped_logger(\"test_exception\", stream=sys.stderr) as logger:\n            try:\n                raise TypeError(\"error message\")\n            except Exception as e:\n                logger.exception(\"Unknown Error\")\n\n        parsed = json.loads(self.mock_stderr.getvalue())\n        self.assertEquals(parsed.get(\"severity\"), \"ERROR\")\n        self.assertEquals(parsed.get(\"msg\"), \"Unknown Error\")\n        self.assertIsNotNone(parsed.get(\"err\").get(\"message\"))\n\n    def test_extra(self):\n        with scoped_logger(\"test_extra\", stream=sys.stderr) as logger:\n            logger.info(\"message\", extra={\"bar\": \"baz\"})\n\n        parsed = json.loads(self.mock_stderr.getvalue())\n        self.assertDictEqual(\n            parsed,\n            {\n                \"hostname\": \"hostname\",\n                \"level\": 30,\n                \"msg\": \"message\",\n                \"name\": \"test_extra\",\n                \"pid\": 1,\n                \"severity\": \"INFO\",\n                \"time\": \"1901-12-21T00:00:00\",\n                \"bar\": \"baz\",\n            },\n        )\n\n    def test_dict(self):\n        with scoped_logger(\"test_dict\", stream=sys.stderr) as logger:\n            logger.info({\"bar\": \"baz\"})\n\n        parsed = json.loads(self.mock_stderr.getvalue())\n        self.assertDictEqual(\n            parsed,\n            {\n                \"hostname\": \"hostname\",\n                \"level\": 30,\n                \"name\": \"test_dict\",\n                \"pid\": 1,\n                \"severity\": \"INFO\",\n                \"time\": \"1901-12-21T00:00:00\",\n                \"bar\": \"baz\",\n            },\n        )\n\n    def test_normal_context(self):\n        with scoped_logger(\n            \"test_normal_context\",\n            normal_context={\"account\": \"foo\"},\n            error_context={\"error\": True},\n            stream=sys.stderr,\n        ) as logger:\n            logger.info(\"message\")\n\n        parsed = json.loads(self.mock_stderr.getvalue())\n        self.assertDictEqual(\n            parsed,\n            {\n                \"hostname\": \"hostname\",\n                \"level\": 30,\n                \"msg\": \"message\",\n                \"name\": \"test_normal_context\",\n                \"pid\": 1,\n                \"severity\": \"INFO\",\n                \"time\": \"1901-12-21T00:00:00\",\n                \"account\": \"foo\",\n            },\n        )\n\n    def test_error_context(self):\n        with scoped_logger(\n            \"test_error_context\",\n            normal_context={\"account\": \"foo\"},\n            error_context={\"error\": True},\n            stream=sys.stderr,\n        ) as logger:\n            logger.error(\"message\")\n\n        parsed = json.loads(self.mock_stderr.getvalue())\n        self.assertDictEqual(\n            parsed,\n            {\n                \"hostname\": \"hostname\",\n                \"level\": 50,\n                \"msg\": \"message\",\n                \"name\": \"test_error_context\",\n                \"pid\": 1,\n                \"severity\": \"ERROR\",\n                \"time\": \"1901-12-21T00:00:00\",\n                \"account\": \"foo\",\n                \"error\": True,\n            },\n        )\n\n    def test_info_with_args(self):\n        with scoped_logger(\"test_info_with_args\", stream=sys.stderr) as logger:\n            logger.info(\"message %s %d\", \"foo\", 1)\n\n        parsed = json.loads(self.mock_stderr.getvalue())\n        self.assertDictEqual(\n            parsed,\n            {\n                \"hostname\": \"hostname\",\n                \"level\": 30,\n                \"msg\": \"message foo 1\",\n                \"name\": \"test_info_with_args\",\n                \"pid\": 1,\n                \"severity\": \"INFO\",\n                \"time\": \"1901-12-21T00:00:00\",\n            },\n        )\n\n    def test_info_with_no_args(self):\n        with scoped_logger(\"test_info_with_no_args\", stream=sys.stderr) as logger:\n            # Since no string format arguments are provided, the logger should treat\n            # `%s` and `%d` as literal values, not string placeholders.\n            logger.info(\"message %s %d\")\n\n        parsed = json.loads(self.mock_stderr.getvalue())\n        self.assertDictEqual(\n            parsed,\n            {\n                \"hostname\": \"hostname\",\n                \"level\": 30,\n                \"msg\": \"message %s %d\",\n                \"name\": \"test_info_with_no_args\",\n                \"pid\": 1,\n                \"severity\": \"INFO\",\n                \"time\": \"1901-12-21T00:00:00\",\n            },\n        )\n\n    def test_json_logger_will_log_additional_context_using_child(self):\n        logger = JsonLogger(\"test-logger\", {\"parentContext\": True})\n        child_logger = logger.child({\"childContext\": True})\n        child_logger.info(\"message\")\n        parsed = json.loads(self.mock_stderr.getvalue())\n        self.assertDictEqual(\n            parsed,\n            {\n                \"hostname\": \"hostname\",\n                \"level\": 30,\n                \"msg\": \"message\",\n                \"name\": \"test-logger\",\n                \"pid\": 1,\n                \"severity\": \"INFO\",\n                \"time\": \"1901-12-21T00:00:00\",\n                \"parentContext\": True,\n                \"childContext\": True,\n            },\n        )\n\n    def test_json_logger_exception_includes_error(self):\n        logger = JsonLogger(\"test-logger\", {\"parentContext\": True})\n        try:\n            raise TypeError(\"error message\")\n        except Exception:\n            logger.exception(\"Unknown Error\")\n\n        parsed = json.loads(self.mock_stderr.getvalue())\n        self.assertEquals(parsed[\"severity\"], \"ERROR\")\n        self.assertEquals(parsed[\"msg\"], \"Unknown Error\")\n        self.assertIsNotNone(parsed[\"err\"].get(\"message\"))\n        self.assertEquals(parsed[\"parentContext\"], True)\n"
+      }
+    },
+    "head": {
+      "files": {
+        "lifeomic_logging/__init__.py": "import logging\nfrom lifeomic_logging.logger import scoped_logger, get_request_context\n\nlogging.getLogger(\"aws_xray_sdk\").setLevel(logging.CRITICAL)\nlogging.getLogger(\"aws_xray_sdk.core.models.entity\").setLevel(logging.ERROR)\n\n__all__ = [\"scoped_logger\", \"get_request_context\"]\n",
+        "lifeomic_logging/logger.py": "import socket\nimport os\nfrom datetime import datetime\nimport threading\nimport uuid\nfrom collections import OrderedDict\nfrom logging import Formatter, Filter, StreamHandler, getLogger, INFO, Logger\nfrom json import dumps\nfrom contextlib import contextmanager\nfrom typing import Generator, Optional\n\nthread_local_storage = threading.local()\n\n_RESERVED_ATTRS = (\n    \"args\",\n    \"asctime\",\n    \"created\",\n    \"exc_info\",\n    \"exc_text\",\n    \"filename\",\n    \"funcName\",\n    \"levelname\",\n    \"levelno\",\n    \"lineno\",\n    \"module\",\n    \"msecs\",\n    \"message\",\n    \"msg\",\n    \"name\",\n    \"pathname\",\n    \"process\",\n    \"processName\",\n    \"relativeCreated\",\n    \"stack_info\",\n    \"thread\",\n    \"threadName\",\n)\n\n\nclass JsonLogger(Logger):\n    \"\"\"\n    A logger that logs in JSON format. Supports creating child loggers with\n    expanded context, similar to the NodeJS Bunyan logger.\n    \"\"\"\n\n    def __init__(\n        self,\n        name: str,\n        context: Optional[dict] = None,\n        level: int = INFO,\n    ):\n        super().__init__(name, level)\n        self.context = context if context is not None else {}\n        handler = StreamHandler()\n        handler.setFormatter(_JSONFormatter())\n        self.addHandler(handler)\n\n    def child(self, additional_context: dict):\n        child_context = {**self.context, **additional_context}\n        child_logger = self.__class__(\n            name=self.name, level=self.level, context=child_context\n        )\n        return child_logger\n\n    def _log(self, level, msg, args, exc_info=None, extra=None, stack_info=False):\n        if extra is None:\n            extra = {}\n        extra.update(self.context)\n        super()._log(level, msg, args, exc_info, extra, stack_info)\n\n\n@contextmanager\ndef scoped_logger(\n    logname: str,\n    normal_context: Optional[dict] = None,\n    error_context: Optional[dict] = None,\n    stream=None,\n    level: int = INFO,\n) -> Generator[Logger, None, None]:\n    \"\"\"Creates a scopped logger\n\n    Parameters\n    ----------\n    logname : str\n        The name of the logger\n    normal_context : dict, optional\n        Dict of values to add to the logger, by default None\n    error_context : dict, optional\n        Dict of values to add to the logger when an error occurs,\n        by default None\n    stream : Stream, optional\n        A stream to send the log events to, by default None\n    level : int, optional\n        The logging level, by default INFO\n\n    Returns\n    -------\n    logging.Logger\n        The scoped logger\n    \"\"\"\n\n    try:\n        _LoggingContextFilter.push_context(\n            normal_context, _LoggingContextFilter.tls_normal_context_field_name\n        )\n        _LoggingContextFilter.push_context(\n            error_context, _LoggingContextFilter.tls_error_context_field_name\n        )\n\n        yield _logger(logname, StreamHandler(stream), level)\n    finally:\n        _LoggingContextFilter.pop_context(\n            _LoggingContextFilter.tls_normal_context_field_name\n        )\n        _LoggingContextFilter.pop_context(\n            _LoggingContextFilter.tls_error_context_field_name\n        )\n\n\ndef get_request_context(lambda_context: dict) -> Optional[dict]:\n    \"\"\"Helper method to retrieve our most pertinent header information.\n        These are stored from the passed in lambda_context\n        object. Please see\n        https://docs.aws.amazon.com/lambda/latest/dg/python-logging.html\n        for the structure.\n\n    Parameters\n    ----------\n    lambda_context : dict\n        The lambda context\n\n    Returns\n    -------\n    dict\n        A dict of important properties for the request\n    \"\"\"\n    if not lambda_context:\n        return None\n\n    client_context = getattr(lambda_context, \"client_context\", None)\n    if not client_context:\n        return None\n\n    custom = getattr(client_context, \"custom\", None)\n    if not custom:\n        return None\n\n    request_user = custom.get(\"lifeomic-user\", \"(unknown user)\")\n    request_account = custom.get(\"lifeomic-account\", \"(unknown account)\")\n    request_correlation_id = custom.get(\"lifeomic-correlation-id\", str(uuid.uuid4()))\n    request_id = custom.get(\"lifeomic-request-id\", request_correlation_id)\n\n    return {\n        \"account\": request_account,\n        \"correlationId\": request_correlation_id,\n        \"requestId\": request_id,\n        \"user\": request_user,\n    }\n\n\ndef _logger(name: str, handler, level: int = INFO) -> Logger:\n    log = getLogger(name)\n\n    if not log.handlers:\n        textformatter = _JSONFormatter()\n        handler.setFormatter(textformatter)\n        log.addHandler(handler)\n\n    if not log.filters:\n        log.addFilter(_LoggingContextFilter())\n\n    log.setLevel(level)\n    log.propagate = False\n\n    return log\n\n\nclass _LoggingContextFilter(Filter):\n    logger_context_field_name = \"context\"\n    tls_normal_context_field_name = \"normal_request_context\"\n    tls_error_context_field_name = \"error_request_context\"\n\n    def __init__(self):\n        super(_LoggingContextFilter, self).__init__()\n\n    def filter(self, record):\n        normal_request_context = _LoggingContextFilter.merge_context(\n            self.tls_normal_context_field_name\n        )\n        error_request_context = _LoggingContextFilter.merge_context(\n            self.tls_error_context_field_name\n        )\n\n        log_context = normal_request_context.copy()\n        if record.levelname != \"INFO\":\n            log_context.update(error_request_context)\n\n        [log_context.pop(key, None) for key in _RESERVED_ATTRS]\n        record.__dict__.update(log_context)\n\n        return True\n\n    @staticmethod\n    def push_context(context, context_name):\n        existing_context = getattr(thread_local_storage, context_name, [])\n        existing_context.append(context if context else {})\n        setattr(thread_local_storage, context_name, existing_context)\n\n    @staticmethod\n    def merge_context(context_name):\n        contexts = getattr(thread_local_storage, context_name, None)\n        if contexts is None:\n            return {}\n        merged_context = {}\n        for context in contexts:\n            merged_context.update(context)\n        return merged_context\n\n    @staticmethod\n    def pop_context(context_name):\n        existing_context = getattr(thread_local_storage, context_name, [])\n        if len(existing_context) > 0:\n            existing_context.pop()\n\n\nclass _JSONFormatter(Formatter):\n    def _getjsondata(self, record):\n        fields = []\n        fields.append((\"name\", record.name))\n        if isinstance(record.msg, dict):\n            for key, value in record.msg.items():\n                fields.append((key, value))\n        else:\n            msg = str(record.msg)\n            if len(record.args) > 0:\n                msg = msg % record.args\n            fields.append((\"msg\", msg))\n\n        fields.append((\"severity\", record.levelname))\n        # Python logging levels are 10 less than what Bunyan uses\n        fields.append((\"level\", record.levelno + 10))\n        fields.append((\"time\", datetime.utcnow().isoformat()))\n\n        if record.exc_info:\n            fields.append(\n                (\n                    \"err\",\n                    {\n                        \"message\": self.formatException(record.exc_info),\n                        \"stack\": self.formatStack(record.stack_info)\n                        if record.stack_info\n                        else None,\n                    },\n                )\n            )\n\n        fields.append((\"hostname\", socket.gethostname()))\n        fields.append((\"pid\", os.getpid()))\n\n        for key, value in record.__dict__.items():\n            if key not in _RESERVED_ATTRS and not (\n                hasattr(key, \"startswith\") and key.startswith(\"_\")\n            ):\n                try:\n                    dumps(value)\n                    fields.append((key, value))\n                except Exception:\n                    # Try model_dump if available (e.g., Pydantic v2 models)\n                    model_dump = getattr(value, \"model_dump\", None)\n                    if callable(model_dump):\n                        try:\n                            dumped_value = model_dump()\n                            dumps(dumped_value)\n                            fields.append((key, dumped_value))\n                        except Exception:\n                            fields.append((key, str(value)))\n                    else:\n                        fields.append((key, str(value)))\n\n        return OrderedDict(fields)\n\n    def format(self, record):\n        jsondata = self._getjsondata(record)\n        formattedjson = dumps(jsondata)\n        return formattedjson\n",
+        "lifeomic_logging/version.py": "__version__ = \"0.4.1\"\n",
+        "setup.py": "#!/usr/bin/env python\n\nimport os\n\nfrom setuptools import setup, find_packages\n\n_README_FILE = \"./README.md\"\n\nwith open(_README_FILE, \"r\") as file:\n    long_description = file.read()\n\npjoin = os.path.join\nhere = os.path.abspath(os.path.dirname(__file__))\nversion_ns = {}\nwith open(pjoin(here, \"lifeomic_logging\", \"version.py\")) as f:\n    exec(f.read(), {}, version_ns)\n\nsetup(\n    name=\"lifeomic_logging\",\n    version=version_ns[\"__version__\"],\n    description=\"LifeOmic Python Logging Library.\",\n    long_description=long_description,\n    long_description_content_type=\"text/markdown\",\n    url=\"https://github.com/lifeomic/logging-py\",\n    license=\"MIT\",\n    author=\"LifeOmic Development\",\n    author_email=\"development@lifeomic.com\",\n    packages=find_packages(exclude=(\"tests\",)),\n    include_package_data=True,\n    classifiers=[\n        \"Development Status :: 3 - Alpha\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Intended Audience :: Developers\",\n        \"Intended Audience :: Healthcare Industry\",\n        \"Natural Language :: English\",\n        \"Programming Language :: Python\",\n        \"Programming Language :: Python :: 3\",\n        \"Programming Language :: Python :: 3.6\",\n        \"Topic :: Utilities\",\n    ],\n)\n",
+        "tests/event_test.py": "import unittest\nfrom lifeomic_logging import get_request_context\n\n\nclass Context:\n    def __init__(self, client_context):\n        self.client_context = self.ClientContext(client_context)\n\n    class ClientContext:\n        def __init__(self, custom):\n            self.custom = custom\n\n\nclass EventTest(unittest.TestCase):\n\n    def test_event(self):\n        context = get_request_context(None)\n        self.assertIsNone(context)\n\n        context = get_request_context(Context({}))\n        self.assertIsNone(context)\n\n        context = get_request_context(Context({\n            \"lifeomic-user\": \"user\",\n            \"lifeomic-account\": \"acc\",\n            \"lifeomic-correlation-id\": \"1234\",\n            \"lifeomic-request-id\": \"5678\"\n        }))\n        self.assertDictEqual(context, {\n            \"account\": \"acc\",\n            \"correlationId\": \"1234\",\n            \"requestId\": \"5678\",\n            \"user\": \"user\"\n        })\n",
+        "tests/logger_test.py": "import unittest\nimport unittest.mock\nimport sys\nimport io\nfrom datetime import datetime\nimport json\nfrom lifeomic_logging import scoped_logger\nfrom lifeomic_logging.logger import JsonLogger\n\n\nclass LoggerTest(unittest.TestCase):\n    def setUp(self):\n        stderr_patcher = unittest.mock.patch(\"sys.stderr\", new_callable=io.StringIO)\n        self.addCleanup(stderr_patcher.stop)\n        self.mock_stderr = stderr_patcher.start()\n\n        datetime_patcher = unittest.mock.patch(\"lifeomic_logging.logger.datetime\")\n        self.addCleanup(datetime_patcher.stop)\n        self.mock_dt = datetime_patcher.start()\n        self.mock_dt.utcnow.return_value = datetime(1901, 12, 21)\n\n        socket_patcher = unittest.mock.patch(\"lifeomic_logging.logger.socket\")\n        self.addCleanup(socket_patcher.stop)\n        self.mock_socket = socket_patcher.start()\n        self.mock_socket.gethostname.return_value = \"hostname\"\n\n        os_patcher = unittest.mock.patch(\"lifeomic_logging.logger.os\")\n        self.addCleanup(os_patcher.stop)\n        self.os_patcher = os_patcher.start()\n        self.os_patcher.getpid.return_value = 1\n\n        self.maxDiff = 1500\n\n    def test_info(self):\n        with scoped_logger(\"test_info\", stream=sys.stderr) as logger:\n            logger.info(\"message\")\n\n        parsed = json.loads(self.mock_stderr.getvalue())\n        self.assertDictEqual(\n            parsed,\n            {\n                \"hostname\": \"hostname\",\n                \"level\": 30,\n                \"msg\": \"message\",\n                \"name\": \"test_info\",\n                \"pid\": 1,\n                \"severity\": \"INFO\",\n                \"time\": \"1901-12-21T00:00:00\",\n            },\n        )\n\n    def test_warn(self):\n        with scoped_logger(\"test_warning\", stream=sys.stderr) as logger:\n            logger.warning(\"message\")\n\n        parsed = json.loads(self.mock_stderr.getvalue())\n        self.assertDictEqual(\n            parsed,\n            {\n                \"hostname\": \"hostname\",\n                \"level\": 40,\n                \"msg\": \"message\",\n                \"name\": \"test_warning\",\n                \"pid\": 1,\n                \"severity\": \"WARNING\",\n                \"time\": \"1901-12-21T00:00:00\",\n            },\n        )\n\n    def test_error(self):\n        with scoped_logger(\"test_error\", stream=sys.stderr) as logger:\n            logger.error(\"message\")\n\n        parsed = json.loads(self.mock_stderr.getvalue())\n        self.assertDictEqual(\n            parsed,\n            {\n                \"hostname\": \"hostname\",\n                \"level\": 50,\n                \"msg\": \"message\",\n                \"name\": \"test_error\",\n                \"pid\": 1,\n                \"severity\": \"ERROR\",\n                \"time\": \"1901-12-21T00:00:00\",\n            },\n        )\n\n    def test_exception(self):\n        with scoped_logger(\"test_exception\", stream=sys.stderr) as logger:\n            try:\n                raise TypeError(\"error message\")\n            except Exception as e:\n                logger.exception(\"Unknown Error\")\n\n        parsed = json.loads(self.mock_stderr.getvalue())\n        self.assertEquals(parsed.get(\"severity\"), \"ERROR\")\n        self.assertEquals(parsed.get(\"msg\"), \"Unknown Error\")\n        self.assertIsNotNone(parsed.get(\"err\").get(\"message\"))\n\n    def test_extra(self):\n        with scoped_logger(\"test_extra\", stream=sys.stderr) as logger:\n            logger.info(\"message\", extra={\"bar\": \"baz\"})\n\n        parsed = json.loads(self.mock_stderr.getvalue())\n        self.assertDictEqual(\n            parsed,\n            {\n                \"hostname\": \"hostname\",\n                \"level\": 30,\n                \"msg\": \"message\",\n                \"name\": \"test_extra\",\n                \"pid\": 1,\n                \"severity\": \"INFO\",\n                \"time\": \"1901-12-21T00:00:00\",\n                \"bar\": \"baz\",\n            },\n        )\n\n    def test_dict(self):\n        with scoped_logger(\"test_dict\", stream=sys.stderr) as logger:\n            logger.info({\"bar\": \"baz\"})\n\n        parsed = json.loads(self.mock_stderr.getvalue())\n        self.assertDictEqual(\n            parsed,\n            {\n                \"hostname\": \"hostname\",\n                \"level\": 30,\n                \"name\": \"test_dict\",\n                \"pid\": 1,\n                \"severity\": \"INFO\",\n                \"time\": \"1901-12-21T00:00:00\",\n                \"bar\": \"baz\",\n            },\n        )\n\n    def test_normal_context(self):\n        with scoped_logger(\n            \"test_normal_context\",\n            normal_context={\"account\": \"foo\"},\n            error_context={\"error\": True},\n            stream=sys.stderr,\n        ) as logger:\n            logger.info(\"message\")\n\n        parsed = json.loads(self.mock_stderr.getvalue())\n        self.assertDictEqual(\n            parsed,\n            {\n                \"hostname\": \"hostname\",\n                \"level\": 30,\n                \"msg\": \"message\",\n                \"name\": \"test_normal_context\",\n                \"pid\": 1,\n                \"severity\": \"INFO\",\n                \"time\": \"1901-12-21T00:00:00\",\n                \"account\": \"foo\",\n            },\n        )\n\n    def test_error_context(self):\n        with scoped_logger(\n            \"test_error_context\",\n            normal_context={\"account\": \"foo\"},\n            error_context={\"error\": True},\n            stream=sys.stderr,\n        ) as logger:\n            logger.error(\"message\")\n\n        parsed = json.loads(self.mock_stderr.getvalue())\n        self.assertDictEqual(\n            parsed,\n            {\n                \"hostname\": \"hostname\",\n                \"level\": 50,\n                \"msg\": \"message\",\n                \"name\": \"test_error_context\",\n                \"pid\": 1,\n                \"severity\": \"ERROR\",\n                \"time\": \"1901-12-21T00:00:00\",\n                \"account\": \"foo\",\n                \"error\": True,\n            },\n        )\n\n    def test_info_with_args(self):\n        with scoped_logger(\"test_info_with_args\", stream=sys.stderr) as logger:\n            logger.info(\"message %s %d\", \"foo\", 1)\n\n        parsed = json.loads(self.mock_stderr.getvalue())\n        self.assertDictEqual(\n            parsed,\n            {\n                \"hostname\": \"hostname\",\n                \"level\": 30,\n                \"msg\": \"message foo 1\",\n                \"name\": \"test_info_with_args\",\n                \"pid\": 1,\n                \"severity\": \"INFO\",\n                \"time\": \"1901-12-21T00:00:00\",\n            },\n        )\n\n    def test_info_with_no_args(self):\n        with scoped_logger(\"test_info_with_no_args\", stream=sys.stderr) as logger:\n            # Since no string format arguments are provided, the logger should treat\n            # `%s` and `%d` as literal values, not string placeholders.\n            logger.info(\"message %s %d\")\n\n        parsed = json.loads(self.mock_stderr.getvalue())\n        self.assertDictEqual(\n            parsed,\n            {\n                \"hostname\": \"hostname\",\n                \"level\": 30,\n                \"msg\": \"message %s %d\",\n                \"name\": \"test_info_with_no_args\",\n                \"pid\": 1,\n                \"severity\": \"INFO\",\n                \"time\": \"1901-12-21T00:00:00\",\n            },\n        )\n\n    def test_json_logger_will_log_additional_context_using_child(self):\n        logger = JsonLogger(\"test-logger\", {\"parentContext\": True})\n        child_logger = logger.child({\"childContext\": True})\n        child_logger.info(\"message\")\n        parsed = json.loads(self.mock_stderr.getvalue())\n        self.assertDictEqual(\n            parsed,\n            {\n                \"hostname\": \"hostname\",\n                \"level\": 30,\n                \"msg\": \"message\",\n                \"name\": \"test-logger\",\n                \"pid\": 1,\n                \"severity\": \"INFO\",\n                \"time\": \"1901-12-21T00:00:00\",\n                \"parentContext\": True,\n                \"childContext\": True,\n            },\n        )\n\n    def test_json_logger_exception_includes_error(self):\n        logger = JsonLogger(\"test-logger\", {\"parentContext\": True})\n        try:\n            raise TypeError(\"error message\")\n        except Exception:\n            logger.exception(\"Unknown Error\")\n\n        parsed = json.loads(self.mock_stderr.getvalue())\n        self.assertEquals(parsed[\"severity\"], \"ERROR\")\n        self.assertEquals(parsed[\"msg\"], \"Unknown Error\")\n        self.assertIsNotNone(parsed[\"err\"].get(\"message\"))\n        self.assertEquals(parsed[\"parentContext\"], True)\n\n    def test_non_json_serializable_value_without_model_dump(self):\n        \"\"\"Non-JSON-serializable values without model_dump should fall back to str()\"\"\"\n\n        class NonSerializable:\n            def __str__(self):\n                return \"custom_str_representation\"\n\n        with scoped_logger(\n            \"test_non_serializable\", stream=sys.stderr\n        ) as logger:\n            logger.info(\"message\", extra={\"custom_obj\": NonSerializable()})\n\n        parsed = json.loads(self.mock_stderr.getvalue())\n        self.assertEqual(parsed[\"custom_obj\"], \"custom_str_representation\")\n\n    def test_non_json_serializable_value_with_working_model_dump(self):\n        \"\"\"Non-JSON-serializable values with model_dump should use the dumped value\"\"\"\n\n        class PydanticLikeModel:\n            def __init__(self, data):\n                self.data = data\n\n            def model_dump(self):\n                return {\"dumped_data\": self.data}\n\n            def __str__(self):\n                return \"should_not_use_this\"\n\n        with scoped_logger(\n            \"test_model_dump\", stream=sys.stderr\n        ) as logger:\n            logger.info(\"message\", extra={\"model\": PydanticLikeModel(\"test_value\")})\n\n        parsed = json.loads(self.mock_stderr.getvalue())\n        self.assertEqual(parsed[\"model\"], {\"dumped_data\": \"test_value\"})\n\n    def test_non_json_serializable_value_with_failing_model_dump(self):\n        \"\"\"Non-JSON-serializable values with failing model_dump should fall back to str()\"\"\"\n\n        class BadModelDump:\n            def model_dump(self):\n                # Return something that's not JSON serializable\n                return BadModelDump()\n\n            def __str__(self):\n                return \"fallback_str_representation\"\n\n        with scoped_logger(\n            \"test_failing_model_dump\", stream=sys.stderr\n        ) as logger:\n            logger.info(\"message\", extra={\"bad_model\": BadModelDump()})\n\n        parsed = json.loads(self.mock_stderr.getvalue())\n        self.assertEqual(parsed[\"bad_model\"], \"fallback_str_representation\")\n\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "lifeomic/logging-py",
+  "repository_url": "https://github.com/lifeomic/logging-py",
+  "review_data": {
+    "base": {
+      "requirements-dev.txt": "pre-commit\nblack==24.3.0\nflake8\nnose\ntwine\n"
+    },
+    "head": {
+      "requirements-dev.txt": "pre-commit\nblack==24.3.0\nflake8\nnose\ntwine\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBkMDgyYzliNDA1ZmFkZWI2ZDE3ZTVlZDUwNTk5ODc2YmM2MGUyZTdhCnBhcmVudCA5ZTA4ZjMxNjY1M2M2Nzc4ZmM1M2ZlMjNhM2MxNGVjMDNlZTYxMTZhCnBhcmVudCBmNGIzNzAwYjhiZTdiMTFkYjllMzUyNWVhOTYyN2E0MjQ5ODNkMmI2CmF1dGhvciBFdmFuIFBldGVyc29uIDxlcGV0ZXJzM0B1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3Mjg2NjM3NjQgLTA2MDAKY29tbWl0dGVyIEdpdEh1YiA8bm9yZXBseUBnaXRodWIuY29tPiAxNzI4NjYzNzY0IC0wNjAwCmdwZ3NpZyAtLS0tLUJFR0lOIFBHUCBTSUdOQVRVUkUtLS0tLQogCiB3c0ZjQkFBQkNBQVFCUUpuQ1ZEVUNSQzFhUTd1dTVVaGxBQUFPaHdRQUUxRyt0cnFUVG55YTJPOVR4VHJZVEFtCiBJZ280cnk5QjAxYlpic1lRTnMxSnBYRUhNejVIV3hFdWxhM0JzRmhDQ1JWWHdPazMzdjJXdDh4YjFQZXFTUC80CiBDOW9vbVY5Mk9sRHZpRGpPQVMzcTZqcFREeE1rK2JTM0dlYWgyeEZnUnRCRUZtVE1wY0hzekM1ODN0cC9SaHlVCiBtbzBld3pEZERRSGpPQmxOZndrcUg2MXlmVWF6SThmek9WeldSbGw4Zm9jS1graEdhR1NYak43cnRLZHBQYWV0CiBYRk56bGhyVjFNWjRCOGNzMTRjWHZ5Y3pBVnJFeXZHM29KbHlHelZSNXVJWmVXaXNIZWxXTjY5ZjRWa3YvK282CiA1ZHMzVU4zRUVFd0JTWG9Rb3lPM0hKRUs0NVVteUJ4OUxyRis5SlUwMFdDWnp5bXR5WERLVmFNenFucGwwVXp0CiBrWHZxTG56Z0JqaFA0ZlUxSDRDSVd2cHFWcENUWExlUkJDUUJpWFZkWm5PQVFhRXRJcGZSL1dSaWZMMUZteUdECiBlOXpja05MU0t2YzI2d1hVVDNFTlUyTFp3K3kyM2V5NVJLV3ZPK1R2TTJHU2VjUkZYc3Y3YWZHMFA2L3FEUitiCiBiRTgzQlBTU2lvRTZONFJQVjFwcUhPV3JlU254WDdXSkxESjJWZEM2WkpwNWNwMVRWaEdsRlVnNHlRL0QrR0xiCiBhc094VjJsYkIyNlBYM0dYRzI1UlM5S2VQbHlBaWdHT256MmN0Z3czM1ZJV0lSZmttbGJpemJJL1o2N2tmUVNICiA3MjBNSFQzV0NzcTYxWktnRmNldGRSSXE3c1NOMXhzS2lLSHpnZWFMZTRUakZFbmM0VzJ0dmhLYU1kc25MRks2CiBtZWVQaDRpZkV6VEZUaFBEakQ2aQogPTRCYnMKIC0tLS0tRU5EIFBHUCBTSUdOQVRVUkUtLS0tLQogCgpNZXJnZSBwdWxsIHJlcXVlc3QgIzE3IGZyb20gbGlmZW9taWMvRkxETS0zOTAvanNvbi1jaGlsZC1sb2dnZXIKCkFkZCBKc29uTG9nZ2VyIHdoaWNoIHN1cHBvcnRzIGNoaWxkIGxvZ2dlcnM=",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #17 from lifeomic/FLDM-390/json-child-logger\n\nAdd JsonLogger which supports child loggers",
+          "parents": [
+            {
+              "sha": "9e08f316653c6778fc53fe23a3c14ec03ee6116a"
+            },
+            {
+              "sha": "f4b3700b8be7b11db9e3525ea9627a424983d2b6"
+            }
+          ],
+          "sha": "08f99331317134c6eb004ec392b32169316b4b6d",
+          "tree": {
+            "sha": "d082c9b405fadeb6d17e5ed50599876bc60e2e7a"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "65befbea44577b9eeb0761d3f3aaca7c1b3fc68ccca000d9c0190d5ab2984520",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2020 LifeOmic\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "lifeomic_logging/__init__.py": "304706b15b3b0295e75f7ee25d9e6c8e32d08894a4a17b6c17e52db85a573d1a",
+          "lifeomic_logging/logger.py": "b4c2d7059817fbbd69c59387c52a737d8e1f4220b6516c2484882021e5860c54",
+          "lifeomic_logging/version.py": "e364931a8afff672985ee99f795e6d8b20ff33c55d71d757ec211ec6689b3c19",
+          "setup.py": "22dbbfb0f81472f9af12a0cee830ba6d7b6f53633e53dbb69cbd5fa32b116bc9",
+          "tests/event_test.py": "0b7a5e68094a9ecc82e48a27c17dd4a8fc45e2b4d4864343eb7d830e45309226",
+          "tests/logger_test.py": "eeeb2cc3583da9aeee4e2f714f63e552d34935ff33a3e9042d2571e172254081"
+        },
+        "tree": {
+          "sha": "d082c9b405fadeb6d17e5ed50599876bc60e2e7a",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".flake8",
+              "sha": "e396c4528d733bfe031a41a634890f9e265cd491",
+              "size": 187,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "cf9d0cfa4d70d9696593f73dc80c484aa25effaf",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "dd8f513850b0f6fe9fe6abf45e2a91d32d17f52a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/code-scanning-2022-06-29.yml",
+              "sha": "62b38e0f84c0e74ca93e0fef3e253052d34e15e6",
+              "size": 1902,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/pr-branch-build.yml",
+              "sha": "659233c0486d3939f29bcaa1e850f2c89f97fc6b",
+              "size": 356,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/release.yml",
+              "sha": "33c0f848bcb25234a8f0a381e59cd9851d4881ee",
+              "size": 586,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "e3241d34b959e283fc553eaaede8403d49980980",
+              "size": 1829,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.md",
+              "sha": "1655357c0bc62891b52b178d9904ca96290e7300",
+              "size": 1059,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CODE_OF_CONDUCT.md",
+              "sha": "932bd287a37b064820fa2d253933737ebded3f38",
+              "size": 3339,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "41aa583e8ee1f964c64b794160039d81d6e1a0ae",
+              "size": 1065,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "6aaf0240f5828e3a428950bb380ab4c997e68193",
+              "size": 1187,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "13c84d848af7ea1b74fce238fe2ac1caa23a6cb5",
+              "size": 2242,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "lifeomic_logging",
+              "sha": "2635486366260ea44016935037e7460dbd3b6501",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "lifeomic_logging/__init__.py",
+              "sha": "69e8f622eaaee869ae47a27431a9f61f825fc6bb",
+              "size": 277,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "lifeomic_logging/logger.py",
+              "sha": "cd469bcb268464336ad9cd83828cd1e4a67305b7",
+              "size": 7897,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "lifeomic_logging/version.py",
+              "sha": "6a9beea82f651e38eec7867b4c22c0c4cf6907eb",
+              "size": 22,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements-dev.txt",
+              "sha": "82b0e93ee6b4839e36bee01232ae1a7efdb4ca6b",
+              "size": 43,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "24c91ebb4f0d4464778368c560455e1752b67d23",
+              "size": 1236,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "04713bd016d5ebb3eb46981ece9eea970946a0ce",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/event_test.py",
+              "sha": "c42ef092651d4e9faec40ed2ead5b2e372ae03b7",
+              "size": 917,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/logger_test.py",
+              "sha": "ee8cd0a6324c5c679565cb0546f82fdeb50d8839",
+              "size": 8386,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA1YTFkMGUxNmYzYTZhYWNmZDFlYzA2Y2RmYTE4MTM5MmRkMGQwMGVjCnBhcmVudCAwOGY5OTMzMTMxNzEzNGM2ZWIwMDRlYzM5MmIzMjE2OTMxNmI0YjZkCnBhcmVudCA1YjYyNTdhYmI1YTM1NmZmNjgzZmFjMTZlZTNlMjgwNzMwYmI5MjNiCmF1dGhvciBYYW5kZXIgRHVtYWluZSA8eGFuZGVyQHhkdW1haW5lLmNvbT4gMTc2NDA5MTM1NCAtMDUwMApjb21taXR0ZXIgR2l0SHViIDxub3JlcGx5QGdpdGh1Yi5jb20+IDE3NjQwOTEzNTQgLTA1MDAKZ3Bnc2lnIC0tLS0tQkVHSU4gUEdQIFNJR05BVFVSRS0tLS0tCiAKIHdzRmNCQUFCQ0FBUUJRSnBKZVhhQ1JDMWFRN3V1NVVobEFBQVRPUVFBRHF1OXJhWklVU2lzZ2R4UDlwcWkwUHUKIFJFRFFJRURWMFQyZVpaT3R6Kyt2aVY5Q0tKbUYyclVjM2ZZUGdVUWVieVdJWTA5dHZuT2NBZTFITnJOUXIwWnAKIGMvR2c2dWJhcUwyMDFGdVY4enpKRURBOXU5RkRsc2lLbFUzVEZXNDAwVTBHU2xLR0xic3lwa0xwNFdxdW1OdmQKIFdsQlRYcEMvR3RiU2dZUGJKUGdIN1pEK2I5elVmUVJucUVLWnNCSmVJR2o1dDRBeC92MkNia094d0hjUXAxRXYKIGw1dTVVK0VJWmFEYlgyWmRVVDhTSGVIWUpZR3p6c3ArRU04b2tXWEt5dEFEQzd5SGs0ZUtNS2FSdzRkcGxWU0MKIFNIQXVMUDFWUFlMTW45bTNoL2RybTdkUDEyVDFIYU90M3RDNEltWDFhenJoNGVPZWE0Nm5CQ2RKNzROWmxBNmkKIE9tdmpRMldrdHRiMHhiUUJhakYzcmk1ckFVZnZsSWtIaDU5MlRpZXRGZmpENFVvNlBmajl0YVd1U0xoMkJOSXkKIGZKblcwUlZRWVJyZGhXdXRGN0Y3YXBPM1NTOXVNQ1c4angzYzdZQThRQWlzK28rMnJjYlBJVEplc3N4aXdQS3kKIDBuZVVGVUFZTVk5bU04WEh3RUtWTDduNGNpZ0JZSGh6TDBLZlFnejF2dEhyYUZvYWJwdzlsQm9vVjZpMlZ6T1EKIHBFb2puUkluOUFtZWUxQXBMS2djOXBSR1Y3K0NCbWt3R2FBVEsyemlTWktIVXovUWFnZWViYWhqNHFqYU9GbU0KIDRZN1orQkFMRUpCcEIyTGgxQXZ6b3ROSlF1L0M0cTNqeEE2dzBrZE9sZ1JkOUtiOXl1U3piU1U4REFoS1p3cU8KIENIMzIzb3pNektHYVd3VDN2YjM0CiA9c3l2ZAogLS0tLS1FTkQgUEdQIFNJR05BVFVSRS0tLS0tCiAKCk1lcmdlIHB1bGwgcmVxdWVzdCAjMTggZnJvbSBsaWZlb21pYy9sb2dnZXItZmFsbGJhY2tzLWZvci1ub24tanNvbi1zZXJpYWxpemFibGUKCkZhbGxiYWNrIGluIGxvZ2dpbmcgd2hlbiBwYXNzZWQgb2JqZWN0IGlzIG5vdCBqc29uIHNlcmlhbGl6YWJsZQ==",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #18 from lifeomic/logger-fallbacks-for-non-json-serializable\n\nFallback in logging when passed object is not json serializable",
+          "parents": [
+            {
+              "sha": "08f99331317134c6eb004ec392b32169316b4b6d"
+            },
+            {
+              "sha": "5b6257abb5a356ff683fac16ee3e280730bb923b"
+            }
+          ],
+          "sha": "1a2ea4f0ec5590ea003a499376a93d68359b409d",
+          "tree": {
+            "sha": "5a1d0e16f3a6aacfd1ec06cdfa181392dd0d00ec"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "65befbea44577b9eeb0761d3f3aaca7c1b3fc68ccca000d9c0190d5ab2984520",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2020 LifeOmic\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "lifeomic_logging/__init__.py": "304706b15b3b0295e75f7ee25d9e6c8e32d08894a4a17b6c17e52db85a573d1a",
+          "lifeomic_logging/logger.py": "3d437f1f06828bfebad763605c20810cc4b64cc9b80c6d53119c215d092eaf3b",
+          "lifeomic_logging/version.py": "a4cb53992521b7e5ed6d1ffb0e8cfa6ec42aa2924977cad9f08f33cb61f0c280",
+          "setup.py": "22dbbfb0f81472f9af12a0cee830ba6d7b6f53633e53dbb69cbd5fa32b116bc9",
+          "tests/event_test.py": "0b7a5e68094a9ecc82e48a27c17dd4a8fc45e2b4d4864343eb7d830e45309226",
+          "tests/logger_test.py": "8f629d0661e6d4f8d501155de4ff6e7b1c6acf5536bc665735abb446dcb5a395"
+        },
+        "tree": {
+          "sha": "5a1d0e16f3a6aacfd1ec06cdfa181392dd0d00ec",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".flake8",
+              "sha": "e396c4528d733bfe031a41a634890f9e265cd491",
+              "size": 187,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "eb9a7c5309d5673ce57021f132baa65e5d0c873f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "74c13bad3181b105278245211c3df9a8ea4606b1",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/code-scanning-2022-06-29.yml",
+              "sha": "62b38e0f84c0e74ca93e0fef3e253052d34e15e6",
+              "size": 1902,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/pr-branch-build.yml",
+              "sha": "8605ca294c1370e8da10532093a3cba91d3d6709",
+              "size": 359,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/release.yml",
+              "sha": "33c0f848bcb25234a8f0a381e59cd9851d4881ee",
+              "size": 586,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "e3241d34b959e283fc553eaaede8403d49980980",
+              "size": 1829,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.md",
+              "sha": "1655357c0bc62891b52b178d9904ca96290e7300",
+              "size": 1059,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CODE_OF_CONDUCT.md",
+              "sha": "932bd287a37b064820fa2d253933737ebded3f38",
+              "size": 3339,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "41aa583e8ee1f964c64b794160039d81d6e1a0ae",
+              "size": 1065,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "6aaf0240f5828e3a428950bb380ab4c997e68193",
+              "size": 1187,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "84eb383e7c8faf7904873d498fe7d1913a6b956c",
+              "size": 2308,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "lifeomic_logging",
+              "sha": "f3e422331470184fd442215a6c1dde76a515df77",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "lifeomic_logging/__init__.py",
+              "sha": "69e8f622eaaee869ae47a27431a9f61f825fc6bb",
+              "size": 277,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "lifeomic_logging/logger.py",
+              "sha": "a2306595b0832987585306c796397b85f176fdbf",
+              "size": 8561,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "lifeomic_logging/version.py",
+              "sha": "3d26edf777ed646f93a5251a6de0c443c106c694",
+              "size": 22,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements-dev.txt",
+              "sha": "82b0e93ee6b4839e36bee01232ae1a7efdb4ca6b",
+              "size": 43,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "24c91ebb4f0d4464778368c560455e1752b67d23",
+              "size": 1236,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "9989a19865a5dc279030b0520dd6b01abbddefed",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/event_test.py",
+              "sha": "c42ef092651d4e9faec40ed2ead5b2e372ae03b7",
+              "size": 917,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/logger_test.py",
+              "sha": "8f0eaa109129f7ad37ff1d94814e0114d3e25620",
+              "size": 10444,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

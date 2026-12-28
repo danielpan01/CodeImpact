@@ -4,6 +4,38 @@ Detailed local setup, demo walkthroughs, GitHub PR analysis, and CLI examples.
 
 [Back to the project overview](../README.md)
 
+## Inspect a Meridian decision
+
+Run `make dev` and open [Compare experiments](http://127.0.0.1:5173/?compare).
+The [walkthrough](DASHBOARD_REVIEW.md#meridian-comparisons) needs no
+study build. Choose **Trace socket call** to inspect a conditional recovery
+or **Check default argument** to see a resolved call bypass the edit.
+The examples use earlier development changes. Ordinary analyses keep the
+shipped engine and contain no draft judgments.
+
+For full local reproduction, use the repository root after `make setup`.
+A clean checkout may need time to materialize the earlier offline ladder.
+
+```sh
+make evaluate-meridian
+make audit-meridian
+make review-meridian
+make compare-meridian CASE=prism_145 POOL=unchanged BUDGET=3
+make explain-meridian CASE=prism_277 TEST=tests/test_jsoncli.py::test_set_value
+make compare-meridian CASE=prism_145 BINDINGS=tcp_latency/__init__.py
+make inventory-meridian > reports/meridian-inventory.json
+make export-meridian-comparison CASE=prism_145 OUTPUT=reports/socket-review.json
+```
+
+Choose a new output path on each export. Open that JSON with **Open
+comparison**. The viewer accepts the installed study's source and combined
+arms against the matching Prism variant. Use `CANDIDATE=source` to omit
+conditional paths. The CLI can compare any measured order using
+`REFERENCE` and `CANDIDATE`. Choose `POOL=whole_head` or `POOL=unchanged`
+and `BUDGET=1`, `3`, `5`, `10` or `all`. The CLI retains out-of-pool
+definitions with an explicit status so their exclusion is inspectable.
+A search stop identifies missing proof, never a permission to skip.
+
 ## Follow a Prism proof
 
 With `make dev` running, open [Compare experiments](http://127.0.0.1:5173/?compare).

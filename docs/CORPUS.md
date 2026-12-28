@@ -11,6 +11,32 @@ are inspectable in `corpus/cases/*.json`. No fixture source or fixture test is
 executed, imported, installed, or checked out. JSON is parsed into bounded snapshot
 models, and Python is read only through `ast.parse`.
 
+## Meridian panel and historical coverage
+
+[Meridian](../datasets/meridian-v1/README.md) treats all 537 earlier
+observations as development material. One input, `horizon_082`, has
+competing canonical module owners. It retains 12 labels outside the
+536 scored changes. The [miss inventory](../datasets/meridian-v1/misses.json)
+and [extra and uncertainty inventory](../datasets/meridian-v1/extras.json)
+cover 49, 38 and seven unchanged Prism definitions respectively.
+
+The [prospective protocol](../datasets/meridian-v1/screen/PROTOCOL.md)
+and [ledger](../datasets/meridian-v1/screen/TRACE.md) account for 400
+ordered project slots. The final panel has 12 general and 12 enriched
+changes, with 258 head definitions including 17 direct edits. The two
+prediction-blind agent drafts agreed on 251 classifications. The [source
+index](../datasets/meridian-v1/FRESH.md) preserves the seven disagreements,
+original primary labels and a separate reconciliation sensitivity.
+Human adjudication is pending. Selection required a reaching test and
+a control, so these rates cannot estimate prevalence in arbitrary PRs.
+
+```sh
+make verify-meridian-source
+.venv/bin/python -m scripts.meridian_screen --blind meridian_271
+.venv/bin/python -m scripts.meridian_screen --human-worksheet
+.venv/bin/python -m scripts.meridian_screen --review meridian_038
+```
+
 ## Prism prospective validation
 
 [Prism v1](../datasets/prism-v1/README.md) treats the entire Horizon
