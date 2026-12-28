@@ -67,6 +67,22 @@ export const historical = {
 };
 export type InheritedScenario = keyof typeof historical;
 export const scenarios = {
+  "http-session-v1":
+    "Assume the HTTP session opens normally and its get method is available. No network response is assumed.",
+  "async-loop-v1":
+    "Assume the new event loop starts and schedules the explicit coroutine. Follow each await to the changed statement.",
+  "pandas-columns-v1":
+    "Assume pandas constructs and sorts the recorded rows, selects the named columns and reports memory usage for the index and columns.",
+  "numpy-range-v1":
+    "Assume NumPy produces the requested sequence of integers before the test builds the rows.",
+  "python-script-v1":
+    "Assume normal unittest setup, an absolute script path, a working temporary directory, successful interpreter launch, imports and parser setup. The build outcome is unknown.",
+  "pytest-param-v1":
+    "Assume pytest supplies the first declared fixture parameter without interference from other plugins.",
+  "project-script-v1":
+    "Assume the installed command matches this revision’s project.scripts entry, with the recorded working directory, imports and argument parser available.",
+  "posix-pipe-v1":
+    "Assume the system creates a POSIX pipe and allows the write descriptor to be inherited.",
   "pytest-installed-v1":
     "CPython 3.11.9, pytest 7.4.4 and pluggy 1.3.0. The only pytest11 entry in the captured metadata must be installed from that revision and active in both isolated sessions. No competing plugins or configuration.",
   "pytest-nested-v1":

@@ -1,0 +1,276 @@
+{
+  "change_url": "https://github.com/Delgan/win32-setctime/commit/e6ac90102533e8ed89ad50276261bf2c0e95e837",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_setctime.py::test_atime_not_modified",
+        "tests/test_setctime.py::test_file_already_opened_exclusive",
+        "tests/test_setctime.py::test_file_already_opened_read",
+        "tests/test_setctime.py::test_file_already_opened_write",
+        "tests/test_setctime.py::test_file_does_not_exist",
+        "tests/test_setctime.py::test_file_unicode",
+        "tests/test_setctime.py::test_fix_file_tunneling",
+        "tests/test_setctime.py::test_forward_slash",
+        "tests/test_setctime.py::test_mtime_not_modified",
+        "tests/test_setctime.py::test_setctime",
+        "tests/test_setctime.py::test_timestamp_exceeds_lower_bound",
+        "tests/test_setctime.py::test_timestamp_exceeds_upper_bound",
+        "tests/test_setctime.py::test_timestamp_far_in_the_future",
+        "tests/test_setctime.py::test_timestamp_lower_bound",
+        "tests/test_setctime.py::test_timestamp_negative",
+        "tests/test_setctime.py::test_timestamp_with_nanoseconds"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 16,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_setctime.py::test_atime_not_modified",
+        "tests/test_setctime.py::test_directory",
+        "tests/test_setctime.py::test_file_already_opened_exclusive",
+        "tests/test_setctime.py::test_file_already_opened_read",
+        "tests/test_setctime.py::test_file_already_opened_write",
+        "tests/test_setctime.py::test_file_does_not_exist",
+        "tests/test_setctime.py::test_file_unicode",
+        "tests/test_setctime.py::test_fix_file_tunneling",
+        "tests/test_setctime.py::test_forward_slash",
+        "tests/test_setctime.py::test_mtime_not_modified",
+        "tests/test_setctime.py::test_setctime",
+        "tests/test_setctime.py::test_timestamp_exceeds_lower_bound",
+        "tests/test_setctime.py::test_timestamp_exceeds_upper_bound",
+        "tests/test_setctime.py::test_timestamp_far_in_the_future",
+        "tests/test_setctime.py::test_timestamp_lower_bound",
+        "tests/test_setctime.py::test_timestamp_negative",
+        "tests/test_setctime.py::test_timestamp_with_nanoseconds"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 17,
+      "unparseable_files": []
+    }
+  },
+  "id": "prism_008",
+  "inputs": {
+    "base": {
+      "files": {
+        "setup.py": "import os\nimport re\n\ntry:\n    from setuptools import setup\nexcept ImportError:\n    from distutils.core import setup\n\nwith open(\"win32_setctime.py\", \"r\") as file:\n    regex_version = r'^__version__\\s*=\\s*[\\'\"]([^\\'\"]*)[\\'\"]'\n    version = re.search(regex_version, file.read(), re.MULTILINE).group(1)\n\nwith open(\"README.md\", \"rb\") as file:\n    readme = file.read().decode(\"utf-8\")\n\nsetup(\n    name=\"win32_setctime\",\n    version=version,\n    py_modules=[\"win32_setctime\"],\n    description=\"A small Python utility to set file creation time on Windows\",\n    long_description=readme,\n    long_description_content_type='text/markdown',\n    author=\"Delgan\",\n    author_email=\"delgan.py@gmail.com\",\n    url=\"https://github.com/Delgan/win32-setctime\",\n    download_url=\"https://github.com/Delgan/win32-setctime/archive/{}.tar.gz\".format(version),\n    keywords=[\"win32\", \"windows\", \"filesystem\", \"filetime\"],\n    license=\"MIT license\",\n    classifiers=[\n        \"Development Status :: 5 - Production/Stable\",\n        \"Topic :: System :: Filesystems\",\n        \"Intended Audience :: Developers\",\n        \"Environment :: Win32 (MS Windows)\",\n        \"Natural Language :: English\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Operating System :: Microsoft\",\n        \"Programming Language :: Python\",\n        \"Programming Language :: Python :: 3\",\n        \"Programming Language :: Python :: 3.5\",\n        \"Programming Language :: Python :: 3.6\",\n        \"Programming Language :: Python :: 3.7\",\n        \"Programming Language :: Python :: 3 :: Only\",\n        \"Programming Language :: Python :: Implementation :: PyPy\",\n        \"Programming Language :: Python :: Implementation :: CPython\",\n    ],\n    extras_require={\n        \"dev\": [\n            \"black>=19.3b0 ; python_version>='3.6'\",\n            \"pytest>=4.6.2\",\n        ]\n    },\n    python_requires=\">=3.5\",\n)\n",
+        "tests/test_setctime.py": "import os\nimport time\n\nimport pytest\n\nfrom win32_setctime import setctime\n\n\ndef getctime(filepath):\n    # Fix for Python 3.5 not supporting pathlib\n    return os.path.getctime(str(filepath))\n\ndef test_setctime(tmp_path):\n    filepath = tmp_path / \"test_setctime.txt\"\n    timestamp = 946681200\n    filepath.touch()\n    setctime(filepath, timestamp)\n    assert getctime(filepath) == timestamp\n\n\ndef test_timestamp_negative(tmp_path):\n    filepath = tmp_path / \"test_timestamp_negative.txt\"\n    timestamp = -5694948000\n    filepath.touch()\n    setctime(filepath, timestamp)\n    assert getctime(filepath) == timestamp\n\n\ndef test_timestamp_with_nanoseconds(tmp_path):\n    filepath = tmp_path / \"test_timestamp_with_nanoseconds.txt\"\n    timestamp = 737206464.123456789\n    filepath.touch()\n    setctime(filepath, timestamp)\n    assert pytest.approx(getctime(filepath), timestamp)\n\n\ndef test_timestamp_lower_bound(tmp_path):\n    filepath = tmp_path / \"test_timestamp_lower_sdfds.dds\"\n    timestamp = -11644473599\n    filepath.touch()\n    setctime(filepath, timestamp)\n    assert getctime(filepath) == timestamp\n\n\ndef test_timestamp_exceeds_lower_bound(tmp_path):\n    filepath = tmp_path / \"test_timestamp_exceeds_lower_bound.txt\"\n    timestamp = -11644473600\n    filepath.touch()\n    with pytest.raises(ValueError):\n        setctime(filepath, timestamp)\n\n\ndef test_timestamp_far_in_the_future(tmp_path):\n    filepath = tmp_path / \"test_timestamp_far_in_the_future.txt\"\n    timestamp = 64675581821\n    filepath.touch()\n    setctime(filepath, timestamp)\n    assert getctime(filepath) == timestamp\n\n\ndef test_timestamp_exceeds_upper_bound(tmp_path):\n    filepath = tmp_path / \"test_timestamp_exceeds_upper_bound.txt\"\n    timestamp = 1833029933770.9551616\n    filepath.touch()\n    with pytest.raises(ValueError):\n        setctime(filepath, timestamp)\n\n\ndef test_file_does_not_exist(tmp_path):\n    filepath = tmp_path / \"test_file_does_not_exist.txt\"\n    timestamp = 123456789\n    with pytest.raises(FileNotFoundError):\n        setctime(filepath, timestamp)\n\n\ndef test_file_already_opened_read(tmp_path):\n    filepath = tmp_path / \"test_file_already_opened_read.txt\"\n    timestamp = 123456789\n    filepath.touch()\n    with open(str(filepath), \"r\"):\n        setctime(filepath, timestamp)\n    assert getctime(filepath) == timestamp\n\n\ndef test_file_already_opened_write(tmp_path):\n    filepath = tmp_path / \"test_file_already_opened_write.txt\"\n    timestamp = 123456789\n    with open(str(filepath), \"w\"):\n        setctime(filepath, timestamp)\n    assert getctime(filepath) == timestamp\n\n\ndef test_file_already_opened_exclusive(tmp_path):\n    filepath = tmp_path / \"test_file_already_opened_write.txt\"\n    timestamp = 123456789\n    with open(str(filepath), \"x\"):\n        setctime(filepath, timestamp)\n    assert getctime(filepath) == timestamp\n\n\ndef test_file_unicode(tmp_path):\n    filepath = tmp_path / \"𤭢.txt\"\n    timestamp = 123456789\n    filepath.touch()\n    setctime(filepath, timestamp)\n    assert getctime(filepath) == timestamp\n\n\ndef test_forward_slash(tmp_path):\n    folder = tmp_path / \"foo\" / \"bar\" / \"baz\"\n    filepath = folder / \"test_forward_slash.txt\"\n    timestamp = 123456789\n    folder.mkdir(exist_ok=True, parents=True)\n    filepath.touch()\n    setctime(str(filepath).replace(r\"\\\\\", \"/\"), timestamp)\n    assert getctime(filepath) == timestamp\n\n\ndef test_mtime_not_modified(tmp_path):\n    filepath = tmp_path / \"test_mtime_not_modified.txt\"\n    filepath.touch()\n    before = os.path.getmtime(str(filepath))\n    time.sleep(0.1)\n    setctime(filepath, 123456789)\n    assert os.path.getmtime(str(filepath)) == before\n\n\ndef test_atime_not_modified(tmp_path):\n    filepath = tmp_path / \"test_atime_not_modified.txt\"\n    filepath.touch()\n    before = os.path.getatime(str(filepath))\n    time.sleep(0.1)\n    setctime(filepath, 123456789)\n    assert os.path.getatime(str(filepath)) == before\n\n\ndef test_fix_file_tunneling(tmp_path):\n    filepath = tmp_path / \"test_fix_file_tunneling.txt\"\n    timestamp = 123456789\n    filepath.touch()\n    before = getctime(filepath)\n    time.sleep(0.1)\n    os.remove(str(filepath))\n    filepath.touch()\n    assert getctime(filepath) == before\n    setctime(filepath, timestamp)\n    assert getctime(filepath) == timestamp\n",
+        "win32_setctime.py": "import os\n\ntry:\n    from ctypes import byref, get_last_error, wintypes, FormatError, WinDLL, WinError\n\n    kernel32 = WinDLL(\"kernel32\", use_last_error=True)\n\n    CreateFileW = kernel32.CreateFileW\n    SetFileTime = kernel32.SetFileTime\n    CloseHandle = kernel32.CloseHandle\n\n    CreateFileW.argtypes = (\n        wintypes.LPWSTR,\n        wintypes.DWORD,\n        wintypes.DWORD,\n        wintypes.LPVOID,\n        wintypes.DWORD,\n        wintypes.DWORD,\n        wintypes.HANDLE,\n    )\n    CreateFileW.restype = wintypes.HANDLE\n\n    SetFileTime.argtypes = (\n        wintypes.HANDLE,\n        wintypes.PFILETIME,\n        wintypes.PFILETIME,\n        wintypes.PFILETIME,\n    )\n    SetFileTime.restype = wintypes.BOOL\n\n    CloseHandle.argtypes = (wintypes.HANDLE,)\n    CloseHandle.restype = wintypes.BOOL\nexcept (ImportError, AttributeError, OSError, ValueError):\n    SUPPORTED = False\nelse:\n    SUPPORTED = os.name == \"nt\"\n\n\n__version__ = \"1.0.2\"\n__all__ = [\"setctime\"]\n\n\ndef setctime(filepath, timestamp):\n    \"\"\"Set the \"ctime\" (creation time) attribute of a file given an unix timestamp (Windows only).\"\"\"\n    if not SUPPORTED:\n        raise OSError(\"This function is only available for the Windows platform.\")\n\n    filepath = os.path.normpath(os.path.abspath(str(filepath)))\n    timestamp = int((timestamp * 10000000) + 116444736000000000)\n\n    if not 0 < timestamp < (1 << 64):\n        raise ValueError(\"The system value of the timestamp exceeds u64 size: %d\" % timestamp)\n\n    atime = wintypes.FILETIME(0xFFFFFFFF, 0xFFFFFFFF)\n    mtime = wintypes.FILETIME(0xFFFFFFFF, 0xFFFFFFFF)\n    ctime = wintypes.FILETIME(timestamp & 0xFFFFFFFF, timestamp >> 32)\n\n    handle = wintypes.HANDLE(CreateFileW(filepath, 256, 0, None, 3, 128, None))\n    if handle.value == wintypes.HANDLE(-1).value:\n        raise WinError(get_last_error())\n\n    if not wintypes.BOOL(SetFileTime(handle, byref(ctime), byref(atime), byref(mtime))):\n        raise WinError(get_last_error())\n\n    if not wintypes.BOOL(CloseHandle(handle)):\n        raise WinError(get_last_error())\n"
+      }
+    },
+    "head": {
+      "files": {
+        "setup.py": "import os\nimport re\n\ntry:\n    from setuptools import setup\nexcept ImportError:\n    from distutils.core import setup\n\nwith open(\"win32_setctime.py\", \"r\") as file:\n    regex_version = r'^__version__\\s*=\\s*[\\'\"]([^\\'\"]*)[\\'\"]'\n    version = re.search(regex_version, file.read(), re.MULTILINE).group(1)\n\nwith open(\"README.md\", \"rb\") as file:\n    readme = file.read().decode(\"utf-8\")\n\nsetup(\n    name=\"win32_setctime\",\n    version=version,\n    py_modules=[\"win32_setctime\"],\n    description=\"A small Python utility to set file creation time on Windows\",\n    long_description=readme,\n    long_description_content_type='text/markdown',\n    author=\"Delgan\",\n    author_email=\"delgan.py@gmail.com\",\n    url=\"https://github.com/Delgan/win32-setctime\",\n    download_url=\"https://github.com/Delgan/win32-setctime/archive/{}.tar.gz\".format(version),\n    keywords=[\"win32\", \"windows\", \"filesystem\", \"filetime\"],\n    license=\"MIT license\",\n    classifiers=[\n        \"Development Status :: 5 - Production/Stable\",\n        \"Topic :: System :: Filesystems\",\n        \"Intended Audience :: Developers\",\n        \"Environment :: Win32 (MS Windows)\",\n        \"Natural Language :: English\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Operating System :: Microsoft\",\n        \"Programming Language :: Python\",\n        \"Programming Language :: Python :: 3\",\n        \"Programming Language :: Python :: 3.5\",\n        \"Programming Language :: Python :: 3.6\",\n        \"Programming Language :: Python :: 3.7\",\n        \"Programming Language :: Python :: 3 :: Only\",\n        \"Programming Language :: Python :: Implementation :: PyPy\",\n        \"Programming Language :: Python :: Implementation :: CPython\",\n    ],\n    extras_require={\n        \"dev\": [\n            \"black>=19.3b0 ; python_version>='3.6'\",\n            \"pytest>=4.6.2\",\n        ]\n    },\n    python_requires=\">=3.5\",\n)\n",
+        "tests/test_setctime.py": "import os\nimport time\n\nimport pytest\n\nfrom win32_setctime import setctime\n\n\ndef getctime(filepath):\n    # Fix for Python 3.5 not supporting pathlib\n    return os.path.getctime(str(filepath))\n\n\ndef test_setctime(tmp_path):\n    filepath = tmp_path / \"test_setctime.txt\"\n    timestamp = 946681200\n    filepath.touch()\n    setctime(filepath, timestamp)\n    assert getctime(filepath) == timestamp\n\n\ndef test_directory(tmp_path):\n    dirpath = tmp_path / \"temp_dir\"\n    timestamp = 826618926\n    dirpath.mkdir()\n    setctime(dirpath, timestamp)\n    assert getctime(dirpath) == timestamp\n\n\ndef test_timestamp_negative(tmp_path):\n    filepath = tmp_path / \"test_timestamp_negative.txt\"\n    timestamp = -5694948000\n    filepath.touch()\n    setctime(filepath, timestamp)\n    assert getctime(filepath) == timestamp\n\n\ndef test_timestamp_with_nanoseconds(tmp_path):\n    filepath = tmp_path / \"test_timestamp_with_nanoseconds.txt\"\n    timestamp = 737206464.123456789\n    filepath.touch()\n    setctime(filepath, timestamp)\n    assert pytest.approx(getctime(filepath), timestamp)\n\n\ndef test_timestamp_lower_bound(tmp_path):\n    filepath = tmp_path / \"test_timestamp_lower_sdfds.dds\"\n    timestamp = -11644473599\n    filepath.touch()\n    setctime(filepath, timestamp)\n    assert getctime(filepath) == timestamp\n\n\ndef test_timestamp_exceeds_lower_bound(tmp_path):\n    filepath = tmp_path / \"test_timestamp_exceeds_lower_bound.txt\"\n    timestamp = -11644473600\n    filepath.touch()\n    with pytest.raises(ValueError):\n        setctime(filepath, timestamp)\n\n\ndef test_timestamp_far_in_the_future(tmp_path):\n    filepath = tmp_path / \"test_timestamp_far_in_the_future.txt\"\n    timestamp = 64675581821\n    filepath.touch()\n    setctime(filepath, timestamp)\n    assert getctime(filepath) == timestamp\n\n\ndef test_timestamp_exceeds_upper_bound(tmp_path):\n    filepath = tmp_path / \"test_timestamp_exceeds_upper_bound.txt\"\n    timestamp = 1833029933770.9551616\n    filepath.touch()\n    with pytest.raises(ValueError):\n        setctime(filepath, timestamp)\n\n\ndef test_file_does_not_exist(tmp_path):\n    filepath = tmp_path / \"test_file_does_not_exist.txt\"\n    timestamp = 123456789\n    with pytest.raises(FileNotFoundError):\n        setctime(filepath, timestamp)\n\n\ndef test_file_already_opened_read(tmp_path):\n    filepath = tmp_path / \"test_file_already_opened_read.txt\"\n    timestamp = 123456789\n    filepath.touch()\n    with open(str(filepath), \"r\"):\n        setctime(filepath, timestamp)\n    assert getctime(filepath) == timestamp\n\n\ndef test_file_already_opened_write(tmp_path):\n    filepath = tmp_path / \"test_file_already_opened_write.txt\"\n    timestamp = 123456789\n    with open(str(filepath), \"w\"):\n        setctime(filepath, timestamp)\n    assert getctime(filepath) == timestamp\n\n\ndef test_file_already_opened_exclusive(tmp_path):\n    filepath = tmp_path / \"test_file_already_opened_write.txt\"\n    timestamp = 123456789\n    with open(str(filepath), \"x\"):\n        setctime(filepath, timestamp)\n    assert getctime(filepath) == timestamp\n\n\ndef test_file_unicode(tmp_path):\n    filepath = tmp_path / \"𤭢.txt\"\n    timestamp = 123456789\n    filepath.touch()\n    setctime(filepath, timestamp)\n    assert getctime(filepath) == timestamp\n\n\ndef test_forward_slash(tmp_path):\n    folder = tmp_path / \"foo\" / \"bar\" / \"baz\"\n    filepath = folder / \"test_forward_slash.txt\"\n    timestamp = 123456789\n    folder.mkdir(exist_ok=True, parents=True)\n    filepath.touch()\n    setctime(str(filepath).replace(r\"\\\\\", \"/\"), timestamp)\n    assert getctime(filepath) == timestamp\n\n\ndef test_mtime_not_modified(tmp_path):\n    filepath = tmp_path / \"test_mtime_not_modified.txt\"\n    filepath.touch()\n    before = os.path.getmtime(str(filepath))\n    time.sleep(0.1)\n    setctime(filepath, 123456789)\n    assert os.path.getmtime(str(filepath)) == before\n\n\ndef test_atime_not_modified(tmp_path):\n    filepath = tmp_path / \"test_atime_not_modified.txt\"\n    filepath.touch()\n    before = os.path.getatime(str(filepath))\n    time.sleep(0.1)\n    setctime(filepath, 123456789)\n    assert os.path.getatime(str(filepath)) == before\n\n\ndef test_fix_file_tunneling(tmp_path):\n    filepath = tmp_path / \"test_fix_file_tunneling.txt\"\n    timestamp = 123456789\n    filepath.touch()\n    before = getctime(filepath)\n    time.sleep(0.1)\n    os.remove(str(filepath))\n    filepath.touch()\n    assert getctime(filepath) == before\n    setctime(filepath, timestamp)\n    assert getctime(filepath) == timestamp\n",
+        "win32_setctime.py": "import os\n\ntry:\n    from ctypes import byref, get_last_error, wintypes, FormatError, WinDLL, WinError\n\n    kernel32 = WinDLL(\"kernel32\", use_last_error=True)\n\n    CreateFileW = kernel32.CreateFileW\n    SetFileTime = kernel32.SetFileTime\n    CloseHandle = kernel32.CloseHandle\n\n    CreateFileW.argtypes = (\n        wintypes.LPWSTR,\n        wintypes.DWORD,\n        wintypes.DWORD,\n        wintypes.LPVOID,\n        wintypes.DWORD,\n        wintypes.DWORD,\n        wintypes.HANDLE,\n    )\n    CreateFileW.restype = wintypes.HANDLE\n\n    SetFileTime.argtypes = (\n        wintypes.HANDLE,\n        wintypes.PFILETIME,\n        wintypes.PFILETIME,\n        wintypes.PFILETIME,\n    )\n    SetFileTime.restype = wintypes.BOOL\n\n    CloseHandle.argtypes = (wintypes.HANDLE,)\n    CloseHandle.restype = wintypes.BOOL\nexcept (ImportError, AttributeError, OSError, ValueError):\n    SUPPORTED = False\nelse:\n    SUPPORTED = os.name == \"nt\"\n\n\n__version__ = \"1.0.2\"\n__all__ = [\"setctime\"]\n\n\ndef setctime(filepath, timestamp):\n    \"\"\"Set the \"ctime\" (creation time) attribute of a file given an unix timestamp (Windows only).\"\"\"\n    if not SUPPORTED:\n        raise OSError(\"This function is only available for the Windows platform.\")\n\n    filepath = os.path.normpath(os.path.abspath(str(filepath)))\n    timestamp = int((timestamp * 10000000) + 116444736000000000)\n\n    if not 0 < timestamp < (1 << 64):\n        raise ValueError(\"The system value of the timestamp exceeds u64 size: %d\" % timestamp)\n\n    atime = wintypes.FILETIME(0xFFFFFFFF, 0xFFFFFFFF)\n    mtime = wintypes.FILETIME(0xFFFFFFFF, 0xFFFFFFFF)\n    ctime = wintypes.FILETIME(timestamp & 0xFFFFFFFF, timestamp >> 32)\n\n    handle = wintypes.HANDLE(CreateFileW(filepath, 256, 0, None, 3, 128 | 0x02000000, None))\n    if handle.value == wintypes.HANDLE(-1).value:\n        raise WinError(get_last_error())\n\n    if not wintypes.BOOL(SetFileTime(handle, byref(ctime), byref(atime), byref(mtime))):\n        raise WinError(get_last_error())\n\n    if not wintypes.BOOL(CloseHandle(handle)):\n        raise WinError(get_last_error())\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "Delgan/win32-setctime",
+  "repository_url": "https://github.com/Delgan/win32-setctime",
+  "review_data": {
+    "base": {},
+    "head": {}
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSAxZTMxNzlmZGIxZjc4YzBjN2RiOTJmOTczZWJmYTQwNjgwZGM3ZDljCnBhcmVudCA3ZjRiMDkzOGI3NjllNTlhMDQ2ZTI5ZTJmM2YxNTcwNmFiZTkwMjUzCmF1dGhvciBEZWxnYW4gPGRlbGdhbi5weUBnbWFpbC5jb20+IDE1OTkxNjAxNzUgKzAyMDAKY29tbWl0dGVyIERlbGdhbiA8ZGVsZ2FuLnB5QGdtYWlsLmNvbT4gMTU5OTE2MDE3NSArMDIwMAoKQnVtcCB2ZXJzaW9uIHRvIDEuMC4yCg==",
+      "receipt": {
+        "commit": {
+          "message": "Bump version to 1.0.2\n",
+          "parents": [
+            {
+              "sha": "7f4b0938b769e59a046e29e2f3f15706abe90253"
+            }
+          ],
+          "sha": "cae48556cb8fe5fa0f226f8be71e673b286974ea",
+          "tree": {
+            "sha": "1e3179fdb1f78c0c7db92f973ebfa40680dc7d9c"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "2f2d766c4cef27a40d4b3c17d3e02e5b5b9ddffba2544a93f99ffafe05778518",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2019 Delgan\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "setup.py": "207708d582b8e858837cacfd9c8943ce8c992326ee4110993eed038b49aa57ba",
+          "tests/test_setctime.py": "b5452d380257ad1138d1d38f88d7f2d1fdd5157ac4ed546c299d687d792924a8",
+          "win32_setctime.py": "e1e82b8cc9ee7fa2f5e9693a5ae083b1dc9ba33cf317a2f27e961924624148bd"
+        },
+        "tree": {
+          "sha": "1e3179fdb1f78c0c7db92f973ebfa40680dc7d9c",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "894a44cc066a027465cd26d634948d56d13af9af",
+              "size": 1203,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "b4a81f320c37265987d3c8a4a86c58e779617bee",
+              "size": 456,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "24d39e6d40e5e824149ed6dee1134e519d32f2d7",
+              "size": 1063,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "1aba38f67a2211cf5b09466d7b411206cb7223bf",
+              "size": 16,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "edf5f9d75dc187e00a5dae4ac256ecf424c766cd",
+              "size": 743,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "05a3941c773613845e3e9ea31ed20e8351dadcb8",
+              "size": 1863,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "6ff62543305fba97e88fc3888ad2450f5b4e58ba",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_setctime.py",
+              "sha": "cd5744638dc9ce4f45d699a69786467a2da8b182",
+              "size": 4253,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "win32_setctime.py",
+              "sha": "f5194a8b12192208d05926957d5e84744f309fb5",
+              "size": 2043,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSAzYjhkNjljZTVmZjdjZTdjYzM4ZWMwYmE5MDAzZTU1Y2FkYjMxYmUxCnBhcmVudCBjYWU0ODU1NmNiOGZlNWZhMGYyMjZmOGJlNzFlNjczYjI4Njk3NGVhCmF1dGhvciBEZWxnYW4gPGRlbGdhbi5weUBnbWFpbC5jb20+IDE2MDE4NDA4NzkgKzAyMDAKY29tbWl0dGVyIERlbGdhbiA8ZGVsZ2FuLnB5QGdtYWlsLmNvbT4gMTYwMTg0MTA1OSArMDIwMAoKQWRkIHN1cHBvcnQgZm9yIGNoYW5naW5nIGN0aW1lIG9mIGRpcmVjdG9yaWVzICgjMykK",
+      "receipt": {
+        "commit": {
+          "message": "Add support for changing ctime of directories (#3)\n",
+          "parents": [
+            {
+              "sha": "cae48556cb8fe5fa0f226f8be71e673b286974ea"
+            }
+          ],
+          "sha": "e6ac90102533e8ed89ad50276261bf2c0e95e837",
+          "tree": {
+            "sha": "3b8d69ce5ff7ce7cc38ec0ba9003e55cadb31be1"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "2f2d766c4cef27a40d4b3c17d3e02e5b5b9ddffba2544a93f99ffafe05778518",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2019 Delgan\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "setup.py": "207708d582b8e858837cacfd9c8943ce8c992326ee4110993eed038b49aa57ba",
+          "tests/test_setctime.py": "83d6658b2cd66c6c2b5ef67c6847ac1826c48b044463f59543af05d5665ea06b",
+          "win32_setctime.py": "a4cd20241015fbc4e67e385b62bb8a3560ac0de6c60f4131821712e5a4d9648e"
+        },
+        "tree": {
+          "sha": "3b8d69ce5ff7ce7cc38ec0ba9003e55cadb31be1",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "894a44cc066a027465cd26d634948d56d13af9af",
+              "size": 1203,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "b4a81f320c37265987d3c8a4a86c58e779617bee",
+              "size": 456,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "24d39e6d40e5e824149ed6dee1134e519d32f2d7",
+              "size": 1063,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "1aba38f67a2211cf5b09466d7b411206cb7223bf",
+              "size": 16,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "edf5f9d75dc187e00a5dae4ac256ecf424c766cd",
+              "size": 743,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "05a3941c773613845e3e9ea31ed20e8351dadcb8",
+              "size": 1863,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "4628015212b8c30e35e12cf0783bce50cb1393c5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_setctime.py",
+              "sha": "62a8d318e99e94ca805fcea859438074730fcf8a",
+              "size": 4443,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "win32_setctime.py",
+              "sha": "f91e86fbc73bb7b047d38a8501187169543d40d0",
+              "size": 2056,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

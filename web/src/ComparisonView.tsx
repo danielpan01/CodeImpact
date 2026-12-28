@@ -10,7 +10,8 @@ import { isIllustration } from "./lifecycle-comparison";
 import { LifecycleEvidence } from "./LifecycleEvidence";
 import { AtlasInvestigation } from "./AtlasInvestigation";
 import { CollisionReview } from "./CollisionReview";
-import licenses from "./horizon-licenses.json" with { type: "json" };
+import horizonLicenses from "./horizon-licenses.json" with { type: "json" };
+import prismLicenses from "./prism-licenses.json" with { type: "json" };
 import { ComparisonProof } from "./ComparisonProof";
 import {
   readComparison,
@@ -29,6 +30,7 @@ import {
 import { reviewLimits } from "./test-review";
 import "./comparison.css";
 
+const licenses = { ...horizonLicenses, ...prismLicenses };
 const pageSize = 25;
 const studies = {
   inject: {
@@ -154,12 +156,13 @@ function FileInfo({ view, budget }: { view: Comparison; budget: Budget }) {
         </p>
         {data?.atlas && (
           <p>
-            {data.horizon ? "Horizon" : "Atlas"} compares frozen experimental
-            judgments. The local checksum and bundled study digest identify the
-            recorded projection. They cannot verify upstream source or runtime
-            behavior. A timeline shows supported static steps in one revision.
-            Steps in a conditional timeline depend on the listed scenario.
-            Unresolved prerequisites leave the evidence incomplete.
+            {data.prism ? "Prism" : data.horizon ? "Horizon" : "Atlas"} compares
+            frozen experimental judgments. The local checksum and bundled study
+            digest identify the recorded projection. They cannot verify upstream
+            source or runtime behavior. A timeline shows supported static steps
+            in one revision. Steps in a conditional timeline depend on the
+            listed scenario. Unresolved prerequisites leave the evidence
+            incomplete.
           </p>
         )}
         {data && (
@@ -186,29 +189,32 @@ function FileInfo({ view, budget }: { view: Comparison; budget: Budget }) {
             <dd>
               <code>{data.head}</code>
             </dd>
-            {data.horizon && Object.hasOwn(licenses, view.case) && (
-              <div>
-                <dt>Source attribution</dt>
-                <dd>
-                  <pre className="horizon-license">
-                    {licenses[view.case as keyof typeof licenses]}
-                  </pre>
-                </dd>
-              </div>
-            )}
+            {(data.horizon || data.prism) &&
+              Object.hasOwn(licenses, view.case) && (
+                <div>
+                  <dt>Source attribution</dt>
+                  <dd>
+                    <pre className="horizon-license">
+                      {licenses[view.case as keyof typeof licenses]}
+                    </pre>
+                  </dd>
+                </div>
+              )}
           </dl>
         )}
         <p>
           <code>
-            {data?.horizon
-              ? "horizon-comparison-v1"
-              : data?.atlas
-                ? "atlas-comparison-v1"
-                : data?.lifecycle
-                  ? "lifecycle-comparison-v1"
-                  : data
-                    ? "semantic-comparison-v1"
-                    : "impact-comparison-v1"}
+            {data?.prism
+              ? "prism-comparison-v1"
+              : data?.horizon
+                ? "horizon-comparison-v1"
+                : data?.atlas
+                  ? "atlas-comparison-v1"
+                  : data?.lifecycle
+                    ? "lifecycle-comparison-v1"
+                    : data
+                      ? "semantic-comparison-v1"
+                      : "impact-comparison-v1"}
           </code>{" "}
           · Local file. Use the offline evaluation to verify its source and
           history.
@@ -670,7 +676,7 @@ export default function ComparisonView() {
             device
           </p>
         </div>
-        {file?.view.experiment?.horizon && (
+        {(file?.view.experiment?.horizon || file?.view.experiment?.prism) && (
           <button
             className="text-button"
             disabled={busy}
@@ -807,15 +813,15 @@ export default function ComparisonView() {
                 <b>Open comparison</b> to inspect the result.
               </p>
               <code>
-                make export-horizon-comparison CASE=atlas_inject
+                make export-prism-comparison CASE=horizon_007
                 OUTPUT=comparison.json
               </code>
               <p>
-                Accepts draft horizon-comparison-v1, atlas-comparison-v1,
-                lifecycle-comparison-v1, semantic-comparison-v1 and
-                impact-comparison-v1 files up to 8 MiB. The viewer checks
-                evidence, ranks and counts. Use the offline evaluation to verify
-                the recorded source.
+                Accepts draft prism-comparison-v1, horizon-comparison-v1,
+                atlas-comparison-v1, lifecycle-comparison-v1,
+                semantic-comparison-v1 and impact-comparison-v1 files up to 8
+                MiB. The viewer checks evidence, ranks and counts. Use the
+                offline evaluation to verify the recorded source.
               </p>
             </section>
           </div>

@@ -23,6 +23,8 @@ export const states = [
   "comparison-horizon-bypass",
   "comparison-horizon-plugin",
   "comparison-horizon-empty",
+  "comparison-prism-recovery",
+  "comparison-prism-withdrawal",
   "comparison-collision",
   "refine",
   "checklist",
@@ -96,6 +98,30 @@ export async function renderState(page: Page, state: State, theme: Theme) {
       await expect(page.getByRole("dialog")).toContainText(
         "Horizon keeps the fallback",
       );
+      return { release: () => {} };
+    }
+    if (
+      state === "comparison-prism-recovery" ||
+      state === "comparison-prism-withdrawal"
+    ) {
+      const cut = state === "comparison-prism-withdrawal";
+      await page
+        .getByLabel("Comparison JSON")
+        .setInputFiles(cut ? "tests/prism-cut.json" : "tests/prism-call.json");
+      await page
+        .getByLabel("Show tests")
+        .selectOption(cut ? "removed" : "recovered");
+      await page
+        .locator(".atlas-row")
+        .filter({
+          hasText: cut
+            ? "test_split_subtitle"
+            : "test_invalid_license_plate_async",
+        })
+        .first()
+        .click();
+      await expect(page.locator(".prism-site")).toBeVisible();
+      if (cut) await page.locator(".atlas-records summary").click();
       return { release: () => {} };
     }
     if (state === "comparison-horizon-empty") {

@@ -1,0 +1,349 @@
+{
+  "change_url": "https://github.com/jon-edward/py-telegram-notifier/commit/f5e26813d05977eeda8771d96a2306d2e320c3f9",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_config.py::ConfigTest.test_should_create_config_file_when_none_exists",
+        "tests/test_config.py::ConfigTest.test_should_raise_an_error_when_notifier_is_initialized_with_an_invalid_config",
+        "tests/test_config.py::ConfigTest.test_should_safely_get_empty_config_when_none_exists",
+        "tests/test_config.py::ConfigTest.test_should_set_options_of_config",
+        "tests/test_config.py::ConfigTest.test_should_set_options_of_config_separately",
+        "tests/test_notifier.py::NotifierTest.test_should_pass_exception_outside_of_notifier_block",
+        "tests/test_notifier.py::NotifierTest.test_should_raise_error_when_sent_message_is_empty",
+        "tests/test_notifier.py::NotifierTest.test_should_safely_send_message_to_bot_by_escaping_special_characters",
+        "tests/test_notifier.py::NotifierTest.test_should_send_description_when_failed",
+        "tests/test_notifier.py::NotifierTest.test_should_send_description_when_succeeded",
+        "tests/test_notifier.py::NotifierTest.test_should_send_error_type_when_failed",
+        "tests/test_notifier.py::NotifierTest.test_should_send_error_value_when_failed"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 12,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_config.py::ConfigTest.test_should_create_config_file_when_none_exists",
+        "tests/test_config.py::ConfigTest.test_should_raise_an_error_when_notifier_is_initialized_with_an_invalid_config",
+        "tests/test_config.py::ConfigTest.test_should_safely_get_empty_config_when_none_exists",
+        "tests/test_config.py::ConfigTest.test_should_set_options_of_config",
+        "tests/test_config.py::ConfigTest.test_should_set_options_of_config_separately",
+        "tests/test_notifier.py::NotifierTest.test_should_pass_exception_outside_of_notifier_block",
+        "tests/test_notifier.py::NotifierTest.test_should_raise_error_when_sent_message_is_empty",
+        "tests/test_notifier.py::NotifierTest.test_should_safely_send_message_to_bot_by_escaping_special_characters",
+        "tests/test_notifier.py::NotifierTest.test_should_send_description_when_failed",
+        "tests/test_notifier.py::NotifierTest.test_should_send_description_when_succeeded",
+        "tests/test_notifier.py::NotifierTest.test_should_send_error_type_when_failed",
+        "tests/test_notifier.py::NotifierTest.test_should_send_error_value_when_failed"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 12,
+      "unparseable_files": []
+    }
+  },
+  "id": "prism_242",
+  "inputs": {
+    "base": {
+      "files": {
+        "setup.py": "import setuptools\n\nwith open(\"README.md\", \"r\", encoding=\"utf-8\") as fh:\n    long_description = fh.read()\n\nsetuptools.setup(\n    name=\"py_telegram_notifier\",\n    version=\"0.2.3\",\n    author=\"Jonathan Townsend\",\n    description=\"A simple notifier for sending a message to a Telegram chat using the Telegram Bot API.\",\n    install_requires=[\n        \"requests\",\n    ],\n    long_description=long_description,\n    long_description_content_type=\"text/markdown\",\n    url=\"https://github.com/jon-edward/py-telegram-notifier\",\n    packages=setuptools.find_packages(\n        include=[\n            \"telegram_notifier\",\n        ]\n    ),\n    python_requires=\">=3.8\",\n)\n",
+        "telegram_notifier/__init__.py": "from configparser import ConfigParser\nfrom requests import post, Response\nimport os\nfrom typing import Optional, Union\nimport traceback\n\n\nCONFIG_PATH = os.path.join(os.path.dirname(__file__), \"config.ini\")\n\n\nclass EmptyMessageError(Exception):\n    \"\"\"\n    An error reported when attempting to send an empty message.\n    \"\"\"\n\n\nclass InvalidConfigError(Exception):\n    \"\"\"\n    An error reported when config values are not fully satisfied.\n    \"\"\"\n\n\ndef get_config() -> ConfigParser:\n    \"\"\"\n    Gets config options from local installation.\n    \"\"\"\n\n    config = ConfigParser()\n    config.read(CONFIG_PATH)\n    return config\n\n\ndef send_message(message: str, no_escape: bool = False, **kwargs) -> Optional[Response]:\n    \"\"\"\n    Sends a message to a Telegram chat. If `no_escape` is True, does not attempt to escape\n    special characters.\n    \"\"\"\n\n    if not validate_config(get_config()):\n        raise InvalidConfigError(\"Required config options not defined.\")\n    config = get_config()\n    if not message:\n        raise EmptyMessageError(\"Sent message cannot be empty.\")\n    data = {\n        \"chat_id\": config.get(\"DEFAULT\", \"chat_id\"),\n        \"text\": escape_specials(message) if not no_escape else message,\n    }\n    data.update(kwargs)\n    bot_url = (\n        f\"https://api.telegram.org/bot{config.get('DEFAULT', 'token')}/sendMessage\"\n    )\n    return post(bot_url, data=data)\n\n\ndef escape_specials(to_escape: str) -> str:\n    \"\"\"\n    Escapes characters special to the Telegram chat.\n    \"\"\"\n\n    return to_escape.replace(\".\", \"\\\\.\").replace(\"-\", \"\\\\-\")\n\n\ndef set_config_options(\n    chat_id: Optional[Union[str, int]] = None, token: Optional[str] = None\n) -> None:\n    \"\"\"\n    Sets config options local to the telegram-notifier installation.\n    \"\"\"\n\n    config = get_config()\n    if chat_id is not None:\n        config[\"DEFAULT\"][\"chat_id\"] = str(chat_id)\n    if token is not None:\n        config[\"DEFAULT\"][\"token\"] = token\n    with open(CONFIG_PATH, \"w\") as config_stream:\n        config.write(config_stream)\n\n\ndef validate_config(config: ConfigParser) -> bool:\n    \"\"\"\n    Returns True if local config has sufficient entries to send messages.\n    \"\"\"\n\n    if config.has_option(\"DEFAULT\", \"chat_id\") and config.has_option(\n        \"DEFAULT\", \"token\"\n    ):\n        return bool(config.get(\"DEFAULT\", \"chat_id\")) and bool(\n            config.get(\"DEFAULT\", \"token\")\n        )\n    else:\n        return False\n\n\ndef process_response(response: Response) -> str:\n    \"\"\"\n    Translates a Response to a human-readable description.\n    \"\"\"\n\n    if response.ok:\n        return \"telegram_notifier: Notification sent\"\n    else:\n        return f\"telegram_notifier: Error {response.text}\"\n\n\nclass Notifier:\n    \"\"\"\n    Functions as a context manager, with default behavior of sending a message to a Telegram chat on entrance/exit of a\n    block of code.\n    \"\"\"\n\n    def __init__(\n        self,\n        description: str = \"\",\n        failed_message_format: str = '`\"{description}\"`\\n*_{exc_type}_* - {exc_val}\\n```python\\n{exc_tb}```',\n        succeeded_message_format: str = '`\"{description}\"` completed successfully.',\n        started_message_format: str = '`\"{description}\"` started',\n        suppress_verbosity: bool = False,\n    ):\n        self.failed_message_format = failed_message_format\n        self.succeeded_message_format = succeeded_message_format\n        self.started_message_format = started_message_format\n        self.description = description\n        self.suppress_verbosity = suppress_verbosity\n\n    def __enter__(self):\n        message = self.started_message_format.format(description=self.description)\n        response = send_message(message, parse_mode=\"MarkdownV2\")\n        if not self.suppress_verbosity:\n            print(process_response(response))\n\n    def __exit__(self, exc_type, exc_val, exc_tb):\n        exit_message_format = (\n            self.succeeded_message_format\n            if exc_type is None\n            else self.failed_message_format\n        )\n        formatted_tb = \"\\n\".join(traceback.format_tb(exc_tb)).strip()\n        format_data = {\n            \"exc_type\": \"\" if exc_type is None else exc_type.__name__,\n            \"exc_val\": exc_val,\n            \"exc_tb\": formatted_tb,\n            \"description\": self.description,\n        }\n        message = exit_message_format.format(**format_data)\n        response = send_message(message, parse_mode=\"MarkdownV2\")\n        if not self.suppress_verbosity:\n            print(process_response(response))\n",
+        "telegram_notifier/__main__.py": "#!/usr/bin/python\n\nimport argparse\nfrom . import *\n\nif __name__ == \"__main__\":\n    arg_parser = argparse.ArgumentParser(\n        description=\"A simple usage of the Telegram Bot API.\", allow_abbrev=True\n    )\n    arg_parser.add_argument(\"--chat_id\", type=str, help=\"sets the chat_id in settings\")\n    arg_parser.add_argument(\"--token\", type=str, help=\"sets the bot token in settings\")\n    arg_parser.add_argument(\n        \"--message\", type=str, help=\"specifies the message to send to chat\"\n    )\n    arg_parser.add_argument(\n        \"--no_escape\",\n        action=\"store_true\",\n        required=False,\n        help=\"do not escape special characters (e.g. '.', '-')\",\n    )\n    args = arg_parser.parse_args()\n\n    set_config_options(chat_id=args.chat_id, token=args.token)\n\n    if args.message:\n        if not validate_config(get_config()):\n            raise InvalidConfigError(\n                \"Settings not valid. Use --token and --chat_id options to set settings entries.\"\n            )\n        if args.no_escape:\n            print(send_message(args.message, args.no_escape))\n        else:\n            print(send_message(args.message))\n    elif args.message == \"\":\n        raise EmptyMessageError(\"Cannot use an empty string with --message option.\")\n",
+        "tests/test_config.py": "import telegram_notifier\nfrom telegram_notifier import (\n    set_config_options,\n    Notifier,\n    get_config,\n    InvalidConfigError,\n)\nimport os\nimport unittest\n\n\nTESTING_CONFIG_PATH = os.path.join(os.path.dirname(__file__), \"test_config.ini\")\n\n\nclass ConfigTest(unittest.TestCase):\n    def setUp(self) -> None:\n        telegram_notifier.CONFIG_PATH = TESTING_CONFIG_PATH\n\n    def tearDown(self) -> None:\n        if os.path.exists(TESTING_CONFIG_PATH):\n            os.remove(TESTING_CONFIG_PATH)\n\n    def test_should_create_config_file_when_none_exists(self):\n        self.assertFalse(os.path.exists(TESTING_CONFIG_PATH))\n        set_config_options()\n        self.assertTrue(os.path.exists(TESTING_CONFIG_PATH))\n\n    def test_should_safely_get_empty_config_when_none_exists(self):\n        self.assertFalse(os.path.exists(TESTING_CONFIG_PATH))\n        config = get_config()\n        self.assertTrue(config)\n        self.assertFalse(config.has_option(\"DEFAULT\", \"chat_id\"))\n        self.assertFalse(config.has_option(\"DEFAULT\", \"token\"))\n\n    def test_should_set_options_of_config(self):\n        # Potential gotcha: Because of how the config is stored, set_config_options will accept an integer for chat_id,\n        # but it will save and reload it as a string.\n        chat_id = 100\n        token = \"MyBot\"\n        set_config_options(chat_id=chat_id, token=token)\n        self.assertEqual(get_config()[\"DEFAULT\"][\"chat_id\"], str(chat_id))\n        self.assertEqual(get_config()[\"DEFAULT\"][\"token\"], token)\n\n    def test_should_set_options_of_config_separately(self):\n        chat_id = 100\n        token = \"MyBot\"\n        set_config_options(chat_id=chat_id)\n        set_config_options(token=token)\n        self.assertEqual(get_config()[\"DEFAULT\"][\"chat_id\"], str(chat_id))\n        self.assertEqual(get_config()[\"DEFAULT\"][\"token\"], token)\n\n    def test_should_raise_an_error_when_notifier_is_initialized_with_an_invalid_config(\n        self,\n    ):\n        chat_id = 100\n        token = \"MyBot\"\n        self.assertFalse(os.path.exists(TESTING_CONFIG_PATH))\n\n        with self.assertRaises(InvalidConfigError):\n            with Notifier(\"Test case\", suppress_verbosity=True):\n                pass\n\n        set_config_options(chat_id=chat_id)\n\n        with self.assertRaises(InvalidConfigError):\n            with Notifier(\"Test case\", suppress_verbosity=True):\n                pass\n\n        set_config_options(token=token)\n        # Both necessary options are set at this point.\n\n        with Notifier(\"Test case\", suppress_verbosity=True):\n            pass\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+        "tests/test_notifier.py": "import telegram_notifier\nfrom telegram_notifier import Notifier, escape_specials, EmptyMessageError\nimport httpretty\nimport os\nimport unittest\n\n\nTESTING_CHAT_ID, TESTING_BOT_TOKEN = 100, \"MyBot\"  # Arbitrary\nTESTING_CONFIG_PATH = os.path.join(os.path.dirname(__file__), \"test_config.ini\")\n\n\ndef get_text_of_last_request():\n    return httpretty.last_request().parsed_body[\"text\"][0]\n\n\nclass NotifierTest(unittest.TestCase):\n    def setUp(self) -> None:\n        httpretty.enable()\n        telegram_notifier.CONFIG_PATH = TESTING_CONFIG_PATH\n\n        telegram_notifier.set_config_options(\n            token=TESTING_BOT_TOKEN, chat_id=TESTING_CHAT_ID\n        )\n\n        httpretty.register_uri(\n            method=httpretty.POST,\n            uri=f\"https://api.telegram.org/bot{TESTING_BOT_TOKEN}/sendMessage\",\n            status=200,\n        )\n\n    def tearDown(self) -> None:\n        os.remove(TESTING_CONFIG_PATH)\n        httpretty.disable()\n        httpretty.reset()\n\n    def test_should_safely_send_message_to_bot_by_escaping_special_characters(self):\n        message_to_send = \"This contains special characters...-\"\n        expected_message = \"This contains special characters\\\\.\\\\.\\\\.\\\\-\"\n        with Notifier(\n            \"Test case\",\n            succeeded_message_format=message_to_send,\n            suppress_verbosity=True,\n        ):\n            # Note: \"suppress_verbosity\" simply turns off messages printing to the console for clarity in testing.\n            pass\n        self.assertEqual(get_text_of_last_request(), expected_message)\n\n    def test_should_raise_error_when_sent_message_is_empty(self):\n        empty_message_to_send = \"\"\n        with self.assertRaises(EmptyMessageError):\n            with Notifier(\n                \"Test case\",\n                succeeded_message_format=empty_message_to_send,\n                suppress_verbosity=True,\n            ):\n                pass\n\n    def test_should_send_error_type_when_failed(self):\n        failed_message_format = \"{exc_type}\"\n        try:\n            with Notifier(\n                \"Test case\",\n                failed_message_format=failed_message_format,\n                suppress_verbosity=True,\n            ):\n                x = 1 / 0\n        except ZeroDivisionError:\n            pass\n        self.assertEqual(get_text_of_last_request(), \"ZeroDivisionError\")\n\n    def test_should_send_error_value_when_failed(self):\n        failed_message_format = \"{exc_val}\"\n        try:\n            with Notifier(\n                \"Test case\",\n                failed_message_format=failed_message_format,\n                suppress_verbosity=True,\n            ):\n                x = 1 / 0\n        except ZeroDivisionError:\n            pass\n        self.assertEqual(get_text_of_last_request(), \"division by zero\")\n\n    def test_should_send_description_when_failed(self):\n        failed_message_format = \"{description}\"\n        description = \"Test case\"\n        try:\n            with Notifier(\n                description=description,\n                failed_message_format=failed_message_format,\n                suppress_verbosity=True,\n            ):\n                x = 1 / 0\n        except ZeroDivisionError:\n            pass\n        self.assertEqual(get_text_of_last_request(), escape_specials(description))\n\n    def test_should_pass_exception_outside_of_notifier_block(self):\n        with self.assertRaises(ZeroDivisionError):\n            with Notifier(\"Test case\", suppress_verbosity=True):\n                x = 1 / 0\n\n    def test_should_send_description_when_succeeded(self):\n        description = \"Test case\"\n        succeeded_message_format = \"{description}\"\n        with Notifier(\n            description=description,\n            succeeded_message_format=succeeded_message_format,\n            suppress_verbosity=True,\n        ):\n            pass\n        self.assertEqual(get_text_of_last_request(), description)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+      }
+    },
+    "head": {
+      "files": {
+        "setup.py": "import setuptools\n\nwith open(\"README.md\", \"r\", encoding=\"utf-8\") as fh:\n    long_description = fh.read()\n\nsetuptools.setup(\n    name=\"py_telegram_notifier\",\n    version=\"0.2.4\",\n    author=\"Jonathan Townsend\",\n    description=\"A simple notifier for sending a message to a Telegram chat using the Telegram Bot API.\",\n    install_requires=[\n        \"requests\",\n    ],\n    long_description=long_description,\n    long_description_content_type=\"text/markdown\",\n    url=\"https://github.com/jon-edward/py-telegram-notifier\",\n    packages=setuptools.find_packages(\n        include=[\n            \"telegram_notifier\",\n        ]\n    ),\n    python_requires=\">=3.8\",\n)\n",
+        "telegram_notifier/__init__.py": "from configparser import ConfigParser\nfrom requests import post, Response\nimport os\nfrom typing import Optional, Union\nimport traceback\n\n\nCONFIG_PATH = os.path.join(os.path.dirname(__file__), \"config.ini\")\n\n\nclass EmptyMessageError(Exception):\n    \"\"\"\n    An error reported when attempting to send an empty message.\n    \"\"\"\n\n\nclass InvalidConfigError(Exception):\n    \"\"\"\n    An error reported when config values are not fully satisfied.\n    \"\"\"\n\n\ndef get_config() -> ConfigParser:\n    \"\"\"\n    Gets config options from local installation.\n    \"\"\"\n\n    config = ConfigParser()\n    config.read(CONFIG_PATH)\n    return config\n\n\ndef send_message(message: str, no_escape: bool = False, **kwargs) -> Optional[Response]:\n    \"\"\"\n    Sends a message to a Telegram chat. If `no_escape` is True, does not attempt to escape\n    special characters.\n    \"\"\"\n\n    if not validate_config(get_config()):\n        raise InvalidConfigError(\"Required config options not defined.\")\n    config = get_config()\n    if not message:\n        raise EmptyMessageError(\"Sent message cannot be empty.\")\n    data = {\n        \"chat_id\": config.get(\"DEFAULT\", \"chat_id\"),\n        \"text\": escape_specials(message) if not no_escape else message,\n    }\n    data.update(kwargs)\n    bot_url = (\n        f\"https://api.telegram.org/bot{config.get('DEFAULT', 'token')}/sendMessage\"\n    )\n    return post(bot_url, data=data)\n\n\ndef escape_specials(to_escape: str) -> str:\n    \"\"\"\n    Escapes characters special to the Telegram chat.\n    \"\"\"\n\n    return to_escape.replace(\"\\\\\", \"\\\\\\\\\").replace(\".\", \"\\\\.\").replace(\"-\", \"\\\\-\")\n\n\ndef set_config_options(\n    chat_id: Optional[Union[str, int]] = None, token: Optional[str] = None\n) -> None:\n    \"\"\"\n    Sets config options local to the telegram-notifier installation.\n    \"\"\"\n\n    config = get_config()\n    if chat_id is not None:\n        config[\"DEFAULT\"][\"chat_id\"] = str(chat_id)\n    if token is not None:\n        config[\"DEFAULT\"][\"token\"] = token\n    with open(CONFIG_PATH, \"w\") as config_stream:\n        config.write(config_stream)\n\n\ndef validate_config(config: ConfigParser) -> bool:\n    \"\"\"\n    Returns True if local config has sufficient entries to send messages.\n    \"\"\"\n\n    if config.has_option(\"DEFAULT\", \"chat_id\") and config.has_option(\n        \"DEFAULT\", \"token\"\n    ):\n        return bool(config.get(\"DEFAULT\", \"chat_id\")) and bool(\n            config.get(\"DEFAULT\", \"token\")\n        )\n    else:\n        return False\n\n\ndef process_response(response: Response) -> str:\n    \"\"\"\n    Translates a Response to a human-readable description.\n    \"\"\"\n\n    if response.ok:\n        return \"telegram_notifier: Notification sent\"\n    else:\n        return f\"telegram_notifier: Error {response.text}\"\n\n\nclass Notifier:\n    \"\"\"\n    Functions as a context manager, with default behavior of sending a message to a Telegram chat on entrance/exit of a\n    block of code.\n    \"\"\"\n\n    def __init__(\n        self,\n        description: str = \"\",\n        failed_message_format: str = '`\"{description}\"`\\n*_{exc_type}_* - {exc_val}\\n```python\\n{exc_tb}```',\n        succeeded_message_format: str = '`\"{description}\"` completed successfully.',\n        started_message_format: str = '`\"{description}\"` started',\n        suppress_verbosity: bool = False,\n    ):\n        self.failed_message_format = failed_message_format\n        self.succeeded_message_format = succeeded_message_format\n        self.started_message_format = started_message_format\n        self.description = description\n        self.suppress_verbosity = suppress_verbosity\n\n    def __enter__(self):\n        message = self.started_message_format.format(description=self.description)\n        response = send_message(message, parse_mode=\"MarkdownV2\")\n        if not self.suppress_verbosity:\n            print(process_response(response))\n\n    def __exit__(self, exc_type, exc_val, exc_tb):\n        exit_message_format = (\n            self.succeeded_message_format\n            if exc_type is None\n            else self.failed_message_format\n        )\n        formatted_tb = \"\\n\".join(traceback.format_tb(exc_tb)).strip()\n        format_data = {\n            \"exc_type\": \"\" if exc_type is None else exc_type.__name__,\n            \"exc_val\": exc_val,\n            \"exc_tb\": formatted_tb,\n            \"description\": self.description,\n        }\n        message = exit_message_format.format(**format_data)\n        response = send_message(message, parse_mode=\"MarkdownV2\")\n        if not self.suppress_verbosity:\n            print(process_response(response))\n",
+        "telegram_notifier/__main__.py": "#!/usr/bin/python\n\nimport argparse\nfrom . import *\n\nif __name__ == \"__main__\":\n    arg_parser = argparse.ArgumentParser(\n        description=\"A simple usage of the Telegram Bot API.\", allow_abbrev=True\n    )\n    arg_parser.add_argument(\"--chat_id\", type=str, help=\"sets the chat_id in settings\")\n    arg_parser.add_argument(\"--token\", type=str, help=\"sets the bot token in settings\")\n    arg_parser.add_argument(\n        \"--message\", type=str, help=\"specifies the message to send to chat\"\n    )\n    arg_parser.add_argument(\n        \"--no_escape\",\n        action=\"store_true\",\n        required=False,\n        help=\"do not escape special characters (e.g. '.', '-')\",\n    )\n    args = arg_parser.parse_args()\n\n    set_config_options(chat_id=args.chat_id, token=args.token)\n\n    if args.message:\n        if not validate_config(get_config()):\n            raise InvalidConfigError(\n                \"Settings not valid. Use --token and --chat_id options to set settings entries.\"\n            )\n        if args.no_escape:\n            print(send_message(args.message, args.no_escape))\n        else:\n            print(send_message(args.message))\n    elif args.message == \"\":\n        raise EmptyMessageError(\"Cannot use an empty string with --message option.\")\n",
+        "tests/test_config.py": "import telegram_notifier\nfrom telegram_notifier import (\n    set_config_options,\n    Notifier,\n    get_config,\n    InvalidConfigError,\n)\nimport os\nimport unittest\n\n\nTESTING_CONFIG_PATH = os.path.join(os.path.dirname(__file__), \"test_config.ini\")\n\n\nclass ConfigTest(unittest.TestCase):\n    def setUp(self) -> None:\n        telegram_notifier.CONFIG_PATH = TESTING_CONFIG_PATH\n\n    def tearDown(self) -> None:\n        if os.path.exists(TESTING_CONFIG_PATH):\n            os.remove(TESTING_CONFIG_PATH)\n\n    def test_should_create_config_file_when_none_exists(self):\n        self.assertFalse(os.path.exists(TESTING_CONFIG_PATH))\n        set_config_options()\n        self.assertTrue(os.path.exists(TESTING_CONFIG_PATH))\n\n    def test_should_safely_get_empty_config_when_none_exists(self):\n        self.assertFalse(os.path.exists(TESTING_CONFIG_PATH))\n        config = get_config()\n        self.assertTrue(config)\n        self.assertFalse(config.has_option(\"DEFAULT\", \"chat_id\"))\n        self.assertFalse(config.has_option(\"DEFAULT\", \"token\"))\n\n    def test_should_set_options_of_config(self):\n        # Potential gotcha: Because of how the config is stored, set_config_options will accept an integer for chat_id,\n        # but it will save and reload it as a string.\n        chat_id = 100\n        token = \"MyBot\"\n        set_config_options(chat_id=chat_id, token=token)\n        self.assertEqual(get_config()[\"DEFAULT\"][\"chat_id\"], str(chat_id))\n        self.assertEqual(get_config()[\"DEFAULT\"][\"token\"], token)\n\n    def test_should_set_options_of_config_separately(self):\n        chat_id = 100\n        token = \"MyBot\"\n        set_config_options(chat_id=chat_id)\n        set_config_options(token=token)\n        self.assertEqual(get_config()[\"DEFAULT\"][\"chat_id\"], str(chat_id))\n        self.assertEqual(get_config()[\"DEFAULT\"][\"token\"], token)\n\n    def test_should_raise_an_error_when_notifier_is_initialized_with_an_invalid_config(\n        self,\n    ):\n        chat_id = 100\n        token = \"MyBot\"\n        self.assertFalse(os.path.exists(TESTING_CONFIG_PATH))\n\n        with self.assertRaises(InvalidConfigError):\n            with Notifier(\"Test case\", suppress_verbosity=True):\n                pass\n\n        set_config_options(chat_id=chat_id)\n\n        with self.assertRaises(InvalidConfigError):\n            with Notifier(\"Test case\", suppress_verbosity=True):\n                pass\n\n        set_config_options(token=token)\n        # Both necessary options are set at this point.\n\n        with Notifier(\"Test case\", suppress_verbosity=True):\n            pass\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+        "tests/test_notifier.py": "import telegram_notifier\nfrom telegram_notifier import Notifier, escape_specials, EmptyMessageError\nimport httpretty\nimport os\nimport unittest\n\n\nTESTING_CHAT_ID, TESTING_BOT_TOKEN = 100, \"MyBot\"  # Arbitrary\nTESTING_CONFIG_PATH = os.path.join(os.path.dirname(__file__), \"test_config.ini\")\n\n\ndef get_text_of_last_request():\n    return httpretty.last_request().parsed_body[\"text\"][0]\n\n\nclass NotifierTest(unittest.TestCase):\n    def setUp(self) -> None:\n        httpretty.enable()\n        telegram_notifier.CONFIG_PATH = TESTING_CONFIG_PATH\n\n        telegram_notifier.set_config_options(\n            token=TESTING_BOT_TOKEN, chat_id=TESTING_CHAT_ID\n        )\n\n        httpretty.register_uri(\n            method=httpretty.POST,\n            uri=f\"https://api.telegram.org/bot{TESTING_BOT_TOKEN}/sendMessage\",\n            status=200,\n        )\n\n    def tearDown(self) -> None:\n        os.remove(TESTING_CONFIG_PATH)\n        httpretty.disable()\n        httpretty.reset()\n\n    def test_should_safely_send_message_to_bot_by_escaping_special_characters(self):\n        message_to_send = \"This contains special characters...-\"\n        expected_message = \"This contains special characters\\\\.\\\\.\\\\.\\\\-\"\n        with Notifier(\n            \"Test case\",\n            succeeded_message_format=message_to_send,\n            suppress_verbosity=True,\n        ):\n            # Note: \"suppress_verbosity\" simply turns off messages printing to the console for clarity in testing.\n            pass\n        self.assertEqual(get_text_of_last_request(), expected_message)\n\n    def test_should_raise_error_when_sent_message_is_empty(self):\n        empty_message_to_send = \"\"\n        with self.assertRaises(EmptyMessageError):\n            with Notifier(\n                \"Test case\",\n                succeeded_message_format=empty_message_to_send,\n                suppress_verbosity=True,\n            ):\n                pass\n\n    def test_should_send_error_type_when_failed(self):\n        failed_message_format = \"{exc_type}\"\n        try:\n            with Notifier(\n                \"Test case\",\n                failed_message_format=failed_message_format,\n                suppress_verbosity=True,\n            ):\n                x = 1 / 0\n        except ZeroDivisionError:\n            pass\n        self.assertEqual(get_text_of_last_request(), \"ZeroDivisionError\")\n\n    def test_should_send_error_value_when_failed(self):\n        failed_message_format = \"{exc_val}\"\n        try:\n            with Notifier(\n                \"Test case\",\n                failed_message_format=failed_message_format,\n                suppress_verbosity=True,\n            ):\n                x = 1 / 0\n        except ZeroDivisionError:\n            pass\n        self.assertEqual(get_text_of_last_request(), \"division by zero\")\n\n    def test_should_send_description_when_failed(self):\n        failed_message_format = \"{description}\"\n        description = \"Test case\"\n        try:\n            with Notifier(\n                description=description,\n                failed_message_format=failed_message_format,\n                suppress_verbosity=True,\n            ):\n                x = 1 / 0\n        except ZeroDivisionError:\n            pass\n        self.assertEqual(get_text_of_last_request(), escape_specials(description))\n\n    def test_should_pass_exception_outside_of_notifier_block(self):\n        with self.assertRaises(ZeroDivisionError):\n            with Notifier(\"Test case\", suppress_verbosity=True):\n                x = 1 / 0\n\n    def test_should_send_description_when_succeeded(self):\n        description = \"Test case\"\n        succeeded_message_format = \"{description}\"\n        with Notifier(\n            description=description,\n            succeeded_message_format=succeeded_message_format,\n            suppress_verbosity=True,\n        ):\n            pass\n        self.assertEqual(get_text_of_last_request(), description)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "jon-edward/py-telegram-notifier",
+  "repository_url": "https://github.com/jon-edward/py-telegram-notifier",
+  "review_data": {
+    "base": {
+      "requirements.txt": "requests>=2.31.0"
+    },
+    "head": {
+      "requirements.txt": "requests>=2.31.0"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSAyZWJhNDBiODcxOWZlNGE0YTBhMmU2ODA5MGUxMDg1MGYzYjhhOWJlCnBhcmVudCA5MWRjNzk0MzAxYzE4MjdlNWFmNzIxYmU4NWEwNzA2ZmY4MDYwMzM1CmF1dGhvciBqb24tZWR3YXJkIDxhcml0aG1hdGxpY0BnbWFpbC5jb20+IDE2OTI5MTQ2ODYgLTA0MDAKY29tbWl0dGVyIGpvbi1lZHdhcmQgPGFyaXRobWF0bGljQGdtYWlsLmNvbT4gMTY5MjkxNDY4NiAtMDQwMAoKUmVtb3ZlIHN1cHBvcnQgZm9yIFB5dGhvbiAzLjYK",
+      "receipt": {
+        "commit": {
+          "message": "Remove support for Python 3.6\n",
+          "parents": [
+            {
+              "sha": "91dc794301c1827e5af721be85a0706ff8060335"
+            }
+          ],
+          "sha": "c63f4d6be3f0e8f5d99a6c15367ee8a428bff96a",
+          "tree": {
+            "sha": "2eba40b8719fe4a4a0a2e68090e10850f3b8a9be"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "52dcefb2e3750ef73e61f2f0465a366c05f4d7a5cd80af9d3fe6afdfd304d8c9",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2020 jon-edward\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "setup.py": "d2120a20e08b9bfc32258f1bf278275db7542c7d4441f351e41575f7ce87a51e",
+          "telegram_notifier/__init__.py": "aa6df3e82147cfa25dd060f5699b6ed67bf36d1ae98a2c58f1550a2beec297c1",
+          "telegram_notifier/__main__.py": "6054d7eaf4175ad2ac5b7122145d01dbb975523568ba6b744224571514464ef2",
+          "tests/test_config.py": "8814d747f406a68b67e9d338dc10d56e01345ff9e477bdf4359c0fdc771d1f00",
+          "tests/test_notifier.py": "0e98a0de180f7f900789f1c27905cfeda991d8c0142c4de42700a8109b170c6e"
+        },
+        "tree": {
+          "sha": "2eba40b8719fe4a4a0a2e68090e10850f3b8a9be",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "3f9ba689863c232cf7a65795d74b61710a074294",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "cae48e8118755d6412808b5aa8ab5b0dc52cc6bf",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/main.yml",
+              "sha": "d739bdd3fce7892e3e9856d5cf510640fcace17a",
+              "size": 735,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "55a0f43d80456b518e288fea1838c9baa91b55bd",
+              "size": 135,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "5104134fce14febbaf6151f35c8f2984c7c32698",
+              "size": 1067,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "a0532dda9a3520f34872dd93cd77d280afb56259",
+              "size": 1879,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "37912b81ef1849ac0fc1909b4cc04d0a1c1f4d6a",
+              "size": 16,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "90edfa98e4227aaeaaab514348842f4446b5c089",
+              "size": 656,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "telegram_notifier",
+              "sha": "233159799903bc9d86ee91cdb0b0ef4f17bc5c54",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "telegram_notifier/__init__.py",
+              "sha": "e3bc756b8ea2a5c0ee47461e0dcf3f9163a7ec67",
+              "size": 4481,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "telegram_notifier/__main__.py",
+              "sha": "a367d4c261d978ff43dea06813a51d21f3cfa5e3",
+              "size": 1250,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "c1fef7d92768ee0d279e2ae9652c98698b40f097",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_config.py",
+              "sha": "2c7a6a78e32678e6b57ecaa770ff2f4e3d51390e",
+              "size": 2603,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_notifier.py",
+              "sha": "4bb3690dd7941fff76fec379fa7b5ade50e112b2",
+              "size": 3924,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA4ZDg2MjBmMDc5YjI2NmFkZTU5YmVjYTJiMmUzMTc4ZTVjZmVmNjE4CnBhcmVudCBjNjNmNGQ2YmUzZjBlOGY1ZDk5YTZjMTUzNjdlZThhNDI4YmZmOTZhCmF1dGhvciBqb24tZWR3YXJkIDxhcml0aG1hdGxpY0BnbWFpbC5jb20+IDE2OTI5MTU3NzYgLTA0MDAKY29tbWl0dGVyIGpvbi1lZHdhcmQgPGFyaXRobWF0bGljQGdtYWlsLmNvbT4gMTY5MjkxNTc3NiAtMDQwMAoKRml4IGVzY2FwZSBzZXF1ZW5jZQo=",
+      "receipt": {
+        "commit": {
+          "message": "Fix escape sequence\n",
+          "parents": [
+            {
+              "sha": "c63f4d6be3f0e8f5d99a6c15367ee8a428bff96a"
+            }
+          ],
+          "sha": "f5e26813d05977eeda8771d96a2306d2e320c3f9",
+          "tree": {
+            "sha": "8d8620f079b266ade59beca2b2e3178e5cfef618"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "52dcefb2e3750ef73e61f2f0465a366c05f4d7a5cd80af9d3fe6afdfd304d8c9",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2020 jon-edward\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "setup.py": "887044958b6e2c2a6be9f657df50061b3992b5807925ca65148171a856fb6cb8",
+          "telegram_notifier/__init__.py": "104211b2c5860ac4dcc1671feec0ea9e2793643f875778a9062954a01006c10f",
+          "telegram_notifier/__main__.py": "6054d7eaf4175ad2ac5b7122145d01dbb975523568ba6b744224571514464ef2",
+          "tests/test_config.py": "8814d747f406a68b67e9d338dc10d56e01345ff9e477bdf4359c0fdc771d1f00",
+          "tests/test_notifier.py": "0e98a0de180f7f900789f1c27905cfeda991d8c0142c4de42700a8109b170c6e"
+        },
+        "tree": {
+          "sha": "8d8620f079b266ade59beca2b2e3178e5cfef618",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "3f9ba689863c232cf7a65795d74b61710a074294",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "cae48e8118755d6412808b5aa8ab5b0dc52cc6bf",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/main.yml",
+              "sha": "d739bdd3fce7892e3e9856d5cf510640fcace17a",
+              "size": 735,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "55a0f43d80456b518e288fea1838c9baa91b55bd",
+              "size": 135,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "5104134fce14febbaf6151f35c8f2984c7c32698",
+              "size": 1067,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "a0532dda9a3520f34872dd93cd77d280afb56259",
+              "size": 1879,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "37912b81ef1849ac0fc1909b4cc04d0a1c1f4d6a",
+              "size": 16,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "fd9f98359ca761e38d38221e1d7f85e03f85843f",
+              "size": 656,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "telegram_notifier",
+              "sha": "fc7b0e0ca88497f93f6f6541c873b276170f97da",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "telegram_notifier/__init__.py",
+              "sha": "efbc5f115c38a390814cca57ce4151facb182d89",
+              "size": 4503,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "telegram_notifier/__main__.py",
+              "sha": "a367d4c261d978ff43dea06813a51d21f3cfa5e3",
+              "size": 1250,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "c1fef7d92768ee0d279e2ae9652c98698b40f097",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_config.py",
+              "sha": "2c7a6a78e32678e6b57ecaa770ff2f4e3d51390e",
+              "size": 2603,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_notifier.py",
+              "sha": "4bb3690dd7941fff76fec379fa7b5ade50e112b2",
+              "size": 3924,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

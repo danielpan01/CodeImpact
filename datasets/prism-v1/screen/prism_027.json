@@ -1,0 +1,411 @@
+{
+  "change_url": "https://github.com/zxibizz/django-raw-sugar/commit/c137a40fb8453894feb98b59dd41a1c070ee82fb",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_querying.py::DynamicQueringTest.test_call_not_callable",
+        "tests/test_querying.py::DynamicQueringTest.test_decorated_manager_from_1",
+        "tests/test_querying.py::DynamicQueringTest.test_decorated_manager_from_2",
+        "tests/test_querying.py::DynamicQueringTest.test_deferred_params_1",
+        "tests/test_querying.py::DynamicQueringTest.test_deferred_params_2",
+        "tests/test_querying.py::DynamicQueringTest.test_query_callable_directly",
+        "tests/test_querying.py::DynamicQueringTest.test_readme_example_0",
+        "tests/test_querying.py::DynamicQueringTest.test_readme_example_1",
+        "tests/test_querying.py::DynamicQueringTest.test_readme_example_2",
+        "tests/test_querying.py::DynamicQueringTest.test_readme_example_3",
+        "tests/test_querying.py::DynamicQueringTest.test_readme_example_4",
+        "tests/test_querying.py::DynamicQueringTest.test_readme_example_5",
+        "tests/test_querying.py::DynamicQueringTest.test_readme_example_6",
+        "tests/test_querying.py::DynamicQueringTest.test_readme_example_7"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 14,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_querying.py::DynamicQueringTest.test_call_not_callable",
+        "tests/test_querying.py::DynamicQueringTest.test_decorated_manager_from_1",
+        "tests/test_querying.py::DynamicQueringTest.test_decorated_manager_from_2",
+        "tests/test_querying.py::DynamicQueringTest.test_deferred_params_1",
+        "tests/test_querying.py::DynamicQueringTest.test_deferred_params_2",
+        "tests/test_querying.py::DynamicQueringTest.test_query_callable_directly",
+        "tests/test_querying.py::DynamicQueringTest.test_readme_example_0",
+        "tests/test_querying.py::DynamicQueringTest.test_readme_example_1",
+        "tests/test_querying.py::DynamicQueringTest.test_readme_example_2",
+        "tests/test_querying.py::DynamicQueringTest.test_readme_example_3",
+        "tests/test_querying.py::DynamicQueringTest.test_readme_example_4",
+        "tests/test_querying.py::DynamicQueringTest.test_readme_example_5",
+        "tests/test_querying.py::DynamicQueringTest.test_readme_example_6",
+        "tests/test_querying.py::DynamicQueringTest.test_readme_example_7"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 14,
+      "unparseable_files": []
+    }
+  },
+  "id": "prism_027",
+  "inputs": {
+    "base": {
+      "files": {
+        "raw_sugar/__init__.py": "from .managers import RawManager, raw_manager\nfrom .sources import FromRaw, FromQuerySet\n",
+        "raw_sugar/managers.py": "from django.db import models\nfrom .query import RawSugarQuerySet\nfrom .sources import SourceRaw, FromRaw, FromQuerySet\n\n\nclass RawManagerMixin:\n    def from_raw(self, raw_query=None, params=[],\n                 translations={}, null_fields=[],\n                 db_table=None):\n        def source_func(cls, *args):\n            return FromRaw(raw_query, args, translations,\n                           null_fields, db_table)\n        return RawSugarQuerySet(self.model,\n                                using=self._db,\n                                _source_func=source_func,\n                                _source_func_args=params)\n\n    def from_queryset(self, queryset, translations={}):\n        def source_func(cls):\n            return FromQuerySet(queryset, translations)\n        return RawSugarQuerySet(self.model,\n                                using=self._db,\n                                _source_func=source_func)\n\n\nclass RawManager(models.Manager, RawManagerMixin):\n    def __init__(self, from_raw=None):\n        if from_raw is not None:\n            assert isinstance(from_raw, FromRaw), \\\n                \"Expected a `FromRaw` to be passed \"\\\n                \"to 'from_raw', but received a `%s\" % type(from_raw)\n        self._source = from_raw\n        return super().__init__()\n\n    def get_queryset(self):\n        if isinstance(self._source, FromRaw):\n            def source_func(cls, *args):\n                return self._source.with_params(*args)\n            return RawSugarQuerySet(self.model,\n                                    using=self._db,\n                                    _source_func=source_func,\n                                    _source_func_args=self._source.params)\n        else:\n            return super().get_queryset()\n\n    def with_params(self, *args):\n        def source_func(cls, *args):\n            return self._source.with_params(*args)\n        return RawSugarQuerySet(self.model,\n                                using=self._db,\n                                _source_func=source_func,\n                                _source_func_args=args)\n\n\nclass DecoratedRawManager(models.Manager, RawManagerMixin):\n    def __init__(self, *args, _source_func=None, _source_func_is_callable=False,\n                 _set_source_func_on_next_call=False, **kwargs):\n        self._source_func = _source_func\n        if not _source_func_is_callable:\n            assert callable(self._source_func)\n        self._source_func_is_callable = _source_func_is_callable\n        self._set_source_func_on_next_call = _set_source_func_on_next_call\n        return super().__init__(*args, **kwargs)\n\n    def __call__(self, *args, **kwargs):\n        if self._set_source_func_on_next_call:\n            self._source_func = args[0]\n            assert callable(self._source_func)\n            self._set_source_func_on_next_call = False\n            return self\n        elif self._source_func_is_callable:\n            return RawSugarQuerySet(\n                self.model, using=self._db,\n                _source_func=self._source_func,\n                _source_func_args=args,\n                _source_func_kwargs=kwargs)\n        else:\n            raise TypeError\n\n    def get_queryset(self):\n        return RawSugarQuerySet(\n            self.model, using=self._db,\n            _source_func=self._source_func)\n\n\ndef raw_manager(is_callable=False):\n    if callable(is_callable):\n        return DecoratedRawManager(_source_func=is_callable)\n    if is_callable:\n        return DecoratedRawManager(_set_source_func_on_next_call=True,\n                                   _source_func_is_callable=True)\n    else:\n        return DecoratedRawManager(_set_source_func_on_next_call=True)\n",
+        "raw_sugar/query.py": "from django.db import models\nfrom django.db.models.sql import Query\n\nfrom raw_sugar.sources import SourceRaw, FromQuerySet\n\n\nclass RawSugarQuery(Query):\n    def __init__(self, *args,\n                 _source_func=None,\n                 _source_func_args=None,\n                 _source_func_kwargs=None,\n                 **kwargs):\n        self._source_func = _source_func\n        self._source_func_args = _source_func_args\n        self._source_func_kwargs = _source_func_kwargs\n        return super().__init__(*args, **kwargs)\n\n    def get_compiler(self, *args, **kwargs):\n        compiler = super().get_compiler(*args, **kwargs)\n        get_from_clause_method = compiler.get_from_clause\n\n        def get_from_clause_wrapper(*args, **kwargs):\n            source = self._source_func(\n                self.model,\n                *(self._source_func_args or []),\n                **(self._source_func_kwargs or {}))\n            assert isinstance(source, SourceRaw)\n            if isinstance(source, FromQuerySet):\n                source._set_target_model(self.model)\n\n            qn = compiler.connection.ops.quote_name\n            result, params = get_from_clause_method(*args, **kwargs)\n            assert result[0] == qn(self.model._meta.db_table)\n            if len(source.translations) > 0 or len(source.null_fields) > 0:\n                select_fields = []\n                for col in self.model._meta.fields:\n                    field_name = col.column\n                    if not field_name in source.translations.values()\\\n                            and not field_name in source.null_fields:\n                        select_fields.append('{}.{}'.format(\n                            qn('wrapper_table'),\n                            qn(field_name)))\n                for null_field in source.null_fields:\n                    select_fields.append('NULL AS {}'.format(\n                        qn(null_field)))\n                for translation_field in source.translations.items():\n                    select_fields.append('{}.{} AS {}'.format(\n                        qn('wrapper_table'),\n                        qn(translation_field[0]),\n                        qn(translation_field[1])))\n                wrapper = '(SELECT {} FROM {} AS {})'.format(\n                    ', '.join(select_fields),\n                    source.raw_query,\n                    qn('wrapper_table'))\n            else:\n                wrapper = source.raw_query\n            result[0] = '{} AS {}'.format(\n                wrapper, qn(self.model._meta.db_table))\n            params = tuple(source.params) + tuple(params)\n            return result, params\n\n        compiler.get_from_clause = get_from_clause_wrapper\n        return compiler\n\n\nclass RawSugarQuerySet(models.QuerySet):\n    def __init__(self, *args, query=None, _source_func=None,\n                 _source_func_args=None, _source_func_kwargs=None,\n                 **kwargs):\n        empty_query = query is None\n        r = super().__init__(*args, query=query, **kwargs)\n        if empty_query:\n            self.query = RawSugarQuery(\n                self.model,\n                _source_func=_source_func,\n                _source_func_args=_source_func_args,\n                _source_func_kwargs=_source_func_kwargs)\n        return r\n\n    def with_params(self, *args, **kwargs):\n        clone = self._chain()\n        clone._query._source_func_args = args\n        clone._query._source_func_kwargs = kwargs\n        return clone\n",
+        "raw_sugar/sources.py": "from copy import copy\nfrom django.db import connection\n\n\nclass SourceRaw:\n    def copy(self):\n        return copy(self)\n\n    def with_params(self, *args):\n        clone = self.copy()\n        clone.params = args\n        return clone\n\n\nclass FromRaw(SourceRaw):\n    def __init__(self, raw_query=None, params=None,\n                 translations=None, null_fields=None,\n                 db_table=None):\n        assert raw_query or db_table, \\\n            \"Either `raw_query` or `db_table` must be provided!\"\n        assert not raw_query or not db_table, \\\n            \"Either `raw_query` or `db_table` must be provided, not both!\"\n        self.raw_query = db_table or '({})'.format(raw_query)\n        self.params = params or []\n        self.translations = translations or {}\n        self.null_fields = null_fields or []\n\n\nclass FromQuerySet(SourceRaw):\n    def __init__(self, queryset, translations=None):\n        queryset_fields = list(queryset.query.annotations.keys())\n        if translations:\n            queryset_fields += [translations[i] for i in translations]\n        if len(queryset.query.values_select) > 0:\n            for field_name in queryset.query.values_select:\n                for field in queryset.model._meta.fields:\n                    if field.name == field_name:\n                        queryset_fields.append(field.column)\n                        break\n                else:\n                    queryset_fields.append(field_name)\n        else:\n            queryset_fields += [field.column for field in queryset.model._meta.fields]\n        self._queryset_fields = queryset_fields\n\n        raw_query, params = queryset.query.as_sql(\n            connection=connection, compiler=None)\n        self.raw_query = \"({})\".format(raw_query)\n        self.params = params\n        self.translations = translations or {}\n        self.null_fields = []\n\n    def _set_target_model(self, model):\n        model_fields = [f.column for f in model._meta.fields]\n        self.null_fields = list(\n            set(model_fields) - set(self._queryset_fields))\n",
+        "runtests.py": "#!/usr/bin/env python\nimport os\nimport sys\nfrom django.core.management import execute_from_command_line\n\n\ndef runtests():\n    os.environ.setdefault(\"DJANGO_SETTINGS_MODULE\", \"tests.settings\")\n    argv = sys.argv[:1] + ['test'] + sys.argv[1:]\n    execute_from_command_line(argv)\n\n\nif __name__ == '__main__':\n    runtests()\n",
+        "setup.py": "import os\nfrom setuptools import setup, find_packages\n\n# allow setup.py to be run from any path\nos.chdir(os.path.normpath(os.path.join(os.path.abspath(__file__), os.pardir)))\n\nwith open(\"README.md\", 'r') as f:\n    long_description = f.read()\n    print(long_description)\n\nsetup(\n    name='django-raw-sugar',\n    version='0.1.15',\n    packages=find_packages(),\n    include_package_data=True,\n    license='MIT',\n    description='Turns your raw sql into a QuerySet',\n    long_description=long_description,\n    long_description_content_type='text/markdown',\n    url='https://github.com/zxibizz/django-raw-sugar',\n    author='Roman Lee',\n    author_email='romanlee1996@gmail.com',\n    classifiers=[\n        'Environment :: Web Environment',\n        'Framework :: Django',\n        'Intended Audience :: Developers',\n        'License :: OSI Approved :: MIT License',\n        'Operating System :: OS Independent',\n        'Programming Language :: Python',\n        'Programming Language :: Python :: 2',\n        'Programming Language :: Python :: 2.7',\n        'Programming Language :: Python :: 3',\n        'Programming Language :: Python :: 3.2',\n        'Programming Language :: Python :: 3.3',\n        'Programming Language :: Python :: 3.4',\n        'Topic :: Internet :: WWW/HTTP',\n        'Topic :: Internet :: WWW/HTTP :: Dynamic Content',\n    ],\n)\n",
+        "tests/__init__.py": "",
+        "tests/models.py": "from django.db import models\nfrom raw_sugar import raw_manager, RawManager, FromRaw\n\n\nclass AnotherSimpleModel(models.Model):\n    pass\n\n\nclass MySimpleModel(models.Model):\n    name = models.TextField()\n    number = models.IntegerField()\n    source = models.ForeignKey(\n        AnotherSimpleModel, models.DO_NOTHING, null=True)\n\n    objects = RawManager()\n\n    my_raw_manager = RawManager(FromRaw('SELECT \"my str\" as name, 111 as number',\n                                        null_fields=['id', 'source_id']))\n\n    @raw_manager\n    def my_raw_manager_2(cls):\n        return FromRaw('SELECT \"my str\" as name, 111 as number',\n                       null_fields=['id', 'source_id'])\n\n    @raw_manager(is_callable=True)\n    def my_callable_raw_manager(cls, name):\n        return FromRaw('SELECT %s as name, 111 as number',\n                       null_fields=['id', 'source_id'],\n                       params=[name])\n",
+        "tests/settings.py": "\nDATABASES = {\n    'default': {\n        'ENGINE': 'django.db.backends.sqlite3',\n        'NAME': ':memory:',\n    },\n}\n\nINSTALLED_APPS = (\n    'django.contrib.contenttypes',\n    'tests',\n)\n\nSECRET_KEY = 'foobar'\n",
+        "tests/test_querying.py": "from django.test import TestCase\nfrom .models import MySimpleModel, AnotherSimpleModel\n\n\nclass DynamicQueringTest(TestCase):\n    def setUp(self):\n        asm1 = AnotherSimpleModel.objects.create()\n        asm2 = AnotherSimpleModel.objects.create()\n        msm1 = MySimpleModel.objects.create(\n            name='django model 1', number=1, source=asm1)\n        msm2 = MySimpleModel.objects.create(\n            name='django model 2', number=2, source=asm2)\n\n    def test_readme_example_0(self):\n        queryset = MySimpleModel.objects.all().order_by('id')\n\n        self.assertTrue(queryset.count() == 2)\n\n        res = queryset[0]\n\n        self.assertTrue(res.name == 'django model 1')\n        self.assertTrue(res.number == 1)\n        self.assertTrue(res.source_id == 1)\n\n    def test_readme_example_1(self):\n        queryset = MySimpleModel.objects.from_raw(\n            'SELECT Null as id, \"my str\" as name, 111 as number, Null as source_id')\n\n        queryset = queryset.filter(number__gte=10)\\\n            .exclude(number__gte=1000)\\\n            .filter(name__contains='s')\\\n            .order_by('number')\\\n            .select_related('source')\n\n        res = queryset[0]\n\n        self.assertTrue(res.name == 'my str')\n        self.assertTrue(res.number == 111)\n\n    def test_readme_example_2(self):\n        queryset = MySimpleModel.objects.from_raw(\n            'SELECT \"my str\" as name, 111 as number', null_fields=['id', 'source_id'])\n\n        queryset = queryset.filter(number__gte=10)\\\n            .exclude(number__gte=1000)\\\n            .filter(name__contains='s')\\\n            .order_by('number')\\\n            .select_related('source')\n\n        res = queryset[0]\n\n        self.assertTrue(res.name == 'my str')\n        self.assertTrue(res.number == 111)\n\n    def test_readme_example_3(self):\n        queryset = MySimpleModel.objects.from_raw(\n            'SELECT %s as name, 111 as number',\n            params=['my str'],\n            null_fields=['id', 'source_id'])\n\n        queryset = queryset.filter(number__gte=10)\\\n            .exclude(number__gte=1000)\\\n            .filter(name__contains='s')\\\n            .order_by('number')\n\n        res = queryset[0]\n\n        self.assertTrue(res.name == 'my str')\n        self.assertTrue(res.number == 111)\n\n    def test_readme_example_4(self):\n        queryset = MySimpleModel.objects.from_raw(\n            'SELECT %s as name, 111 as inner_number',\n            params=['my str'],\n            translations={'inner_number': 'number'},\n            null_fields=['id', 'source_id'])\n\n        queryset = queryset.filter(number__gte=10)\\\n            .exclude(number__gte=1000)\\\n            .filter(name__contains='s')\\\n            .order_by('number')\n\n        res = queryset[0]\n\n        self.assertTrue(res.name == 'my str')\n        self.assertTrue(res.number == 111)\n\n    def test_readme_example_5(self):\n        queryset = MySimpleModel.my_raw_manager.all()\n\n        queryset = queryset.filter(number__gte=10)\\\n            .exclude(number__gte=1000)\\\n            .filter(name__contains='s')\\\n            .order_by('number')\n\n        res = queryset[0]\n\n        self.assertTrue(res.name == 'my str')\n        self.assertTrue(res.number == 111)\n\n    def test_readme_example_6(self):\n        queryset = MySimpleModel.my_raw_manager_2.all()\n\n        queryset = queryset.filter(number__gte=10)\\\n            .exclude(number__gte=1000)\\\n            .filter(name__contains='s')\\\n            .order_by('number')\n\n        res = queryset[0]\n\n        self.assertTrue(res.name == 'my str')\n        self.assertTrue(res.number == 111)\n\n    def test_readme_example_7(self):\n        queryset = MySimpleModel.my_callable_raw_manager('my str').all()\n\n        queryset = queryset.filter(number__gte=10)\\\n            .exclude(number__gte=1000)\\\n            .filter(name__contains='s')\\\n            .order_by('number')\n\n        res = queryset[0]\n\n        self.assertTrue(res.name == 'my str')\n        self.assertTrue(res.number == 111)\n\n    def test_decorated_manager_from_1(self):\n        queryset = MySimpleModel.my_raw_manager_2.from_raw(\n            'SELECT %s as name, 111 as inner_number',\n            params=['my str'],\n            translations={'inner_number': 'number'},\n            null_fields=['id', 'source_id'])\n\n        queryset = queryset.filter(number__gte=10)\\\n            .exclude(number__gte=1000)\\\n            .filter(name__contains='s')\\\n            .order_by('number')\n\n        res = queryset[0]\n\n        self.assertTrue(res.name == 'my str')\n        self.assertTrue(res.number == 111)\n\n    def test_decorated_manager_from_2(self):\n        queryset = MySimpleModel.my_callable_raw_manager.from_raw(\n            'SELECT %s as name, 111 as inner_number',\n            params=['my str'],\n            translations={'inner_number': 'number'},\n            null_fields=['id', 'source_id'])\n\n        queryset = queryset.filter(number__gte=10)\\\n            .exclude(number__gte=1000)\\\n            .filter(name__contains='s')\\\n            .order_by('number')\n\n        res = queryset[0]\n\n        self.assertTrue(res.name == 'my str')\n        self.assertTrue(res.number == 111)\n\n    def test_call_not_callable(self):\n        try:\n            MySimpleModel.my_raw_manager_2().all()\n        except TypeError:\n            return\n\n        self.assertTrue(False)\n\n    def test_query_callable_directly(self):\n        try:\n            MySimpleModel.my_callable_raw_manager.all()[0]\n        except TypeError:\n            return\n\n        self.assertTrue(False)\n\n    def test_deferred_params_1(self):\n        queryset = MySimpleModel.my_callable_raw_manager.all()\\\n            .with_params('my str')\n\n        queryset = queryset.filter(number__gte=10)\\\n            .exclude(number__gte=1000)\\\n            .filter(name__contains='s')\\\n            .order_by('number')\\\n            .select_related('source')\n\n        res = queryset[0]\n\n        self.assertTrue(res.name == 'my str')\n        self.assertTrue(res.number == 111)\n\n    def test_deferred_params_2(self):\n        queryset = MySimpleModel.objects.from_raw(\n            'SELECT Null as id, %s as name, 111 as number, Null as source_id')\\\n            .with_params('my str')\n\n        queryset = queryset.filter(number__gte=10)\\\n            .exclude(number__gte=1000)\\\n            .filter(name__contains='s')\\\n            .order_by('number')\\\n            .select_related('source')\n\n        res = queryset[0]\n\n        self.assertTrue(res.name == 'my str')\n        self.assertTrue(res.number == 111)\n"
+      }
+    },
+    "head": {
+      "files": {
+        "raw_sugar/__init__.py": "from .managers import RawManager, raw_manager\nfrom .sources import FromRaw, FromQuerySet\n",
+        "raw_sugar/managers.py": "from django.db import models\nfrom .query import RawSugarQuerySet\nfrom .sources import SourceRaw, FromRaw, FromQuerySet\n\n\nclass RawManagerMixin:\n    def from_raw(self, raw_query=None, params=[],\n                 translations={}, null_fields=[],\n                 db_table=None):\n        def source_func(cls, *args):\n            return FromRaw(raw_query, args, translations,\n                           null_fields, db_table)\n        return RawSugarQuerySet(self.model,\n                                using=self._db,\n                                _source_func=source_func,\n                                _source_func_args=params)\n\n    def from_queryset(self, queryset, translations={}):\n        def source_func(cls):\n            return FromQuerySet(queryset, translations)\n        return RawSugarQuerySet(self.model,\n                                using=self._db,\n                                _source_func=source_func)\n\n\nclass RawManager(models.Manager, RawManagerMixin):\n    def __init__(self, from_raw=None):\n        if from_raw is not None:\n            assert isinstance(from_raw, FromRaw), \\\n                \"Expected a `FromRaw` to be passed \"\\\n                \"to 'from_raw', but received a `%s\" % type(from_raw)\n        self._source = from_raw\n        return super().__init__()\n\n    def get_queryset(self):\n        if isinstance(self._source, FromRaw):\n            def source_func(cls, *args):\n                return self._source.with_params(*args)\n            return RawSugarQuerySet(self.model,\n                                    using=self._db,\n                                    _source_func=source_func,\n                                    _source_func_args=self._source.params)\n        else:\n            return super().get_queryset()\n\n    def with_params(self, *args):\n        def source_func(cls, *args):\n            return self._source.with_params(*args)\n        return RawSugarQuerySet(self.model,\n                                using=self._db,\n                                _source_func=source_func,\n                                _source_func_args=args)\n\n\nclass DecoratedRawManager(models.Manager, RawManagerMixin):\n    def __init__(self, *args, _source_func=None, _source_func_is_callable=False,\n                 _set_source_func_on_next_call=False, **kwargs):\n        self._source_func = _source_func\n        if not _source_func_is_callable:\n            assert callable(self._source_func)\n        self._source_func_is_callable = _source_func_is_callable\n        self._set_source_func_on_next_call = _set_source_func_on_next_call\n        return super().__init__(*args, **kwargs)\n\n    def __call__(self, *args, **kwargs):\n        if self._set_source_func_on_next_call:\n            self._source_func = args[0]\n            assert callable(self._source_func)\n            self._set_source_func_on_next_call = False\n            return self\n        elif self._source_func_is_callable:\n            return RawSugarQuerySet(\n                self.model, using=self._db,\n                _source_func=self._source_func,\n                _source_func_args=args,\n                _source_func_kwargs=kwargs)\n        else:\n            raise TypeError\n\n    def get_queryset(self):\n        return RawSugarQuerySet(\n            self.model, using=self._db,\n            _source_func=self._source_func)\n\n\ndef raw_manager(is_callable=False):\n    if callable(is_callable):\n        return DecoratedRawManager(_source_func=is_callable)\n    if is_callable:\n        return DecoratedRawManager(_set_source_func_on_next_call=True,\n                                   _source_func_is_callable=True)\n    else:\n        return DecoratedRawManager(_set_source_func_on_next_call=True)\n",
+        "raw_sugar/query.py": "from django.db import models\nfrom django.db.models.sql import Query\n\nfrom raw_sugar.sources import SourceRaw, FromQuerySet\n\n\nclass RawSugarQuery(Query):\n    def __init__(self, *args,\n                 _source_func=None,\n                 _source_func_args=None,\n                 _source_func_kwargs=None,\n                 **kwargs):\n        self._source_func = _source_func\n        self._source_func_args = _source_func_args\n        self._source_func_kwargs = _source_func_kwargs\n        return super().__init__(*args, **kwargs)\n\n    def get_compiler(self, *args, **kwargs):\n        compiler = super().get_compiler(*args, **kwargs)\n        get_from_clause_method = compiler.get_from_clause\n\n        def get_from_clause_wrapper(*args, **kwargs):\n            source = self._source_func(\n                self.model,\n                *(self._source_func_args or []),\n                **(self._source_func_kwargs or {}))\n            assert isinstance(source, SourceRaw)\n            if isinstance(source, FromQuerySet):\n                source._set_target_model(self.model)\n\n            qn = compiler.connection.ops.quote_name\n            result, params = get_from_clause_method(*args, **kwargs)\n            assert result[0] == qn(self.model._meta.db_table)\n            if len(source.translations) > 0 or len(source.null_fields) > 0:\n                select_fields = []\n                for col in self.model._meta.fields:\n                    field_name = col.column\n                    if not field_name in source.translations.values()\\\n                            and not field_name in source.null_fields:\n                        select_fields.append('{}.{}'.format(\n                            qn('wrapper_table'),\n                            qn(field_name)))\n                for null_field in source.null_fields:\n                    select_fields.append('NULL AS {}'.format(\n                        qn(null_field)))\n                for translation_field in source.translations.items():\n                    select_fields.append('{}.{} AS {}'.format(\n                        qn('wrapper_table'),\n                        qn(translation_field[0]),\n                        qn(translation_field[1])))\n                wrapper = '(SELECT {} FROM {} AS {})'.format(\n                    ', '.join(select_fields),\n                    source.raw_query,\n                    qn('wrapper_table'))\n            else:\n                wrapper = source.raw_query\n            result[0] = '{} AS {}'.format(\n                wrapper, qn(self.model._meta.db_table))\n            params = tuple(source.params) + tuple(params)\n            return result, params\n\n        compiler.get_from_clause = get_from_clause_wrapper\n        return compiler\n\n\nclass RawSugarQuerySet(models.QuerySet):\n    def __init__(self, *args, query=None, _source_func=None,\n                 _source_func_args=None, _source_func_kwargs=None,\n                 **kwargs):\n        empty_query = query is None\n        r = super().__init__(*args, query=query, **kwargs)\n        if empty_query:\n            self.query = RawSugarQuery(\n                self.model,\n                _source_func=_source_func,\n                _source_func_args=_source_func_args,\n                _source_func_kwargs=_source_func_kwargs)\n        return r\n\n    def with_params(self, *args, **kwargs):\n        clone = self._chain()\n        clone.query._source_func_args = args\n        clone.query._source_func_kwargs = kwargs\n        return clone\n",
+        "raw_sugar/sources.py": "from copy import copy\nfrom django.db import connection\n\n\nclass SourceRaw:\n    def copy(self):\n        return copy(self)\n\n    def with_params(self, *args):\n        clone = self.copy()\n        clone.params = args\n        return clone\n\n\nclass FromRaw(SourceRaw):\n    def __init__(self, raw_query=None, params=None,\n                 translations=None, null_fields=None,\n                 db_table=None):\n        assert raw_query or db_table, \\\n            \"Either `raw_query` or `db_table` must be provided!\"\n        assert not raw_query or not db_table, \\\n            \"Either `raw_query` or `db_table` must be provided, not both!\"\n        self.raw_query = db_table or '({})'.format(raw_query)\n        self.params = params or []\n        self.translations = translations or {}\n        self.null_fields = null_fields or []\n\n\nclass FromQuerySet(SourceRaw):\n    def __init__(self, queryset, translations=None):\n        queryset_fields = list(queryset.query.annotations.keys())\n        if translations:\n            queryset_fields += [translations[i] for i in translations]\n        if len(queryset.query.values_select) > 0:\n            for field_name in queryset.query.values_select:\n                for field in queryset.model._meta.fields:\n                    if field.name == field_name:\n                        queryset_fields.append(field.column)\n                        break\n                else:\n                    queryset_fields.append(field_name)\n        else:\n            queryset_fields += [field.column for field in queryset.model._meta.fields]\n        self._queryset_fields = queryset_fields\n\n        raw_query, params = queryset.query.as_sql(\n            connection=connection, compiler=None)\n        self.raw_query = \"({})\".format(raw_query)\n        self.params = params\n        self.translations = translations or {}\n        self.null_fields = []\n\n    def _set_target_model(self, model):\n        model_fields = [f.column for f in model._meta.fields]\n        self.null_fields = list(\n            set(model_fields) - set(self._queryset_fields))\n",
+        "runtests.py": "#!/usr/bin/env python\nimport os\nimport sys\nfrom django.core.management import execute_from_command_line\n\n\ndef runtests():\n    os.environ.setdefault(\"DJANGO_SETTINGS_MODULE\", \"tests.settings\")\n    argv = sys.argv[:1] + ['test'] + sys.argv[1:]\n    execute_from_command_line(argv)\n\n\nif __name__ == '__main__':\n    runtests()\n",
+        "setup.py": "import os\nfrom setuptools import setup, find_packages\n\n# allow setup.py to be run from any path\nos.chdir(os.path.normpath(os.path.join(os.path.abspath(__file__), os.pardir)))\n\nwith open(\"README.md\", 'r') as f:\n    long_description = f.read()\n    print(long_description)\n\nsetup(\n    name='django-raw-sugar',\n    version='0.1.16',\n    packages=find_packages(),\n    include_package_data=True,\n    license='MIT',\n    description='Turns your raw sql into a QuerySet',\n    long_description=long_description,\n    long_description_content_type='text/markdown',\n    url='https://github.com/zxibizz/django-raw-sugar',\n    author='Roman Lee',\n    author_email='romanlee1996@gmail.com',\n    classifiers=[\n        'Environment :: Web Environment',\n        'Framework :: Django',\n        'Intended Audience :: Developers',\n        'License :: OSI Approved :: MIT License',\n        'Operating System :: OS Independent',\n        'Programming Language :: Python',\n        'Programming Language :: Python :: 2',\n        'Programming Language :: Python :: 2.7',\n        'Programming Language :: Python :: 3',\n        'Programming Language :: Python :: 3.2',\n        'Programming Language :: Python :: 3.3',\n        'Programming Language :: Python :: 3.4',\n        'Topic :: Internet :: WWW/HTTP',\n        'Topic :: Internet :: WWW/HTTP :: Dynamic Content',\n    ],\n)\n",
+        "tests/__init__.py": "",
+        "tests/models.py": "from django.db import models\nfrom raw_sugar import raw_manager, RawManager, FromRaw\n\n\nclass AnotherSimpleModel(models.Model):\n    pass\n\n\nclass MySimpleModel(models.Model):\n    name = models.TextField()\n    number = models.IntegerField()\n    source = models.ForeignKey(\n        AnotherSimpleModel, models.DO_NOTHING, null=True)\n\n    objects = RawManager()\n\n    my_raw_manager = RawManager(FromRaw('SELECT \"my str\" as name, 111 as number',\n                                        null_fields=['id', 'source_id']))\n\n    @raw_manager\n    def my_raw_manager_2(cls):\n        return FromRaw('SELECT \"my str\" as name, 111 as number',\n                       null_fields=['id', 'source_id'])\n\n    @raw_manager(is_callable=True)\n    def my_callable_raw_manager(cls, name):\n        return FromRaw('SELECT %s as name, 111 as number',\n                       null_fields=['id', 'source_id'],\n                       params=[name])\n",
+        "tests/settings.py": "\nDATABASES = {\n    'default': {\n        'ENGINE': 'django.db.backends.sqlite3',\n        'NAME': ':memory:',\n    },\n}\n\nINSTALLED_APPS = (\n    'django.contrib.contenttypes',\n    'tests',\n)\n\nSECRET_KEY = 'foobar'\n",
+        "tests/test_querying.py": "from django.test import TestCase\nfrom .models import MySimpleModel, AnotherSimpleModel\n\n\nclass DynamicQueringTest(TestCase):\n    def setUp(self):\n        asm1 = AnotherSimpleModel.objects.create()\n        asm2 = AnotherSimpleModel.objects.create()\n        msm1 = MySimpleModel.objects.create(\n            name='django model 1', number=1, source=asm1)\n        msm2 = MySimpleModel.objects.create(\n            name='django model 2', number=2, source=asm2)\n\n    def test_readme_example_0(self):\n        queryset = MySimpleModel.objects.all().order_by('id')\n\n        self.assertTrue(queryset.count() == 2)\n\n        res = queryset[0]\n\n        self.assertTrue(res.name == 'django model 1')\n        self.assertTrue(res.number == 1)\n        self.assertTrue(res.source_id == 1)\n\n    def test_readme_example_1(self):\n        queryset = MySimpleModel.objects.from_raw(\n            'SELECT Null as id, \"my str\" as name, 111 as number, Null as source_id')\n\n        queryset = queryset.filter(number__gte=10)\\\n            .exclude(number__gte=1000)\\\n            .filter(name__contains='s')\\\n            .order_by('number')\\\n            .select_related('source')\n\n        res = queryset[0]\n\n        self.assertTrue(res.name == 'my str')\n        self.assertTrue(res.number == 111)\n\n    def test_readme_example_2(self):\n        queryset = MySimpleModel.objects.from_raw(\n            'SELECT \"my str\" as name, 111 as number', null_fields=['id', 'source_id'])\n\n        queryset = queryset.filter(number__gte=10)\\\n            .exclude(number__gte=1000)\\\n            .filter(name__contains='s')\\\n            .order_by('number')\\\n            .select_related('source')\n\n        res = queryset[0]\n\n        self.assertTrue(res.name == 'my str')\n        self.assertTrue(res.number == 111)\n\n    def test_readme_example_3(self):\n        queryset = MySimpleModel.objects.from_raw(\n            'SELECT %s as name, 111 as number',\n            params=['my str'],\n            null_fields=['id', 'source_id'])\n\n        queryset = queryset.filter(number__gte=10)\\\n            .exclude(number__gte=1000)\\\n            .filter(name__contains='s')\\\n            .order_by('number')\n\n        res = queryset[0]\n\n        self.assertTrue(res.name == 'my str')\n        self.assertTrue(res.number == 111)\n\n    def test_readme_example_4(self):\n        queryset = MySimpleModel.objects.from_raw(\n            'SELECT %s as name, 111 as inner_number',\n            params=['my str'],\n            translations={'inner_number': 'number'},\n            null_fields=['id', 'source_id'])\n\n        queryset = queryset.filter(number__gte=10)\\\n            .exclude(number__gte=1000)\\\n            .filter(name__contains='s')\\\n            .order_by('number')\n\n        res = queryset[0]\n\n        self.assertTrue(res.name == 'my str')\n        self.assertTrue(res.number == 111)\n\n    def test_readme_example_5(self):\n        queryset = MySimpleModel.my_raw_manager.all()\n\n        queryset = queryset.filter(number__gte=10)\\\n            .exclude(number__gte=1000)\\\n            .filter(name__contains='s')\\\n            .order_by('number')\n\n        res = queryset[0]\n\n        self.assertTrue(res.name == 'my str')\n        self.assertTrue(res.number == 111)\n\n    def test_readme_example_6(self):\n        queryset = MySimpleModel.my_raw_manager_2.all()\n\n        queryset = queryset.filter(number__gte=10)\\\n            .exclude(number__gte=1000)\\\n            .filter(name__contains='s')\\\n            .order_by('number')\n\n        res = queryset[0]\n\n        self.assertTrue(res.name == 'my str')\n        self.assertTrue(res.number == 111)\n\n    def test_readme_example_7(self):\n        queryset = MySimpleModel.my_callable_raw_manager('my str').all()\n\n        queryset = queryset.filter(number__gte=10)\\\n            .exclude(number__gte=1000)\\\n            .filter(name__contains='s')\\\n            .order_by('number')\n\n        res = queryset[0]\n\n        self.assertTrue(res.name == 'my str')\n        self.assertTrue(res.number == 111)\n\n    def test_decorated_manager_from_1(self):\n        queryset = MySimpleModel.my_raw_manager_2.from_raw(\n            'SELECT %s as name, 111 as inner_number',\n            params=['my str'],\n            translations={'inner_number': 'number'},\n            null_fields=['id', 'source_id'])\n\n        queryset = queryset.filter(number__gte=10)\\\n            .exclude(number__gte=1000)\\\n            .filter(name__contains='s')\\\n            .order_by('number')\n\n        res = queryset[0]\n\n        self.assertTrue(res.name == 'my str')\n        self.assertTrue(res.number == 111)\n\n    def test_decorated_manager_from_2(self):\n        queryset = MySimpleModel.my_callable_raw_manager.from_raw(\n            'SELECT %s as name, 111 as inner_number',\n            params=['my str'],\n            translations={'inner_number': 'number'},\n            null_fields=['id', 'source_id'])\n\n        queryset = queryset.filter(number__gte=10)\\\n            .exclude(number__gte=1000)\\\n            .filter(name__contains='s')\\\n            .order_by('number')\n\n        res = queryset[0]\n\n        self.assertTrue(res.name == 'my str')\n        self.assertTrue(res.number == 111)\n\n    def test_call_not_callable(self):\n        try:\n            MySimpleModel.my_raw_manager_2().all()\n        except TypeError:\n            return\n\n        self.assertTrue(False)\n\n    def test_query_callable_directly(self):\n        try:\n            MySimpleModel.my_callable_raw_manager.all()[0]\n        except TypeError:\n            return\n\n        self.assertTrue(False)\n\n    def test_deferred_params_1(self):\n        queryset = MySimpleModel.my_callable_raw_manager.all()\\\n            .with_params('my str')\n\n        queryset = queryset.filter(number__gte=10)\\\n            .exclude(number__gte=1000)\\\n            .filter(name__contains='s')\\\n            .order_by('number')\\\n            .select_related('source')\n\n        res = queryset[0]\n\n        self.assertTrue(res.name == 'my str')\n        self.assertTrue(res.number == 111)\n\n    def test_deferred_params_2(self):\n        queryset = MySimpleModel.objects.from_raw(\n            'SELECT Null as id, %s as name, 111 as number, Null as source_id')\\\n            .with_params('my str')\n\n        queryset = queryset.filter(number__gte=10)\\\n            .exclude(number__gte=1000)\\\n            .filter(name__contains='s')\\\n            .order_by('number')\\\n            .select_related('source')\n\n        res = queryset[0]\n\n        self.assertTrue(res.name == 'my str')\n        self.assertTrue(res.number == 111)\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "zxibizz/django-raw-sugar",
+  "repository_url": "https://github.com/zxibizz/django-raw-sugar",
+  "review_data": {
+    "base": {},
+    "head": {}
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBlMTkxMjljNTE2ZWM3ZTYwMGVkNzVhNjFiOTU3Njc1Mjg1NTc4NjM3CnBhcmVudCBjNzY1YjIyMWZiMTIwMTU3ZTlkOWI0YmZhNmRlOTk4NjM2NDNkMjU1CmF1dGhvciBSb21hbiBMZWUgPHJvbWFubGVlMTk5NkBnbWFpbC5jb20+IDE2MDYyMjQyMDUgKzA2MDAKY29tbWl0dGVyIFJvbWFuIExlZSA8cm9tYW5sZWUxOTk2QGdtYWlsLmNvbT4gMTYwNjIyNDIwNSArMDYwMAoKVXBkYXRlIHBhY2thZ2UgdmVyc2lvbgo=",
+      "receipt": {
+        "commit": {
+          "message": "Update package version\n",
+          "parents": [
+            {
+              "sha": "c765b221fb120157e9d9b4bfa6de99863643d255"
+            }
+          ],
+          "sha": "a18431d0b22e79d67213febc3b6465c86a6fc27f",
+          "tree": {
+            "sha": "e19129c516ec7e600ed75a61b957675285578637"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "b7132186684c12d82ae50eafa3462e7c4d99474ff9d22e63ff374fff54001cdb",
+          "spdx": "MIT",
+          "text": "The MIT License (MIT)\n\nCopyright (c) 2015 Manuel Francisco Naranjo\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "raw_sugar/__init__.py": "59e072a06be90440101cf480e677ce89e1f70673ff08d42866ee392edaa1ffb0",
+          "raw_sugar/managers.py": "c8733c5fcd8a1b14f590ed2687c7ccb84794e88ece8378d3e1e6cd6691e57798",
+          "raw_sugar/query.py": "854ce8db425a15393947a7be8ef79edfdb082afd702529b80f525d54ab327c42",
+          "raw_sugar/sources.py": "779437ee38d74e9dce693cbd2b6d5992b08dd26404e799eee52945bb7c248d22",
+          "runtests.py": "52c755d4b9bfc851705def2594502df9b53280104aa0e2b1634264333b06b413",
+          "setup.py": "b94b1a9473b0c286e299b273c5fd4d591ed66223b70ad05e012adc146ed44e27",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/models.py": "9b110f089a78c6ca741516013108ddc476298eeecef2e6d10aab513ef79a6b74",
+          "tests/settings.py": "0e3446f9090ef3139d90ae55108e3595aef0792369737684541fd04aa6bee533",
+          "tests/test_querying.py": "92f87b4dc08002231fe67ab4d3c42c61cccc834f34ee4b836b01e141c63ebc1f"
+        },
+        "tree": {
+          "sha": "e19129c516ec7e600ed75a61b957675285578637",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".editorconfig",
+              "sha": "a4c63c16fba9271aeb3385e29f0332b9da07fb42",
+              "size": 116,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "3e3760376b450b5a9b9e6c9c8ff79d2305903cc0",
+              "size": 1476,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "dd99621b431a38e0f661b5bbd9963466800cc0e8",
+              "size": 1091,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "c1a7121c1bd6c9648bc686c95b1c7a94dd69cdd3",
+              "size": 34,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "38ff857de3c9389a87cf8a691eb40a76a3daebf7",
+              "size": 4517,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "raw_sugar",
+              "sha": "488b947db634bd322480f7ced2992207357d5148",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "raw_sugar/__init__.py",
+              "sha": "becc745de06bb431beea29cf3ae03fea1711aa4b",
+              "size": 89,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "raw_sugar/managers.py",
+              "sha": "583775ee3564027eb43ac72bb6ea87c603ff8de1",
+              "size": 3675,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "raw_sugar/query.py",
+              "sha": "79fccbfe5e84ab023f567ae381c2ad8adbce93da",
+              "size": 3457,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "raw_sugar/sources.py",
+              "sha": "88bb6b35e4d55f4b569c0fa6b41e99eb3b6b564b",
+              "size": 2052,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "runtests.py",
+              "sha": "0de8c770739c32a9942f557d9de1cc5e340a4073",
+              "size": 322,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "da37e739444d6899d599ef055d33bafa524d5c33",
+              "size": 1347,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "66c50ec6c0ff2557bc6c3c1a1916ec027ed07e6b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/models.py",
+              "sha": "3faa14374662a7e1d32d0a59366d68f46212fe20",
+              "size": 915,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/settings.py",
+              "sha": "d87719403601903e4bef9ea206928e4706cb668e",
+              "size": 210,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_querying.py",
+              "sha": "3a2be3bc3bf0b70806012b3c2648f53dac30b64e",
+              "size": 6472,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA3MmQyYTZjMTJiNzI0ODY4MGIxMTc5ZWVlMzYzZmQ5ZTE1MGUwMGZiCnBhcmVudCBhMTg0MzFkMGIyMmU3OWQ2NzIxM2ZlYmMzYjY0NjVjODZhNmZjMjdmCmF1dGhvciBSb21hbiBMZWUgPHJvbWFubGVlMTk5NkBnbWFpbC5jb20+IDE2MDYyMjY1MDUgKzA2MDAKY29tbWl0dGVyIFJvbWFuIExlZSA8cm9tYW5sZWUxOTk2QGdtYWlsLmNvbT4gMTYwNjIyNjUwNSArMDYwMAoKQnVnZml4Cg==",
+      "receipt": {
+        "commit": {
+          "message": "Bugfix\n",
+          "parents": [
+            {
+              "sha": "a18431d0b22e79d67213febc3b6465c86a6fc27f"
+            }
+          ],
+          "sha": "c137a40fb8453894feb98b59dd41a1c070ee82fb",
+          "tree": {
+            "sha": "72d2a6c12b7248680b1179eee363fd9e150e00fb"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "b7132186684c12d82ae50eafa3462e7c4d99474ff9d22e63ff374fff54001cdb",
+          "spdx": "MIT",
+          "text": "The MIT License (MIT)\n\nCopyright (c) 2015 Manuel Francisco Naranjo\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "raw_sugar/__init__.py": "59e072a06be90440101cf480e677ce89e1f70673ff08d42866ee392edaa1ffb0",
+          "raw_sugar/managers.py": "c8733c5fcd8a1b14f590ed2687c7ccb84794e88ece8378d3e1e6cd6691e57798",
+          "raw_sugar/query.py": "5978aaf605b055d828287f069b5c6c5d5e6456ee2ac4ae3d94ef04bb0a3334d9",
+          "raw_sugar/sources.py": "779437ee38d74e9dce693cbd2b6d5992b08dd26404e799eee52945bb7c248d22",
+          "runtests.py": "52c755d4b9bfc851705def2594502df9b53280104aa0e2b1634264333b06b413",
+          "setup.py": "1b6bffad84929e8246f695d38e131b7624d3d976d3a0a688fbac767c7a018244",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/models.py": "9b110f089a78c6ca741516013108ddc476298eeecef2e6d10aab513ef79a6b74",
+          "tests/settings.py": "0e3446f9090ef3139d90ae55108e3595aef0792369737684541fd04aa6bee533",
+          "tests/test_querying.py": "92f87b4dc08002231fe67ab4d3c42c61cccc834f34ee4b836b01e141c63ebc1f"
+        },
+        "tree": {
+          "sha": "72d2a6c12b7248680b1179eee363fd9e150e00fb",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".editorconfig",
+              "sha": "a4c63c16fba9271aeb3385e29f0332b9da07fb42",
+              "size": 116,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "3e3760376b450b5a9b9e6c9c8ff79d2305903cc0",
+              "size": 1476,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "dd99621b431a38e0f661b5bbd9963466800cc0e8",
+              "size": 1091,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "c1a7121c1bd6c9648bc686c95b1c7a94dd69cdd3",
+              "size": 34,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "38ff857de3c9389a87cf8a691eb40a76a3daebf7",
+              "size": 4517,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "raw_sugar",
+              "sha": "d24a28211b4241a641ba8638b665ded44366d027",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "raw_sugar/__init__.py",
+              "sha": "becc745de06bb431beea29cf3ae03fea1711aa4b",
+              "size": 89,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "raw_sugar/managers.py",
+              "sha": "583775ee3564027eb43ac72bb6ea87c603ff8de1",
+              "size": 3675,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "raw_sugar/query.py",
+              "sha": "ca0a6edb060b66a30b1df49d53d7cbca93408143",
+              "size": 3455,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "raw_sugar/sources.py",
+              "sha": "88bb6b35e4d55f4b569c0fa6b41e99eb3b6b564b",
+              "size": 2052,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "runtests.py",
+              "sha": "0de8c770739c32a9942f557d9de1cc5e340a4073",
+              "size": 322,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "d02b97e4751716c25aa35f62ac04e51e3faea1ff",
+              "size": 1347,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "66c50ec6c0ff2557bc6c3c1a1916ec027ed07e6b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/models.py",
+              "sha": "3faa14374662a7e1d32d0a59366d68f46212fe20",
+              "size": 915,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/settings.py",
+              "sha": "d87719403601903e4bef9ea206928e4706cb668e",
+              "size": 210,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_querying.py",
+              "sha": "3a2be3bc3bf0b70806012b3c2648f53dac30b64e",
+              "size": 6472,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

@@ -35,11 +35,13 @@ for await (const chunk of process.stdin) {
     const row = await readComparison(f);
     stats.readerMs += performance.now() - start;
     const key = JSON.stringify([
-      row.experiment.horizon
-        ? "horizon"
-        : row.experiment.atlas
-          ? "atlas"
-          : !!row.experiment.lifecycle,
+      row.experiment.prism
+        ? "prism"
+        : row.experiment.horizon
+          ? "horizon"
+          : row.experiment.atlas
+            ? "atlas"
+            : !!row.experiment.lifecycle,
       row.case,
       row.pool,
       row.budget,

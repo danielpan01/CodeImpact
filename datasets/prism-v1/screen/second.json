@@ -1,0 +1,1089 @@
+{
+  "author": "Codex, Prism source reviewer B",
+  "blind_sha256": "3ef2ca4b2ebf45c162e186c59b48be3f81d71b1acc7c3b89885883dfbcc35809",
+  "cases": {
+    "prism_008": {
+      "tests/test_setctime.py::test_atime_not_modified": {
+        "label": "affected",
+        "rationale": "tests/test_setctime.py (base 128-134, head 137-143). Assume a supported Windows host and pytest tmp_path. The test imports setctime at line 6. After path normalization, this time converts to a positive integer below 2^64. Both revisions pass win32_setctime.py:45-52 and evaluate the edited CreateFileW flags at line 58."
+      },
+      "tests/test_setctime.py::test_directory": {
+        "label": "affected",
+        "rationale": "tests/test_setctime.py (base absent, head 22-27). Assume a supported Windows host and pytest tmp_path. The test imports setctime at line 6. Added directory test. It directly invokes setctime at head line 26 with a valid timestamp, reaching win32_setctime.py:58."
+      },
+      "tests/test_setctime.py::test_file_already_opened_exclusive": {
+        "label": "affected",
+        "rationale": "tests/test_setctime.py (base 93-98, head 102-107). Assume a supported Windows host and pytest tmp_path. The test imports setctime at line 6. The timestamp 123456789 passes win32_setctime.py:45-52. Whether opening the file succeeds is checked at 59-60, after both sides evaluate the flags at 58."
+      },
+      "tests/test_setctime.py::test_file_already_opened_read": {
+        "label": "affected",
+        "rationale": "tests/test_setctime.py (base 76-82, head 85-91). Assume a supported Windows host and pytest tmp_path. The test imports setctime at line 6. The timestamp 123456789 passes win32_setctime.py:45-52. Whether opening the file succeeds is checked at 59-60, after both sides evaluate the flags at 58."
+      },
+      "tests/test_setctime.py::test_file_already_opened_write": {
+        "label": "affected",
+        "rationale": "tests/test_setctime.py (base 85-90, head 94-99). Assume a supported Windows host and pytest tmp_path. The test imports setctime at line 6. The timestamp 123456789 passes win32_setctime.py:45-52. Whether opening the file succeeds is checked at 59-60, after both sides evaluate the flags at 58."
+      },
+      "tests/test_setctime.py::test_file_does_not_exist": {
+        "label": "affected",
+        "rationale": "tests/test_setctime.py (base 69-73, head 78-82). Assume a supported Windows host and pytest tmp_path. The test imports setctime at line 6. The timestamp 123456789 passes win32_setctime.py:45-52. Whether opening the file succeeds is checked at 59-60, after both sides evaluate the flags at 58."
+      },
+      "tests/test_setctime.py::test_file_unicode": {
+        "label": "affected",
+        "rationale": "tests/test_setctime.py (base 101-106, head 110-115). Assume a supported Windows host and pytest tmp_path. The test imports setctime at line 6. After path normalization, this time converts to a positive integer below 2^64. Both revisions pass win32_setctime.py:45-52 and evaluate the edited CreateFileW flags at line 58."
+      },
+      "tests/test_setctime.py::test_fix_file_tunneling": {
+        "label": "uncertain",
+        "rationale": "tests/test_setctime.py (base 137-147, head 146-156). Assume a supported Windows host and pytest tmp_path. The test imports setctime at line 6. The assertion at base 145 and head 154 requires the recreated file to keep its old creation time. This depends on filesystem tunneling. Only if that assertion holds does the valid setctime call reach win32_setctime.py:58."
+      },
+      "tests/test_setctime.py::test_forward_slash": {
+        "label": "affected",
+        "rationale": "tests/test_setctime.py (base 109-116, head 118-125). Assume a supported Windows host and pytest tmp_path. The test imports setctime at line 6. After path normalization, this time converts to a positive integer below 2^64. Both revisions pass win32_setctime.py:45-52 and evaluate the edited CreateFileW flags at line 58."
+      },
+      "tests/test_setctime.py::test_mtime_not_modified": {
+        "label": "affected",
+        "rationale": "tests/test_setctime.py (base 119-125, head 128-134). Assume a supported Windows host and pytest tmp_path. The test imports setctime at line 6. After path normalization, this time converts to a positive integer below 2^64. Both revisions pass win32_setctime.py:45-52 and evaluate the edited CreateFileW flags at line 58."
+      },
+      "tests/test_setctime.py::test_setctime": {
+        "label": "affected",
+        "rationale": "tests/test_setctime.py (base 13-18, head 14-19). Assume a supported Windows host and pytest tmp_path. The test imports setctime at line 6. After path normalization, this time converts to a positive integer below 2^64. Both revisions pass win32_setctime.py:45-52 and evaluate the edited CreateFileW flags at line 58."
+      },
+      "tests/test_setctime.py::test_timestamp_exceeds_lower_bound": {
+        "label": "unaffected",
+        "rationale": "tests/test_setctime.py (base 45-50, head 54-59). Assume a supported Windows host and pytest tmp_path. The test imports setctime at line 6. The supplied lower limit converts to zero in win32_setctime.py:49. Both sides raise at 51-52 before the sole edited call at 58."
+      },
+      "tests/test_setctime.py::test_timestamp_exceeds_upper_bound": {
+        "label": "unaffected",
+        "rationale": "tests/test_setctime.py (base 61-66, head 70-75). Assume a supported Windows host and pytest tmp_path. The test imports setctime at line 6. The supplied float converts to 2^64 in win32_setctime.py:49. Both sides raise at 51-52 before the sole edited call at 58."
+      },
+      "tests/test_setctime.py::test_timestamp_far_in_the_future": {
+        "label": "affected",
+        "rationale": "tests/test_setctime.py (base 53-58, head 62-67). Assume a supported Windows host and pytest tmp_path. The test imports setctime at line 6. After path normalization, this time converts to a positive integer below 2^64. Both revisions pass win32_setctime.py:45-52 and evaluate the edited CreateFileW flags at line 58."
+      },
+      "tests/test_setctime.py::test_timestamp_lower_bound": {
+        "label": "affected",
+        "rationale": "tests/test_setctime.py (base 37-42, head 46-51). Assume a supported Windows host and pytest tmp_path. The test imports setctime at line 6. After path normalization, this time converts to a positive integer below 2^64. Both revisions pass win32_setctime.py:45-52 and evaluate the edited CreateFileW flags at line 58."
+      },
+      "tests/test_setctime.py::test_timestamp_negative": {
+        "label": "affected",
+        "rationale": "tests/test_setctime.py (base 21-26, head 30-35). Assume a supported Windows host and pytest tmp_path. The test imports setctime at line 6. After path normalization, this time converts to a positive integer below 2^64. Both revisions pass win32_setctime.py:45-52 and evaluate the edited CreateFileW flags at line 58."
+      },
+      "tests/test_setctime.py::test_timestamp_with_nanoseconds": {
+        "label": "affected",
+        "rationale": "tests/test_setctime.py (base 29-34, head 38-43). Assume a supported Windows host and pytest tmp_path. The test imports setctime at line 6. After path normalization, this time converts to a positive integer below 2^64. Both revisions pass win32_setctime.py:45-52 and evaluate the edited CreateFileW flags at line 58."
+      }
+    },
+    "prism_027": {
+      "tests/test_querying.py::DynamicQueringTest.test_call_not_callable": {
+        "label": "unaffected",
+        "rationale": "tests/test_querying.py:161-167 (both). With tests/settings.py:2-12, setUp at 6-12 creates SQLite records through ordinary managers (tests/models.py:5-15). The bare decorator in tests/models.py:20-23 leaves the callable flag false (raw_sugar/managers.py:86-88,56-62). Calling this manager raises at 77-78 before all(), bypassing raw_sugar/query.py:80-83."
+      },
+      "tests/test_querying.py::DynamicQueringTest.test_decorated_manager_from_1": {
+        "label": "unaffected",
+        "rationale": "tests/test_querying.py:127-142 (both). With tests/settings.py:2-12, setUp at 6-12 creates SQLite records through ordinary managers (tests/models.py:5-15). from_raw binds arguments in the constructor (raw_sugar/managers.py:7-16). The test filters and reads the result without calling RawSugarQuerySet.with_params (raw_sugar/query.py:80-83)."
+      },
+      "tests/test_querying.py::DynamicQueringTest.test_decorated_manager_from_2": {
+        "label": "unaffected",
+        "rationale": "tests/test_querying.py:144-159 (both). With tests/settings.py:2-12, setUp at 6-12 creates SQLite records through ordinary managers (tests/models.py:5-15). from_raw binds arguments in the constructor (raw_sugar/managers.py:7-16). The test filters and reads the result without calling RawSugarQuerySet.with_params (raw_sugar/query.py:80-83)."
+      },
+      "tests/test_querying.py::DynamicQueringTest.test_deferred_params_1": {
+        "label": "affected",
+        "rationale": "tests/test_querying.py:177-190 (both). With tests/settings.py:2-12, setUp at 6-12 creates SQLite records through ordinary managers (tests/models.py:5-15). The callable manager at tests/models.py:25-29 supplies a RawSugarQuerySet through all() and raw_sugar/managers.py:80-83. The explicit with_params call enters raw_sugar/query.py:80-83 and tries the changed assignment in each revision."
+      },
+      "tests/test_querying.py::DynamicQueringTest.test_deferred_params_2": {
+        "label": "affected",
+        "rationale": "tests/test_querying.py:192-206 (both). With tests/settings.py:2-12, setUp at 6-12 creates SQLite records through ordinary managers (tests/models.py:5-15). objects.from_raw returns RawSugarQuerySet (raw_sugar/managers.py:7-16). Calling with_params on it before any filtering reaches the changed first clone assignment at raw_sugar/query.py:80-83 in both revisions."
+      },
+      "tests/test_querying.py::DynamicQueringTest.test_query_callable_directly": {
+        "label": "unaffected",
+        "rationale": "tests/test_querying.py:169-175 (both). With tests/settings.py:2-12, setUp at 6-12 creates SQLite records through ordinary managers (tests/models.py:5-15). Directly indexing all() supplies no name to the callback (tests/models.py:25-29, raw_sugar/managers.py:80-83, raw_sugar/query.py:22-26). No call to the edited with_params at 80-83 occurs."
+      },
+      "tests/test_querying.py::DynamicQueringTest.test_readme_example_0": {
+        "label": "unaffected",
+        "rationale": "tests/test_querying.py:14-23 (both). With tests/settings.py:2-12, setUp at 6-12 creates SQLite records through ordinary managers (tests/models.py:5-15). objects has no raw source. Its ordinary queryset (raw_sugar/managers.py:35-44) is ordered, counted and indexed without entering raw_sugar/query.py:80-83."
+      },
+      "tests/test_querying.py::DynamicQueringTest.test_readme_example_1": {
+        "label": "unaffected",
+        "rationale": "tests/test_querying.py:25-38 (both). With tests/settings.py:2-12, setUp at 6-12 creates SQLite records through ordinary managers (tests/models.py:5-15). from_raw binds arguments in the constructor (raw_sugar/managers.py:7-16). The test filters and reads the result without calling RawSugarQuerySet.with_params (raw_sugar/query.py:80-83)."
+      },
+      "tests/test_querying.py::DynamicQueringTest.test_readme_example_2": {
+        "label": "unaffected",
+        "rationale": "tests/test_querying.py:40-53 (both). With tests/settings.py:2-12, setUp at 6-12 creates SQLite records through ordinary managers (tests/models.py:5-15). from_raw binds arguments in the constructor (raw_sugar/managers.py:7-16). The test filters and reads the result without calling RawSugarQuerySet.with_params (raw_sugar/query.py:80-83)."
+      },
+      "tests/test_querying.py::DynamicQueringTest.test_readme_example_3": {
+        "label": "unaffected",
+        "rationale": "tests/test_querying.py:55-69 (both). With tests/settings.py:2-12, setUp at 6-12 creates SQLite records through ordinary managers (tests/models.py:5-15). from_raw binds arguments in the constructor (raw_sugar/managers.py:7-16). The test filters and reads the result without calling RawSugarQuerySet.with_params (raw_sugar/query.py:80-83)."
+      },
+      "tests/test_querying.py::DynamicQueringTest.test_readme_example_4": {
+        "label": "unaffected",
+        "rationale": "tests/test_querying.py:71-86 (both). With tests/settings.py:2-12, setUp at 6-12 creates SQLite records through ordinary managers (tests/models.py:5-15). from_raw binds arguments in the constructor (raw_sugar/managers.py:7-16). The test filters and reads the result without calling RawSugarQuerySet.with_params (raw_sugar/query.py:80-83)."
+      },
+      "tests/test_querying.py::DynamicQueringTest.test_readme_example_5": {
+        "label": "unaffected",
+        "rationale": "tests/test_querying.py:88-99 (both). With tests/settings.py:2-12, setUp at 6-12 creates SQLite records through ordinary managers (tests/models.py:5-15). For the fixed manager (tests/models.py:17-18), raw_sugar/managers.py:35-42 calls SourceRaw.with_params (raw_sugar/sources.py:9-12). The query set method changed at raw_sugar/query.py:80-83 has a different receiver."
+      },
+      "tests/test_querying.py::DynamicQueringTest.test_readme_example_6": {
+        "label": "unaffected",
+        "rationale": "tests/test_querying.py:101-112 (both). With tests/settings.py:2-12, setUp at 6-12 creates SQLite records through ordinary managers (tests/models.py:5-15). The decorated manager returns a query set with a source callback (tests/models.py:20-23, raw_sugar/managers.py:80-83). The filter chain never invokes with_params at raw_sugar/query.py:80-83."
+      },
+      "tests/test_querying.py::DynamicQueringTest.test_readme_example_7": {
+        "label": "unaffected",
+        "rationale": "tests/test_querying.py:114-125 (both). With tests/settings.py:2-12, setUp at 6-12 creates SQLite records through ordinary managers (tests/models.py:5-15). The manager call supplies the argument at construction (raw_sugar/managers.py:71-76). The following all() and filters bypass the deferred with_params edit in raw_sugar/query.py:80-83."
+      }
+    },
+    "prism_054": {
+      "tests/test_github.py::test_get_all_stargazers_has_all_stargazers": {
+        "label": "affected",
+        "rationale": "tests/test_github.py:26-33 (both). The responses decorator activates a page-one GET stub using a fixture from lines 16-23 or 46-48. GitHub('foo/bar').get_all_stargazers enters github_stargazers/github.py:85-87,63. The first stubbed GET returns at 49, reaching the edited status read at 51 before pagination in both revisions."
+      },
+      "tests/test_github.py::test_get_all_stargazers_returns_empty_on_page_without_stargazers": {
+        "label": "affected",
+        "rationale": "tests/test_github.py:51-58 (both). The responses decorator activates a page-one GET stub using a fixture from lines 16-23 or 46-48. GitHub('foo/bar').get_all_stargazers enters github_stargazers/github.py:85-87,63. The first stubbed GET returns at 49, reaching the edited status read at 51 before pagination in both revisions."
+      },
+      "tests/test_github.py::test_get_all_stargazers_sorts_stargazers": {
+        "label": "affected",
+        "rationale": "tests/test_github.py:36-43 (both). The responses decorator activates a page-one GET stub using a fixture from lines 16-23 or 46-48. GitHub('foo/bar').get_all_stargazers enters github_stargazers/github.py:85-87,63. The first stubbed GET returns at 49, reaching the edited status read at 51 before pagination in both revisions."
+      },
+      "tests/test_github.py::test_get_all_stargazers_sorts_stargazers_two_pages": {
+        "label": "affected",
+        "rationale": "tests/test_github.py:61-74 (both). The responses decorator activates a page-one GET stub using a fixture from lines 16-23 or 46-48. GitHub('foo/bar').get_all_stargazers enters github_stargazers/github.py:85-87,63. The first stubbed GET returns at 49, reaching the edited status read at 51 before pagination in both revisions."
+      },
+      "tests/test_github.py::test_provided_user_is_not_stargazer": {
+        "label": "affected",
+        "rationale": "tests/test_github.py:103-110 (both). The responses decorator and content fixture (lines 16-23 or 46-48) supply page one. The valid GitHub instance calls is_stargazer, then extracts the page (github_stargazers/github.py:102-104,63). The first GET at 49 is stubbed, so both versions reach 51 before testing membership."
+      },
+      "tests/test_github.py::test_provided_user_is_not_stargazer_on_page_without_stargazers": {
+        "label": "affected",
+        "rationale": "tests/test_github.py:112-119 (both). The responses decorator and content fixture (lines 16-23 or 46-48) supply page one. The valid GitHub instance calls is_stargazer, then extracts the page (github_stargazers/github.py:102-104,63). The first GET at 49 is stubbed, so both versions reach 51 before testing membership."
+      },
+      "tests/test_github.py::test_provided_user_is_stargazer": {
+        "label": "affected",
+        "rationale": "tests/test_github.py:77-84 (both). The responses decorator and content fixture (lines 16-23 or 46-48) supply page one. The valid GitHub instance calls is_stargazer, then extracts the page (github_stargazers/github.py:102-104,63). The first GET at 49 is stubbed, so both versions reach 51 before testing membership."
+      },
+      "tests/test_github.py::test_provided_user_is_stargazer_on_last_page": {
+        "label": "affected",
+        "rationale": "tests/test_github.py:87-100 (both). The responses decorator and content fixture (lines 16-23 or 46-48) supply page one. The valid GitHub instance calls is_stargazer, then extracts the page (github_stargazers/github.py:102-104,63). The first GET at 49 is stubbed, so both versions reach 51 before testing membership."
+      },
+      "tests/test_github.py::test_wrong_argument_raises": {
+        "label": "unaffected",
+        "rationale": "tests/test_github.py:9-13 (both). Each value has either the wrong number of components or an empty component. Construction fails at github_stargazers/github.py:30,36-41 without fetching soup (48-51)."
+      }
+    },
+    "prism_068": {
+      "tests/test_loaders.py::test_custom_loader": {
+        "label": "affected",
+        "rationale": "tests/test_loaders.py:19-71 (both). The explicit extension name loads makeExtension and registers the preprocessor (full_yaml_metadata.py:67-68,20-27). All loader rows convert SOURCE (lines 8-16,70). run calls the splitter at full_yaml_metadata.py:41-42, reaching both delimiter checks at 52 and 57 before loader selection."
+      },
+      "tests/test_metadata_parsing.py::test_meta_is_acceccable_before_parsing": {
+        "label": "unaffected",
+        "rationale": "tests/test_metadata_parsing.py (base 150-153, head 180-183). The explicit extension name loads makeExtension and registers the preprocessor (full_yaml_metadata.py:67-68,20-27). The assertion reads Meta, initialized at full_yaml_metadata.py:22. Without conversion there is no invocation of run or the delimiter checks at 52 and 57."
+      },
+      "tests/test_metadata_parsing.py::test_metadata_with_dicts": {
+        "label": "affected",
+        "rationale": "tests/test_metadata_parsing.py:83-127 (both). The explicit extension name loads makeExtension and registers the preprocessor (full_yaml_metadata.py:67-68,20-27). The parameterized conversions supply a nonempty document starting with a delimiter. In both versions run calls split_by_meta_and_content (full_yaml_metadata.py:41-42) and evaluates the opening and closing checks at 52 and 57."
+      },
+      "tests/test_metadata_parsing.py::test_metadata_with_lists": {
+        "label": "affected",
+        "rationale": "tests/test_metadata_parsing.py:39-80 (both). The explicit extension name loads makeExtension and registers the preprocessor (full_yaml_metadata.py:67-68,20-27). The parameterized conversions supply a nonempty document starting with a delimiter. In both versions run calls split_by_meta_and_content (full_yaml_metadata.py:41-42) and evaluates the opening and closing checks at 52 and 57."
+      },
+      "tests/test_metadata_parsing.py::test_plain_metadata": {
+        "label": "affected",
+        "rationale": "tests/test_metadata_parsing.py:5-36 (both). The explicit extension name loads makeExtension and registers the preprocessor (full_yaml_metadata.py:67-68,20-27). The parameterized conversions supply a nonempty document starting with a delimiter. In both versions run calls split_by_meta_and_content (full_yaml_metadata.py:41-42) and evaluates the opening and closing checks at 52 and 57."
+      },
+      "tests/test_metadata_parsing.py::test_should_support_space_after_metadata_delimiter": {
+        "label": "affected",
+        "rationale": "tests/test_metadata_parsing.py (base absent, head 150-177). The explicit extension name loads makeExtension and registers the preprocessor (full_yaml_metadata.py:67-68,20-27). The test is new. Its two conversions exercise spaced delimiters through run and the edited checks at full_yaml_metadata.py:41-42,52-57."
+      },
+      "tests/test_metadata_parsing.py::test_without_metadata": {
+        "label": "affected",
+        "rationale": "tests/test_metadata_parsing.py:130-147 (both). The explicit extension name loads makeExtension and registers the preprocessor (full_yaml_metadata.py:67-68,20-27). Both parameter rows call convert with text. run invokes the splitter (full_yaml_metadata.py:41-42), which must evaluate the changed opening check at 52 to return early at 53."
+      }
+    },
+    "prism_071": {
+      "test/test_pytest.py::TestBasicSearching.test_author_filtering": {
+        "label": "affected",
+        "rationale": "test/test_pytest.py:32-39 (both). The module constructs ls and binds the two search strings at lines 2-7. search_author_filtered (libgen_api/libgen_search.py:25-31) passes a valid query. Aggregation calls get_search_page (libgen_api/search_request.py:59-60) and builds the changed URL at 53-55 before any request (56) or filtering."
+      },
+      "test/test_pytest.py::TestBasicSearching.test_author_search": {
+        "label": "affected",
+        "rationale": "test/test_pytest.py:17-21 (both). The module constructs ls and binds the two search strings at lines 2-7. search_author (libgen_api/libgen_search.py:13-15) passes a valid query. Aggregation calls get_search_page (libgen_api/search_request.py:59-60) and builds the changed URL at 53-55 before any request (56) or filtering."
+      },
+      "test/test_pytest.py::TestBasicSearching.test_exact_filtering": {
+        "label": "affected",
+        "rationale": "test/test_pytest.py:43-49 (both). The module constructs ls and binds the two search strings at lines 2-7. search_author_filtered (libgen_api/libgen_search.py:25-31) passes a valid query. Aggregation calls get_search_page (libgen_api/search_request.py:59-60) and builds the changed URL at 53-55 before any request (56) or filtering."
+      },
+      "test/test_pytest.py::TestBasicSearching.test_exact_partial_filtering": {
+        "label": "affected",
+        "rationale": "test/test_pytest.py:69-75 (both). The module constructs ls and binds the two search strings at lines 2-7. search_title_filtered (libgen_api/libgen_search.py:17-23) passes a valid query. Aggregation calls get_search_page (libgen_api/search_request.py:59-60) and builds the changed URL at 49-51 before any request (56) or filtering."
+      },
+      "test/test_pytest.py::TestBasicSearching.test_non_exact_filtering": {
+        "label": "affected",
+        "rationale": "test/test_pytest.py:51-58 (both). The module constructs ls and binds the two search strings at lines 2-7. search_author_filtered (libgen_api/libgen_search.py:25-31) passes a valid query. Aggregation calls get_search_page (libgen_api/search_request.py:59-60) and builds the changed URL at 53-55 before any request (56) or filtering."
+      },
+      "test/test_pytest.py::TestBasicSearching.test_non_exact_partial_filtering": {
+        "label": "affected",
+        "rationale": "test/test_pytest.py:60-67 (both). The module constructs ls and binds the two search strings at lines 2-7. search_title_filtered (libgen_api/libgen_search.py:17-23) passes a valid query. Aggregation calls get_search_page (libgen_api/search_request.py:59-60) and builds the changed URL at 49-51 before any request (56) or filtering."
+      },
+      "test/test_pytest.py::TestBasicSearching.test_raise_error_on_short_search": {
+        "label": "unaffected",
+        "rationale": "test/test_pytest.py:88-90 (both). The module constructs ls and binds the two search strings at lines 2-7. The two-character slice goes through search_title (libgen_api/libgen_search.py:9-11) and raises in SearchRequest.__init__ (libgen_api/search_request.py:38-39) before either edited URL in lines 48-55."
+      },
+      "test/test_pytest.py::TestBasicSearching.test_resolve_download_links": {
+        "label": "affected",
+        "rationale": "test/test_pytest.py:77-85 (both). The module constructs ls and binds the two search strings at lines 2-7. The test changes its expected keys at line 83. It also calls search_author (libgen_api/libgen_search.py:13-15), which reaches the changed author URL at libgen_api/search_request.py:53-55 via 59-60 before HTTP."
+      },
+      "test/test_pytest.py::TestBasicSearching.test_title_filtering": {
+        "label": "affected",
+        "rationale": "test/test_pytest.py:23-30 (both). The module constructs ls and binds the two search strings at lines 2-7. search_title_filtered (libgen_api/libgen_search.py:17-23) passes a valid query. Aggregation calls get_search_page (libgen_api/search_request.py:59-60) and builds the changed URL at 49-51 before any request (56) or filtering."
+      },
+      "test/test_pytest.py::TestBasicSearching.test_title_search": {
+        "label": "affected",
+        "rationale": "test/test_pytest.py:11-15 (both). The module constructs ls and binds the two search strings at lines 2-7. search_title (libgen_api/libgen_search.py:9-11) passes a valid query. Aggregation calls get_search_page (libgen_api/search_request.py:59-60) and builds the changed URL at 49-51 before any request (56) or filtering."
+      }
+    },
+    "prism_072": {
+      "tests/test.py::TestDefinedFunction.test_call": {
+        "label": "unaffected",
+        "rationale": "tests/test.py:165-170 (both). Assume the extension declared in pyproject.toml:14-17 and package exports in python/llm_tool/__init__.py:1 are available. The test builds DefinedFunction directly. Its constructor and __call__ store and invoke the local list builder (python/llm_tool/tool.py:22-35), without using the decorator or get_type_name at 44."
+      },
+      "tests/test.py::TestDefinedFunction.test_call_method": {
+        "label": "affected",
+        "rationale": "tests/test.py:172-180 (both). Assume the extension declared in pyproject.toml:14-17 and package exports in python/llm_tool/__init__.py:1 are available. Applying the decorator to this undocumented function invokes inner. With descriptions optional it processes the annotated a, skipping self when present (python/llm_tool/tool.py head 60-88, base 58-86), reaching get_type_name at 44 in each version."
+      },
+      "tests/test.py::TestGetTypeName.test_none": {
+        "label": "affected",
+        "rationale": "tests/test.py:200-201 (both). Assume the extension declared in pyproject.toml:14-17 and package exports in python/llm_tool/__init__.py:1 are available. The direct get_type_name call evaluates the first guard at python/llm_tool/tool.py:44 in both versions, even when a later branch returns or raises."
+      },
+      "tests/test.py::TestGetTypeName.test_primitives": {
+        "label": "affected",
+        "rationale": "tests/test.py:188-192 (both). Assume the extension declared in pyproject.toml:14-17 and package exports in python/llm_tool/__init__.py:1 are available. The expected representation of the str parameter or type is directly edited in this test. The corresponding implementation change is at python/llm_tool/tool.py:44-46."
+      },
+      "tests/test.py::TestGetTypeName.test_type_parsing_exception": {
+        "label": "affected",
+        "rationale": "tests/test.py:203-205 (both). Assume the extension declared in pyproject.toml:14-17 and package exports in python/llm_tool/__init__.py:1 are available. The direct get_type_name call evaluates the first guard at python/llm_tool/tool.py:44 in both versions, even when a later branch returns or raises."
+      },
+      "tests/test.py::TestGetTypeName.test_typing_types": {
+        "label": "affected",
+        "rationale": "tests/test.py:194-198 (both). Assume the extension declared in pyproject.toml:14-17 and package exports in python/llm_tool/__init__.py:1 are available. The direct get_type_name call evaluates the first guard at python/llm_tool/tool.py:44 in both versions, even when a later branch returns or raises."
+      },
+      "tests/test.py::TestGlobalToolConfig.test_default": {
+        "label": "unaffected",
+        "rationale": "tests/test.py:183-185 (both). Assume the extension declared in pyproject.toml:14-17 and package exports in python/llm_tool/__init__.py:1 are available. Both accesses read static GlobalToolConfig defaults (python/llm_tool/tool.py:7-10). Neither triggers type parsing at 44."
+      },
+      "tests/test.py::TestTool.test_best_case": {
+        "label": "affected",
+        "rationale": "tests/test.py:12-80 (both). Assume the extension declared in pyproject.toml:14-17 and package exports in python/llm_tool/__init__.py:1 are available. The expected representation of the str parameter or type is directly edited in this test. The corresponding implementation change is at python/llm_tool/tool.py:44-46."
+      },
+      "tests/test.py::TestTool.test_default_val_in_desc": {
+        "label": "affected",
+        "rationale": "tests/test.py:82-87 (both). Assume the extension declared in pyproject.toml:14-17 and package exports in python/llm_tool/__init__.py:1 are available. Applying the decorator to this undocumented function invokes inner. With descriptions optional it processes the annotated a, skipping self when present (python/llm_tool/tool.py head 60-88, base 58-86), reaching get_type_name at 44 in each version."
+      },
+      "tests/test.py::TestTool.test_method": {
+        "label": "affected",
+        "rationale": "tests/test.py:120-160 (both). Assume the extension declared in pyproject.toml:14-17 and package exports in python/llm_tool/__init__.py:1 are available. The expected representation of the str parameter or type is directly edited in this test. The corresponding implementation change is at python/llm_tool/tool.py:44-46."
+      },
+      "tests/test.py::TestTool.test_param_desc_exception": {
+        "label": "unaffected",
+        "rationale": "tests/test.py:96-101 (both). Assume the extension declared in pyproject.toml:14-17 and package exports in python/llm_tool/__init__.py:1 are available. The decorator requires descriptions. This input has no docstring. On the first parameter inner raises at python/llm_tool/tool.py head 83-84 or base 81-82 before it could call get_type_name at 44."
+      },
+      "tests/test.py::TestTool.test_param_type_exception": {
+        "label": "affected",
+        "rationale": "tests/test.py:89-94 (both). Assume the extension declared in pyproject.toml:14-17 and package exports in python/llm_tool/__init__.py:1 are available. inner handles annotated a before encountering unannotated b. The first parameter therefore reaches get_type_name at python/llm_tool/tool.py:44 via head 72-88 and base 70-86 before the expected error."
+      },
+      "tests/test.py::TestTool.test_return_desc_required_exception": {
+        "label": "affected",
+        "rationale": "tests/test.py:113-118 (both). Assume the extension declared in pyproject.toml:14-17 and package exports in python/llm_tool/__init__.py:1 are available. With descriptions optional, inner processes the annotated a through get_type_name at python/llm_tool/tool.py:44 (head 72-88, base 70-86) before enforcing return documentation."
+      },
+      "tests/test.py::TestTool.test_return_type_required_exception": {
+        "label": "uncertain",
+        "rationale": "tests/test.py:103-111 (both). Assume the extension declared in pyproject.toml:14-17 and package exports in python/llm_tool/__init__.py:1 are available. inner first calls the native parse_docstring (python/llm_tool/tool.py head 62-63, base 60-61). If this returns normally, a reaches get_type_name at 44 via head 88 or base 86 before the missing return annotation raises. The parser body is outside the captured source."
+      }
+    },
+    "prism_102": {
+      "tests/test_cli.py::test_cli_loads": {
+        "label": "unaffected",
+        "rationale": "tests/test_cli.py:5-8 (both). CliRunner invokes the Click group imported from hstk.hscli at lines 2-3. With no subcommand the help path exits at hstk/hscli.py:87-89. Registration constructs generators without invoking their bodies, so hstk/hsscript.py:187-193 is bypassed."
+      },
+      "tests/test_cli.py::test_simple_eval": {
+        "label": "affected",
+        "rationale": "tests/test_cli.py:10-13 (both). CliRunner invokes the Click group imported from hstk.hscli at lines 2-3. The eval subcommand passes its generator to ShadCmd, wraps THIS and builds paths (hstk/hscli.py:341-353,131-133,164-175,256-259). The generator calls _clean_str at hstk/hsscript.py:386, reaching 187 before dry-run suppresses reads."
+      },
+      "tests/test_cli.py::test_simple_keyword": {
+        "label": "affected",
+        "rationale": "tests/test_cli.py:15-18 (both). CliRunner invokes the Click group imported from hstk.hscli at lines 2-3. keyword add supplies MOUSE and the recursive flag to ShadCmd (hstk/hscli.py:679-686,131-133,175,256-259). The callback bound at hstk/hsscript.py:365 runs update_template with its default HSExp (254-264), invoking _clean_str at 293 and reaching 187 before any dry-run read."
+      }
+    },
+    "prism_124": {
+      "tests/test_html_converter.py::TestHTMLConverter.test_clear_whitespace_nodes": {
+        "label": "unaffected",
+        "rationale": "tests/test_html_converter.py:100-132 (both). The test passes a node list to clear_whitespace_nodes. Its stack traversal (telegraph/utils.py:120-173) never feeds the parser or enters the modified raise at 64."
+      },
+      "tests/test_html_converter.py::TestHTMLConverter.test_html_to_nodes": {
+        "label": "unaffected",
+        "rationale": "tests/test_html_converter.py:50-54 (both). HTML_TEST_STR (lines 6-13) only uses allowed start tags. Feeding it at telegraph/utils.py:176-178 invokes the handler but the whitelist at 24-28 makes the guard at 63 false on both sides."
+      },
+      "tests/test_html_converter.py::TestHTMLConverter.test_html_to_nodes_invalid_html": {
+        "label": "unaffected",
+        "rationale": "tests/test_html_converter.py:72-74 (both). The p and b starts pass the allowed list (telegraph/utils.py:24-28,62-64). The mismatched close raises InvalidHTML in handle_endtag at 90-93, bypassing the edited start-tag error."
+      },
+      "tests/test_html_converter.py::TestHTMLConverter.test_html_to_nodes_multi_line": {
+        "label": "unaffected",
+        "rationale": "tests/test_html_converter.py:62-70 (both). Both multiline inputs (lines 29-39) use only p and b. The parser invoked by telegraph/utils.py:176-178 accepts both tags at 24-28,63 without taking the edited raise at 64."
+      },
+      "tests/test_html_converter.py::TestHTMLConverter.test_html_to_nodes_not_allowed_tag": {
+        "label": "affected",
+        "rationale": "tests/test_html_converter.py:76-78 (both). html_to_nodes feeds a script tag to HtmlToNodesParser (telegraph/utils.py:176-178). The tag is missing from the allowed set at 24-28, so handle_starttag takes the edited raise at 63-64 on both sides."
+      },
+      "tests/test_html_converter.py::TestHTMLConverter.test_nodes_to_html": {
+        "label": "unaffected",
+        "rationale": "tests/test_html_converter.py:56-60 (both). nodes_to_html renders the supplied list directly (telegraph/utils.py:185-239). This direction of conversion does not dispatch to the parser's start-tag handler at 62-64."
+      },
+      "tests/test_html_converter.py::TestHTMLConverter.test_nodes_to_html_blank": {
+        "label": "unaffected",
+        "rationale": "tests/test_html_converter.py:94-98 (both). nodes_to_html renders the supplied list directly (telegraph/utils.py:185-239). This direction of conversion does not dispatch to the parser's start-tag handler at 62-64."
+      },
+      "tests/test_html_converter.py::TestHTMLConverter.test_nodes_to_html_nested": {
+        "label": "unaffected",
+        "rationale": "tests/test_html_converter.py:80-92 (both). nodes_to_html renders the supplied list directly (telegraph/utils.py:185-239). This direction of conversion does not dispatch to the parser's start-tag handler at 62-64."
+      },
+      "tests/test_telegraph.py::TestTelegraph.test_flow": {
+        "label": "unaffected",
+        "rationale": "tests/test_telegraph.py:12-51 (both). The unconditional unittest skip at line 12 suppresses the method. Ordinary invocation therefore never enters create_page or edit_page to parse HTML, and the edit at telegraph/utils.py:64 is bypassed."
+      },
+      "tests/test_telegraph.py::TestTelegraph.test_get_page": {
+        "label": "unaffected",
+        "rationale": "tests/test_telegraph.py:59-66 (both). The supplied flag disables conversion in get_page (telegraph/api.py:118-135). Neither a response nor a request error can trigger the HTML start-tag handler in telegraph/utils.py:62-64."
+      },
+      "tests/test_telegraph.py::TestTelegraph.test_get_page_html": {
+        "label": "unaffected",
+        "rationale": "tests/test_telegraph.py:53-57 (both). get_page can only convert returned nodes to HTML (telegraph/api.py:128-135, telegraph/utils.py:185-239). No response is needed to establish bypass of handle_starttag at 62-64."
+      },
+      "tests/test_telegraph.py::TestTelegraph.test_get_page_without_content": {
+        "label": "unaffected",
+        "rationale": "tests/test_telegraph.py:68-72 (both). The supplied flag disables conversion in get_page (telegraph/api.py:118-135). Neither a response nor a request error can trigger the HTML start-tag handler in telegraph/utils.py:62-64."
+      }
+    },
+    "prism_137": {
+      "tests/test_color_bucket_logger.py::test_color_formatter_empty_init": {
+        "label": "unaffected",
+        "rationale": "tests/test_color_bucket_logger.py:341-344 (both). The package exports the formatter classes at color_bucket_logger/__init__.py:9. The response fixture (lines 95-102) does no work. Constructing a formatter or attaching it to a handler (formatter.py:79-113,222-236) emits no log record, so the call at 165 and term_mapper.py:196 are bypassed."
+      },
+      "tests/test_color_bucket_logger.py::test_created_time": {
+        "label": "affected",
+        "rationale": "tests/test_color_bucket_logger.py:266-278 (both). The package exports the formatter classes at color_bucket_logger/__init__.py:9. setup_logger installs a DEBUG handler (57-75). The test's first debug record reaches BufHandler.emit (84-86) and formatter.py:165 synchronously. The default name group (mapper.py:17,31-38) passes both guards in term_mapper.py:186-196 and reaches the changed lookup."
+      },
+      "tests/test_color_bucket_logger.py::test_default_color_by_just_message": {
+        "label": "affected",
+        "rationale": "tests/test_color_bucket_logger.py:176-194 (both). The package exports the formatter classes at color_bucket_logger/__init__.py:9. The empty groups argument falls back to a name group at line 61. Although message takes a special path, name remains in mapper.py:31-38. Debug logging reaches BufHandler.emit at 84-86, formatter.py:165 and the changed name lookup at term_mapper.py:186-196."
+      },
+      "tests/test_color_bucket_logger.py::test_exception_formatter": {
+        "label": "affected",
+        "rationale": "tests/test_color_bucket_logger.py:242-263 (both). The package exports the formatter classes at color_bucket_logger/__init__.py:9. setup_logger installs a DEBUG handler (57-75). The test's first debug record reaches BufHandler.emit (84-86) and formatter.py:165 synchronously. The default name group (mapper.py:17,31-38) passes both guards in term_mapper.py:186-196 and reaches the changed lookup."
+      },
+      "tests/test_color_bucket_logger.py::test_extra_attrs": {
+        "label": "affected",
+        "rationale": "tests/test_color_bucket_logger.py:281-291 (both). The package exports the formatter classes at color_bucket_logger/__init__.py:9. setup_logger installs a DEBUG handler (57-75). The test's first debug record reaches BufHandler.emit (84-86) and formatter.py:165 synchronously. The default name group (mapper.py:17,31-38) passes both guards in term_mapper.py:186-196 and reaches the changed lookup."
+      },
+      "tests/test_color_bucket_logger.py::test_find_format_attrs": {
+        "label": "unaffected",
+        "rationale": "tests/test_color_bucket_logger.py:105-108 (both). The package exports the formatter classes at color_bucket_logger/__init__.py:9. find_format_attrs uses only regex matching (color_bucket_logger/formatter.py:34-40). No formatter handles a record or calls the changed lookup at term_mapper.py:196."
+      },
+      "tests/test_color_bucket_logger.py::test_find_format_attrs_precision": {
+        "label": "unaffected",
+        "rationale": "tests/test_color_bucket_logger.py:111-117 (both). The package exports the formatter classes at color_bucket_logger/__init__.py:9. find_format_attrs uses only regex matching (color_bucket_logger/formatter.py:34-40). No formatter handles a record or calls the changed lookup at term_mapper.py:196."
+      },
+      "tests/test_color_bucket_logger.py::test_get_name_color": {
+        "label": "affected",
+        "rationale": "tests/test_color_bucket_logger.py:158-173 (both). The package exports the formatter classes at color_bucket_logger/__init__.py:9. setup_logger installs a DEBUG handler (57-75). The test's first debug record reaches BufHandler.emit (84-86) and formatter.py:165 synchronously. The default name group (mapper.py:17,31-38) passes both guards in term_mapper.py:186-196 and reaches the changed lookup."
+      },
+      "tests/test_color_bucket_logger.py::test_get_thread_color": {
+        "label": "affected",
+        "rationale": "tests/test_color_bucket_logger.py:197-234 (both). The package exports the formatter classes at color_bucket_logger/__init__.py:9. setup_logger installs a DEBUG handler (57-75). The test's first debug record reaches BufHandler.emit (84-86) and formatter.py:165 synchronously. The default name group (mapper.py:17,31-38) passes both guards in term_mapper.py:186-196 and reaches the changed lookup."
+      },
+      "tests/test_color_bucket_logger.py::test_null_handler": {
+        "label": "unaffected",
+        "rationale": "tests/test_color_bucket_logger.py:353-356 (both). The package exports the formatter classes at color_bucket_logger/__init__.py:9. The response fixture (lines 95-102) does no work. Constructing a formatter or attaching it to a handler (formatter.py:79-113,222-236) emits no log record, so the call at 165 and term_mapper.py:196 are bypassed."
+      },
+      "tests/test_color_bucket_logger.py::test_stuff": {
+        "label": "affected",
+        "rationale": "tests/test_color_bucket_logger.py:300-338 (both). The package exports the formatter classes at color_bucket_logger/__init__.py:9. The fixture at 293-297 supplies ColorFormatter in one row. After the reset at 50-54, setup_logger at 57-75 re-enables the logger. Line 323 sends a record via 84-86 and formatter.py:165. The name group from mapper.py:31-38 takes the changed branch at term_mapper.py:186-196."
+      },
+      "tests/test_color_bucket_logger.py::test_term_formatter_empty_init": {
+        "label": "unaffected",
+        "rationale": "tests/test_color_bucket_logger.py:347-350 (both). The package exports the formatter classes at color_bucket_logger/__init__.py:9. The response fixture (lines 95-102) does no work. Constructing a formatter or attaching it to a handler (formatter.py:79-113,222-236) emits no log record, so the call at 165 and term_mapper.py:196 are bypassed."
+      },
+      "tests/test_color_bucket_logger.py::test_term_formatter_no_args": {
+        "label": "affected",
+        "rationale": "tests/test_color_bucket_logger.py:129-155 (both). The package exports the formatter classes at color_bucket_logger/__init__.py:9. The handler at 136-140 receives a debug record and calls format at 84-86. TermFormatter's mapper (formatter.py:232-236,165) includes name by default (mapper.py:2,17,31-38). That group reaches the edited lookup in term_mapper.py:186-196."
+      }
+    },
+    "prism_145": {
+      "tests/tcp_latency_test.py::test_latencyPoint_return_is_float": {
+        "label": "affected",
+        "rationale": "tests/tcp_latency_test.py:10-12 (both). The package re-exports both functions at tcp_latency/__init__.py:1. latency_point takes the host directly to the changed socket call (tcp_latency/tcp_latency.py base 109-118, head 110-115). Reaching this call requires no successful DNS lookup or connection."
+      },
+      "tests/tcp_latency_test.py::test_latencyPoint_unreachable_host": {
+        "label": "affected",
+        "rationale": "tests/tcp_latency_test.py:5-7 (both). The package re-exports both functions at tcp_latency/__init__.py:1. latency_point takes the host directly to the changed socket call (tcp_latency/tcp_latency.py base 109-118, head 110-115). Reaching this call requires no successful DNS lookup or connection."
+      },
+      "tests/tcp_latency_test.py::test_tcpLatency_multiple_runs": {
+        "label": "affected",
+        "rationale": "tests/tcp_latency_test.py:20-25 (both). The package re-exports both functions at tcp_latency/__init__.py:1. The positive run count enters measure_latency's loop (tcp_latency/tcp_latency.py:58-77). The first latency_point attempts the changed connection at base 118 and head 115 before any network outcome."
+      },
+      "tests/tcp_latency_test.py::test_tcpLatency_negative_runs": {
+        "label": "unaffected",
+        "rationale": "tests/tcp_latency_test.py:15-17 (both). The package re-exports both functions at tcp_latency/__init__.py:1. range(-1) is empty. measure_latency (tcp_latency/tcp_latency.py:71-77,101) returns an empty list without invoking the edited socket operations in latency_point."
+      },
+      "tests/tcp_latency_test.py::test_tcpLatency_valid_list_return": {
+        "label": "affected",
+        "rationale": "tests/tcp_latency_test.py:28-33 (both). The package re-exports both functions at tcp_latency/__init__.py:1. The positive run count enters measure_latency's loop (tcp_latency/tcp_latency.py:58-77). The first latency_point attempts the changed connection at base 118 and head 115 before any network outcome."
+      }
+    },
+    "prism_157": {
+      "tests/test_static_analysis.py::test_basic_node": {
+        "label": "unaffected",
+        "rationale": "tests/test_static_analysis.py:48-78 (both). Assuming the ROS launch dependencies, lines 19-20 and 34-45 load the named fixture and call its generate_launch_description. tests/fixtures/basic_node.launch.py:6-17 uses a single node. The builder records actions (clingwrap/launch_builder.py:123-184) without calling topic_relay or topic_throttle_hz, the only edited paths."
+      },
+      "tests/test_static_analysis.py::test_composable_nodes": {
+        "label": "unaffected",
+        "rationale": "tests/test_static_analysis.py:109-169 (both). Assuming the ROS launch dependencies, lines 19-20 and 34-45 load the named fixture and call its generate_launch_description. tests/fixtures/composable_nodes.launch.py:6-26 calls composable_node directly inside a container (clingwrap/launch_builder.py:186-274). The edited relay and throttle functions call this method in the opposite direction."
+      },
+      "tests/test_static_analysis.py::test_global_namespaces": {
+        "label": "unaffected",
+        "rationale": "tests/test_static_analysis.py:277-312 (both). Assuming the ROS launch dependencies, lines 19-20 and 34-45 load the named fixture and call its generate_launch_description. tests/fixtures/global_namespaces.launch.py:6-33 uses namespaces and ordinary nodes. The builder records actions (clingwrap/launch_builder.py:123-184) without calling topic_relay or topic_throttle_hz, the only edited paths."
+      },
+      "tests/test_static_analysis.py::test_included_launch_files": {
+        "label": "unaffected",
+        "rationale": "tests/test_static_analysis.py:240-274 (both). Assuming the ROS launch dependencies, lines 19-20 and 34-45 load the named fixture and call its generate_launch_description. tests/fixtures/include_test.launch.py:6-31 adds nodes and inclusion actions. include_launch_py constructs the description at clingwrap/launch_builder.py:95-115. Static inspection (static_analyzer.py:237-249) does not dispatch included files or enter either edited relay or throttle closure."
+      },
+      "tests/test_static_analysis.py::test_namespace_nodes": {
+        "label": "unaffected",
+        "rationale": "tests/test_static_analysis.py:81-106 (both). Assuming the ROS launch dependencies, lines 19-20 and 34-45 load the named fixture and call its generate_launch_description. tests/fixtures/namespace_nodes.launch.py:6-20 uses ordinary nodes with and without namespaces. The builder records actions (clingwrap/launch_builder.py:123-184) without calling topic_relay or topic_throttle_hz, the only edited paths."
+      },
+      "tests/test_static_analysis.py::test_nested_namespaces": {
+        "label": "unaffected",
+        "rationale": "tests/test_static_analysis.py:208-237 (both). Assuming the ROS launch dependencies, lines 19-20 and 34-45 load the named fixture and call its generate_launch_description. tests/fixtures/nested_namespaces.launch.py:6-30 uses nested namespaces and ordinary nodes. The builder records actions (clingwrap/launch_builder.py:123-184) without calling topic_relay or topic_throttle_hz, the only edited paths."
+      },
+      "tests/test_static_analysis.py::test_topic_relays": {
+        "label": "affected",
+        "rationale": "tests/test_static_analysis.py:172-205 (both). Assuming the ROS launch dependencies, lines 19-20 and 34-45 load the named fixture and call its generate_launch_description. tests/fixtures/topic_relays.launch.py:7-10 calls topic_relay on a fresh LaunchBuilder. The initial empty context (clingwrap/launch_builder.py:52,76-77) selects the container path and calls create_node at base 299-300 or head 307-308. Its parameter expression changes at base 293 and head 293-297."
+      }
+    },
+    "prism_159": {
+      "tests/test_basic.py::Testl3wtransformerMethods.test_empty": {
+        "label": "affected",
+        "rationale": "tests/test_basic.py:70-80 (both). tests/context.py:4-6 imports the package, which exports L3wTransformer at l3wtransformer/__init__.py:1. A list with one empty string is truthy. The serial map in l3wtransformer/l3wtransformer.py (base 165-175, head 173-183) therefore enters text_to_sequence and initializes trigrams at base 144 and head 155-156 even with zero words."
+      },
+      "tests/test_basic.py::Testl3wtransformerMethods.test_max_ngrams": {
+        "label": "unaffected",
+        "rationale": "tests/test_basic.py:14-44 (both). tests/context.py:4-6 imports the package, which exports L3wTransformer at l3wtransformer/__init__.py:1. fit_on_texts calls scan_paragraphs and builds a lookup table (l3wtransformer/l3wtransformer.py head 187-216,115-141). No flag encoding or text_to_sequence call occurs."
+      },
+      "tests/test_basic.py::Testl3wtransformerMethods.test_save_and_load": {
+        "label": "affected",
+        "rationale": "tests/test_basic.py (base 110-138, head 117-148). tests/context.py:4-6 imports the package, which exports L3wTransformer at l3wtransformer/__init__.py:1. Direct edits introduce the unknown marker at head 128 and change the sequence assertion at 147-148. This classification requires no assumption about persistence or worker scheduling."
+      },
+      "tests/test_basic.py::Testl3wtransformerMethods.test_scan_paragraphs": {
+        "label": "unaffected",
+        "rationale": "tests/test_basic.py:52-68 (both). tests/context.py:4-6 imports the package, which exports L3wTransformer at l3wtransformer/__init__.py:1. scan_paragraphs counts word n-grams or rejects the input (l3wtransformer/l3wtransformer.py head 115-141). It never invokes the modified flag encoder or text_to_sequence."
+      },
+      "tests/test_basic.py::Testl3wtransformerMethods.test_texts_to_sequences": {
+        "label": "affected",
+        "rationale": "tests/test_basic.py (base 82-94, head 82-95). tests/context.py:4-6 imports the package, which exports L3wTransformer at l3wtransformer/__init__.py:1. The test itself changes the sample inputs and expected integer sequences at head 85-90. It directly invokes texts_to_sequences, whose serial map calls text_to_sequence (l3wtransformer/l3wtransformer.py head 182-183)."
+      },
+      "tests/test_basic.py::Testl3wtransformerMethods.test_word_to_ngrams": {
+        "label": "unaffected",
+        "rationale": "tests/test_basic.py:46-50 (both). tests/context.py:4-6 imports the package, which exports L3wTransformer at l3wtransformer/__init__.py:1. The direct word_to_ngrams calls only normalize, pad and split the words (l3wtransformer/l3wtransformer.py head 108-113). They cannot invoke their edited caller or the flag code."
+      },
+      "tests/test_benchmark.py::Testl3wtransformerBenchmark.test_benchmark": {
+        "label": "uncertain",
+        "rationale": "tests/test_benchmark.py:9-26 (both). tests/context.py:4-6 imports the package, which exports L3wTransformer at l3wtransformer/__init__.py:1. fetch_20newsgroups at 10 and fitting at 17 precede conversion at 23. No captured dataset establishes that nonempty input will reach the serial map in l3wtransformer/l3wtransformer.py (base 165-175, head 173-183)."
+      }
+    },
+    "prism_165": {
+      "utlz/tests/test_utlz.py::test_flat_list": {
+        "label": "unaffected",
+        "rationale": "utlz/tests/test_utlz.py (base 54-55, head 55-56). Lines 6-7 in the head import utlz. Its color helper initialization (utlz/__init__.py:35-60) performs no lazy property reads. flat_list at utlz/__init__.py:426-428 performs only list iteration. It cannot reach the changed cache and deletion hooks."
+      },
+      "utlz/tests/test_utlz.py::test_flo": {
+        "label": "unaffected",
+        "rationale": "utlz/tests/test_utlz.py (base 9-20, head 10-21). Lines 6-7 in the head import utlz. Its color helper initialization (utlz/__init__.py:35-60) performs no lazy property reads. flo reads the calling frame and formats ordinary strings (utlz/__init__.py:15-24). The tests supply no lazy property or named tuple."
+      },
+      "utlz/tests/test_utlz.py::test_func_has_arg": {
+        "label": "unaffected",
+        "rationale": "utlz/tests/test_utlz.py (base 72-86, head 73-87). Lines 6-7 in the head import utlz. Its color helper initialization (utlz/__init__.py:35-60) performs no lazy property reads. func_has_arg only inspects argument names on ordinary functions (utlz/__init__.py:446-449). No decorated property lookup or lazy tuple creation occurs."
+      },
+      "utlz/tests/test_utlz.py::test_lazy_val": {
+        "label": "affected",
+        "rationale": "utlz/tests/test_utlz.py (base 89-136, head 90-137). Lines 6-7 in the head import utlz. Its color helper initialization (utlz/__init__.py:35-60) performs no lazy property reads. The lazy_val decorator returns property(get) at utlz/__init__.py:506. Reading inst1.lazy2 (head 115) attempts the edited cache lookup at 493 in both versions, independent of later deletion timing."
+      },
+      "utlz/tests/test_utlz.py::test_load_json": {
+        "label": "unaffected",
+        "rationale": "utlz/tests/test_utlz.py (base 23-27, head 24-28). Lines 6-7 in the head import utlz. Its color helper initialization (utlz/__init__.py:35-60) performs no lazy property reads. File reading, JSON decoding and string normalization (utlz/__init__.py:378-417) do not invoke the lazy property or named tuple helpers, regardless of file contents or availability."
+      },
+      "utlz/tests/test_utlz.py::test_namedtuple": {
+        "label": "affected",
+        "rationale": "utlz/tests/test_utlz.py (base 139-171, head 140-172). Lines 6-7 in the head import utlz. Its color helper initialization (utlz/__init__.py:35-60) performs no lazy property reads. WithLazyVals passes lazy_vals, selecting the changed hook setup at utlz/__init__.py:527-539 in the head. Reading bar_as_str (head 169) invokes the installed property and reaches line 493 in both versions."
+      },
+      "utlz/tests/test_utlz.py::test_namedtuple_lazy_val": {
+        "label": "affected",
+        "rationale": "utlz/tests/test_utlz.py (base 174-206, head 175-230). Lines 6-7 in the head import utlz. Its color helper initialization (utlz/__init__.py:35-60) performs no lazy property reads. The test changes the field list, property functions and expected values (head 184-217). The a_lazy read at head 207 also invokes the changed getter at utlz/__init__.py:493."
+      },
+      "utlz/tests/test_utlz.py::test_text_with_newlines": {
+        "label": "unaffected",
+        "rationale": "utlz/tests/test_utlz.py (base 58-69, head 59-70). Lines 6-7 in the head import utlz. Its color helper initialization (utlz/__init__.py:35-60) performs no lazy property reads. text_with_newlines slices and recursively processes a string at utlz/__init__.py:431-443. The different lengths and separators do not invoke lazy property or named tuple code."
+      },
+      "utlz/tests/test_utlz.py::test_write_json": {
+        "label": "unaffected",
+        "rationale": "utlz/tests/test_utlz.py (base 30-51, head 31-52). Lines 6-7 in the head import utlz. Its color helper initialization (utlz/__init__.py:35-60) performs no lazy property reads. The temporary file round trip uses JSON write, read and normalization at utlz/__init__.py:378-423. Only basic containers and values are processed. Neither edited helper runs."
+      }
+    },
+    "prism_166": {
+      "tests/test_main.py::TestRpn.test_repr": {
+        "label": "unaffected",
+        "rationale": "tests/test_main.py:12-15 (both). The constructor tokenizes the expression and stores bound methods in pyrpn/rpn.py:32-39. str only rejoins the tokens via __str__ (head 81-82). Neither the numeric methods nor solve's exception matching executes."
+      },
+      "tests/test_main.py::TestRpn.test_rpn_complex": {
+        "label": "affected",
+        "rationale": "tests/test_main.py:38-42 (both). The constructor tokenizes the expression and stores bound methods in pyrpn/rpn.py:32-39. The slash token dispatches to fdiv via the operator table (pyrpn/rpn.py:36-39, base 108, head 112). Even though the divisor is nonzero, head 59 evaluates the new zero check before dividing."
+      },
+      "tests/test_main.py::TestRpn.test_rpn_const_pi": {
+        "label": "unaffected",
+        "rationale": "tests/test_main.py:44-46 (both). The constructor tokenizes the expression and stores bound methods in pyrpn/rpn.py:32-39. Both capitalizations of pi become one number at 33. The solve loop is skipped at head 97 and the value returned at 120, bypassing the division, square-root and exception edits."
+      },
+      "tests/test_main.py::TestRpn.test_rpn_func1": {
+        "label": "unaffected",
+        "rationale": "tests/test_main.py:23-26 (both). The constructor tokenizes the expression and stores bound methods in pyrpn/rpn.py:32-39. All operators have sufficient operands and use only addition, multiplication, sine or cosine. Dispatch succeeds (pyrpn/rpn.py base 107-110, head 111-114), so the edited exception tuple is never evaluated. Neither division nor square root is called."
+      },
+      "tests/test_main.py::TestRpn.test_rpn_func2": {
+        "label": "affected",
+        "rationale": "tests/test_main.py:28-31 (both). The constructor tokenizes the expression and stores bound methods in pyrpn/rpn.py:32-39. The slash token dispatches to fdiv via the operator table (pyrpn/rpn.py:36-39, base 108, head 112). Even though the divisor is nonzero, head 59 evaluates the new zero check before dividing."
+      },
+      "tests/test_main.py::TestRpn.test_rpn_sep": {
+        "label": "affected",
+        "rationale": "tests/test_main.py:33-36 (both). The constructor tokenizes the expression and stores bound methods in pyrpn/rpn.py:32-39. The slash token dispatches to fdiv via the operator table (pyrpn/rpn.py:36-39, base 108, head 112). Even though the divisor is nonzero, head 59 evaluates the new zero check before dividing."
+      },
+      "tests/test_main.py::TestRpn.test_rpn_simple1": {
+        "label": "unaffected",
+        "rationale": "tests/test_main.py:17-18 (both). The constructor tokenizes the expression and stores bound methods in pyrpn/rpn.py:32-39. All operators have sufficient operands and use only addition, multiplication, sine or cosine. Dispatch succeeds (pyrpn/rpn.py base 107-110, head 111-114), so the edited exception tuple is never evaluated. Neither division nor square root is called."
+      },
+      "tests/test_main.py::TestRpn.test_rpn_simple2": {
+        "label": "unaffected",
+        "rationale": "tests/test_main.py:20-21 (both). The constructor tokenizes the expression and stores bound methods in pyrpn/rpn.py:32-39. All operators have sufficient operands and use only addition, multiplication, sine or cosine. Dispatch succeeds (pyrpn/rpn.py base 107-110, head 111-114), so the edited exception tuple is never evaluated. Neither division nor square root is called."
+      },
+      "tests/test_main.py::TestRpn.test_rpn_solve_str": {
+        "label": "unaffected",
+        "rationale": "tests/test_main.py:48-49 (both). The constructor tokenizes the expression and stores bound methods in pyrpn/rpn.py:32-39. All operators have sufficient operands and use only addition, multiplication, sine or cosine. Dispatch succeeds (pyrpn/rpn.py base 107-110, head 111-114), so the edited exception tuple is never evaluated. Neither division nor square root is called."
+      },
+      "tests/test_main.py::TestRpn.test_rpn_sqrt": {
+        "label": "affected",
+        "rationale": "tests/test_main.py:51-54 (both). The constructor tokenizes the expression and stores bound methods in pyrpn/rpn.py:32-39. The sqrt token dispatches to sqrt (pyrpn/rpn.py head 75-79,112), evaluating the new negative check. The final negative input raises ValueError and also reaches the edited exception matcher at base 109 and head 113."
+      }
+    },
+    "prism_227": {
+      "tests/test_purger.py::test_cli": {
+        "label": "unaffected",
+        "rationale": "tests/test_purger.py:201-228 (both). purger/__init__.py:4-5 re-exports the main module's functions. The test patches asyncio.run. Even with the delete flag, the coroutine at purger/__main__.py head 234 is only constructed. The deletion status check at base 69 and head 70 never runs."
+      },
+      "tests/test_purger.py::test_delete_forked_repo_error": {
+        "label": "affected",
+        "rationale": "tests/test_purger.py:92-110 (both). purger/__init__.py:4-5 re-exports the main module's functions. The asyncio mark runs the coroutine with AsyncClient.delete patched. Passing delete=True bypasses dry run in purger/__main__.py:58-60 and the mocked forbidden response reaches the edited check at base 69 and head 70 before raising."
+      },
+      "tests/test_purger.py::test_delete_forked_repo_ok": {
+        "label": "affected",
+        "rationale": "tests/test_purger.py:60-89 (both). purger/__init__.py:4-5 re-exports the main module's functions. The asyncio mark and capsys enable the dry run at purger/__main__.py:58-60 to be checked first. The second await supplies delete=True and a patched OK response, reaching the changed comparison at base 69 and head 70."
+      },
+      "tests/test_purger.py::test_deque_ok": {
+        "label": "unaffected",
+        "rationale": "tests/test_purger.py:139-161 (both). purger/__init__.py:4-5 re-exports the main module's functions. The event is set and the queue is populated, but delete=False propagates through dequeue (purger/__main__.py head 146-150). Even though the package attribute patch need not replace the function's module global, dry run returns at 58-60 before the changed comparison."
+      },
+      "tests/test_purger.py::test_enqueue_ok": {
+        "label": "unaffected",
+        "rationale": "tests/test_purger.py:113-136 (both). purger/__init__.py:4-5 re-exports the main module's functions. The asynchronous enqueue call gets mocked results and fills the queue, stopping after one page (purger/__main__.py head 99-113). No consumer is scheduled to invoke the deletion check."
+      },
+      "tests/test_purger.py::test_get_forked_repos_empty": {
+        "label": "unaffected",
+        "rationale": "tests/test_purger.py:29-41 (both). purger/__init__.py:4-5 re-exports the main module's functions. The asyncio test patches GET and calls only get_forked_repos. Its own response handling ends at purger/__main__.py:35-50 and never delegates to the deletion path at 53-70."
+      },
+      "tests/test_purger.py::test_get_forked_repos_error": {
+        "label": "unaffected",
+        "rationale": "tests/test_purger.py:44-57 (both). purger/__init__.py:4-5 re-exports the main module's functions. The asyncio test patches GET and calls only get_forked_repos. Its own response handling ends at purger/__main__.py:35-50 and never delegates to the deletion path at 53-70."
+      },
+      "tests/test_purger.py::test_get_forked_repos_ok": {
+        "label": "unaffected",
+        "rationale": "tests/test_purger.py:12-26 (both). purger/__init__.py:4-5 re-exports the main module's functions. The asyncio test patches GET and calls only get_forked_repos. Its own response handling ends at purger/__main__.py:35-50 and never delegates to the deletion path at 53-70."
+      },
+      "tests/test_purger.py::test_orchestrator_ok": {
+        "label": "unaffected",
+        "rationale": "tests/test_purger.py:164-198 (both). purger/__init__.py:4-5 re-exports the main module's functions. The test patches asyncio.create_task and wait on the shared module. The producer and consumer coroutines at purger/__main__.py head 171-183 are never scheduled. In addition delete=False would bypass the status check at 58-60."
+      }
+    },
+    "prism_238": {
+      "tests/test_datadog.py::test_api_key": {
+        "label": "affected",
+        "rationale": "tests/test_datadog.py (base 39-45, head 39-44). A direct edit in the test changes how the key is retrieved at head 42. DataDog.configure_settings also stores it through the changed operation at panopticon/datadog.py:49-50 in both revisions."
+      },
+      "tests/test_datadog.py::test_can_create_prefixed_metric_name": {
+        "label": "affected",
+        "rationale": "tests/test_datadog.py:8-17 (both). DataDog.configure_settings reads the supplied dict (panopticon/datadog.py:29-35) and unconditionally stores the missing key's default at 49-50. This reaches the edit before stats or any timing patch."
+      },
+      "tests/test_datadog.py::test_track_time": {
+        "label": "affected",
+        "rationale": "tests/test_datadog.py:20-36 (both). DataDog.configure_settings reads the supplied dict (panopticon/datadog.py:29-35) and unconditionally stores the missing key's default at 49-50. This reaches the edit before stats or any timing patch."
+      },
+      "tests/test_health.py::test_check_url_connection_errors": {
+        "label": "unaffected",
+        "rationale": "tests/test_health.py:18-26 (both). check_url is a standalone function (panopticon/health.py:90-113). Neither the empty input path nor the mocked request paths use the registered-healthcheck wrapper at 31-67. Import only registers DataDog.stop (panopticon/datadog.py:147), so the edits at 50 and 68 are bypassed."
+      },
+      "tests/test_health.py::test_check_url_for_available_url": {
+        "label": "unaffected",
+        "rationale": "tests/test_health.py:40-47 (both). check_url is a standalone function (panopticon/health.py:90-113). Neither the empty input path nor the mocked request paths use the registered-healthcheck wrapper at 31-67. Import only registers DataDog.stop (panopticon/datadog.py:147), so the edits at 50 and 68 are bypassed."
+      },
+      "tests/test_health.py::test_check_url_for_empty_url": {
+        "label": "unaffected",
+        "rationale": "tests/test_health.py:11-15 (both). check_url is a standalone function (panopticon/health.py:90-113). Neither the empty input path nor the mocked request paths use the registered-healthcheck wrapper at 31-67. Import only registers DataDog.stop (panopticon/datadog.py:147), so the edits at 50 and 68 are bypassed."
+      },
+      "tests/test_health.py::test_check_url_with_unexpected_status_code": {
+        "label": "unaffected",
+        "rationale": "tests/test_health.py:29-37 (both). check_url is a standalone function (panopticon/health.py:90-113). Neither the empty input path nor the mocked request paths use the registered-healthcheck wrapper at 31-67. Import only registers DataDog.stop (panopticon/datadog.py:147), so the edits at 50 and 68 are bypassed."
+      }
+    },
+    "prism_239": {
+      "tests/five_test.py::test_code_type_args": {
+        "label": "unaffected",
+        "rationale": "tests/five_test.py:20-25 (both). The imports at lines 1-4 use five.py directly. Its introspection helpers at 4-55 have no path back to named_decorator.py:34. Isolated invocation does not import the separate decorated test module."
+      },
+      "tests/five_test.py::test_get_function_closure": {
+        "label": "unaffected",
+        "rationale": "tests/five_test.py:11-12 (both). The imports at lines 1-4 use five.py directly. Its introspection helpers at 4-55 have no path back to named_decorator.py:34. Isolated invocation does not import the separate decorated test module."
+      },
+      "tests/five_test.py::test_get_function_globals": {
+        "label": "unaffected",
+        "rationale": "tests/five_test.py:15-17 (both). The imports at lines 1-4 use five.py directly. Its introspection helpers at 4-55 have no path back to named_decorator.py:34. Isolated invocation does not import the separate decorated test module."
+      },
+      "tests/named_decorator_test.py::test_classy_log": {
+        "label": "affected",
+        "rationale": "tests/named_decorator_test.py:57-61 (both). Import of this test module applies with_square to wicked_sum (lines 40-43). Line 17 calls named_decorator with a named function and decorator, evaluating the changed guard (named_decorator.py base 34-38, head 34-41) before the test runs."
+      },
+      "tests/named_decorator_test.py::test_decorators_docs_and_name": {
+        "label": "affected",
+        "rationale": "tests/named_decorator_test.py:64-70 (both). Import of this test module applies with_square to wicked_sum (lines 40-43). Line 17 calls named_decorator with a named function and decorator, evaluating the changed guard (named_decorator.py base 34-38, head 34-41) before the test runs."
+      },
+      "tests/named_decorator_test.py::test_decorators_work": {
+        "label": "affected",
+        "rationale": "tests/named_decorator_test.py:52-54 (both). Import of this test module applies with_square to wicked_sum (lines 40-43). Line 17 calls named_decorator with a named function and decorator, evaluating the changed guard (named_decorator.py base 34-38, head 34-41) before the test runs."
+      },
+      "tests/named_decorator_test.py::test_wrapper_name_is_updated_under_cprofile": {
+        "label": "affected",
+        "rationale": "tests/named_decorator_test.py:73-90 (both). Import of this test module applies with_square to wicked_sum (lines 40-43). Line 17 calls named_decorator with a named function and decorator, evaluating the changed guard (named_decorator.py base 34-38, head 34-41) before the test runs."
+      }
+    },
+    "prism_242": {
+      "tests/test_config.py::ConfigTest.test_should_create_config_file_when_none_exists": {
+        "label": "unaffected",
+        "rationale": "tests/test_config.py:23-26 (both). setUp redirects CONFIG_PATH and tearDown cleans it (lines 16-21). These reads or writes only call telegram_notifier/__init__.py:23-30,63-76. No message invokes escape_specials at line 60."
+      },
+      "tests/test_config.py::ConfigTest.test_should_raise_an_error_when_notifier_is_initialized_with_an_invalid_config": {
+        "label": "affected",
+        "rationale": "tests/test_config.py:52-73 (both). After the two rejected entries, both options are set in the isolated configuration (lines 16-21,63-73). The final context entry sends a nonempty start message (telegram_notifier/__init__.py:125-127), reaching lines 46 and 60 before any live request at 52."
+      },
+      "tests/test_config.py::ConfigTest.test_should_safely_get_empty_config_when_none_exists": {
+        "label": "unaffected",
+        "rationale": "tests/test_config.py:28-33 (both). setUp redirects CONFIG_PATH and tearDown cleans it (lines 16-21). These reads or writes only call telegram_notifier/__init__.py:23-30,63-76. No message invokes escape_specials at line 60."
+      },
+      "tests/test_config.py::ConfigTest.test_should_set_options_of_config": {
+        "label": "unaffected",
+        "rationale": "tests/test_config.py:35-42 (both). setUp redirects CONFIG_PATH and tearDown cleans it (lines 16-21). These reads or writes only call telegram_notifier/__init__.py:23-30,63-76. No message invokes escape_specials at line 60."
+      },
+      "tests/test_config.py::ConfigTest.test_should_set_options_of_config_separately": {
+        "label": "unaffected",
+        "rationale": "tests/test_config.py:44-50 (both). setUp redirects CONFIG_PATH and tearDown cleans it (lines 16-21). These reads or writes only call telegram_notifier/__init__.py:23-30,63-76. No message invokes escape_specials at line 60."
+      },
+      "tests/test_notifier.py::NotifierTest.test_should_pass_exception_outside_of_notifier_block": {
+        "label": "affected",
+        "rationale": "tests/test_notifier.py:98-101 (both). setUp supplies a valid configuration and intercepts POST (lines 17-29). Notifier.__enter__ sends the nonempty default start message (telegram_notifier/__init__.py:116,125-127). It passes validation at 39-43 and reaches escape_specials at 46,60 before any exit format or exception."
+      },
+      "tests/test_notifier.py::NotifierTest.test_should_raise_error_when_sent_message_is_empty": {
+        "label": "affected",
+        "rationale": "tests/test_notifier.py:48-56 (both). setUp supplies a valid configuration and intercepts POST (lines 17-29). Notifier.__enter__ sends the nonempty default start message (telegram_notifier/__init__.py:116,125-127). It passes validation at 39-43 and reaches escape_specials at 46,60 before any exit format or exception."
+      },
+      "tests/test_notifier.py::NotifierTest.test_should_safely_send_message_to_bot_by_escaping_special_characters": {
+        "label": "affected",
+        "rationale": "tests/test_notifier.py:36-46 (both). setUp supplies a valid configuration and intercepts POST (lines 17-29). Notifier.__enter__ sends the nonempty default start message (telegram_notifier/__init__.py:116,125-127). It passes validation at 39-43 and reaches escape_specials at 46,60 before any exit format or exception."
+      },
+      "tests/test_notifier.py::NotifierTest.test_should_send_description_when_failed": {
+        "label": "affected",
+        "rationale": "tests/test_notifier.py:84-96 (both). setUp supplies a valid configuration and intercepts POST (lines 17-29). Notifier.__enter__ sends the nonempty default start message (telegram_notifier/__init__.py:116,125-127). It passes validation at 39-43 and reaches escape_specials at 46,60 before any exit format or exception."
+      },
+      "tests/test_notifier.py::NotifierTest.test_should_send_description_when_succeeded": {
+        "label": "affected",
+        "rationale": "tests/test_notifier.py:103-112 (both). setUp supplies a valid configuration and intercepts POST (lines 17-29). Notifier.__enter__ sends the nonempty default start message (telegram_notifier/__init__.py:116,125-127). It passes validation at 39-43 and reaches escape_specials at 46,60 before any exit format or exception."
+      },
+      "tests/test_notifier.py::NotifierTest.test_should_send_error_type_when_failed": {
+        "label": "affected",
+        "rationale": "tests/test_notifier.py:58-69 (both). setUp supplies a valid configuration and intercepts POST (lines 17-29). Notifier.__enter__ sends the nonempty default start message (telegram_notifier/__init__.py:116,125-127). It passes validation at 39-43 and reaches escape_specials at 46,60 before any exit format or exception."
+      },
+      "tests/test_notifier.py::NotifierTest.test_should_send_error_value_when_failed": {
+        "label": "affected",
+        "rationale": "tests/test_notifier.py:71-82 (both). setUp supplies a valid configuration and intercepts POST (lines 17-29). Notifier.__enter__ sends the nonempty default start message (telegram_notifier/__init__.py:116,125-127). It passes validation at 39-43 and reaches escape_specials at 46,60 before any exit format or exception."
+      }
+    },
+    "prism_250": {
+      "tests/test_tr001.py::TestTR001.test_it_checks_file_for_tr001": {
+        "label": "affected",
+        "rationale": "tests/test_tr001.py:7-13 (both). The module's sample_name selects the source copied by tests/conftest.py:10-22. list exhausts checker.run and triggers the AST visit (flake8_pytestrail.py:31-39,61-64). tests/samples/tr001.py:10-11 contains one case decorator with C1. The visitor iterates that argument at 98-100 and evaluates the changed condition at 101 even though the ID is valid."
+      },
+      "tests/test_tr002.py::TestTR002.test_it_checks_file_for_tr002": {
+        "label": "unaffected",
+        "rationale": "tests/test_tr002.py:7-14 (both). The module's sample_name selects the source copied by tests/conftest.py:10-22. list exhausts checker.run and triggers the AST visit (flake8_pytestrail.py:31-39,61-64). All three functions in tests/samples/tr002.py:4-19 have two recognized decorators. The visitor takes the multiple-decorator branch (95-96) and never reaches the argument check at 101."
+      },
+      "tests/test_tr003.py::TestTR003.test_it_checks_file_for_tr003": {
+        "label": "affected",
+        "rationale": "tests/test_tr003.py:7-21 (both). The module's sample_name selects the source copied by tests/conftest.py:10-22. list exhausts checker.run and triggers the AST visit (flake8_pytestrail.py:31-39,61-64). The empty calls take a different branch, but tests/samples/tr003.py:14-15 provides a single decorator with numeric argument 123. Processing it through 98-100 evaluates the edited check at 101."
+      }
+    },
+    "prism_257": {
+      "tests/test_ABC_Parameter.py::test_ABS_Parameter_deprecation": {
+        "label": "affected",
+        "rationale": "tests/test_ABC_Parameter.py (base 43-46, head 42-46). The public API is re-exported at binfootprint/__init__.py:1-2. A blank-line change within the definition counts as a direct edit. The local subclass also triggers the reformatted warning at binfootprint/util.py:89-93 in the head."
+      },
+      "tests/test_ABC_Parameter.py::test_abc_parameter": {
+        "label": "unaffected",
+        "rationale": "tests/test_ABC_Parameter.py (base 17-40, head 16-39). The public API is re-exported at binfootprint/__init__.py:1-2. Param inherits __bfkey__ (binfootprint/util.py:52-65). Both its supported fields and the manual reference key use earlier dispatch branches in binfootprint/binfootprint.py:419-443,456-479, bypassing both reordered tails."
+      },
+      "tests/test_binfootprint.py::test_atom": {
+        "label": "unaffected",
+        "rationale": "tests/test_binfootprint.py:23-46 (both). The public API is re-exported at binfootprint/__init__.py:1-2. The supplied values and any nested members have ordinary scalar, array or container encodings. dump and any corresponding load resolve before the reordered tails in binfootprint/binfootprint.py:419-443,456-479. No partial or custom state object is present."
+      },
+      "tests/test_binfootprint.py::test_complex": {
+        "label": "unaffected",
+        "rationale": "tests/test_binfootprint.py:146-151 (both). The public API is re-exported at binfootprint/__init__.py:1-2. The supplied values and any nested members have ordinary scalar, array or container encodings. dump and any corresponding load resolve before the reordered tails in binfootprint/binfootprint.py:419-443,456-479. No partial or custom state object is present."
+      },
+      "tests/test_binfootprint.py::test_dict": {
+        "label": "unaffected",
+        "rationale": "tests/test_binfootprint.py:154-160 (both). The public API is re-exported at binfootprint/__init__.py:1-2. The supplied values and any nested members have ordinary scalar, array or container encodings. dump and any corresponding load resolve before the reordered tails in binfootprint/binfootprint.py:419-443,456-479. No partial or custom state object is present."
+      },
+      "tests/test_binfootprint.py::test_functools_partial": {
+        "label": "affected",
+        "rationale": "tests/test_binfootprint.py:197-225 (both). The public API is re-exported at binfootprint/__init__.py:1-2. The first partial binds generic_function at lines 201 and 210. dump at 212 dispatches through binfootprint/binfootprint.py:494 and evaluates the changed partial versus state checks at 444-449."
+      },
+      "tests/test_binfootprint.py::test_getstate": {
+        "label": "affected",
+        "rationale": "tests/test_binfootprint.py:118-128 (both). The public API is re-exported at binfootprint/__init__.py:1-2. T defines __getstate__ at lines 107-112 and has no binary key method. Its first dump at line 121 enters binfootprint/binfootprint.py:494 and reaches the reordered checks at 444-449."
+      },
+      "tests/test_binfootprint.py::test_list": {
+        "label": "unaffected",
+        "rationale": "tests/test_binfootprint.py:87-104 (both). The public API is re-exported at binfootprint/__init__.py:1-2. The supplied values and any nested members have ordinary scalar, array or container encodings. dump and any corresponding load resolve before the reordered tails in binfootprint/binfootprint.py:419-443,456-479. No partial or custom state object is present."
+      },
+      "tests/test_binfootprint.py::test_named_tuple": {
+        "label": "unaffected",
+        "rationale": "tests/test_binfootprint.py:131-143 (both). The public API is re-exported at binfootprint/__init__.py:1-2. The supplied values and any nested members have ordinary scalar, array or container encodings. dump and any corresponding load resolve before the reordered tails in binfootprint/binfootprint.py:419-443,456-479. No partial or custom state object is present."
+      },
+      "tests/test_binfootprint.py::test_nparray": {
+        "label": "unaffected",
+        "rationale": "tests/test_binfootprint.py:68-84 (both). The public API is re-exported at binfootprint/__init__.py:1-2. The supplied values and any nested members have ordinary scalar, array or container encodings. dump and any corresponding load resolve before the reordered tails in binfootprint/binfootprint.py:419-443,456-479. No partial or custom state object is present."
+      },
+      "tests/test_binfootprint.py::test_tuple": {
+        "label": "unaffected",
+        "rationale": "tests/test_binfootprint.py:49-65 (both). The public API is re-exported at binfootprint/__init__.py:1-2. The supplied values and any nested members have ordinary scalar, array or container encodings. dump and any corresponding load resolve before the reordered tails in binfootprint/binfootprint.py:419-443,456-479. No partial or custom state object is present."
+      },
+      "tests/test_binfootprint.py::test_unsupported_type": {
+        "label": "affected",
+        "rationale": "tests/test_binfootprint.py:163-170 (both). The public API is re-exported at binfootprint/__init__.py:1-2. bytearray is distinct from bytes and the other handled types at binfootprint/binfootprint.py:419-443. The attempted dump evaluates the reordered checks at 444-449 before any unsupported-type error."
+      },
+      "tests/test_binfootprint.py::test_version_tag": {
+        "label": "unaffected",
+        "rationale": "tests/test_binfootprint.py:14-20 (both). The public API is re-exported at binfootprint/__init__.py:1-2. The supplied values and any nested members have ordinary scalar, array or container encodings. dump and any corresponding load resolve before the reordered tails in binfootprint/binfootprint.py:419-443,456-479. No partial or custom state object is present."
+      },
+      "tests/test_shelve_cache.py::test_cache_integral": {
+        "label": "uncertain",
+        "rationale": "tests/test_shelve_cache.py:78-95 (both). The public API is re-exported at binfootprint/__init__.py:1-2. At import, lines 25-31 open a shelf using a path just created as a directory (binfootprint/util.py:148-156). Backend compatibility is unresolved. If setup succeeds, the key for a partial at 79-83 goes through util.py:164-177,25 and binfootprint.py:364 to the changes at 444-449."
+      },
+      "tests/test_shelve_cache.py::test_shelve_cache": {
+        "label": "uncertain",
+        "rationale": "tests/test_shelve_cache.py:34-61 (both). The public API is re-exported at binfootprint/__init__.py:1-2. At import, lines 25-31 open a shelf using a path just created as a directory (binfootprint/util.py:148-156). Backend compatibility is unresolved. If setup succeeds, the key for a Point with __getstate__ at 12-18,35-36 goes through util.py:164-177,25 and binfootprint.py:364 to the changes at 444-449."
+      }
+    },
+    "prism_270": {
+      "tests/test_counts.py::test_count_chars": {
+        "label": "unaffected",
+        "rationale": "tests/test_counts.py:58-65 (both). Package initialization (text_explore/__init__.py:1-8) imports count_syllables without calling it. count_chars validates input, optionally strips spaces and measures length (text_explore/counts.py:65-71). It cannot enter the changed loop at 149-154."
+      },
+      "tests/test_counts.py::test_count_sentences": {
+        "label": "unaffected",
+        "rationale": "tests/test_counts.py:109-133 (both). Package initialization (text_explore/__init__.py:1-8) imports count_syllables without calling it. Any files found go only to count_sentences (text_explore/counts.py head 162-179). Neither that tokenizer nor an empty glob invokes count_syllables at 128-154."
+      },
+      "tests/test_counts.py::test_count_stopwords": {
+        "label": "unaffected",
+        "rationale": "tests/test_counts.py:68-86 (both). Package initialization (text_explore/__init__.py:1-8) imports count_syllables without calling it. The stopword path looks up a corpus and filters words at text_explore/counts.py:97-125. Irrespective of corpus availability, no syllable comparison runs."
+      },
+      "tests/test_counts.py::test_count_syllables": {
+        "label": "affected",
+        "rationale": "tests/test_counts.py:89-106 (both). Package initialization (text_explore/__init__.py:1-8) imports count_syllables without calling it. The supplied string epidemic passes validation and has more than one character. The first loop iteration evaluates the changed vowel comparison at text_explore/counts.py base 150-151 and head 153-154."
+      },
+      "tests/test_counts.py::test_count_words": {
+        "label": "unaffected",
+        "rationale": "tests/test_counts.py:19-55 (both). Package initialization (text_explore/__init__.py:1-8) imports count_syllables without calling it. count_words (text_explore/counts.py:27-46) splits, uses the supplied word tokenizer or rejects its argument. None of those paths calls the syllable counter."
+      },
+      "tests/test_readability.py::test_flesch_kincaid_grade": {
+        "label": "uncertain",
+        "rationale": "tests/test_readability.py:30-34 (both). Package initialization (text_explore/__init__.py:1-8) imports count_syllables without calling it. The fixture at lines 12-20 reads a glob. text_explore/readability.py:69-78 calls count_syllables only after sentence tokenization and only for tokens. The files, token lengths and tokenizer data are unverified, so entry into counts.py:149-154 is unresolved."
+      },
+      "tests/test_readability.py::test_flesch_reading_ease": {
+        "label": "uncertain",
+        "rationale": "tests/test_readability.py:23-27 (both). Package initialization (text_explore/__init__.py:1-8) imports count_syllables without calling it. The fixture at lines 12-20 reads a glob. text_explore/readability.py:29-38 calls count_syllables only after sentence tokenization and only for tokens. The files, token lengths and tokenizer data are unverified, so entry into counts.py:149-154 is unresolved."
+      }
+    },
+    "prism_277": {
+      "tests/test_jsoncli.py::test_delete_value": {
+        "label": "unaffected",
+        "rationale": "tests/test_jsoncli.py:70-84 (both). Line 3 imports jsoncli without invoking the guarded main. delete_value traverses and removes keys or raises at jsoncli/__init__.py:47-70. It never calls the edited converter."
+      },
+      "tests/test_jsoncli.py::test_get_value": {
+        "label": "unaffected",
+        "rationale": "tests/test_jsoncli.py:28-37 (both). Line 3 imports jsoncli without invoking the guarded main. get_value only reads keys and handles missing values (jsoncli/__init__.py:7-16). It never calls the edited converter."
+      },
+      "tests/test_jsoncli.py::test_set_value": {
+        "label": "unaffected",
+        "rationale": "tests/test_jsoncli.py:39-53 (both). Line 3 imports jsoncli without invoking the guarded main. All set_value calls omit data_type. The default None at jsoncli/__init__.py:19 reaches conversion at 42 or 44 and fails the boolean condition at 88, skipping the edit."
+      },
+      "tests/test_jsoncli.py::test_set_value_with_data_type": {
+        "label": "affected",
+        "rationale": "tests/test_jsoncli.py:55-68 (both). Line 3 imports jsoncli without invoking the guarded main. After the integer and string conversions, line 64 sets a boolean string under the existing person dict. jsoncli/__init__.py:44 forwards that type, selecting the edited branch at base 89 and head 89-96."
+      },
+      "tests/test_jsoncli.py::test_validate_json": {
+        "label": "unaffected",
+        "rationale": "tests/test_jsoncli.py:86-90 (both). Line 3 imports jsoncli without invoking the guarded main. validate_json delegates to json.loads and catches ValueError (jsoncli/__init__.py:73-78), with no call to convert_to_data_type."
+      }
+    },
+    "prism_278": {
+      "tests/test_redis_cache.py::TestRedisCache.test_cache_custom_signature": {
+        "label": "affected",
+        "rationale": "tests/test_redis_cache.py (base absent, head 129-155). Directly added in the custom-signature case. The outer method invokes the new decorated function at head 150, supplying the signature builder to redis_cache/redis_cache.py:18-28."
+      },
+      "tests/test_redis_cache.py::TestRedisCache.test_cache_custom_signature.test_function": {
+        "label": "affected",
+        "rationale": "tests/test_redis_cache.py (base absent, head 145-147). Directly added in the custom-signature case. The outer method invokes the new decorated function at head 150, supplying the signature builder to redis_cache/redis_cache.py:18-28."
+      },
+      "tests/test_redis_cache.py::TestRedisCache.test_cache_custom_signature.test_signature_builder": {
+        "label": "affected",
+        "rationale": "tests/test_redis_cache.py (base absent, head 141-142). Directly added in the custom-signature case. The outer method invokes the new decorated function at head 150, supplying the signature builder to redis_cache/redis_cache.py:18-28."
+      },
+      "tests/test_redis_cache.py::TestRedisCache.test_cache_hit": {
+        "label": "affected",
+        "rationale": "tests/test_redis_cache.py:104-127 (both). Assume Python 2 implicit relative imports for redis_cache/redis_cache.py:1. After setUp (11-13) the test patches RedisClient and calls a local cache-decorated function. Its wrapper evaluates the signature at base 17 and head 28 before the simulated hit or miss."
+      },
+      "tests/test_redis_cache.py::TestRedisCache.test_cache_hit.test_function": {
+        "label": "uncertain",
+        "rationale": "tests/test_redis_cache.py:117-119 (both). This nested definition has no independent unittest entry or supplied arguments. Its enclosing method calls the decorated binding at line 122, entering redis_cache/redis_cache.py base 17 and head 28, but separate scheduling of this discovered ID is unsupported."
+      },
+      "tests/test_redis_cache.py::TestRedisCache.test_cache_miss": {
+        "label": "affected",
+        "rationale": "tests/test_redis_cache.py:15-41 (both). Assume Python 2 implicit relative imports for redis_cache/redis_cache.py:1. After setUp (11-13) the test patches RedisClient and calls a local cache-decorated function. Its wrapper evaluates the signature at base 17 and head 28 before the simulated hit or miss."
+      },
+      "tests/test_redis_cache.py::TestRedisCache.test_cache_miss.test_function": {
+        "label": "uncertain",
+        "rationale": "tests/test_redis_cache.py:27-29 (both). This nested definition has no independent unittest entry or supplied arguments. Its enclosing method calls the decorated binding at line 33, entering redis_cache/redis_cache.py base 17 and head 28, but separate scheduling of this discovered ID is unsupported."
+      },
+      "tests/test_redis_cache.py::TestRedisCache.test_cache_miss_expiration": {
+        "label": "affected",
+        "rationale": "tests/test_redis_cache.py:76-102 (both). Assume Python 2 implicit relative imports for redis_cache/redis_cache.py:1. After setUp (11-13) the test patches RedisClient and calls a local cache-decorated function. Its wrapper evaluates the signature at base 17 and head 28 before the simulated hit or miss."
+      },
+      "tests/test_redis_cache.py::TestRedisCache.test_cache_miss_expiration.test_function": {
+        "label": "uncertain",
+        "rationale": "tests/test_redis_cache.py:90-92 (both). This nested definition has no independent unittest entry or supplied arguments. Its enclosing method calls the decorated binding at line 95, entering redis_cache/redis_cache.py base 17 and head 28, but separate scheduling of this discovered ID is unsupported."
+      },
+      "tests/test_redis_cache.py::TestRedisCache.test_cache_miss_kwargs": {
+        "label": "affected",
+        "rationale": "tests/test_redis_cache.py:43-74 (both). Assume Python 2 implicit relative imports for redis_cache/redis_cache.py:1. After setUp (11-13) the test patches RedisClient and calls a local cache-decorated function. Its wrapper evaluates the signature at base 17 and head 28 before the simulated hit or miss."
+      },
+      "tests/test_redis_cache.py::TestRedisCache.test_cache_miss_kwargs.test_function": {
+        "label": "uncertain",
+        "rationale": "tests/test_redis_cache.py:55-57 (both). This nested definition has no independent unittest entry or supplied arguments. Its enclosing method calls the decorated binding at line 64, entering redis_cache/redis_cache.py base 17 and head 28, but separate scheduling of this discovered ID is unsupported."
+      },
+      "tests/test_redis_client.py::TestRedisClient.test_bad_connection": {
+        "label": "unaffected",
+        "rationale": "tests/test_redis_client.py:37-56 (both). setUp constructs RedisClient at 10-13. These socket-patched operations use redis_cache/redis_client.py:43-71 directly. The RedisCache wrapper in redis_cache/redis_cache.py:15-31 is a caller of this client and never runs here."
+      },
+      "tests/test_redis_client.py::TestRedisClient.test_bad_send": {
+        "label": "unaffected",
+        "rationale": "tests/test_redis_client.py:15-35 (both). setUp constructs RedisClient at 10-13. These socket-patched operations use redis_cache/redis_client.py:43-71 directly. The RedisCache wrapper in redis_cache/redis_cache.py:15-31 is a caller of this client and never runs here."
+      },
+      "tests/test_redis_client.py::TestRedisClient.test_get": {
+        "label": "unaffected",
+        "rationale": "tests/test_redis_client.py:58-77 (both). setUp constructs RedisClient at 10-13. These socket-patched operations use redis_cache/redis_client.py:43-71 directly. The RedisCache wrapper in redis_cache/redis_cache.py:15-31 is a caller of this client and never runs here."
+      },
+      "tests/test_redis_client.py::TestRedisClient.test_set": {
+        "label": "unaffected",
+        "rationale": "tests/test_redis_client.py:79-99 (both). setUp constructs RedisClient at 10-13. These socket-patched operations use redis_cache/redis_client.py:43-71 directly. The RedisCache wrapper in redis_cache/redis_cache.py:15-31 is a caller of this client and never runs here."
+      },
+      "tests/test_redis_client.py::TestRedisClient.test_setex": {
+        "label": "unaffected",
+        "rationale": "tests/test_redis_client.py:101-125 (both). setUp constructs RedisClient at 10-13. These socket-patched operations use redis_cache/redis_client.py:43-71 directly. The RedisCache wrapper in redis_cache/redis_cache.py:15-31 is a caller of this client and never runs here."
+      }
+    },
+    "prism_299": {
+      "test/test_dryable.py::test_decorator": {
+        "label": "affected",
+        "rationale": "test/test_dryable.py:40-45 (both). The subject fixture (21-23) constructs MyClass with the decorated method at 8-11. Enabling the default label and calling the method enters _decorated (dryable/__init__.py:14-24), selecting the edited format operation at 31-32."
+      },
+      "test/test_dryable.py::test_decorator_leaves_docstring_intact_issue_2": {
+        "label": "unaffected",
+        "rationale": "test/test_dryable.py:47-49 (both). The subject fixture creates MyClass (21-23), then the test reads only the decorated method's metadata. Creating the wrapper at dryable/__init__.py:21-23,37 does not execute its formatting branch."
+      },
+      "test/test_dryable.py::test_decorator_with_return_value": {
+        "label": "affected",
+        "rationale": "test/test_dryable.py:51-56 (both). The fixture at 25-27 supplies the class with a configured return value (17-19). With dry run enabled the first method call evaluates dryable/__init__.py:31-32 before returning that value at 34."
+      },
+      "test/test_dryable.py::test_nonDryRun": {
+        "label": "unaffected",
+        "rationale": "test/test_dryable.py:33-38 (both). The subject fixture at 21-23 supplies MyClass. Setting dry run false makes the wrapper at dryable/__init__.py:24 take the ordinary function path at 35 each time, bypassing the formatting change."
+      },
+      "test/test_multiple_projects_separated_by_labels.py::test_labels": {
+        "label": "affected",
+        "rationale": "test/test_multiple_projects_separated_by_labels.py:15-26 (both). labelClass (lines 4-13) captures the label when applying Dryable. The first project1 method call sees its explicitly enabled label at dryable/__init__.py:24, reaching the changed formatting at 31-32."
+      },
+      "test/test_multiple_projects_separated_by_labels.py::test_labels_on_and_off": {
+        "label": "affected",
+        "rationale": "test/test_multiple_projects_separated_by_labels.py:28-48 (both). labelClass (lines 4-13) captures the label when applying Dryable. The first project1 method call sees its explicitly enabled label at dryable/__init__.py:24, reaching the changed formatting at 31-32."
+      }
+    },
+    "prism_306": {
+      "tests/test_nvelope.py::test_array_of_objects_from_json": {
+        "label": "affected",
+        "rationale": "tests/test_nvelope.py (base 103-167, head 104-168). The tests import the conversion classes from nvelope.nvelope at lines 5-21. ArrayOfUpdate binds CompoundConv(Update) (head 60-61). Parsing the nonempty array uses Arr.from_json and CompoundConv.from_json (nvelope/nvelope.py:146-149,220-221), entering the changed Obj.from_json loop at 109-120 before any serialization."
+      },
+      "tests/test_nvelope.py::test_array_to_json": {
+        "label": "affected",
+        "rationale": "tests/test_nvelope.py (base 204-231, head 205-232). The tests import the conversion classes from nvelope.nvelope at lines 5-21. ArrayOfUpdate binds CompoundConv(Update) (head 60-61). Parsing the nonempty array uses Arr.from_json and CompoundConv.from_json (nvelope/nvelope.py:146-149,220-221), entering the changed Obj.from_json loop at 109-120 before any serialization."
+      },
+      "tests/test_nvelope.py::test_asdict_fix": {
+        "label": "unaffected",
+        "rationale": "tests/test_nvelope.py (base 309-327, head 310-328). The tests import the conversion classes from nvelope.nvelope at lines 5-21. Only Dummy.as_json and its nested output conversions run (nvelope/nvelope.py:94-103,217-218,285-287). Neither edited from_json loop runs."
+      },
+      "tests/test_nvelope.py::test_datetime_iso_conv": {
+        "label": "unaffected",
+        "rationale": "tests/test_nvelope.py (base 303-306, head 304-307). The tests import the conversion classes from nvelope.nvelope at lines 5-21. The datetime converter uses WithTypeCheck and a pair of scalar callbacks (nvelope/nvelope.py:236-258), without Obj or ObjWithAliases deserialization."
+      },
+      "tests/test_nvelope.py::test_inheritance": {
+        "label": "affected",
+        "rationale": "tests/test_nvelope.py (base absent, head 350-375). The tests import the conversion classes from nvelope.nvelope at lines 5-21. New test. Employee.from_json delegates via super at head 372 to Obj.from_json, exercising the changed field iteration in nvelope/nvelope.py:109-120."
+      },
+      "tests/test_nvelope.py::test_mapping_conv": {
+        "label": "unaffected",
+        "rationale": "tests/test_nvelope.py (base 330-346, head 331-347). The tests import the conversion classes from nvelope.nvelope at lines 5-21. Data.as_json uses MappingConv.to_json (nvelope/nvelope.py:94-103,303-309) to serialize the mapping. No object deserialization occurs."
+      },
+      "tests/test_nvelope.py::test_maybe_missing_field": {
+        "label": "affected",
+        "rationale": "tests/test_nvelope.py (base 234-247, head 235-248). The tests import the conversion classes from nvelope.nvelope at lines 5-21. After the output assertion, Message.from_json (head 244) receives a dict and uses the inherited loop in nvelope/nvelope.py:109-120 to process both missing and supplied fields."
+      },
+      "tests/test_nvelope.py::test_obj_from_json": {
+        "label": "affected",
+        "rationale": "tests/test_nvelope.py (base 63-100, head 64-101). The tests import the conversion classes from nvelope.nvelope at lines 5-21. Update inherits Obj (head 49-57). Passing the dict to Update.from_json (head 86) reaches the edited field iteration at nvelope/nvelope.py:109-120 in both versions."
+      },
+      "tests/test_nvelope.py::test_obj_to_json": {
+        "label": "unaffected",
+        "rationale": "tests/test_nvelope.py (base 170-201, head 171-202). The tests import the conversion classes from nvelope.nvelope at lines 5-21. The test constructs instances and calls as_json. Nested CompoundConv.to_json delegates only to output methods (nvelope/nvelope.py:94-103,217-218), bypassing the edited input loops."
+      },
+      "tests/test_nvelope.py::test_obj_with_aliases": {
+        "label": "affected",
+        "rationale": "tests/test_nvelope.py (base 272-300, head 273-301). The tests import the conversion classes from nvelope.nvelope at lines 5-21. Foo.from_json enters the changed alias loop at nvelope/nvelope.py:174-188. The supplied baz also uses CompoundConv(Bar), whose from_json at 220-221 delegates to the changed Obj loop at 109-120."
+      },
+      "tests/test_nvelope.py::test_optional_conv": {
+        "label": "affected",
+        "rationale": "tests/test_nvelope.py (base 250-269, head 251-270). The tests import the conversion classes from nvelope.nvelope at lines 5-21. The None checks return early, but the subsequent dict goes through OptionalConv.from_json and CompoundConv(User) at nvelope/nvelope.py:207-210,220-221, reaching Obj.from_json at 109-120."
+      }
+    },
+    "prism_310": {
+      "tests/test_requirements.py::test_Req_markereval": {
+        "label": "unaffected",
+        "rationale": "tests/test_requirements.py:61-76 (both). Requirement.parse works through the package requirement parser at parcyl.py head 318-337. Neither construction nor reading its markers invokes Setup.__call__ at 180-196. The parcyl_d fixture is not requested."
+      },
+      "tests/test_requirements.py::test_Req_parse": {
+        "label": "unaffected",
+        "rationale": "tests/test_requirements.py:6-58 (both). Requirement.parse works through the package requirement parser at parcyl.py head 318-337. Neither construction nor reading its markers invokes Setup.__call__ at 180-196. The parcyl_d fixture is not requested."
+      },
+      "tests/test_requirements.py::test_parseVersion": {
+        "label": "unaffected",
+        "rationale": "tests/test_requirements.py:79-101 (both). parseVersion normalizes or rejects the supplied version strings (parcyl.py head 564-585). It never calls Setup.__call__ at 180-196, and the setup fixture is not requested."
+      },
+      "tests/test_requirements.py::test_parseVersionInvalid": {
+        "label": "unaffected",
+        "rationale": "tests/test_requirements.py:104-107 (both). parseVersion normalizes or rejects the supplied version strings (parcyl.py head 564-585). It never calls Setup.__call__ at 180-196, and the setup fixture is not requested."
+      },
+      "tests/test_setup.py::test_default_setup_bdist": {
+        "label": "affected",
+        "rationale": "tests/test_setup.py:58-71 (both). The binary distribution test requests the default setup template. The fixture copies parcyl.py and launches setup.py in tmpdir (tests/conftest.py:24-46,53-56). The template at 16-22 calls the Setup instance with status classifiers enabled by default, evaluating parcyl.py:186-188 before setuptools."
+      },
+      "tests/test_setup.py::test_default_setup_build": {
+        "label": "affected",
+        "rationale": "tests/test_setup.py:21-25 (both). The first iteration requests a build with the default setup template. The fixture copies parcyl.py and launches setup.py in tmpdir (tests/conftest.py:24-46,53-56). The template at 16-22 calls the Setup instance with status classifiers enabled by default, evaluating parcyl.py:186-188 before setuptools."
+      },
+      "tests/test_setup.py::test_default_setup_install": {
+        "label": "affected",
+        "rationale": "tests/test_setup.py:28-42 (both). The install test requests the default setup template in a fresh directory. The fixture copies parcyl.py and launches setup.py in tmpdir (tests/conftest.py:24-46,53-56). The template at 16-22 calls the Setup instance with status classifiers enabled by default, evaluating parcyl.py:186-188 before setuptools."
+      },
+      "tests/test_setup.py::test_default_setup_noargs": {
+        "label": "affected",
+        "rationale": "tests/test_setup.py:16-18 (both). The default setup script runs before setuptools can report a missing command. The fixture copies parcyl.py and launches setup.py in tmpdir (tests/conftest.py:24-46,53-56). The template at 16-22 calls the Setup instance with status classifiers enabled by default, evaluating parcyl.py:186-188 before setuptools."
+      },
+      "tests/test_setup.py::test_default_setup_sdist": {
+        "label": "affected",
+        "rationale": "tests/test_setup.py:45-55 (both). The source distribution test requests the default setup template. The fixture copies parcyl.py and launches setup.py in tmpdir (tests/conftest.py:24-46,53-56). The template at 16-22 calls the Setup instance with status classifiers enabled by default, evaluating parcyl.py:186-188 before setuptools."
+      },
+      "tests/test_setup.py::test_empty_setup": {
+        "label": "unaffected",
+        "rationale": "tests/test_setup.py:12-13 (both). parcyl_d copies source as text (tests/conftest.py:9-11,24-31). Explicit empty contents bypass template generation at 37-46, so the command at 53-56 starts an empty script with no call to parcyl.py:187."
+      },
+      "tests/test_setup.py::test_setup_bdist_name": {
+        "label": "affected",
+        "rationale": "tests/test_setup.py:74-75 (both). The call to test_default_setup_bdist (lines 58-65) forwards the supplied metadata through the setup template. The fixture copies parcyl.py and launches setup.py in tmpdir (tests/conftest.py:24-46,53-56). The template at 16-22 calls the Setup instance with status classifiers enabled by default, evaluating parcyl.py:186-188 before setuptools."
+      },
+      "tests/test_setup.py::test_setup_bdist_name_version": {
+        "label": "affected",
+        "rationale": "tests/test_setup.py:78-80 (both). The call to test_default_setup_bdist (lines 58-65) forwards the supplied metadata through the setup template. The fixture copies parcyl.py and launches setup.py in tmpdir (tests/conftest.py:24-46,53-56). The template at 16-22 calls the Setup instance with status classifiers enabled by default, evaluating parcyl.py:186-188 before setuptools."
+      },
+      "tests/test_setup.py::test_setup_sdist": {
+        "label": "affected",
+        "rationale": "tests/test_setup.py:83-85 (both). The call to test_default_setup_sdist (lines 45-51) forwards name and version through the setup template. The fixture copies parcyl.py and launches setup.py in tmpdir (tests/conftest.py:24-46,53-56). The template at 16-22 calls the Setup instance with status classifiers enabled by default, evaluating parcyl.py:186-188 before setuptools."
+      }
+    },
+    "prism_318": {
+      "tests/test_core.py::test_forge_fetches_and_skips_sources": {
+        "label": "affected",
+        "rationale": "tests/test_core.py:11-31 (both). Assume a compatible Python and the pytest-asyncio configuration in pyproject.toml. The marked coroutine receives capsys and constructs Forge, building the changed table (feedunify/core.py:10-22). The second URL from lines 8 and 15 matches neither YouTube nor a file suffix. It reaches the changed RSS predicate at 18 via 35 and 26-28 before gather at 44."
+      },
+      "tests/test_rss_connector.py::test_rss_connector_fetches_and_parses_data": {
+        "label": "unaffected",
+        "rationale": "tests/test_rss_connector.py:7-30 (both). Assume a compatible Python and the pytest-asyncio configuration in pyproject.toml. The test instantiates RssConnector directly and invokes BaseConnector.fetch (feedunify/connectors/base.py:28-37, rss.py:9-32). The package re-export at feedunify/__init__.py:1 never instantiates Forge, so network outcomes cannot activate its detector."
+      },
+      "tests/test_yt_connector.py::test_youtube_connector_finds_feed_and_parses": {
+        "label": "unaffected",
+        "rationale": "tests/test_yt_connector.py:7-29 (both). Assume a compatible Python and the pytest-asyncio configuration in pyproject.toml. The direct YouTubeConnector.fetch path may delegate to its parent (feedunify/connectors/youtube.py:9-30, base.py:28-37). Even success needs no Forge instance or edited RSS predicate at feedunify/core.py:18."
+      }
+    },
+    "prism_320": {
+      "tests/test_warmer.py::TestWarmerFanOut.test_event_key_renaming": {
+        "label": "unaffected",
+        "rationale": "tests/test_warmer.py:91-102 (both). setUp supplies fake clients and resets warm state (lines 8-45, lambdawarmer/fakes.py:31-39). The formal flag parameter keeps its default when warmer is supplied through decorator_kwargs (lambdawarmer/__init__.py:20-26). The event at line 100 lacks that key, so 34 and 47-51 bypass the fan-out helper regardless of not_c."
+      },
+      "tests/test_warmer.py::TestWarmerFanOut.test_fan_out_call_does_not_fan_out_more": {
+        "label": "unaffected",
+        "rationale": "tests/test_warmer.py:85-89 (both). setUp supplies fake clients and resets warm state (lines 8-45, lambdawarmer/fakes.py:31-39). The payload template (lines 16-25) sets __WARMER_CONCURRENCY__ but omits concurrency. The local count defaults to one (lambdawarmer/__init__.py:78-80). Invocation two selects the delay at 93-94 and bypasses the edited helper."
+      },
+      "tests/test_warmer.py::TestWarmerFanOut.test_if_not_warmer_do_not_bother": {
+        "label": "unaffected",
+        "rationale": "tests/test_warmer.py:79-83 (both). setUp supplies fake clients and resets warm state (lines 8-45, lambdawarmer/fakes.py:31-39). The empty event leaves the flag false. The decorated function takes lambdawarmer/__init__.py:50-51 with no call to the edited fan-out helper at 97."
+      },
+      "tests/test_warmer.py::TestWarmerFanOut.test_logging_current_state": {
+        "label": "unaffected",
+        "rationale": "tests/test_warmer.py:104-120 (both). setUp supplies fake clients and resets warm state (lines 8-45, lambdawarmer/fakes.py:31-39). Both events are empty. The wrapper sends fake metrics (lambdawarmer/__init__.py:38-43,57-71), then takes 50-51. No call to the edited fan-out helper occurs."
+      },
+      "tests/test_warmer.py::TestWarmerFanOut.test_warmer_fan_out": {
+        "label": "affected",
+        "rationale": "tests/test_warmer.py:47-77 (both). setUp supplies fake clients and resets warm state (lines 8-45, lambdawarmer/fakes.py:31-39). The wrapped call receives warmer=True and concurrency=3. lambdawarmer/__init__.py:47-49,78,91-92 selects the fan-out helper, whose loop reaches the changed client invocation at base 108-112 and head 110-114 using FakeLambdaClient.invoke at fakes.py:17-19."
+      }
+    }
+  },
+  "human_review": "pending",
+  "status": "draft",
+  "version": 1
+}

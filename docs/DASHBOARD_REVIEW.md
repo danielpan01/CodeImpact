@@ -1,5 +1,66 @@
 # Reviewing recommended tests and comparing offline experiments
 
+## Prism comparisons
+
+Open the [local comparison workspace](http://127.0.0.1:5173/?compare).
+Choose **Open comparison** and load [the DMR example](../web/tests/prism-call.json).
+Select **Recovered** and the synchronous license-plate example. The two
+numbers on the right show classified picks and affected coverage in this
+development case. The session assumption appears beside the evidence.
+Select an invocation and switch **Base** and **Head** to inspect the
+receiver, supplied value and changed condition. Change **All** to **1**
+to distinguish the first pick from tests beyond the budget.
+
+![A conditional recovery and the first header lookup](screenshots/prism/recovery.png)
+
+Load [the subtitle example](../web/tests/prism-cut.json) and select **Removed**.
+Open `test_split_subtitle`. Its prior recommendation is rank four. Follow
+the guard step and compare the default method with the branch containing
+the edited expressions. The retained uncertain test still consumes a review
+slot. The ordinary dashboard never applies these withdrawals.
+
+![A removed fallback and the greedy branch in dark mode](screenshots/prism/withdrawal.png)
+
+### Import contract
+
+`prism-comparison-v1` contains the pool, budget, study and checksum. The
+study contains a complete prior Horizon projection, the candidate arm,
+ordered IDs, decisions and bilateral definition and target inventories.
+The [exporter](../scripts/export_prism_comparison.py) authenticates the study
+and checks the new certificates against source. The
+[reader](../web/src/prism-comparison.ts) validates the nested projection,
+limits, scenarios, action, transitions, membership, evidence locations
+and ordering, then derives displayed ranks from the chosen cutoff. It checks
+the envelope digest and a separately bundled projection pin. A match
+establishes agreement with a published export. It does not independently
+establish upstream authorship, installation, execution or failure.
+
+An unresolved prerequisite marked **Prism** comes from the installed
+search diagnostics, keyed by the complete sorted test IDs in the sealed case.
+A search stop is a limit on what the analyzer could establish. It can
+appear beside a retained recommendation. Other prerequisites belong to the
+inherited path. The viewer displays bundled notices under **How to read
+these results** for the two examples and previous attributed cases.
+
+Use the [local CLI](USAGE.md#follow-a-prism-proof) for the complete graph,
+competing bindings, full set of bypassed sites and per-test abstentions.
+The 536 pinned cases did not contain a Prism veto that changed an order.
+The export intentionally rejects an unrepresented veto. The five authored
+[safety findings](../datasets/prism-v1/REVIEW.md) are separate from this
+comparison archive.
+
+### Prism browser verification
+
+All 2,144 pinned comparisons passed the TypeScript reader. The complete
+serial Playwright run passed 558 tests including 20 Prism checks across
+five profiles. Linux ARM64 matched all 32 visual baselines and passed all
+144 automated accessibility states. The eight Prism states cover two
+layouts, both themes and two examples. They had zero reported violations
+and zero incomplete results. Other states had 50 incomplete contrast
+results requiring manual review. See [the check ledger](../datasets/prism-v1/CHECKS.md)
+for initial timeouts and reruns.
+Historical comparisons retain their original readers and pins.
+
 ## Investigate Atlas recommendations
 
 Open [Compare experiments](http://127.0.0.1:5173/?compare) with `make dev` running.

@@ -1,0 +1,551 @@
+{
+  "change_url": "https://github.com/roadsideseb/python-panopticon/commit/234e6341b31c04b400c867eb4d27ba6bc722b237",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_datadog.py::test_api_key",
+        "tests/test_datadog.py::test_can_create_prefixed_metric_name",
+        "tests/test_datadog.py::test_track_time",
+        "tests/test_health.py::test_check_url_connection_errors",
+        "tests/test_health.py::test_check_url_for_available_url",
+        "tests/test_health.py::test_check_url_for_empty_url",
+        "tests/test_health.py::test_check_url_with_unexpected_status_code"
+      ],
+      "outside_discovery": {
+        "tests/test_datadog.py::test_track_time.test_function": "compound_statement"
+      },
+      "test_shaped_definition_count": 8,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_datadog.py::test_api_key",
+        "tests/test_datadog.py::test_can_create_prefixed_metric_name",
+        "tests/test_datadog.py::test_track_time",
+        "tests/test_health.py::test_check_url_connection_errors",
+        "tests/test_health.py::test_check_url_for_available_url",
+        "tests/test_health.py::test_check_url_for_empty_url",
+        "tests/test_health.py::test_check_url_with_unexpected_status_code"
+      ],
+      "outside_discovery": {
+        "tests/test_datadog.py::test_track_time.test_function": "compound_statement"
+      },
+      "test_shaped_definition_count": 8,
+      "unparseable_files": []
+    }
+  },
+  "id": "prism_238",
+  "inputs": {
+    "base": {
+      "files": {
+        "panopticon/__init__.py": "__version__ = '0.1.0'\n\n\nclass PanopticonSettings(dict):\n    \"\"\"\n    Settings object that behaves similar to common practises in Django or Flask.\n    \"\"\"\n",
+        "panopticon/compat.py": "# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals, absolute_import\n\ntry:\n    from unittest import mock\nexcept ImportError:\n    import mock  # noqa\n",
+        "panopticon/datadog.py": "# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals, absolute_import\nimport time\nimport atexit\nimport datadog\n\nfrom functools import wraps\n\nfrom .compat import mock\nfrom . import PanopticonSettings\n\n\nclass DataDog(object):\n    KEY_DATADOG_API_KEY = 'DATADOG_API_KEY'\n    KEY_DATADOG_ENABLED = 'DATADOG_STATS_ENABLED'\n    KEY_DATADOG_STATS_PREFIX = 'DATADOG_STATS_PREFIX'\n\n    # this is just the default\n    STATS_ENABLED = False\n    STATS_PREFIX = 'panopticon'\n\n    ROLLUP_INTERVAL = 10\n    FLUSH_INTERVAL = 10\n\n    _stats_instance = None\n    settings = PanopticonSettings()\n\n    @staticmethod\n    def _get_value_for_key(settings, key, default=None):\n        try:\n            value = settings.get(key, default)\n        except AttributeError:\n            value = getattr(settings, key, default)\n\n        return value\n\n    @classmethod\n    def configure_settings(cls, settings):\n        \"\"\"\n        Configure the settings to be used within datadog.\n        \"\"\"\n        cls.STATS_ENABLED = cls._get_value_for_key(settings,\n                                                   cls.KEY_DATADOG_ENABLED,\n                                                   default=False)\n        cls.STATS_PREFIX = cls._get_value_for_key(settings,\n                                                  cls.KEY_DATADOG_STATS_PREFIX,\n                                                  default=cls.STATS_PREFIX)\n\n        api_key = cls._get_value_for_key(settings, cls.KEY_DATADOG_API_KEY)\n        setattr(cls.settings, cls.KEY_DATADOG_API_KEY, api_key)\n\n    @classmethod\n    def stats(cls):\n        \"\"\"\n        Get the threaded datadog client (singleton): `datadog.ThreadStats`.\n\n        This will return a `mock.Mock` instance if the `DATADOG_ENABLED` setting\n        is `False`. This makes it possible to run this in development without\n        having to make any additional changes or conditional checks.\n        \"\"\"\n        if cls._stats_instance:\n            return cls._stats_instance\n\n        # If datadog is disabled by the Django setting DATADOG_ENABLED, we use\n        # a mock object instead of the actual datadog client. This makes it\n        # easier to switch it out without too much additional work and should\n        # be good enough for development.\n        api_key = getattr(cls.settings, cls.KEY_DATADOG_API_KEY, None)\n        if cls.STATS_ENABLED is False or not api_key:\n            cls._stats_instance = mock.Mock()\n\n        else:\n            datadog.initialize(api_key=api_key)\n\n            cls._stats_instance = datadog.ThreadStats()\n            cls._stats_instance.start(roll_up_interval=cls.ROLLUP_INTERVAL,\n                                      flush_interval=cls.FLUSH_INTERVAL)\n\n        return cls._stats_instance\n\n    @classmethod\n    def get_metric_name(cls, *args):\n        \"\"\"\n        Get the metric name prefixed with the name in `DATADOG_STATS_PREFIX`.\n        \"\"\"\n        return '.'.join((cls.STATS_PREFIX,) + args)\n\n    @classmethod\n    def stop(cls):\n        \"\"\"\n        Ensure that we flush all metrics before shutting down the client.\n        \"\"\"\n        if not cls._stats_instance:\n            return\n\n        cls._stats_instance.flush(time.time() + cls.ROLLUP_INTERVAL)\n\n        try:\n            cls._stats_instance.stop()\n        except Exception:  # noqa\n            pass\n\n        cls._stats_instance = None\n\n    @classmethod\n    def track_time(cls, metric_name=None):\n        \"\"\"\n        A decorator that tracks execution time for any wrapped function.\n\n        The `metric_name` is optional and will default to the function name. In\n        both cases, they full metric name will include the\n        `DATADOG_STATS_PREFIX`.\n\n        To apply this decorator to a class' method, use the Django utility\n        decorator `method_decorator`::\n\n            from django.utils.decorators import method_decorator\n            from brain.monitoring.datadog import DataDog\n\n            class SomeClass(object):\n\n                @method_decorator(DataDog.track_time)\n                def method_to_wrap(self, *args, **kwargs):\n                    pass\n\n        \"\"\"\n\n        def track_time_decorator(func):\n            name = metric_name or func.__name__\n\n            @wraps(func)\n            def wrapped_func(*args, **kwargs):\n                start = time.time()\n                result = func(*args, **kwargs)\n                request_time = time.time() - start\n\n                metric_name = cls.get_metric_name(name)\n                cls.stats().histogram(metric_name, request_time)\n\n                return result\n\n            return wrapped_func\n\n        return track_time_decorator\n\n\natexit.register(DataDog.stop)\n",
+        "panopticon/django/__init__.py": "default_app_config = 'panopticon.django.apps.PanopticonConfig'\n",
+        "panopticon/django/apps.py": "# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals, absolute_import\nfrom django.apps import apps, AppConfig\n\n\nclass PanopticonConfig(AppConfig):\n    name = 'panopticon.django'\n    label = 'panopticon'\n    verbose_name = 'Panopticon'\n\n    def ready(self):\n        package_names = (a.module.__name__ for a in apps.get_app_configs())\n\n        from panopticon.loader import load_healthcheck_modules\n        load_healthcheck_modules(package_names)\n\n        from django.conf import settings\n        from panopticon.datadog import DataDog\n        DataDog.configure_settings(settings)\n",
+        "panopticon/django/middleware.py": "# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals, absolute_import\nimport time\n\nfrom panopticon.datadog import DataDog\n\n\nclass DataDogMiddleware(object):\n    \"\"\"\n    Adapted from the middleware in this django app:\n\n    https://github.com/conorbranagan/django-datadog\n    \"\"\"\n    DD_REQUEST_START_ATTRIBUTE = '_dd_request_start'\n\n    DD_REQUESTS_TIME = 'requests.time_ms'\n    DD_REQUESTS_FAILED = 'requests.failed'\n    DD_REQUESTS_SUCCESSFUL = 'requests.successful'\n\n    def __init__(self):\n        self.stats = DataDog.stats()\n\n    def process_request(self, request):\n        setattr(request, self.DD_REQUEST_START_ATTRIBUTE, time.time())\n\n    def process_response(self, request, response):\n        if not hasattr(request, self.DD_REQUEST_START_ATTRIBUTE):\n            return response\n\n        start_time = getattr(request, self.DD_REQUEST_START_ATTRIBUTE)\n        request_time = time.time() - start_time\n\n        self.stats.histogram(DataDog.get_metric_name(self.DD_REQUESTS_TIME),\n                             int(request_time * 1000),  # report in milliseconds\n                             tags=self._get_metric_tags(request))\n\n        metric_name = DataDog.get_metric_name(self.DD_REQUESTS_SUCCESSFUL)\n        self.stats.increment(metric_name,\n                             tags=self._get_metric_tags(request))\n\n        return response\n\n    def process_exception(self, request, exception):\n        title = 'Exception occured at {}'.format(request.path)\n\n        self.stats.event(title=title,\n                         text=str(exception),\n                         aggregation_key=request.path,\n                         alert_type='error')\n\n        self.stats.increment(DataDog.get_metric_name(self.DD_REQUESTS_FAILED),\n                             tags=self._get_metric_tags(request))\n\n    def _get_metric_tags(self, request):\n        return ['path:{}'.format(request.path)]\n",
+        "panopticon/django/urls.py": "# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals, absolute_import\nfrom django.conf.urls import url\n\nfrom .views import HealthCheckView\n\n\nurlpatterns = [\n    url(r'^healthcheck/$', HealthCheckView.as_view(), name='healthcheck'),\n]\n",
+        "panopticon/django/views.py": "# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals, absolute_import\nfrom rest_framework import status\nfrom rest_framework.views import APIView\nfrom rest_framework.response import Response\n\nfrom ..health import HealthCheck\n\n\nclass HealthCheckView(APIView):\n    permission_classes = []\n\n    def get(self, request, *args, **kwargs):\n        health_check = HealthCheck()\n        result = health_check.run()\n\n        status_code = status.HTTP_500_INTERNAL_SERVER_ERROR\n\n        if result.is_healthy:\n            status_code = status.HTTP_200_OK\n\n        return Response(result.data, status=status_code)\n",
+        "panopticon/health.py": "# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals, absolute_import\nimport time\nimport requests\n\nfrom functools import wraps\nfrom datetime import datetime\nfrom collections import namedtuple\n\nfrom .datadog import DataDog\n\n\nHealthCheckResult = namedtuple('HealthCheckResult',\n                               ('name', 'data', 'is_healthy'))\n\n\nclass HealthCheck(object):\n    HEALTHY = 'healthy'\n    RESPONSE_TIME = 'response_time'\n    SERVICE_HEALTHY = 'service_healthy'\n    TIMESTAMP = 'timestamp'\n    COMPONENTS = 'components'\n    STATUS_MESSAGE = 'status_message'\n\n    health_checks = {}\n\n    @classmethod\n    def register_healthcheck(cls, func):\n        func_name = func.__name__\n\n        @wraps(func)\n        def wrapped(*args, **kwargs):\n            # Let's pass in a pre-populated dict so we can ensure certain\n            # values being in the dict.\n            data = {\n                cls.HEALTHY: False,\n                cls.STATUS_MESSAGE: \"Health check didn't provide a status 😭.\"}\n\n            start = time.time()\n\n            # If we don't get a useful set of data back from the health check\n            # we use the default dict from above to ensure consistency\n            data = func(data, *args, **kwargs) or data\n\n            # We only set the response time if it's not already been added\n            # by the health check function itself.\n            if cls.RESPONSE_TIME not in data:\n                data[cls.RESPONSE_TIME] = time.time() - start\n\n            # Let's trigger an event in Datadog if a healthcheck fails so we\n            # can see how it effects other metrics.\n            healthy = data.get(cls.HEALTHY, False)\n            if not healthy:\n                DataDog.stats().event(\n                    title='Healthcheck {} failed'.format(func_name),\n                    text=str(data),\n                    tags=['application:healtcheck'],\n                    alert_type='error')\n\n            return HealthCheckResult(name=func_name,\n                                     data=data,\n                                     is_healthy=healthy)\n\n        if func_name not in cls.health_checks:\n            cls.health_checks[func_name] = wrapped\n\n        return wrapped\n\n    def get_health_check_functions(self):\n        return self.health_checks.values()\n\n    def run(self):\n        components = []\n\n        for health_check in self.get_health_check_functions():\n            result = health_check()\n            components.append(result)\n\n        is_healthy = all(r.is_healthy for r in components)\n\n        data = {self.SERVICE_HEALTHY: is_healthy,\n                self.TIMESTAMP: datetime.now().isoformat(),\n                self.COMPONENTS: {r.name: r.data for r in components}}\n\n        return HealthCheckResult(name='system',\n                                 data=data,\n                                 is_healthy=is_healthy)\n\n\ndef check_url(url, expected_status=200, timeout=5):\n    \"\"\"\n    A simple check if `url` is reachable and resturns `expected_status`.\n    \"\"\"\n    if not url:\n        return {HealthCheck.HEALTHY: False,\n                HealthCheck.STATUS_MESSAGE: 'No URL specified to check.'}\n\n    try:\n        response = requests.get(url, timeout=timeout)\n    except requests.RequestException as exc:\n        message = 'Error connecting to URL: {}'.format(str(exc))\n        return {HealthCheck.HEALTHY: False,\n                HealthCheck.STATUS_MESSAGE: message}\n\n    if expected_status == response.status_code:\n        return {HealthCheck.HEALTHY: True,\n                HealthCheck.STATUS_MESSAGE: 'URL is available'}\n\n    message = 'server responded with unexpected status code: {}'.format(\n        response.status_code)\n\n    return {HealthCheck.HEALTHY: False,\n            HealthCheck.STATUS_MESSAGE: message}\n",
+        "panopticon/loader.py": "# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals, absolute_import\nimport structlog\nimport importlib\n\nlog = structlog.get_logger('panopticon.loader')\n\n\ndef load_healthcheck_modules(package_names, module_name='healthchecks'):\n    for name in package_names:\n        healthcheck_module = '{name}.{module}'.format(name=name,\n                                                      module=module_name)\n\n        try:\n            importlib.import_module(healthcheck_module)\n        except ImportError:\n            log.debug('importing {} failed'.format(healthcheck_module))\n        else:\n            log.info('imported: {}'.format(healthcheck_module))\n",
+        "setup.py": "# -*- coding: utf-8 -*-\nimport sys\n\nfrom setuptools import setup\nfrom setuptools.command.test import test as TestCommand\n\nrequires = ['six', 'requests', 'datadog']\ntests_requires = ['pytest', 'pytest-cache', 'pytest-cov']\n\n\n# Mock is part of Python 3 so we only need it in Python 2.x\nif sys.version_info < (3,):\n    tests_requires.append('mock')\n\n\ndev_requires = ['tox', 'bumpversion', 'twine', 'wheel']\n\n\nclass PyTest(TestCommand):\n    def finalize_options(self):\n        TestCommand.finalize_options(self)\n        self.test_args = []\n        self.test_suite = True\n\n    def run_tests(self):\n        # import here, cause outside the eggs aren't loaded\n        import pytest\n        errno = pytest.main(self.test_args)\n        sys.exit(errno)\n\n\nsetup(\n    name='python-panopticon',\n    version='0.1.0',\n    description='A collection of healthcheck and monitoring helpers.',\n    long_description='\\n\\n'.join([open('README.rst').read()]),\n    license=open('LICENSE').read(),\n    author='Mobify Research & Develpment Inc.',\n    author_email='ops@mobify.com',\n    url='https://python-panopticon.readthedocs.org',\n    packages=['panopticon',\n              'panopticon.django'],\n    install_requires=requires,\n    classifiers=[\n        'Development Status :: 1 - Planning',\n        'License :: OSI Approved :: MIT License',\n        'Intended Audience :: Developers',\n        'Programming Language :: Python',\n        'Programming Language :: Python :: 2',\n        'Programming Language :: Python :: 2.7',\n        'Programming Language :: Python :: 3',\n        'Programming Language :: Python :: 3.4',\n        'Programming Language :: Python :: 3.5',\n        'Programming Language :: Python :: Implementation :: CPython'],\n    extras_require={'test': tests_requires,\n                    'dev': dev_requires},\n    cmdclass={'test': PyTest})\n",
+        "tests/__init__.py": "",
+        "tests/test_datadog.py": "# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals, absolute_import\nfrom panopticon.compat import mock\n\nfrom panopticon.datadog import DataDog\n\n\ndef test_can_create_prefixed_metric_name():\n    DataDog.configure_settings({'DATADOG_STATS_ENABLED': True,\n                               'DATADOG_STATS_PREFIX': 'my_fancy_prefix'})\n\n    DataDog.stats()\n\n    assert DataDog.STATS_ENABLED is True\n    assert DataDog.STATS_PREFIX == 'my_fancy_prefix'\n\n    assert DataDog.get_metric_name('fancy_pants.metric') == 'my_fancy_prefix.fancy_pants.metric'  # noqa\n\n\ndef test_track_time():\n    DataDog.configure_settings({'DATADOG_STATS_PREFIX': 'my_fancy_prefix'})\n\n    with mock.patch('panopticon.datadog.time.time') as time:\n        time.side_effect = [1, 2]\n        histogram = DataDog.stats().histogram = mock.Mock()\n\n        @DataDog.track_time('track_time_test')\n        def test_function():\n            pass\n\n        test_function()\n\n        histogram = DataDog.stats().histogram\n\n        assert histogram.call_count == 1\n        assert histogram.call_args[0] == ('my_fancy_prefix.track_time_test', 1)\n\n\ndef test_api_key():\n    DataDog.configure_settings({'DATADOG_API_KEY': 'test_api_key'})\n\n    configured_api_key = getattr(DataDog.settings,\n                                 DataDog.KEY_DATADOG_API_KEY)\n\n    assert configured_api_key == 'test_api_key'\n",
+        "tests/test_health.py": "# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals, absolute_import\nimport pytest\n\nfrom requests import Timeout, ConnectionError, HTTPError\n\nfrom panopticon.compat import mock\nfrom panopticon.health import check_url\n\n\n@pytest.mark.parametrize('url', ['', None])\ndef test_check_url_for_empty_url(url):\n    result = check_url(url)\n    assert result['healthy'] is False\n    assert result['status_message'] == 'No URL specified to check.'\n\n\n@pytest.mark.parametrize('exception', [Timeout, ConnectionError, HTTPError])\ndef test_check_url_connection_errors(exception):\n    with mock.patch('panopticon.health.requests.get') as get_mock:\n        get_mock.side_effect = exception\n\n        result = check_url('https://dominatethe.world/api/v1/plans/')\n\n        assert result['healthy'] is False\n        assert result['status_message'].startswith('Error connecting to URL')\n\n\ndef test_check_url_with_unexpected_status_code():\n    with mock.patch('panopticon.health.requests.get') as get_mock:\n        get_mock.return_value = mock.Mock(status_code=300)\n\n        result = check_url('https://dominatethe.world/api/v1/plans/')\n\n        assert result['healthy'] is False\n        assert result['status_message'].startswith(\n            'server responded with unexpected status code: 300')\n\n\ndef test_check_url_for_available_url():\n    with mock.patch('panopticon.health.requests.get') as get_mock:\n        get_mock.return_value = mock.Mock(status_code=200)\n\n        result = check_url('https://dominatethe.world/api/v1/plans/')\n\n        assert result['healthy'] is True\n        assert result['status_message'] == 'URL is available'\n"
+      }
+    },
+    "head": {
+      "files": {
+        "panopticon/__init__.py": "__version__ = '0.1.0'\n\n\nclass PanopticonSettings(dict):\n    \"\"\"\n    Settings object that behaves similar to common practises in Django or Flask.\n    \"\"\"\n",
+        "panopticon/compat.py": "# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals, absolute_import\n\ntry:\n    from unittest import mock\nexcept ImportError:\n    import mock  # noqa\n",
+        "panopticon/datadog.py": "# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals, absolute_import\nimport time\nimport atexit\nimport datadog\n\nfrom functools import wraps\n\nfrom .compat import mock\nfrom . import PanopticonSettings\n\n\nclass DataDog(object):\n    KEY_DATADOG_API_KEY = 'DATADOG_API_KEY'\n    KEY_DATADOG_ENABLED = 'DATADOG_STATS_ENABLED'\n    KEY_DATADOG_STATS_PREFIX = 'DATADOG_STATS_PREFIX'\n\n    # this is just the default\n    STATS_ENABLED = False\n    STATS_PREFIX = 'panopticon'\n\n    ROLLUP_INTERVAL = 10\n    FLUSH_INTERVAL = 10\n\n    _stats_instance = None\n    settings = PanopticonSettings()\n\n    @staticmethod\n    def _get_value_for_key(settings, key, default=None):\n        try:\n            value = settings.get(key, default)\n        except AttributeError:\n            value = getattr(settings, key, default)\n\n        return value\n\n    @classmethod\n    def configure_settings(cls, settings):\n        \"\"\"\n        Configure the settings to be used within datadog.\n        \"\"\"\n        cls.STATS_ENABLED = cls._get_value_for_key(settings,\n                                                   cls.KEY_DATADOG_ENABLED,\n                                                   default=False)\n        cls.STATS_PREFIX = cls._get_value_for_key(settings,\n                                                  cls.KEY_DATADOG_STATS_PREFIX,\n                                                  default=cls.STATS_PREFIX)\n\n        api_key = cls._get_value_for_key(settings, cls.KEY_DATADOG_API_KEY)\n        cls.settings[cls.KEY_DATADOG_API_KEY] = api_key\n\n    @classmethod\n    def stats(cls):\n        \"\"\"\n        Get the threaded datadog client (singleton): `datadog.ThreadStats`.\n\n        This will return a `mock.Mock` instance if the `DATADOG_ENABLED` setting\n        is `False`. This makes it possible to run this in development without\n        having to make any additional changes or conditional checks.\n        \"\"\"\n        if cls._stats_instance:\n            return cls._stats_instance\n\n        # If datadog is disabled by the Django setting DATADOG_ENABLED, we use\n        # a mock object instead of the actual datadog client. This makes it\n        # easier to switch it out without too much additional work and should\n        # be good enough for development.\n        api_key = cls.settings.get(cls.KEY_DATADOG_API_KEY, None)\n        if cls.STATS_ENABLED is False or not api_key:\n            cls._stats_instance = mock.Mock()\n\n        else:\n            datadog.initialize(api_key=api_key)\n\n            cls._stats_instance = datadog.ThreadStats()\n            cls._stats_instance.start(roll_up_interval=cls.ROLLUP_INTERVAL,\n                                      flush_interval=cls.FLUSH_INTERVAL)\n\n        return cls._stats_instance\n\n    @classmethod\n    def get_metric_name(cls, *args):\n        \"\"\"\n        Get the metric name prefixed with the name in `DATADOG_STATS_PREFIX`.\n        \"\"\"\n        return '.'.join((cls.STATS_PREFIX,) + args)\n\n    @classmethod\n    def stop(cls):\n        \"\"\"\n        Ensure that we flush all metrics before shutting down the client.\n        \"\"\"\n        if not cls._stats_instance:\n            return\n\n        cls._stats_instance.flush(time.time() + cls.ROLLUP_INTERVAL)\n\n        try:\n            cls._stats_instance.stop()\n        except Exception:  # noqa\n            pass\n\n        cls._stats_instance = None\n\n    @classmethod\n    def track_time(cls, metric_name=None):\n        \"\"\"\n        A decorator that tracks execution time for any wrapped function.\n\n        The `metric_name` is optional and will default to the function name. In\n        both cases, they full metric name will include the\n        `DATADOG_STATS_PREFIX`.\n\n        To apply this decorator to a class' method, use the Django utility\n        decorator `method_decorator`::\n\n            from django.utils.decorators import method_decorator\n            from brain.monitoring.datadog import DataDog\n\n            class SomeClass(object):\n\n                @method_decorator(DataDog.track_time)\n                def method_to_wrap(self, *args, **kwargs):\n                    pass\n\n        \"\"\"\n\n        def track_time_decorator(func):\n            name = metric_name or func.__name__\n\n            @wraps(func)\n            def wrapped_func(*args, **kwargs):\n                start = time.time()\n                result = func(*args, **kwargs)\n                request_time = time.time() - start\n\n                metric_name = cls.get_metric_name(name)\n                cls.stats().histogram(metric_name, request_time)\n\n                return result\n\n            return wrapped_func\n\n        return track_time_decorator\n\n\natexit.register(DataDog.stop)\n",
+        "panopticon/django/__init__.py": "default_app_config = 'panopticon.django.apps.PanopticonConfig'\n",
+        "panopticon/django/apps.py": "# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals, absolute_import\nfrom django.apps import apps, AppConfig\n\n\nclass PanopticonConfig(AppConfig):\n    name = 'panopticon.django'\n    label = 'panopticon'\n    verbose_name = 'Panopticon'\n\n    def ready(self):\n        package_names = (a.module.__name__ for a in apps.get_app_configs())\n\n        from panopticon.loader import load_healthcheck_modules\n        load_healthcheck_modules(package_names)\n\n        from django.conf import settings\n        from panopticon.datadog import DataDog\n        DataDog.configure_settings(settings)\n",
+        "panopticon/django/middleware.py": "# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals, absolute_import\nimport time\n\nfrom panopticon.datadog import DataDog\n\n\nclass DataDogMiddleware(object):\n    \"\"\"\n    Adapted from the middleware in this django app:\n\n    https://github.com/conorbranagan/django-datadog\n    \"\"\"\n    DD_REQUEST_START_ATTRIBUTE = '_dd_request_start'\n\n    DD_REQUESTS_TIME = 'requests.time_ms'\n    DD_REQUESTS_FAILED = 'requests.failed'\n    DD_REQUESTS_SUCCESSFUL = 'requests.successful'\n\n    def __init__(self):\n        self.stats = DataDog.stats()\n\n    def process_request(self, request):\n        setattr(request, self.DD_REQUEST_START_ATTRIBUTE, time.time())\n\n    def process_response(self, request, response):\n        if not hasattr(request, self.DD_REQUEST_START_ATTRIBUTE):\n            return response\n\n        start_time = getattr(request, self.DD_REQUEST_START_ATTRIBUTE)\n        request_time = time.time() - start_time\n\n        self.stats.histogram(DataDog.get_metric_name(self.DD_REQUESTS_TIME),\n                             int(request_time * 1000),  # report in milliseconds\n                             tags=self._get_metric_tags(request))\n\n        metric_name = DataDog.get_metric_name(self.DD_REQUESTS_SUCCESSFUL)\n        self.stats.increment(metric_name,\n                             tags=self._get_metric_tags(request))\n\n        return response\n\n    def process_exception(self, request, exception):\n        title = 'Exception occured at {}'.format(request.path)\n\n        self.stats.event(title=title,\n                         text=str(exception),\n                         aggregation_key=request.path,\n                         alert_type='error')\n\n        self.stats.increment(DataDog.get_metric_name(self.DD_REQUESTS_FAILED),\n                             tags=self._get_metric_tags(request))\n\n    def _get_metric_tags(self, request):\n        return ['path:{}'.format(request.path)]\n",
+        "panopticon/django/urls.py": "# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals, absolute_import\nfrom django.conf.urls import url\n\nfrom .views import HealthCheckView\n\n\nurlpatterns = [\n    url(r'^healthcheck/$', HealthCheckView.as_view(), name='healthcheck'),\n]\n",
+        "panopticon/django/views.py": "# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals, absolute_import\nfrom rest_framework import status\nfrom rest_framework.views import APIView\nfrom rest_framework.response import Response\n\nfrom ..health import HealthCheck\n\n\nclass HealthCheckView(APIView):\n    permission_classes = []\n\n    def get(self, request, *args, **kwargs):\n        health_check = HealthCheck()\n        result = health_check.run()\n\n        status_code = status.HTTP_500_INTERNAL_SERVER_ERROR\n\n        if result.is_healthy:\n            status_code = status.HTTP_200_OK\n\n        return Response(result.data, status=status_code)\n",
+        "panopticon/health.py": "# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals, absolute_import\nimport time\nimport requests\n\nfrom functools import wraps\nfrom datetime import datetime\nfrom collections import namedtuple\n\nfrom .datadog import DataDog\n\n\nHealthCheckResult = namedtuple('HealthCheckResult',\n                               ('name', 'data', 'is_healthy'))\n\n\nclass HealthCheck(object):\n    HEALTHY = 'healthy'\n    RESPONSE_TIME = 'response_time'\n    SERVICE_HEALTHY = 'service_healthy'\n    TIMESTAMP = 'timestamp'\n    COMPONENTS = 'components'\n    STATUS_MESSAGE = 'status_message'\n\n    health_checks = {}\n\n    @classmethod\n    def register_healthcheck(cls, func):\n        func_name = func.__name__\n\n        @wraps(func)\n        def wrapped(*args, **kwargs):\n            # Let's pass in a pre-populated dict so we can ensure certain\n            # values being in the dict.\n            data = {\n                cls.HEALTHY: False,\n                cls.STATUS_MESSAGE: \"Health check didn't provide a status 😭.\"}\n\n            start = time.time()\n\n            # If we don't get a useful set of data back from the health check\n            # we use the default dict from above to ensure consistency\n            data = func(data, *args, **kwargs) or data\n\n            # We only set the response time if it's not already been added\n            # by the health check function itself.\n            if cls.RESPONSE_TIME not in data:\n                data[cls.RESPONSE_TIME] = time.time() - start\n\n            # Let's trigger an event in Datadog if a healthcheck fails so we\n            # can see how it effects other metrics.\n            healthy = data.get(cls.HEALTHY, False)\n            if not healthy:\n                DataDog.stats().event(\n                    title='Healthcheck {} failed'.format(func_name),\n                    text=str(data),\n                    tags=['application:healtcheck'],\n                    alert_type='error')\n\n            return HealthCheckResult(name=func_name,\n                                     data=data,\n                                     is_healthy=healthy)\n\n        if func_name not in cls.health_checks:\n            cls.health_checks[func_name] = wrapped\n\n        return wrapped\n\n    def get_health_check_functions(self):\n        return self.health_checks.values()\n\n    def run(self):\n        components = []\n\n        for health_check in self.get_health_check_functions():\n            result = health_check()\n            components.append(result)\n\n        is_healthy = all(r.is_healthy for r in components)\n\n        data = {self.SERVICE_HEALTHY: is_healthy,\n                self.TIMESTAMP: datetime.now().isoformat(),\n                self.COMPONENTS: {r.name: r.data for r in components}}\n\n        return HealthCheckResult(name='system',\n                                 data=data,\n                                 is_healthy=is_healthy)\n\n\ndef check_url(url, expected_status=200, timeout=5):\n    \"\"\"\n    A simple check if `url` is reachable and resturns `expected_status`.\n    \"\"\"\n    if not url:\n        return {HealthCheck.HEALTHY: False,\n                HealthCheck.STATUS_MESSAGE: 'No URL specified to check.'}\n\n    try:\n        response = requests.get(url, timeout=timeout)\n    except requests.RequestException as exc:\n        message = 'Error connecting to URL: {}'.format(str(exc))\n        return {HealthCheck.HEALTHY: False,\n                HealthCheck.STATUS_MESSAGE: message}\n\n    if expected_status == response.status_code:\n        return {HealthCheck.HEALTHY: True,\n                HealthCheck.STATUS_MESSAGE: 'URL is available'}\n\n    message = 'server responded with unexpected status code: {}'.format(\n        response.status_code)\n\n    return {HealthCheck.HEALTHY: False,\n            HealthCheck.STATUS_MESSAGE: message}\n",
+        "panopticon/loader.py": "# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals, absolute_import\nimport structlog\nimport importlib\n\nlog = structlog.get_logger('panopticon.loader')\n\n\ndef load_healthcheck_modules(package_names, module_name='healthchecks'):\n    for name in package_names:\n        healthcheck_module = '{name}.{module}'.format(name=name,\n                                                      module=module_name)\n\n        try:\n            importlib.import_module(healthcheck_module)\n        except ImportError:\n            log.debug('importing {} failed'.format(healthcheck_module))\n        else:\n            log.info('imported: {}'.format(healthcheck_module))\n",
+        "setup.py": "# -*- coding: utf-8 -*-\nimport sys\n\nfrom setuptools import setup\nfrom setuptools.command.test import test as TestCommand\n\nrequires = ['six', 'requests', 'datadog']\ntests_requires = ['pytest', 'pytest-cache', 'pytest-cov']\n\n\n# Mock is part of Python 3 so we only need it in Python 2.x\nif sys.version_info < (3,):\n    tests_requires.append('mock')\n\n\ndev_requires = ['tox', 'bumpversion', 'twine', 'wheel']\n\n\nclass PyTest(TestCommand):\n    def finalize_options(self):\n        TestCommand.finalize_options(self)\n        self.test_args = []\n        self.test_suite = True\n\n    def run_tests(self):\n        # import here, cause outside the eggs aren't loaded\n        import pytest\n        errno = pytest.main(self.test_args)\n        sys.exit(errno)\n\n\nsetup(\n    name='python-panopticon',\n    version='0.1.0',\n    description='A collection of healthcheck and monitoring helpers.',\n    long_description='\\n\\n'.join([open('README.rst').read()]),\n    license=open('LICENSE').read(),\n    author='Mobify Research & Develpment Inc.',\n    author_email='ops@mobify.com',\n    url='https://python-panopticon.readthedocs.org',\n    packages=['panopticon',\n              'panopticon.django'],\n    install_requires=requires,\n    classifiers=[\n        'Development Status :: 1 - Planning',\n        'License :: OSI Approved :: MIT License',\n        'Intended Audience :: Developers',\n        'Programming Language :: Python',\n        'Programming Language :: Python :: 2',\n        'Programming Language :: Python :: 2.7',\n        'Programming Language :: Python :: 3',\n        'Programming Language :: Python :: 3.4',\n        'Programming Language :: Python :: 3.5',\n        'Programming Language :: Python :: Implementation :: CPython'],\n    extras_require={'test': tests_requires,\n                    'dev': dev_requires},\n    cmdclass={'test': PyTest})\n",
+        "tests/__init__.py": "",
+        "tests/test_datadog.py": "# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals, absolute_import\nfrom panopticon.compat import mock\n\nfrom panopticon.datadog import DataDog\n\n\ndef test_can_create_prefixed_metric_name():\n    DataDog.configure_settings({'DATADOG_STATS_ENABLED': True,\n                               'DATADOG_STATS_PREFIX': 'my_fancy_prefix'})\n\n    DataDog.stats()\n\n    assert DataDog.STATS_ENABLED is True\n    assert DataDog.STATS_PREFIX == 'my_fancy_prefix'\n\n    assert DataDog.get_metric_name('fancy_pants.metric') == 'my_fancy_prefix.fancy_pants.metric'  # noqa\n\n\ndef test_track_time():\n    DataDog.configure_settings({'DATADOG_STATS_PREFIX': 'my_fancy_prefix'})\n\n    with mock.patch('panopticon.datadog.time.time') as time:\n        time.side_effect = [1, 2]\n        histogram = DataDog.stats().histogram = mock.Mock()\n\n        @DataDog.track_time('track_time_test')\n        def test_function():\n            pass\n\n        test_function()\n\n        histogram = DataDog.stats().histogram\n\n        assert histogram.call_count == 1\n        assert histogram.call_args[0] == ('my_fancy_prefix.track_time_test', 1)\n\n\ndef test_api_key():\n    DataDog.configure_settings({'DATADOG_API_KEY': 'test_api_key'})\n\n    configured_api_key = DataDog.settings[DataDog.KEY_DATADOG_API_KEY]\n\n    assert configured_api_key == 'test_api_key'\n",
+        "tests/test_health.py": "# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals, absolute_import\nimport pytest\n\nfrom requests import Timeout, ConnectionError, HTTPError\n\nfrom panopticon.compat import mock\nfrom panopticon.health import check_url\n\n\n@pytest.mark.parametrize('url', ['', None])\ndef test_check_url_for_empty_url(url):\n    result = check_url(url)\n    assert result['healthy'] is False\n    assert result['status_message'] == 'No URL specified to check.'\n\n\n@pytest.mark.parametrize('exception', [Timeout, ConnectionError, HTTPError])\ndef test_check_url_connection_errors(exception):\n    with mock.patch('panopticon.health.requests.get') as get_mock:\n        get_mock.side_effect = exception\n\n        result = check_url('https://dominatethe.world/api/v1/plans/')\n\n        assert result['healthy'] is False\n        assert result['status_message'].startswith('Error connecting to URL')\n\n\ndef test_check_url_with_unexpected_status_code():\n    with mock.patch('panopticon.health.requests.get') as get_mock:\n        get_mock.return_value = mock.Mock(status_code=300)\n\n        result = check_url('https://dominatethe.world/api/v1/plans/')\n\n        assert result['healthy'] is False\n        assert result['status_message'].startswith(\n            'server responded with unexpected status code: 300')\n\n\ndef test_check_url_for_available_url():\n    with mock.patch('panopticon.health.requests.get') as get_mock:\n        get_mock.return_value = mock.Mock(status_code=200)\n\n        result = check_url('https://dominatethe.world/api/v1/plans/')\n\n        assert result['healthy'] is True\n        assert result['status_message'] == 'URL is available'\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "roadsideseb/python-panopticon",
+  "repository_url": "https://github.com/roadsideseb/python-panopticon",
+  "review_data": {
+    "base": {
+      "pytest.ini": "",
+      "setup.cfg": "[wheel]\nuniversal = 1\n",
+      "tox.ini": "[tox]\nenvlist = {py27,py34,py35}\n\n[testenv]\ncommands =\n    pip install -e \".[test]\"\n    py.test --cov panopticon {posargs}\n"
+    },
+    "head": {
+      "pytest.ini": "",
+      "setup.cfg": "[wheel]\nuniversal = 1\n",
+      "tox.ini": "[tox]\nenvlist = {py27,py34,py35}\n\n[testenv]\ncommands =\n    pip install -e \".[test]\"\n    py.test --cov panopticon {posargs}\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA0ZDVjZWZlMWZjYmYxOWUyNDEzY2U5YjQzMjE1OGU0YjNlMmM2Y2U1CnBhcmVudCA3NDAxYzVkZDAwNDhlZTI0MTMzNGYzOTIwZDNiZmU1YWNlMzE3YmM4CmF1dGhvciBTZWJhc3RpYW4gVmV0dGVyIDxzZWJAcm9hZHNpLmRlPiAxNDU5MTkxODM2IC0wNzAwCmNvbW1pdHRlciBTZWJhc3RpYW4gVmV0dGVyIDxzZWJAcm9hZHNpLmRlPiAxNDU5MTkxODM5IC0wNzAwCgpBZGQgYnVpbGQgYW5kIGRpc3QgdG8gZ2l0aWdub3JlCg==",
+      "receipt": {
+        "commit": {
+          "message": "Add build and dist to gitignore\n",
+          "parents": [
+            {
+              "sha": "7401c5dd0048ee241334f3920d3bfe5ace317bc8"
+            }
+          ],
+          "sha": "f3862eb20f87d1d8de7b5d15142d34f83836a15e",
+          "tree": {
+            "sha": "4d5cefe1fcbf19e2413ce9b432158e4b3e2c6ce5"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "b2021eade6fd9b91a1b648369b41a383c9ac25f113dd521f2da5003e54e15876",
+          "spdx": "MIT",
+          "text": "The MIT License (MIT)\n\nCopyright (c) 2016 Mobify Research & Develpment Inc.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n"
+        },
+        "source_sha256": {
+          "panopticon/__init__.py": "1d1fb09f0534134a9464a565d7230d0bdd184409023d137d7ffc60d6136610e5",
+          "panopticon/compat.py": "6adae8635470937053b200109860f94e895cb34f642efb67888c3728d40aa95a",
+          "panopticon/datadog.py": "51d0bab04e3424281a7123ca882a2e98804bc24dc694a56130521b4fe96c4fa4",
+          "panopticon/django/__init__.py": "6bb22678584cdfd557170c17ca25ec18f1e423a5c6e7708268bcf582f9936c8c",
+          "panopticon/django/apps.py": "7f8daf62005e48e5dea49fb103b32e102ce1091ff734334caec829a8765bc808",
+          "panopticon/django/middleware.py": "28b2b77cd9af2e78dd9737b2901ec0766bcba86c7e422be5e399d9f6b53d4405",
+          "panopticon/django/urls.py": "1562cb4f8fa3a37c557a17623649f7cf12c1d54de614349d43c74b7ddcf4c47a",
+          "panopticon/django/views.py": "87909b7a1bdd19375ffceb8d98cc2b509a0fd222b4d404d76ff4b9b41bb5087f",
+          "panopticon/health.py": "65503b83a3d8eb2ed5a5cdad13f96bf9f8f221db17fb9128ba3c3a14f5d115b0",
+          "panopticon/loader.py": "00fff9b3c2e66398f2ab304cb2ed23c6cdffc2db0c81823279b651b816a8c244",
+          "setup.py": "3c80788b31bd901fe9d96fcad2143cee8486088e9ff559988b07c1bac4c762b9",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_datadog.py": "3025a66465180d06e6371d1d08b9f1b234e90e61bbcf17ed6b377286d9e5bfc4",
+          "tests/test_health.py": "682d15becc904c04a7930f307ee209ac611588fe0b5bb8f8ba2a11a84cd13fbc"
+        },
+        "tree": {
+          "sha": "4d5cefe1fcbf19e2413ce9b432158e4b3e2c6ce5",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".bumpversion.cfg",
+              "sha": "51260c4ed885a96e6da26838939f4de4b7e72be5",
+              "size": 161,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "c69f4322813fcbcbe044021a8bcd0b2b7a7c7331",
+              "size": 87,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "565f0d2d524636a70226dd14dbc0f432c009a69d",
+              "size": 458,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "c61c957748bbc6fbec050548ecfd0202412158c4",
+              "size": 1101,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "4ea5ff55672fda3e94d2fbe7b1a2a24b448cd17a",
+              "size": 39,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "593e01e5ec98998fd1c0800e39092d2ac31862bf",
+              "size": 5734,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "panopticon",
+              "sha": "0b038aff58bd5bbd37f2df66a17b01f81ccfd992",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "panopticon/__init__.py",
+              "sha": "cc2809d72b434407823b317e58c6f872a6cd35e6",
+              "size": 153,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "panopticon/compat.py",
+              "sha": "9776fcf742b301799428bef8e4ffdf616b017b17",
+              "size": 161,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "panopticon/datadog.py",
+              "sha": "e767cc72f5f9fddc732da71d15f8243c5c43d046",
+              "size": 4627,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "panopticon/django",
+              "sha": "04714084321da4b340cdd5dc4f2fa5be8291e40d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "panopticon/django/__init__.py",
+              "sha": "2267d9ea1503850da5f7b6a5410f0b1a72e8f35c",
+              "size": 63,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "panopticon/django/apps.py",
+              "sha": "e2bdf10268c1d8ac5ed60170733da425db88fa8a",
+              "size": 590,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "panopticon/django/middleware.py",
+              "sha": "c163c750b1d7eeeca0b089a4ba0ddd0292d4ee8f",
+              "size": 1891,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "panopticon/django/urls.py",
+              "sha": "1597a98b042a623fe29e205986bc59255740c929",
+              "size": 245,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "panopticon/django/views.py",
+              "sha": "2413fe2a63e796afe3ca2483b9aaae178a51ad32",
+              "size": 611,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "panopticon/health.py",
+              "sha": "8ad4e5142c35f0d104172d7ae6289debdef81019",
+              "size": 3763,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "panopticon/loader.py",
+              "sha": "d1e7bb3d3f65e3392a1347a102c49b2c933175d8",
+              "size": 657,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest.ini",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "5e4090017a9bec5de60a745d17007a9e95f31a43",
+              "size": 22,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "2a245f5248ac04021902ecff24e62e8541f6c13e",
+              "size": 1833,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "6dd10a77ab2fba635b0b269a026313f2b5dd0ff2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_datadog.py",
+              "sha": "c72988fb8058677873aafa21a0b824cf639f92b7",
+              "size": 1360,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_health.py",
+              "sha": "92e9f770701011a8577a5f6b92d226dba9810534",
+              "size": 1628,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "e7b4d64ee2c7557660c2fd3cfc48fa3607508f61",
+              "size": 123,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSAwZmFmZGRiOTIwN2I2NDdhMjUzMTlhYzY0ODk4ODMyMWI3YTY3OWFhCnBhcmVudCBmMzg2MmViMjBmODdkMWQ4ZGU3YjVkMTUxNDJkMzRmODM4MzZhMTVlCmF1dGhvciBOb2FoIEFkYW1zIDxub2FoLmFkYW1zQGdtYWlsLmNvbT4gMTQ2NDMwMDg5OCAtMDcwMApjb21taXR0ZXIgTm9haCBBZGFtcyA8bm9haC5hZGFtc0BnbWFpbC5jb20+IDE0NjQzMDA4OTggLTA3MDAKClVzZSBEYXRhRG9nLnNldHRpbmdzIGFzIGEgZGljdGlvbmFyeSByYXRoZXIgdGhhbiBnZXRhdHRyL3NldGF0dHIgb24gaXQuCg==",
+      "receipt": {
+        "commit": {
+          "message": "Use DataDog.settings as a dictionary rather than getattr/setattr on it.\n",
+          "parents": [
+            {
+              "sha": "f3862eb20f87d1d8de7b5d15142d34f83836a15e"
+            }
+          ],
+          "sha": "234e6341b31c04b400c867eb4d27ba6bc722b237",
+          "tree": {
+            "sha": "0fafddb9207b647a25319ac648988321b7a679aa"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "b2021eade6fd9b91a1b648369b41a383c9ac25f113dd521f2da5003e54e15876",
+          "spdx": "MIT",
+          "text": "The MIT License (MIT)\n\nCopyright (c) 2016 Mobify Research & Develpment Inc.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n"
+        },
+        "source_sha256": {
+          "panopticon/__init__.py": "1d1fb09f0534134a9464a565d7230d0bdd184409023d137d7ffc60d6136610e5",
+          "panopticon/compat.py": "6adae8635470937053b200109860f94e895cb34f642efb67888c3728d40aa95a",
+          "panopticon/datadog.py": "8433046a62a89352674a45dd4870b39cc2c7e8d7de7ec48c0d738d2be402ee06",
+          "panopticon/django/__init__.py": "6bb22678584cdfd557170c17ca25ec18f1e423a5c6e7708268bcf582f9936c8c",
+          "panopticon/django/apps.py": "7f8daf62005e48e5dea49fb103b32e102ce1091ff734334caec829a8765bc808",
+          "panopticon/django/middleware.py": "28b2b77cd9af2e78dd9737b2901ec0766bcba86c7e422be5e399d9f6b53d4405",
+          "panopticon/django/urls.py": "1562cb4f8fa3a37c557a17623649f7cf12c1d54de614349d43c74b7ddcf4c47a",
+          "panopticon/django/views.py": "87909b7a1bdd19375ffceb8d98cc2b509a0fd222b4d404d76ff4b9b41bb5087f",
+          "panopticon/health.py": "65503b83a3d8eb2ed5a5cdad13f96bf9f8f221db17fb9128ba3c3a14f5d115b0",
+          "panopticon/loader.py": "00fff9b3c2e66398f2ab304cb2ed23c6cdffc2db0c81823279b651b816a8c244",
+          "setup.py": "3c80788b31bd901fe9d96fcad2143cee8486088e9ff559988b07c1bac4c762b9",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_datadog.py": "0f7a38771ad8e4cac331bcae7d5cd7485753e017fc7ecc938335103e1f4de811",
+          "tests/test_health.py": "682d15becc904c04a7930f307ee209ac611588fe0b5bb8f8ba2a11a84cd13fbc"
+        },
+        "tree": {
+          "sha": "0fafddb9207b647a25319ac648988321b7a679aa",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".bumpversion.cfg",
+              "sha": "51260c4ed885a96e6da26838939f4de4b7e72be5",
+              "size": 161,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "c69f4322813fcbcbe044021a8bcd0b2b7a7c7331",
+              "size": 87,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "565f0d2d524636a70226dd14dbc0f432c009a69d",
+              "size": 458,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "c61c957748bbc6fbec050548ecfd0202412158c4",
+              "size": 1101,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "4ea5ff55672fda3e94d2fbe7b1a2a24b448cd17a",
+              "size": 39,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "593e01e5ec98998fd1c0800e39092d2ac31862bf",
+              "size": 5734,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "panopticon",
+              "sha": "edcc3814ab8bfa02d7a6e30c6adf9571771f9986",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "panopticon/__init__.py",
+              "sha": "cc2809d72b434407823b317e58c6f872a6cd35e6",
+              "size": 153,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "panopticon/compat.py",
+              "sha": "9776fcf742b301799428bef8e4ffdf616b017b17",
+              "size": 161,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "panopticon/datadog.py",
+              "sha": "c6482c514befc52e74a73b7409f6c88288cefaa2",
+              "size": 4614,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "panopticon/django",
+              "sha": "04714084321da4b340cdd5dc4f2fa5be8291e40d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "panopticon/django/__init__.py",
+              "sha": "2267d9ea1503850da5f7b6a5410f0b1a72e8f35c",
+              "size": 63,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "panopticon/django/apps.py",
+              "sha": "e2bdf10268c1d8ac5ed60170733da425db88fa8a",
+              "size": 590,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "panopticon/django/middleware.py",
+              "sha": "c163c750b1d7eeeca0b089a4ba0ddd0292d4ee8f",
+              "size": 1891,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "panopticon/django/urls.py",
+              "sha": "1597a98b042a623fe29e205986bc59255740c929",
+              "size": 245,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "panopticon/django/views.py",
+              "sha": "2413fe2a63e796afe3ca2483b9aaae178a51ad32",
+              "size": 611,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "panopticon/health.py",
+              "sha": "8ad4e5142c35f0d104172d7ae6289debdef81019",
+              "size": 3763,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "panopticon/loader.py",
+              "sha": "d1e7bb3d3f65e3392a1347a102c49b2c933175d8",
+              "size": 657,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest.ini",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "5e4090017a9bec5de60a745d17007a9e95f31a43",
+              "size": 22,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "2a245f5248ac04021902ecff24e62e8541f6c13e",
+              "size": 1833,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "bcfd5c0ab5c37c16b562316f2e9864a06e49b0c4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_datadog.py",
+              "sha": "b1deae36181e5a7a8de9db16bb3f97091be975a5",
+              "size": 1318,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_health.py",
+              "sha": "92e9f770701011a8577a5f6b92d226dba9810534",
+              "size": 1628,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "e7b4d64ee2c7557660c2fd3cfc48fa3607508f61",
+              "size": 123,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

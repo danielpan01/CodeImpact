@@ -1,0 +1,375 @@
+{
+  "change_url": "https://github.com/Rudra-K/feedunify/commit/922816692791887c6955ae8b998168d485b04df7",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_core.py::test_forge_fetches_and_skips_sources",
+        "tests/test_rss_connector.py::test_rss_connector_fetches_and_parses_data",
+        "tests/test_yt_connector.py::test_youtube_connector_finds_feed_and_parses"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 3,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_core.py::test_forge_fetches_and_skips_sources",
+        "tests/test_rss_connector.py::test_rss_connector_fetches_and_parses_data",
+        "tests/test_yt_connector.py::test_youtube_connector_finds_feed_and_parses"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 3,
+      "unparseable_files": []
+    }
+  },
+  "id": "prism_318",
+  "inputs": {
+    "base": {
+      "files": {
+        "feedunify/__init__.py": "from .core import Forge\nfrom .models import FeedItem\n\n__all__ = [\n    \"Forge\",\n    \"FeedItem\",\n]",
+        "feedunify/connectors/base.py": "import abc\nfrom typing import List, Optional, Dict, Any\nimport httpx\n\nfrom feedunify.models import FeedItem\n\n#base blueprint of all data source connectors\nclass BaseConnector(abc.ABC):\n    def __init__(self, source_url: str, config: Optional[Dict[str, Any]] = None):\n        self.source_url = source_url\n        self.config = config or {}\n\n        # Added this to avoid connection_timeout errors.\n        headers = {\n            \"User-Agent\": (\n                \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) \"\n                \"AppleWebKit/537.36 (KHTML, like Gecko) \"\n                \"Chrome/124.0.0.0 Safari/537.36\"\n            )\n        }\n        \n        self.http_client = httpx.AsyncClient(\n            headers=headers,\n            follow_redirects=True,\n            timeout=30.0\n        )\n\n    async def fetch(self) -> List[FeedItem]:\n        try:\n            response = await self.http_client.get(self.source_url)\n            response.raise_for_status()\n\n            items = self._parse(response.content)\n            return items\n        except httpx.RequestError as e:\n            print(f\"An error occurred while requesting {e.request.url!r}: {e}\")\n            return []\n        \n    @abc.abstractmethod\n    def _parse(self, raw_content: bytes) -> List[FeedItem]:\n        pass\n\n    async def close(self):\n        await self.http_client.aclose()",
+        "feedunify/connectors/rss.py": "import feedparser\nfrom typing import List\nfrom datetime import datetime\nfrom zoneinfo import ZoneInfo\n\nfrom feedunify.models import FeedItem, Author\nfrom .base import BaseConnector\n\nclass RssConnector(BaseConnector):\n    def _parse(self, raw_content: bytes) -> List[FeedItem]:\n        parsed_feed = feedparser.parse(raw_content)\n\n        items = []\n\n        for entry in parsed_feed.entries:\n            published_dt = self._to_datetime(entry.get(\"published_parsed\"))\n            authors = [Author(name=author.get(\"name\", \"Unknown\")) for author in entry.get(\"authors\", [])]\n\n            item = FeedItem(\n                id=entry.get(\"id\", entry.link),\n                source_url=self.source_url,\n                url=entry.link,\n                title=entry.title,\n                summary=entry.get(\"summary\"),\n                published_at=published_dt,\n                authors=authors,\n                tags=[tag.term for tag in entry.get(\"tags\", [])],\n                raw=entry,  #for debugging\n            )\n            items.append(item)\n\n        return items\n    \n    def _to_datetime(self, time_struct) -> datetime | None:\n        if not time_struct:\n            return None\n        \n        return datetime(*time_struct[:6], tzinfo=ZoneInfo(\"UTC\"))",
+        "feedunify/connectors/youtube.py": "import re\nfrom typing import List\n\nfrom feedunify.models import FeedItem\nfrom .rss import RssConnector\n\nCHANNEL_ID_REGEX = re.compile(r'(?:channelId\":\"|content=\")(UC[a-zA-Z0-9_-]{22})')\n\nclass YouTubeConnector(RssConnector):\n    async def fetch(self) -> List[FeedItem]:\n        if \"youtube.com/feeds/\" in self.source_url:\n            return await super().fetch()\n        \n        print(f\"Attempting to find Channel ID for: {self.source_url}\")\n        response = await self.http_client.get(self.source_url)\n        response.raise_for_status()\n        html_content = response.text\n\n        match = CHANNEL_ID_REGEX.search(html_content)\n\n        if not match:\n            print(f\"Error: Could not find Channel ID for URL: {self.source_url}\")\n            return []\n        \n        channel_id = match.group(1)\n\n        self.source_url = f\"https://www.youtube.com/feeds/videos.xml?channel_id={channel_id}\"\n        print(f\"Found RSS feed: {self.source_url}\")\n\n        return await super().fetch()",
+        "feedunify/core.py": "import asyncio\nfrom typing import List, Callable, Optional\n\nfrom .connectors.youtube import YouTubeConnector\nfrom .connectors.rss import RssConnector\nfrom .models import FeedItem\n\nclass Forge:\n    def __init__(self):\n        self._connectors = [\n            {\n                'name': 'youtube',\n                'detector': lambda url: 'youtube.com/' in url,\n                'class': YouTubeConnector,\n            },\n            {\n                'name': 'rss',\n                'detector': lambda url: url.endswith(('.xml', '.rss')) or '/rss/' in url or '/feed/' in url,\n                'class': RssConnector,\n            }\n            #add more connectors here\n        ]\n    \n    def _find_connector_for_url(self, url: str) -> Optional[Callable]:\n        \"\"\"Finds the appropriate connector class for a given URL.\"\"\"\n        for connector_info in self._connectors:\n            if connector_info['detector'](url):\n                return connector_info['class']\n        return None\n        \n\n    async def fetch_all(self, sources: List[str]) -> List[FeedItem]:\n        tasks = []\n        for url in sources:\n            connector_class = self._find_connector_for_url(url)\n\n            if connector_class:\n                connector = connector_class(source_url=url)\n                task = asyncio.create_task(connector.fetch())\n                tasks.append(task)\n            else:\n                print(f\"Warning: No suitable connector found for URL: {url}\")\n\n        results_from_all_sources = await asyncio.gather(*tasks, return_exceptions=True)\n\n        all_items = []\n        for item_list in results_from_all_sources:\n            if isinstance(item_list, list):\n                all_items.extend(item_list)\n\n        return all_items",
+        "feedunify/models.py": "from datetime import datetime\nfrom typing import List, Optional, Dict, Any\nfrom pydantic import BaseModel, HttpUrl, Field\n\nclass Author(BaseModel):\n    name: str\n    url: Optional[HttpUrl] = None\n\nclass FeedItem(BaseModel):\n    #required fields\n    id: str = Field(..., description=\"A unique identifier for the item.\")\n    source_url: HttpUrl = Field(..., description=\"The URL of the feed or API endpoint this item came from.\")\n    url: HttpUrl = Field(..., description=\"The direct URL to the full content.\")\n    title: str\n\n    #optional recommended fields\n    summary: Optional[str] = None\n    content_html: Optional[str] = None\n\n    #datetime fields\n    published_at: Optional[datetime] = None\n    modified_at: Optional[datetime] = None\n\n    #other data\n    authors: List[Author] = Field(default_factory=list)\n    tags: List[str] = Field(default_factory=list)\n\n    #media\n    image_url: Optional[HttpUrl] = None\n\n    #debugging\n    raw: Optional[Dict[str, Any]] = None",
+        "tests/test_core.py": "import pytest\nfrom feedunify.core import Forge\nfrom feedunify.models import FeedItem\n\nVALID_SOURCE_1 = \"https://www.theverge.com/rss/index.xml\"\nVALID_SOURCE_2 = \"https://www.wired.com/feed/rss\"\n\nINVALID_SOURCE = \"https://www.google.com\"\n\n\n@pytest.mark.asyncio\nasync def test_forge_fetches_and_skips_sources(capsys):\n    \n    forge = Forge()\n    sources_to_fetch = [VALID_SOURCE_1, INVALID_SOURCE, VALID_SOURCE_2]\n\n    all_items = await forge.fetch_all(sources=sources_to_fetch)\n\n    #Check that we got a valid list of FeedItem objects.\n    assert isinstance(all_items, list)\n    assert len(all_items) > 0\n    assert all(isinstance(item, FeedItem) for item in all_items)\n\n    #Verify that the final list ONLY contains items from the VALID sources.\n    unique_sources_in_results = {str(item.source_url) for item in all_items}\n    assert unique_sources_in_results == {VALID_SOURCE_1, VALID_SOURCE_2}\n\n    #Check that warning was printed to the screen.\n    captured = capsys.readouterr()\n    assert \"Warning: No suitable connector found\" in captured.out\n    assert INVALID_SOURCE in captured.out\n\n\n",
+        "tests/test_rss_connector.py": "import pytest\nfrom feedunify.connectors.rss import RssConnector\nfrom feedunify.models import FeedItem\n\nTEST_FEED_URL = \"https://www.theverge.com/rss/index.xml\"\n\n@pytest.mark.asyncio\nasync def test_rss_connector_fetches_and_parses_data():\n    connector = RssConnector(source_url=TEST_FEED_URL)\n\n    items = await connector.fetch()\n\n    #check if we got list back\n    assert isinstance(items, list)\n\n    #check if list is not empty\n    assert len(items) > 0\n\n    first_item = items[0]\n\n    #check if first_item is an instance of FeedItem model.\n    # to prove parsing and pydantic validation works.\n    assert isinstance(first_item, FeedItem)\n\n    #check key fields\n    assert first_item.title is not None\n    assert first_item.url is not None\n    assert str(first_item.source_url) == TEST_FEED_URL\n\n    await connector.close()",
+        "tests/test_yt_connector.py": "import pytest\nfrom feedunify.connectors.youtube import YouTubeConnector\nfrom feedunify.models import FeedItem\n\nTEST_CHANNEL_URL = \"https://www.youtube.com/@theRadBrad\"\n\n@pytest.mark.asyncio\nasync def test_youtube_connector_finds_feed_and_parses():\n\n    connector = YouTubeConnector(source_url=TEST_CHANNEL_URL)\n\n    items = await connector.fetch()\n\n    # Check the results.\n    assert isinstance(items, list)\n    assert len(items) > 0\n\n    first_item = items[0]\n    assert isinstance(first_item, FeedItem)\n\n    # Check that the source_url was correctly transformed into the RSS feed URL.\n    assert \"youtube.com/feeds/videos.xml\" in str(first_item.source_url)\n    \n    # Check that key fields were populated.\n    assert first_item.title is not None\n    assert \"theRadBrad\" in first_item.authors[0].name\n\n    # CLEANUP\n    await connector.close()"
+      }
+    },
+    "head": {
+      "files": {
+        "feedunify/__init__.py": "from .core import Forge\nfrom .models import FeedItem\n\n__all__ = [\n    \"Forge\",\n    \"FeedItem\",\n]",
+        "feedunify/connectors/base.py": "import abc\nfrom typing import List, Optional, Dict, Any\nimport httpx\n\nfrom feedunify.models import FeedItem\n\n#base blueprint of all data source connectors\nclass BaseConnector(abc.ABC):\n    def __init__(self, source_url: str, config: Optional[Dict[str, Any]] = None):\n        self.source_url = source_url\n        self.config = config or {}\n\n        # Added this to avoid connection_timeout errors.\n        headers = {\n            \"User-Agent\": (\n                \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) \"\n                \"AppleWebKit/537.36 (KHTML, like Gecko) \"\n                \"Chrome/124.0.0.0 Safari/537.36\"\n            )\n        }\n        \n        self.http_client = httpx.AsyncClient(\n            headers=headers,\n            follow_redirects=True,\n            timeout=30.0\n        )\n\n    async def fetch(self) -> List[FeedItem]:\n        try:\n            response = await self.http_client.get(self.source_url)\n            response.raise_for_status()\n\n            items = self._parse(response.content)\n            return items\n        except httpx.RequestError as e:\n            print(f\"An error occurred while requesting {e.request.url!r}: {e}\")\n            return []\n        \n    @abc.abstractmethod\n    def _parse(self, raw_content: bytes) -> List[FeedItem]:\n        pass\n\n    async def close(self):\n        await self.http_client.aclose()",
+        "feedunify/connectors/rss.py": "import feedparser\nfrom typing import List\nfrom datetime import datetime\nfrom zoneinfo import ZoneInfo\n\nfrom feedunify.models import FeedItem, Author\nfrom .base import BaseConnector\n\nclass RssConnector(BaseConnector):\n    def _parse(self, raw_content: bytes) -> List[FeedItem]:\n        parsed_feed = feedparser.parse(raw_content)\n\n        items = []\n\n        for entry in parsed_feed.entries:\n            published_dt = self._to_datetime(entry.get(\"published_parsed\"))\n            authors = [Author(name=author.get(\"name\", \"Unknown\")) for author in entry.get(\"authors\", [])]\n\n            item = FeedItem(\n                id=entry.get(\"id\", entry.link),\n                source_url=self.source_url,\n                url=entry.link,\n                title=entry.title,\n                summary=entry.get(\"summary\"),\n                published_at=published_dt,\n                authors=authors,\n                tags=[tag.term for tag in entry.get(\"tags\", [])],\n                raw=entry,  #for debugging\n            )\n            items.append(item)\n\n        return items\n    \n    def _to_datetime(self, time_struct) -> datetime | None:\n        if not time_struct:\n            return None\n        \n        return datetime(*time_struct[:6], tzinfo=ZoneInfo(\"UTC\"))",
+        "feedunify/connectors/youtube.py": "import re\nfrom typing import List\n\nfrom feedunify.models import FeedItem\nfrom .rss import RssConnector\n\nCHANNEL_ID_REGEX = re.compile(r'(?:channelId\":\"|content=\")(UC[a-zA-Z0-9_-]{22})')\n\nclass YouTubeConnector(RssConnector):\n    async def fetch(self) -> List[FeedItem]:\n        if \"youtube.com/feeds/\" in self.source_url:\n            return await super().fetch()\n        \n        print(f\"Attempting to find Channel ID for: {self.source_url}\")\n        response = await self.http_client.get(self.source_url)\n        response.raise_for_status()\n        html_content = response.text\n\n        match = CHANNEL_ID_REGEX.search(html_content)\n\n        if not match:\n            print(f\"Error: Could not find Channel ID for URL: {self.source_url}\")\n            return []\n        \n        channel_id = match.group(1)\n\n        self.source_url = f\"https://www.youtube.com/feeds/videos.xml?channel_id={channel_id}\"\n        print(f\"Found RSS feed: {self.source_url}\")\n\n        return await super().fetch()",
+        "feedunify/core.py": "import asyncio\nfrom typing import List, Callable, Optional\n\nfrom .connectors.youtube import YouTubeConnector\nfrom .connectors.rss import RssConnector\nfrom .models import FeedItem\n\nclass Forge:\n    def __init__(self):\n        self._connectors = [\n            {\n                'name': 'youtube',\n                'detector': lambda url: 'youtube.com/' in url,\n                'class': YouTubeConnector,\n            },\n            {\n                'name': 'rss',\n                'detector': lambda url: url.endswith(('.xml', '.rss')) or 'rss' in url or '/feed/' in url,\n                'class': RssConnector,\n            }\n            #add more connectors here\n        ]\n    \n    def _find_connector_for_url(self, url: str) -> Optional[Callable]:\n        \"\"\"Finds the appropriate connector class for a given URL.\"\"\"\n        for connector_info in self._connectors:\n            if connector_info['detector'](url):\n                return connector_info['class']\n        return None\n        \n\n    async def fetch_all(self, sources: List[str]) -> List[FeedItem]:\n        tasks = []\n        for url in sources:\n            connector_class = self._find_connector_for_url(url)\n\n            if connector_class:\n                connector = connector_class(source_url=url)\n                task = asyncio.create_task(connector.fetch())\n                tasks.append(task)\n            else:\n                print(f\"Warning: No suitable connector found for URL: {url}\")\n\n        results_from_all_sources = await asyncio.gather(*tasks, return_exceptions=True)\n\n        all_items = []\n        for item_list in results_from_all_sources:\n            if isinstance(item_list, list):\n                all_items.extend(item_list)\n\n        return all_items",
+        "feedunify/models.py": "from datetime import datetime\nfrom typing import List, Optional, Dict, Any\nfrom pydantic import BaseModel, HttpUrl, Field\n\nclass Author(BaseModel):\n    name: str\n    url: Optional[HttpUrl] = None\n\nclass FeedItem(BaseModel):\n    #required fields\n    id: str = Field(..., description=\"A unique identifier for the item.\")\n    source_url: HttpUrl = Field(..., description=\"The URL of the feed or API endpoint this item came from.\")\n    url: HttpUrl = Field(..., description=\"The direct URL to the full content.\")\n    title: str\n\n    #optional recommended fields\n    summary: Optional[str] = None\n    content_html: Optional[str] = None\n\n    #datetime fields\n    published_at: Optional[datetime] = None\n    modified_at: Optional[datetime] = None\n\n    #other data\n    authors: List[Author] = Field(default_factory=list)\n    tags: List[str] = Field(default_factory=list)\n\n    #media\n    image_url: Optional[HttpUrl] = None\n\n    #debugging\n    raw: Optional[Dict[str, Any]] = None",
+        "tests/test_core.py": "import pytest\nfrom feedunify.core import Forge\nfrom feedunify.models import FeedItem\n\nVALID_SOURCE_1 = \"https://www.theverge.com/rss/index.xml\"\nVALID_SOURCE_2 = \"https://www.wired.com/feed/rss\"\n\nINVALID_SOURCE = \"https://www.google.com\"\n\n\n@pytest.mark.asyncio\nasync def test_forge_fetches_and_skips_sources(capsys):\n    \n    forge = Forge()\n    sources_to_fetch = [VALID_SOURCE_1, INVALID_SOURCE, VALID_SOURCE_2]\n\n    all_items = await forge.fetch_all(sources=sources_to_fetch)\n\n    #Check that we got a valid list of FeedItem objects.\n    assert isinstance(all_items, list)\n    assert len(all_items) > 0\n    assert all(isinstance(item, FeedItem) for item in all_items)\n\n    #Verify that the final list ONLY contains items from the VALID sources.\n    unique_sources_in_results = {str(item.source_url) for item in all_items}\n    assert unique_sources_in_results == {VALID_SOURCE_1, VALID_SOURCE_2}\n\n    #Check that warning was printed to the screen.\n    captured = capsys.readouterr()\n    assert \"Warning: No suitable connector found\" in captured.out\n    assert INVALID_SOURCE in captured.out\n\n\n",
+        "tests/test_rss_connector.py": "import pytest\nfrom feedunify.connectors.rss import RssConnector\nfrom feedunify.models import FeedItem\n\nTEST_FEED_URL = \"https://www.theverge.com/rss/index.xml\"\n\n@pytest.mark.asyncio\nasync def test_rss_connector_fetches_and_parses_data():\n    connector = RssConnector(source_url=TEST_FEED_URL)\n\n    items = await connector.fetch()\n\n    #check if we got list back\n    assert isinstance(items, list)\n\n    #check if list is not empty\n    assert len(items) > 0\n\n    first_item = items[0]\n\n    #check if first_item is an instance of FeedItem model.\n    # to prove parsing and pydantic validation works.\n    assert isinstance(first_item, FeedItem)\n\n    #check key fields\n    assert first_item.title is not None\n    assert first_item.url is not None\n    assert str(first_item.source_url) == TEST_FEED_URL\n\n    await connector.close()",
+        "tests/test_yt_connector.py": "import pytest\nfrom feedunify.connectors.youtube import YouTubeConnector\nfrom feedunify.models import FeedItem\n\nTEST_CHANNEL_URL = \"https://www.youtube.com/@theRadBrad\"\n\n@pytest.mark.asyncio\nasync def test_youtube_connector_finds_feed_and_parses():\n\n    connector = YouTubeConnector(source_url=TEST_CHANNEL_URL)\n\n    items = await connector.fetch()\n\n    # Check the results.\n    assert isinstance(items, list)\n    assert len(items) > 0\n\n    first_item = items[0]\n    assert isinstance(first_item, FeedItem)\n\n    # Check that the source_url was correctly transformed into the RSS feed URL.\n    assert \"youtube.com/feeds/videos.xml\" in str(first_item.source_url)\n    \n    # Check that key fields were populated.\n    assert first_item.title is not None\n    assert \"theRadBrad\" in first_item.authors[0].name\n\n    # CLEANUP\n    await connector.close()"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "Rudra-K/feedunify",
+  "repository_url": "https://github.com/Rudra-K/feedunify",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[project]\nname = \"feedunify\"\nversion = \"0.3.1\"\ndescription = \"A high-performance, unifying library for data ingestion pipelines from multiple sources.\"\nauthors = [\n    { name = \"Rudra Kawade\", email = \"rudrakawade2004@gmail.com\" },\n]\nreadme = \"README.md\"\nrequires-python = \">=3.8\"\nlicense = { text = \"MIT\" }\nclassifiers = [\n    \"Programming Language :: Python :: 3\",\n    \"License :: OSI Approved :: MIT License\",\n    \"Operating System :: OS Independent\",\n    \"Intended Audience :: Developers\",\n    \"Topic :: Software Development :: Libraries :: Python Modules\",\n]\ndependencies = [\n    \"httpx[http2]>=0.27.0\",\n    \"pydantic>=2.7.0\",\n    \"feedparser>=6.0.0\",\n]\n\n[project.optional-dependencies]\ndev = [\n    \"pytest>=8.0.0\",\n    \"pytest-asyncio>=0.23.0\",\n    \"black>=24.0.0\",\n]\n\n[project.urls]\nHomepage = \"https://github.com/Rudra-K/feedunify\"\n\n[tool.pytest.ini_options]\nminversion = \"6.0\"\naddopts = \"-ra -q\"\ntestpaths = [\n    \"tests\",\n]\nasyncio_mode = \"auto\"\n\n[tool.black]\nline-length = 88"
+    },
+    "head": {
+      "pyproject.toml": "[project]\nname = \"feedunify\"\nversion = \"0.3.1\"\ndescription = \"A high-performance, unifying library for data ingestion pipelines from multiple sources.\"\nauthors = [\n    { name = \"Rudra Kawade\", email = \"rudrakawade2004@gmail.com\" },\n]\nreadme = \"README.md\"\nrequires-python = \">=3.8\"\nlicense = { text = \"MIT\" }\nclassifiers = [\n    \"Programming Language :: Python :: 3\",\n    \"License :: OSI Approved :: MIT License\",\n    \"Operating System :: OS Independent\",\n    \"Intended Audience :: Developers\",\n    \"Topic :: Software Development :: Libraries :: Python Modules\",\n]\ndependencies = [\n    \"httpx[http2]>=0.27.0\",\n    \"pydantic>=2.7.0\",\n    \"feedparser>=6.0.0\",\n]\n\n[project.optional-dependencies]\ndev = [\n    \"pytest>=8.0.0\",\n    \"pytest-asyncio>=0.23.0\",\n    \"black>=24.0.0\",\n]\n\n[project.urls]\nHomepage = \"https://github.com/Rudra-K/feedunify\"\n\n[tool.pytest.ini_options]\nminversion = \"6.0\"\naddopts = \"-ra -q\"\ntestpaths = [\n    \"tests\",\n]\nasyncio_mode = \"auto\"\n\n[tool.black]\nline-length = 88"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA5MTE2MzVkOWI1ODNhZmI4NmEyYTNhZjk4M2M2Mzg1NDBhMDAwYTE1CnBhcmVudCBhOWJjZDg0YTFkMjZlNDU2YTY1Y2E3ODFlYmUyYjNkMjEyZWVhZmVmCmF1dGhvciBSdWRyYS1LIDxydWRyYWthd2FkZTIwMDRnbWFpbC5jb20+IDE3NTUzNTA1NjAgKzA1MzAKY29tbWl0dGVyIFJ1ZHJhLUsgPHJ1ZHJha2F3YWRlMjAwNGdtYWlsLmNvbT4gMTc1NTM1MDU2MCArMDUzMAoKVXBkYXRlZCBSRUFETUUubWQK",
+      "receipt": {
+        "commit": {
+          "message": "Updated README.md\n",
+          "parents": [
+            {
+              "sha": "a9bcd84a1d26e456a65ca781ebe2b3d212eeafef"
+            }
+          ],
+          "sha": "6aadc32594b954abd26355aefc7d1383e7a86fe8",
+          "tree": {
+            "sha": "911635d9b583afb86a2a3af983c638540a000a15"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "358c3647facab28fbea24c16474a42470e72d8a940c7ad9368484efb0c3dd4c9",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2025 Rudra Kawade\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "feedunify/__init__.py": "d2cfa73c10cb238b5f1a1e2e070a1988140c5817861d5ee66e6e6b9fac3347d0",
+          "feedunify/connectors/base.py": "872f398bacd68b3bcfce1c456ed1043165d5be881fdbe13ddcc67d7211ed6597",
+          "feedunify/connectors/rss.py": "7eb9920b9be283ee874659b7ef4bce364e6183faac0ab97c282d534432a5bb18",
+          "feedunify/connectors/youtube.py": "342b94cef54f55f1702e98cf3866a26de1381b1d4a9ce2534324369f83810bfa",
+          "feedunify/core.py": "32f6023aab420ba4abec6079d6aad264512f7fdc02fa686d7fb834d31b769613",
+          "feedunify/models.py": "409ed125e9dc78e8f908f8cb0837b9ab73f2b9901f18f8e3b829fc469cede5b5",
+          "tests/test_core.py": "a61ca77d7ecb2b802543863b2c7fa0fd931416ca879971e2b93f80ccdb9164f6",
+          "tests/test_rss_connector.py": "9fcc6cd869f006ed6a71d92a89ab12fea1c1a7ef27349155f6cc5558ae963b57",
+          "tests/test_yt_connector.py": "e660483a76907434ed049c07e3df8204b6f0dec69c854e23be3853f58b502a1a"
+        },
+        "tree": {
+          "sha": "911635d9b583afb86a2a3af983c638540a000a15",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "1be9659eca304fcd09b170d46c3e474ef9012eb8",
+              "size": 4697,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "0c40ecc58bf1be8d1ed6f640bb0f0841e9fee01e",
+              "size": 1069,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "669e971fb122a768c4c4d2f5da5975bd67f45da2",
+              "size": 5516,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "feedunify",
+              "sha": "586e90066fa4a604a6526dd952feef6600f09d3f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "feedunify/__init__.py",
+              "sha": "224a339f1a6ad3a911acecc21dcb3adefc7e0ca9",
+              "size": 96,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "feedunify/connectors",
+              "sha": "1bc8074b32608b74da2cc537877704df1dd20b3f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "feedunify/connectors/base.py",
+              "sha": "8926a5519b4e52e9e047dce1d1ee37534ad91af7",
+              "size": 1348,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "feedunify/connectors/rss.py",
+              "sha": "f74dcc097baee386e5b3a177618a07c5d31d82ca",
+              "size": 1252,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "feedunify/connectors/youtube.py",
+              "sha": "a74f152a705c0b7d9e83d5e39cd6f53441c766a3",
+              "size": 990,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "feedunify/core.py",
+              "sha": "0f24892a97bca4f34d96bd708be54568ef653798",
+              "size": 1732,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "feedunify/models.py",
+              "sha": "cead1da9bc25f4a4f6581853aea845b01b3e0f28",
+              "size": 971,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "f8abec6bb2076eaabea46eb7d807f1f6173d533d",
+              "size": 986,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "b73b9da53c833aa7d59a43bdba020aa983867278",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_core.py",
+              "sha": "691030721b1f17a6ff5b44c35dd28c80807e32be",
+              "size": 1094,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_rss_connector.py",
+              "sha": "e73ae119ccfc548d2317abb5f29b878b548c825f",
+              "size": 825,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_yt_connector.py",
+              "sha": "61d3884db9f6fc4de7cd0a369c8ad03fffd68001",
+              "size": 845,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSAwNDBmNjhiYjQ4YTI4ZmI4YTUxOTJiYzc3M2U4ZmU1NGQxNTYwMDM2CnBhcmVudCA2YWFkYzMyNTk0Yjk1NGFiZDI2MzU1YWVmYzdkMTM4M2U3YTg2ZmU4CmF1dGhvciBSdWRyYS1LIDxydWRyYWthd2FkZTIwMDRnbWFpbC5jb20+IDE3NTUzNTIzMjcgKzA1MzAKY29tbWl0dGVyIFJ1ZHJhLUsgPHJ1ZHJha2F3YWRlMjAwNGdtYWlsLmNvbT4gMTc1NTM1MjMyNyArMDUzMAoKZml4OiBpc3N1ZSB3aXRoIFJTUyBkZXRlY3Rvcgo=",
+      "receipt": {
+        "commit": {
+          "message": "fix: issue with RSS detector\n",
+          "parents": [
+            {
+              "sha": "6aadc32594b954abd26355aefc7d1383e7a86fe8"
+            }
+          ],
+          "sha": "922816692791887c6955ae8b998168d485b04df7",
+          "tree": {
+            "sha": "040f68bb48a28fb8a5192bc773e8fe54d1560036"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "358c3647facab28fbea24c16474a42470e72d8a940c7ad9368484efb0c3dd4c9",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2025 Rudra Kawade\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "feedunify/__init__.py": "d2cfa73c10cb238b5f1a1e2e070a1988140c5817861d5ee66e6e6b9fac3347d0",
+          "feedunify/connectors/base.py": "872f398bacd68b3bcfce1c456ed1043165d5be881fdbe13ddcc67d7211ed6597",
+          "feedunify/connectors/rss.py": "7eb9920b9be283ee874659b7ef4bce364e6183faac0ab97c282d534432a5bb18",
+          "feedunify/connectors/youtube.py": "342b94cef54f55f1702e98cf3866a26de1381b1d4a9ce2534324369f83810bfa",
+          "feedunify/core.py": "e7f83884899b568f5a0717d42e981aafc2ad9a54472adc013b6d1b81c9d66dec",
+          "feedunify/models.py": "409ed125e9dc78e8f908f8cb0837b9ab73f2b9901f18f8e3b829fc469cede5b5",
+          "tests/test_core.py": "a61ca77d7ecb2b802543863b2c7fa0fd931416ca879971e2b93f80ccdb9164f6",
+          "tests/test_rss_connector.py": "9fcc6cd869f006ed6a71d92a89ab12fea1c1a7ef27349155f6cc5558ae963b57",
+          "tests/test_yt_connector.py": "e660483a76907434ed049c07e3df8204b6f0dec69c854e23be3853f58b502a1a"
+        },
+        "tree": {
+          "sha": "040f68bb48a28fb8a5192bc773e8fe54d1560036",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "1be9659eca304fcd09b170d46c3e474ef9012eb8",
+              "size": 4697,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "0c40ecc58bf1be8d1ed6f640bb0f0841e9fee01e",
+              "size": 1069,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "669e971fb122a768c4c4d2f5da5975bd67f45da2",
+              "size": 5516,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "feedunify",
+              "sha": "2540f55a1e9989991889e499f20bc95d52812f00",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "feedunify/__init__.py",
+              "sha": "224a339f1a6ad3a911acecc21dcb3adefc7e0ca9",
+              "size": 96,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "feedunify/connectors",
+              "sha": "1bc8074b32608b74da2cc537877704df1dd20b3f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "feedunify/connectors/base.py",
+              "sha": "8926a5519b4e52e9e047dce1d1ee37534ad91af7",
+              "size": 1348,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "feedunify/connectors/rss.py",
+              "sha": "f74dcc097baee386e5b3a177618a07c5d31d82ca",
+              "size": 1252,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "feedunify/connectors/youtube.py",
+              "sha": "a74f152a705c0b7d9e83d5e39cd6f53441c766a3",
+              "size": 990,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "feedunify/core.py",
+              "sha": "c36ee573862a6c970783507e88651d27889284c6",
+              "size": 1730,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "feedunify/models.py",
+              "sha": "cead1da9bc25f4a4f6581853aea845b01b3e0f28",
+              "size": 971,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "f8abec6bb2076eaabea46eb7d807f1f6173d533d",
+              "size": 986,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "b73b9da53c833aa7d59a43bdba020aa983867278",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_core.py",
+              "sha": "691030721b1f17a6ff5b44c35dd28c80807e32be",
+              "size": 1094,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_rss_connector.py",
+              "sha": "e73ae119ccfc548d2317abb5f29b878b548c825f",
+              "size": 825,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_yt_connector.py",
+              "sha": "61d3884db9f6fc4de7cd0a369c8ad03fffd68001",
+              "size": 845,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

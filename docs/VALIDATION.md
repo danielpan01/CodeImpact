@@ -1,5 +1,50 @@
 # Validation record
 
+## Prism v1 · milestones 85–87
+
+**Offline only.** [PR #180](https://github.com/danielpan01/CodeImpact/pull/180)
+merged at `7a331d45cbd0f3fced9fdbf0d5ce9ba94d75d7e0`. The
+[hosted baseline](https://github.com/danielpan01/codeimpact/actions/runs/52184709569)
+passed. Prism results are local. The [study](../datasets/prism-v1/README.md)
+and [case study](PRISM_CASE_STUDY.md) separate the controlled comparison,
+independent reconstruction and post-freeze release review.
+
+* The audit rechecked 1,777 prior paths, 508 supported development pairs
+  and all 28 prospective pairs. The duplicate layout in
+  `horizon_082` remains unavailable with 12 separate labels.
+* Horizon combined selected 1,296 affected and 694 unaffected unchanged
+  definitions in development. Prism combined selected 1,315 and 688.
+  Both kept 404 uncertain picks. All [19 additions](../datasets/prism-v1/QUEUES.md)
+  require named assumptions. The [six removals](../datasets/prism-v1/PRECISION.md)
+  qualified in the source arm too. No protected loss, affected-count drop
+  or weaker retained precise path was recorded for combined.
+* The [first prospective observation](../datasets/prism-v1/fresh-first.json)
+  has SHA-256 `cc5fd3fb145ca7633aa96f4172c472dd51239782fd382a87f377f4ee68001cad`.
+  Among 241 unchanged definitions, shipped, Horizon and Prism each selected
+  67 of 116 affected, 38 of 117 unaffected and seven of eight uncertain
+  tests. Precision was 63.81%, recall 57.76%, F1 60.63% and classification
+  accuracy 62.66%. No common strict gain or project replication occurred.
+  [Budget tables](../datasets/prism-v1/METRICS.md) include both populations
+  and the three draft disagreements. No independent human review occurred.
+* `make verify-prism-safety` exercises the six original problems and
+  the earlier Atlas collision. A separate [adversarial review](../datasets/prism-v1/REVIEW.md)
+  found two unsafe withdrawals and three unsupported additions on authored
+  inputs after freezing. These remain release vetoes even when replay
+  and regression tests pass. The instrumented inference and checker
+  both accepted those counterexamples.
+
+The final native suite passed 8,365 tests with 142 warnings, 92% production
+statement coverage and one macOS skip verified on Linux ARM64. The complete
+serial browser run passed 558 tests. The Linux gate passed 32 visual and
+144 accessibility checks with 50 incomplete contrast results. All 2,144
+Prism comparison files and all eight reconstruction modes matched.
+
+The first [cold trial](../datasets/prism-v1/PERFORMANCE.md) failed the
+Riprova median gate at +20.156% against shipped. Python-aioretry and
+Traitlets timing passed. Maximum additional peak RSS was 5.703 MiB.
+The [verification ledger](../datasets/prism-v1/CHECKS.md) gives local
+commands, outcomes, warnings, limitations and artifact hashes.
+
 ## Horizon v1 · milestones 82–84
 
 **Selection remains offline.** The [Horizon study](../datasets/horizon-v1/README.md)

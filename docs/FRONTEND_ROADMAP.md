@@ -45,6 +45,16 @@ failed API configuration request.
 [Reopened phone report](../web/tests/quality/baselines/saved-report-phone-dark.png) ·
 [Validation record](VALIDATION.md#offline-report-reopening)
 
+## Prism evidence review
+
+The [Prism walkthrough](DASHBOARD_REVIEW.md#prism-comparisons) extends the
+existing comparison workspace with an authenticated Horizon-to-Prism delta.
+Keep scenario names beside the relevant steps and preserve the prior rank
+when a recommendation is withdrawn. The local console remains the detailed
+import timeline. A future usability study should check whether reviewers can
+distinguish an empty budget view, an unsupported layout and a conditional
+launch without help. No human usability result is claimed.
+
 ## Atlas evidence review
 
 [Investigate Atlas recommendations](DASHBOARD_REVIEW.md#investigate-atlas-recommendations)

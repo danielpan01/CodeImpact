@@ -11,6 +11,23 @@ are inspectable in `corpus/cases/*.json`. No fixture source or fixture test is
 executed, imported, installed, or checked out. JSON is parsed into bounded snapshot
 models, and Python is read only through `ast.parse`.
 
+## Prism prospective validation
+
+[Prism v1](../datasets/prism-v1/README.md) treats the entire Horizon
+observation as development data. Layout preflight finds the same collision
+in base and head between `sockslib.py` and `sockslib/__init__.py`. Neither
+owner can be chosen safely within the shipped identity scheme. Keep those
+12 definitions outside scoring. Development coverage is 508/509 changes.
+
+The [frozen source panel](../datasets/prism-v1/FRESH.md) contains 14 general
+and 14 enriched projects. The [ledger](../datasets/prism-v1/screen/TRACE.md)
+records 450 ordered slots, 13,212 candidate pairs, exclusions and stops.
+All 28 selected changes have complete supported snapshots. Two prediction-blind
+agent drafts agree on 253/256 head definitions. The initial draft contains
+131 affected, 117 unaffected and eight uncertain definitions. Adjudication
+retains three further uncertainties. Both reviews await human assessment.
+The sample is source-selected and cannot establish general field accuracy.
+
 ## Horizon prospective validation
 
 Horizon retains the 483 changes through Atlas as development data.

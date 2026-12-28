@@ -7,7 +7,7 @@ or a function that just disappeared. CodeImpact compares two revisions,
 ranks tests for review and shows the source behind each recommendation.
 It runs locally. The analyzed project stays inert.
 
-[Quick start](#quick-start) · [Usage](docs/USAGE.md) · [Architecture](docs/ARCHITECTURE.md) · [Validation](docs/VALIDATION.md) · [Portfolio walkthrough](docs/HORIZON_PORTFOLIO.md) · [Case study](docs/HORIZON_CASE_STUDY.md)
+[Quick start](#quick-start) · [Usage](docs/USAGE.md) · [Architecture](docs/ARCHITECTURE.md) · [Validation](docs/VALIDATION.md) · [Portfolio walkthrough](docs/HORIZON_PORTFOLIO.md) · [Case study](docs/PRISM_CASE_STUDY.md)
 
 ![A Python change, its recommended tests and the supporting dependency path](docs/screenshots/horizon/03-demo.png)
 
@@ -112,19 +112,22 @@ cd web && npm run test:e2e
 
 ### Offline research
 
-[Horizon v1](datasets/horizon-v1/README.md) tests a stricter package
-binding check, fixture and decorator delivery, conditional pytest activation
-and verified bypasses. The [previous Atlas study](docs/ATLAS_CASE_STUDY.md)
-preserves the [unsafe withdrawal](datasets/atlas-v1/REVIEW.md) that
-motivated the package work. Ordinary analyses continue to use the shipped
-engine.
+[Prism v1](docs/PRISM_CASE_STUDY.md) tests whether tracing package imports,
+arguments and setup can improve recommendations. It uses a separate checker
+to reconstruct the source evidence. **The production analyzer is unchanged.**
 
-On 483 previously studied changes, the source experiment found seven
-additional draft affected tests and removed sixteen draft false positives
-relative to Atlas. **It showed no gain on the next 25 supported projects.**
-One further project had a [module layout the analyzer rejected](datasets/horizon-v1/INTERRUPTION.md).
-These are draft source judgments. The [safety review](datasets/horizon-v1/REVIEW.md)
-also found incorrect decisions on authored examples. Experimental
-selection remains offline.
+On a previously studied panel, Prism removed six draft false positives.
+With explicit environment assumptions it recovered 19 draft affected tests
+across four previously empty queues. On 28 new projects it made **no change**
+to Horizon’s selections. Both selected 67 of 116 draft affected unchanged
+tests and 38 draft false positives. The [frozen study](datasets/prism-v1/README.md)
+includes disagreements between two prediction-blind agent reviews. Human
+review is pending. Five [adversarial examples](datasets/prism-v1/REVIEW.md)
+also show why this version must stay offline.
 
-[Lifecycle study](datasets/lifecycle-flow-v1/README.md) · [Safe Runner](datasets/safe-runner-v1/README.md) · [Atlas](datasets/atlas-v1/README.md) · [Dashboard guide](docs/DASHBOARD_REVIEW.md) · [Roadmap](docs/BUILD_PLAN.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+Try the [comparison walkthrough](docs/DASHBOARD_REVIEW.md#prism-comparisons)
+with the included [recovery](web/tests/prism-call.json) and
+[withdrawal](web/tests/prism-cut.json) files. No experimental analysis
+runs in the browser.
+
+[Horizon study](docs/HORIZON_CASE_STUDY.md) · [Lifecycle study](datasets/lifecycle-flow-v1/README.md) · [Safe Runner](datasets/safe-runner-v1/README.md) · [Atlas](datasets/atlas-v1/README.md) · [Dashboard guide](docs/DASHBOARD_REVIEW.md) · [Roadmap](docs/BUILD_PLAN.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

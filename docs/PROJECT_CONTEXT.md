@@ -1,6 +1,26 @@
 # CodeImpact project context
 
-## Current state after PR #179
+## Current state after PR #180
+
+Prism v1 builds on the merged Horizon tree at
+`7a331d45cbd0f3fced9fdbf0d5ce9ba94d75d7e0`. The [case study](PRISM_CASE_STUDY.md)
+covers milestones 85–87. Preserve all prior observations and the six
+[Horizon vetoes](../datasets/horizon-v1/REVIEW.md). The new proof layer
+reconstructs bindings, conditional execution and selected bypasses
+independently. Its 19 additional development selections all require named
+assumptions. Its six verified removals have no additional scenario.
+None of these changes replicated on the next 28 projects. The
+[independent review](../datasets/prism-v1/REVIEW.md) also reproduced
+five unsafe decisions on authored data after the freeze. A successful
+reproduction is a release veto.
+
+Use the [offline comparisons](DASHBOARD_REVIEW.md#prism-comparisons)
+for review. Ordinary local, PR and snapshot analyses keep the shipped
+ranking, contracts and test identities. See the
+[next decisions](BUILD_PLAN.md#next-decisions-after-prism). The new source
+panel is development material for any successor.
+
+## Historical state after PR #179
 
 [Horizon v1](../datasets/horizon-v1/README.md) builds on the Atlas
 implementation inventoried when it was still local. The same files

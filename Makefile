@@ -495,7 +495,7 @@ benchmark-impact:
 profile-impact:
 	@.venv/bin/python -m scripts.profile_impact
 check-fast: check-static
-	.venv/bin/pytest --no-cov tests/test_http_*.py tests/test_impact_*.py tests/test_scope_*.py tests/test_package_*.py tests/test_batch_*.py tests/test_helper_*.py tests/test_argument_*.py tests/test_receiver_*.py tests/test_semantic_*.py tests/test_lifecycle_*.py tests/test_safe*.py tests/test_atlas_*.py tests/test_horizon_*.py tests/test_revision_evidence.py tests/test_transfer_replay.py
+	.venv/bin/pytest --no-cov tests/test_http_*.py tests/test_impact_*.py tests/test_scope_*.py tests/test_package_*.py tests/test_batch_*.py tests/test_helper_*.py tests/test_argument_*.py tests/test_receiver_*.py tests/test_semantic_*.py tests/test_lifecycle_*.py tests/test_safe*.py tests/test_atlas_*.py tests/test_horizon_*.py tests/test_prism_*.py tests/test_revision_evidence.py tests/test_transfer_replay.py
 	$(MAKE) evaluate evaluate-fixed-budget
 
 .PHONY: evaluate-module-scope compare-scope explain-scope benchmark-scope profile-scope
@@ -700,3 +700,46 @@ verify-horizon:
 	$(MAKE) verify-horizon-determinism verify-horizon-comparisons verify-horizon-resources
 review-demo:
 	@.venv/bin/python -m scripts.review_report --demo
+
+.PHONY: test-prism verify-prism-source verify-prism-safety evaluate-prism-development review-prism
+.PHONY: evaluate-prism verify-prism-first audit-prism verify-prism-determinism verify-prism
+.PHONY: profile-prism benchmark-prism verify-prism-resources verify-prism-comparisons
+.PHONY: explain-prism compare-prism inventory-prism export-prism-comparison
+test-prism:
+	@.venv/bin/pytest --no-cov tests/test_prism_*.py
+verify-prism-source:
+	@.venv/bin/python -m scripts.prism_screen
+verify-prism-safety:
+	@.venv/bin/python -m scripts.check_prism
+review-prism:
+	@.venv/bin/python -m scripts.review_prism
+evaluate-prism-development: reports/horizon-v1.json
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_prism --development
+evaluate-prism: reports/horizon-v1.json
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_prism
+reports/prism-v1.json: reports/horizon-v1.json
+	@$(MAKE) evaluate-prism >&2
+verify-prism-first:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_prism --fresh
+audit-prism: reports/prism-v1.json
+	@.venv/bin/python -m scripts.verify_prism
+verify-prism-determinism: reports/horizon-v1.json
+	@.venv/bin/python -m scripts.evaluate_prism --determinism --workers "$${PRISM_WORKERS:-2}"
+profile-prism: reports/horizon-v1.json
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.profile_prism
+benchmark-prism:
+	@mkdir -p reports
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_prism "$${OUTPUT:-reports/prism-trial.json}"
+verify-prism-resources:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_prism --verify datasets/prism-v1/resources.json
+verify-prism-comparisons: reports/prism-v1.json
+	@.venv/bin/python -m scripts.export_prism_comparison --verify
+export-prism-comparison: reports/prism-v1.json
+	@.venv/bin/python -m scripts.export_prism_comparison
+compare-prism explain-prism: reports/prism-v1.json
+	@.venv/bin/python -m scripts.compare_prism
+inventory-prism: reports/prism-v1.json
+	@.venv/bin/python -m scripts.compare_prism --inventory
+verify-prism:
+	$(MAKE) test-prism verify-prism-source verify-prism-safety review-prism evaluate-prism audit-prism
+	$(MAKE) verify-prism-resources verify-prism-comparisons verify-prism-determinism

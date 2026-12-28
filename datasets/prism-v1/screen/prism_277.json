@@ -1,0 +1,242 @@
+{
+  "change_url": "https://github.com/amhsirak/jsonwiz/commit/e81db03918397505be67c724a5626f15771cba67",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_jsoncli.py::test_delete_value",
+        "tests/test_jsoncli.py::test_get_value",
+        "tests/test_jsoncli.py::test_set_value",
+        "tests/test_jsoncli.py::test_set_value_with_data_type",
+        "tests/test_jsoncli.py::test_validate_json"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 5,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_jsoncli.py::test_delete_value",
+        "tests/test_jsoncli.py::test_get_value",
+        "tests/test_jsoncli.py::test_set_value",
+        "tests/test_jsoncli.py::test_set_value_with_data_type",
+        "tests/test_jsoncli.py::test_validate_json"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 5,
+      "unparseable_files": []
+    }
+  },
+  "id": "prism_277",
+  "inputs": {
+    "base": {
+      "files": {
+        "jsoncli/__init__.py": "import argparse\nimport json\n\n__version__ = \"0.0.1\"\n\n\ndef get_value(obj, key_path):\n    keys = key_path.split('.') if '.' in key_path else key_path.split('/')\n    for key in keys:\n        if key.isdigit():\n            key = int(key)\n        try:\n            obj = obj[key]\n        except (KeyError, IndexError):\n            return None\n    return obj\n\n\ndef set_value(obj, key_path, value, data_type=None):\n    keys = key_path.split('.') if '.' in key_path else key_path.split('/')\n    current = obj\n    for key in keys[:-1]:\n        if key.isdigit():\n            key = int(key)\n        if isinstance(current, list):\n            if key >= len(current):\n                current.extend([{}] * (key - len(current) + 1))\n            current = current[key]\n        elif key not in current:\n            current[key] = {} if keys[keys.index(key) + 1].isdigit() else {}\n            current = current[key]\n        else:\n            current = current[key]\n\n    last_key = keys[-1]\n    if last_key.isdigit():\n        last_key = int(last_key)\n\n    if isinstance(current, list):\n        if last_key >= len(current):\n            current.extend([{}] * (last_key - len(current) + 1))\n        current[last_key] = convert_to_data_type(value, data_type)\n    else:\n        current[last_key] = convert_to_data_type(value, data_type)\n\n\ndef delete_value(obj, key_path):\n    keys = key_path.split('.') if '.' in key_path else key_path.split('/')\n    current = obj\n    for key in keys[:-1]:\n        if key.isdigit():\n            key = int(key)\n        if isinstance(current, list):\n            if key < 0 or key >= len(current):\n                raise ValueError(f\"Index '{key}' is out of range.\")\n        elif key not in current:\n            raise ValueError(f\"Key '{key}' does not exist.\")\n        current = current[key]\n    last_key = keys[-1]\n    if last_key.isdigit():\n        last_key = int(last_key)\n    if isinstance(current, list):\n        if last_key < 0 or last_key >= len(current):\n            raise ValueError(f\"Index '{last_key}' is out of range.\")\n    elif last_key not in current:\n        raise ValueError(f\"Key '{last_key}' does not exist.\")\n    if isinstance(current, list):\n        current.pop(last_key)\n    else:\n        del current[last_key]\n\n\ndef validate_json(json_str):\n    try:\n        json.loads(json_str)\n        return True\n    except ValueError:\n        return False\n\n\ndef convert_to_data_type(value, data_type):\n    if data_type == \"string\":\n        return str(value)\n    elif data_type == \"integer\":\n        return int(value)\n    elif data_type == \"float\":\n        return float(value)\n    elif data_type == \"boolean\":\n        return bool(value)\n    elif data_type == \"null\":\n        return None\n    elif data_type == \"object\":\n        return json.loads(value)\n    else:\n        return value\n\n\ndef main():\n    parser = argparse.ArgumentParser(\n        description=\"⚡ JSONCLI - A command line interface for manipulating JSON files ⚡\")\n    parser.add_argument(\"command\", choices=[\n                        \"get\", \"set\", \"delete\", \"validate\"], help=\"Specify the command to run\")\n    parser.add_argument(\"file\", help=\"Path to the JSON file\")\n    parser.add_argument(\"key_path\", nargs=\"?\",\n                        help=\"Dot or slash separated key path for get, set, and add commands\")\n    parser.add_argument(\"value\", nargs=\"?\",\n                        help=\"Value for set and add commands\")\n    parser.add_argument(\"--type\", choices=[\"string\", \"integer\", \"float\", \"boolean\",\n                        \"null\", \"object\"], help=\"Specify the data type of the new value\")\n    args = parser.parse_args()\n\n    with open(args.file, \"r\") as f:\n        data = json.load(f)\n\n    if args.command == \"get\":\n        key_path = args.key_path\n        value = get_value(data, key_path)\n        print(value)\n    elif args.command == \"set\":\n        key_path = args.key_path\n        value = args.value\n        data_type = args.type\n        set_value(data, key_path, value, data_type)\n        with open(args.file, \"w\") as f:\n            json.dump(data, f, indent=2)\n    elif args.command == \"delete\":\n        key_path = args.key_path\n        delete_value(data, key_path)\n        with open(args.file, \"w\") as f:\n            json.dump(data, f, indent=2)\n    elif args.command == \"validate\":\n        with open(args.file, \"r\") as f:\n            json_str = f.read()\n        if validate_json(json_str):\n            print(\"Valid JSON.\")\n        else:\n            print(\"Invalid JSON.\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "setup.py": "from setuptools import setup, find_packages\n\ndef readme():\n    with open('README.md') as f:\n        README = f.read()\n    return README\n\nVERSION = '0.0.1'\nDESCRIPTION = 'A command line tool to manipulate JSON files.'\n\nsetup(\n    name=\"jsoncli\",\n    version=VERSION,\n    author=\"Karishma Shukla\",\n    author_email=\"karishmashuklaa@gmail.com\",\n    url=\"https://github.com/karishmashuklaa/jsoncli\",\n    description=DESCRIPTION,\n    long_description_content_type=\"text/markdown\",\n    long_description= readme(),\n    packages=find_packages(),\n    keywords=[\n        \"json\",\n        \"cli\",\n        \"command line\",\n        \"command line interface\",\n        \"json files\",\n        \"json manipulation\",\n        \"jsoncli\",\n        \"jsoncli tool\",\n        \"jsoncli command line tool\",\n        \"jsoncli command line interface\",\n        \"jsoncli command line\",\n    ],\n    entry_points={\n        'console_scripts': [\n            'jsoncli = jsoncli.__init__:main'\n        ]\n    },\n    license=\"MIT\",\n    classifiers=[\n        \"Intended Audience :: Developers\",\n        \"Programming Language :: Python :: 3\",\n        \"Operating System :: Unix\",\n        \"Operating System :: MacOS :: MacOS X\",\n        \"Operating System :: Microsoft :: Windows\",\n    ]\n)",
+        "tests/test_jsoncli.py": "import pytest\nimport copy\nimport jsoncli as jc\n\ndata = {\n    \"person\": {\n        \"name\": \"John\",\n        \"age\": 30,\n        \"address\": {\n            \"city\": \"New York\",\n            \"zipcode\": \"10001\",\n            \"street\": \"Main Street\"\n        },\n        \"gender\": \"F\"\n    },\n    \"items\": [\n        {\n            \"name\": \"item1\",\n            \"price\": 10\n        },\n        {\n            \"name\": \"item2\",\n            \"price\": 20\n        }\n    ]\n}\n\ndef test_get_value():\n    data_copy = copy.deepcopy(data)\n    # Test cases for valid keys\n    assert jc.get_value(data_copy, \"person.name\") == \"John\"\n    assert jc.get_value(data_copy, \"person.address.zipcode\") == \"10001\"\n    assert jc.get_value(data_copy, \"items.0.name\") == \"item1\"\n    assert jc.get_value(data_copy, \"items.1.price\") == 20\n\n    # Test case for invalid key\n    assert jc.get_value(data_copy, \"person.salary\") is None\n\ndef test_set_value():\n    data_copy = copy.deepcopy(data)\n    # Test cases for setting new values\n    jc.set_value(data_copy, \"person.name\", \"Alice\")\n    assert data_copy[\"person\"][\"name\"] == \"Alice\"\n\n    jc.set_value(data_copy, \"person.age\", 25)\n    assert data_copy[\"person\"][\"age\"] == 25\n\n    jc.set_value(data_copy, \"person.address.city\", \"San Francisco\")\n    assert data_copy[\"person\"][\"address\"][\"city\"] == \"San Francisco\"\n\n    # Test case for updating existing value\n    jc.set_value(data_copy, \"items.0.name\", \"itemX\")\n    assert data_copy[\"items\"][0][\"name\"] == \"itemX\"\n\ndef test_set_value_with_data_type():\n    data_copy = copy.deepcopy(data)\n    # Test cases for setting new values with data type\n    jc.set_value(data_copy, \"person.age\", \"25\", data_type=\"integer\")\n    assert data_copy[\"person\"][\"age\"] == 25\n\n    jc.set_value(data_copy, \"person.gender\", \"M\", data_type=\"string\")\n    assert data_copy[\"person\"][\"gender\"] == \"M\"\n\n    jc.set_value(data_copy, \"person.is_employed\", \"True\", data_type=\"boolean\")\n    assert data_copy[\"person\"][\"is_employed\"] is True\n\n    jc.set_value(data_copy, \"person.salary\", \"2500.50\", data_type=\"float\")\n    assert data_copy[\"person\"][\"salary\"] == 2500.50\n\ndef test_delete_value():\n    data_copy = copy.deepcopy(data)\n    # Test cases for deleting existing values\n    jc.delete_value(data_copy, \"person.name\")\n    assert \"name\" not in data_copy[\"person\"]\n\n    jc.delete_value(data_copy, \"person.address.zipcode\")\n    assert \"zipcode\" not in data_copy[\"person\"][\"address\"]\n\n    jc.delete_value(data_copy, \"items.0.name\")\n    assert \"name\" not in data_copy[\"items\"][0]\n\n    # Test case for deleting non-existing value\n    with pytest.raises(ValueError):\n        jc.delete_value(data_copy, \"person.salary\")\n\ndef test_validate_json():\n    valid_json_str = '{\"name\": \"Alice\", \"age\": 30}' \n    assert jc.validate_json(valid_json_str) is True\n    invalid_json_str = '{\"name\": \"Alice\", \"age\": 30,}' # Trailing comma\n    assert jc.validate_json(invalid_json_str) is False\n\nif __name__ == \"__main__\":\n    pytest.main()\n"
+      }
+    },
+    "head": {
+      "files": {
+        "jsoncli/__init__.py": "import argparse\nimport json\n\n__version__ = \"0.0.1\"\n\n\ndef get_value(obj, key_path):\n    keys = key_path.split('.') if '.' in key_path else key_path.split('/')\n    for key in keys:\n        if key.isdigit():\n            key = int(key)\n        try:\n            obj = obj[key]\n        except (KeyError, IndexError):\n            return None\n    return obj\n\n\ndef set_value(obj, key_path, value, data_type=None):\n    keys = key_path.split('.') if '.' in key_path else key_path.split('/')\n    current = obj\n    for key in keys[:-1]:\n        if key.isdigit():\n            key = int(key)\n        if isinstance(current, list):\n            if key >= len(current):\n                current.extend([{}] * (key - len(current) + 1))\n            current = current[key]\n        elif key not in current:\n            current[key] = {} if keys[keys.index(key) + 1].isdigit() else {}\n            current = current[key]\n        else:\n            current = current[key]\n\n    last_key = keys[-1]\n    if last_key.isdigit():\n        last_key = int(last_key)\n\n    if isinstance(current, list):\n        if last_key >= len(current):\n            current.extend([{}] * (last_key - len(current) + 1))\n        current[last_key] = convert_to_data_type(value, data_type)\n    else:\n        current[last_key] = convert_to_data_type(value, data_type)\n\n\ndef delete_value(obj, key_path):\n    keys = key_path.split('.') if '.' in key_path else key_path.split('/')\n    current = obj\n    for key in keys[:-1]:\n        if key.isdigit():\n            key = int(key)\n        if isinstance(current, list):\n            if key < 0 or key >= len(current):\n                raise ValueError(f\"Index '{key}' is out of range.\")\n        elif key not in current:\n            raise ValueError(f\"Key '{key}' does not exist.\")\n        current = current[key]\n    last_key = keys[-1]\n    if last_key.isdigit():\n        last_key = int(last_key)\n    if isinstance(current, list):\n        if last_key < 0 or last_key >= len(current):\n            raise ValueError(f\"Index '{last_key}' is out of range.\")\n    elif last_key not in current:\n        raise ValueError(f\"Key '{last_key}' does not exist.\")\n    if isinstance(current, list):\n        current.pop(last_key)\n    else:\n        del current[last_key]\n\n\ndef validate_json(json_str):\n    try:\n        json.loads(json_str)\n        return True\n    except ValueError:\n        return False\n\n\ndef convert_to_data_type(value, data_type):\n    if data_type == \"string\":\n        return str(value)\n    elif data_type == \"integer\":\n        return int(value)\n    elif data_type == \"float\":\n        return float(value)\n    elif data_type == \"boolean\":\n            if isinstance(value, bool):\n                return value\n            elif value.lower() == \"true\":\n                return True\n            elif value.lower() == \"false\":\n                return False\n            else:\n                raise ValueError(f\"Invalid boolean value: {value}\")\n    elif data_type == \"null\":\n        return None\n    elif data_type == \"object\":\n        return json.loads(value)\n    else:\n        return value\n\n\ndef main():\n    parser = argparse.ArgumentParser(\n        description=\"⚡ JSONCLI - A command line interface for manipulating JSON files ⚡\")\n    parser.add_argument(\"command\", choices=[\n                        \"get\", \"set\", \"delete\", \"validate\"], help=\"Specify the command to run\")\n    parser.add_argument(\"file\", help=\"Path to the JSON file\")\n    parser.add_argument(\"key_path\", nargs=\"?\",\n                        help=\"Dot or slash separated key path for get, set, and add commands\")\n    parser.add_argument(\"value\", nargs=\"?\",\n                        help=\"Value for set and add commands\")\n    parser.add_argument(\"--type\", choices=[\"string\", \"integer\", \"float\", \"boolean\",\n                        \"null\", \"object\"], help=\"Specify the data type of the new value\")\n    args = parser.parse_args()\n\n    with open(args.file, \"r\") as f:\n        data = json.load(f)\n\n    if args.command == \"get\":\n        key_path = args.key_path\n        value = get_value(data, key_path)\n        print(value)\n    elif args.command == \"set\":\n        key_path = args.key_path\n        value = args.value\n        data_type = args.type\n        set_value(data, key_path, value, data_type)\n        with open(args.file, \"w\") as f:\n            json.dump(data, f, indent=2)\n    elif args.command == \"delete\":\n        key_path = args.key_path\n        delete_value(data, key_path)\n        with open(args.file, \"w\") as f:\n            json.dump(data, f, indent=2)\n    elif args.command == \"validate\":\n        with open(args.file, \"r\") as f:\n            json_str = f.read()\n        if validate_json(json_str):\n            print(\"Valid JSON.\")\n        else:\n            print(\"Invalid JSON.\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "setup.py": "from setuptools import setup, find_packages\n\ndef readme():\n    with open('README.md') as f:\n        README = f.read()\n    return README\n\nVERSION = '0.0.1'\nDESCRIPTION = 'A command line tool to manipulate JSON files.'\n\nsetup(\n    name=\"jsoncli\",\n    version=VERSION,\n    author=\"Karishma Shukla\",\n    author_email=\"karishmashuklaa@gmail.com\",\n    url=\"https://github.com/karishmashuklaa/jsoncli\",\n    description=DESCRIPTION,\n    long_description_content_type=\"text/markdown\",\n    long_description= readme(),\n    packages=find_packages(),\n    keywords=[\n        \"json\",\n        \"cli\",\n        \"command line\",\n        \"command line interface\",\n        \"json files\",\n        \"json manipulation\",\n        \"jsoncli\",\n        \"jsoncli tool\",\n        \"jsoncli command line tool\",\n        \"jsoncli command line interface\",\n        \"jsoncli command line\",\n    ],\n    entry_points={\n        'console_scripts': [\n            'jsoncli = jsoncli.__init__:main'\n        ]\n    },\n    license=\"MIT\",\n    classifiers=[\n        \"Intended Audience :: Developers\",\n        \"Programming Language :: Python :: 3\",\n        \"Operating System :: Unix\",\n        \"Operating System :: MacOS :: MacOS X\",\n        \"Operating System :: Microsoft :: Windows\",\n    ]\n)",
+        "tests/test_jsoncli.py": "import pytest\nimport copy\nimport jsoncli as jc\n\ndata = {\n    \"person\": {\n        \"name\": \"John\",\n        \"age\": 30,\n        \"address\": {\n            \"city\": \"New York\",\n            \"zipcode\": \"10001\",\n            \"street\": \"Main Street\"\n        },\n        \"gender\": \"F\"\n    },\n    \"items\": [\n        {\n            \"name\": \"item1\",\n            \"price\": 10\n        },\n        {\n            \"name\": \"item2\",\n            \"price\": 20\n        }\n    ]\n}\n\ndef test_get_value():\n    data_copy = copy.deepcopy(data)\n    # Test cases for valid keys\n    assert jc.get_value(data_copy, \"person.name\") == \"John\"\n    assert jc.get_value(data_copy, \"person.address.zipcode\") == \"10001\"\n    assert jc.get_value(data_copy, \"items.0.name\") == \"item1\"\n    assert jc.get_value(data_copy, \"items.1.price\") == 20\n\n    # Test case for invalid key\n    assert jc.get_value(data_copy, \"person.salary\") is None\n\ndef test_set_value():\n    data_copy = copy.deepcopy(data)\n    # Test cases for setting new values\n    jc.set_value(data_copy, \"person.name\", \"Alice\")\n    assert data_copy[\"person\"][\"name\"] == \"Alice\"\n\n    jc.set_value(data_copy, \"person.age\", 25)\n    assert data_copy[\"person\"][\"age\"] == 25\n\n    jc.set_value(data_copy, \"person.address.city\", \"San Francisco\")\n    assert data_copy[\"person\"][\"address\"][\"city\"] == \"San Francisco\"\n\n    # Test case for updating existing value\n    jc.set_value(data_copy, \"items.0.name\", \"itemX\")\n    assert data_copy[\"items\"][0][\"name\"] == \"itemX\"\n\ndef test_set_value_with_data_type():\n    data_copy = copy.deepcopy(data)\n    # Test cases for setting new values with data type\n    jc.set_value(data_copy, \"person.age\", \"25\", data_type=\"integer\")\n    assert data_copy[\"person\"][\"age\"] == 25\n\n    jc.set_value(data_copy, \"person.gender\", \"M\", data_type=\"string\")\n    assert data_copy[\"person\"][\"gender\"] == \"M\"\n\n    jc.set_value(data_copy, \"person.is_employed\", \"True\", data_type=\"boolean\")\n    assert data_copy[\"person\"][\"is_employed\"] is True\n\n    jc.set_value(data_copy, \"person.salary\", \"2500.50\", data_type=\"float\")\n    assert data_copy[\"person\"][\"salary\"] == 2500.50\n\ndef test_delete_value():\n    data_copy = copy.deepcopy(data)\n    # Test cases for deleting existing values\n    jc.delete_value(data_copy, \"person.name\")\n    assert \"name\" not in data_copy[\"person\"]\n\n    jc.delete_value(data_copy, \"person.address.zipcode\")\n    assert \"zipcode\" not in data_copy[\"person\"][\"address\"]\n\n    jc.delete_value(data_copy, \"items.0.name\")\n    assert \"name\" not in data_copy[\"items\"][0]\n\n    # Test case for deleting non-existing value\n    with pytest.raises(ValueError):\n        jc.delete_value(data_copy, \"person.salary\")\n\ndef test_validate_json():\n    valid_json_str = '{\"name\": \"Alice\", \"age\": 30}' \n    assert jc.validate_json(valid_json_str) is True\n    invalid_json_str = '{\"name\": \"Alice\", \"age\": 30,}' # Trailing comma\n    assert jc.validate_json(invalid_json_str) is False\n\nif __name__ == \"__main__\":\n    pytest.main()\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "amhsirak/jsonwiz",
+  "repository_url": "https://github.com/amhsirak/jsonwiz",
+  "review_data": {
+    "base": {},
+    "head": {}
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBlMDA3NjQ5MTA4NTFjYTVjNjVhM2YxMjk1ZGRlYWFjNmUwMDg0MTkzCnBhcmVudCA5MWM3ODY3OGVjNzQ1NGFkODgzZGI2NjI4NzUwN2QwMWUzZmM3NjYzCnBhcmVudCA5YzE2OGY2Y2JiYzZkOGU1YzJmMGUwNWZiNWZjZThiNzRiZDE0OTdkCmF1dGhvciBLYXJpc2htYSA8Y2FyaXNobWFzaHVrbGEyOEBnbWFpbC5jb20+IDE2ODk4NDgyNjQgKzA1MzAKY29tbWl0dGVyIEdpdEh1YiA8bm9yZXBseUBnaXRodWIuY29tPiAxNjg5ODQ4MjY0ICswNTMwCmdwZ3NpZyAtLS0tLUJFR0lOIFBHUCBTSUdOQVRVUkUtLS0tLQogCiB3c0JjQkFBQkNBQVFCUUprdVFuSUNSQks3aGo0T3Yzckl3QUE3LzhJQUd3R0RmdXFobzh0NWhqN1B3cTJHY2htCiA1aCt1UFpPR1dEeTF2dW4zTHFLY3ZUZkIyZUVia3BjS2E3VHltUFoyYmdFRXplaTdTSGgzSUNnTVE4WDRLUFQwCiBkYXYzT1J2R1B3RHlla2Zyb2lmVWFzT0ZoYnRWSGtXei9DWGNTNlZVUUVVcUdNOXUzVDFEKzJLaUt2RlhJbGRaCiBaYUZobTBPSlQ4VmFCSGFMQ1FFT0RreWZqZVNId3o1dzFENmZGOEF5V2Ftb1g2bnk1NnMrRVNKTDQyQStBWGRJCiBIMFgwK3RKV0tFbnlpTVN5ZTFHdkp1WC9MaHA2YXpTZUZRQTBFcndTTWNka09hWXZIQU5DQXVoMzJhSVhVR2VOCiAzTHBveG51SkJQK1RqanYwQ3M2eTY1OUkwS1ovTVl5Z2EvdEluY2oxNm1taEZEaElLTzNTZ1JMVDczT20weWs9CiA9RUZ1NwogLS0tLS1FTkQgUEdQIFNJR05BVFVSRS0tLS0tCiAKCk1lcmdlIHB1bGwgcmVxdWVzdCAjNCBmcm9tIGthcmlzaG1hc2h1a2xhYS92MAoKY2hvcmU6IHVzYWdlIGRvY3VtZW50YXRpb24g",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #4 from karishmashuklaa/v0\n\nchore: usage documentation ",
+          "parents": [
+            {
+              "sha": "91c78678ec7454ad883db66287507d01e3fc7663"
+            },
+            {
+              "sha": "9c168f6cbbc6d8e5c2f0e05fb5fce8b74bd1497d"
+            }
+          ],
+          "sha": "22e5d0feaf9b65e9d3b27c19b1ead334d18fa86b",
+          "tree": {
+            "sha": "e00764910851ca5c65a3f1295ddeaac6e0084193"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "82e6554d3c1861bbb560f99b2eab9af2463cb2f9eb6b3cdc97b0caded8385b31",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2023 Karishma Shukla\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE."
+        },
+        "source_sha256": {
+          "jsoncli/__init__.py": "c9350a70ef95c5ac5458ea18638501b96150aae395cdf0f9d8b4abc1279af19b",
+          "setup.py": "67708ae955b6bf9be94f3dbf83606a8c35bc558253f99aa83392521d59f12657",
+          "tests/test_jsoncli.py": "2cacafc4db18d28fad3b2b49e3e7a8bd755aea796bfb5f551cfd4b9eb70fc65c"
+        },
+        "tree": {
+          "sha": "e00764910851ca5c65a3f1295ddeaac6e0084193",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "530e1f41ebe57869980d764ecabfb19f53facba2",
+              "size": 257,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "dd88ac54e042fe9f6abb94826450ced84f1e5a09",
+              "size": 1071,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "ad7e2afbb4db4e45ce53ef06edbc980e4c9e0c0f",
+              "size": 4093,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "jsoncli",
+              "sha": "f77db487c365f30b7292d407fc97f428a7c2d95a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "jsoncli/__init__.py",
+              "sha": "9a1187cfb35806f82477cf0f1d8616a3d29f76db",
+              "size": 4497,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "2c58123e5f82ba7a3bd32a8680322d5403d5b83d",
+              "size": 1235,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "c03acf55627d0f6f147bb6a87cee75f35fa3ccad",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_jsoncli.py",
+              "sha": "3a0ee8be52d521e1ac3d1444a93c2d0631d89c9b",
+              "size": 2939,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBjYWUzMDY5MmM2MmJmOWVhZjRlMzdmY2I2MWEyODc2YmMzZmZiZTg3CnBhcmVudCAyMmU1ZDBmZWFmOWI2NWU5ZDNiMjdjMTliMWVhZDMzNGQxOGZhODZiCmF1dGhvciBrYXJpc2htYXM2IDxjYXJpc2htYXNodWtsYTI4QGdtYWlsLmNvbT4gMTY4OTg1Mjc3MyArMDUzMApjb21taXR0ZXIga2FyaXNobWFzNiA8Y2FyaXNobWFzaHVrbGEyOEBnbWFpbC5jb20+IDE2ODk4NTI3NzMgKzA1MzAKCmZpeDogaGFuZGxlIGJvb2xlYW4gdHlwZSBjb3JyZWN0bHkK",
+      "receipt": {
+        "commit": {
+          "message": "fix: handle boolean type correctly\n",
+          "parents": [
+            {
+              "sha": "22e5d0feaf9b65e9d3b27c19b1ead334d18fa86b"
+            }
+          ],
+          "sha": "e81db03918397505be67c724a5626f15771cba67",
+          "tree": {
+            "sha": "cae30692c62bf9eaf4e37fcb61a2876bc3ffbe87"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "82e6554d3c1861bbb560f99b2eab9af2463cb2f9eb6b3cdc97b0caded8385b31",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2023 Karishma Shukla\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE."
+        },
+        "source_sha256": {
+          "jsoncli/__init__.py": "1e9dd6dcb546a97e2c8de1f765949a305d2b09db8176b5aa702ace528aac1925",
+          "setup.py": "67708ae955b6bf9be94f3dbf83606a8c35bc558253f99aa83392521d59f12657",
+          "tests/test_jsoncli.py": "2cacafc4db18d28fad3b2b49e3e7a8bd755aea796bfb5f551cfd4b9eb70fc65c"
+        },
+        "tree": {
+          "sha": "cae30692c62bf9eaf4e37fcb61a2876bc3ffbe87",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "530e1f41ebe57869980d764ecabfb19f53facba2",
+              "size": 257,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "dd88ac54e042fe9f6abb94826450ced84f1e5a09",
+              "size": 1071,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "ad7e2afbb4db4e45ce53ef06edbc980e4c9e0c0f",
+              "size": 4093,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "jsoncli",
+              "sha": "4e129909ee8ee8b0e7eb9ec0d462a1541948099d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "jsoncli/__init__.py",
+              "sha": "df65f0aae94109e6267a683172c4b488a97fd1f7",
+              "size": 4767,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "2c58123e5f82ba7a3bd32a8680322d5403d5b83d",
+              "size": 1235,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "c03acf55627d0f6f147bb6a87cee75f35fa3ccad",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_jsoncli.py",
+              "sha": "3a0ee8be52d521e1ac3d1444a93c2d0631d89c9b",
+              "size": 2939,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}
