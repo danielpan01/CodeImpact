@@ -180,6 +180,59 @@ at `5403634` have identical trees. All successor results are local.
   comparisons passed with a maximum additional peak of 10.953 MiB.
   The timing result is an independent release veto.
 
+## Constructor flow v1 · milestone 92
+
+Local CPython 3.12.0 replay from `8de160f`. The [study](../datasets/constructor-flow-v1/README.md)
+lists the nine recovered IDs, four static controls and exact operation
+sites. The [miss inventory](../datasets/constructor-flow-v1/MISSES.md)
+retains the existing labels. All 560 supported changes are development
+data. No prospective evaluation or new release decision was attempted.
+
+* A cold Meridian replay matched the original five orders. Zero of five
+  modified methods entered its operation selector. The successor admits
+  one constructor. Light Cache moves from 0/9 to 9/9 draft affected
+  callers with all four static controls still absent. All gains are
+  concentrated in this previously observed project.
+* `make evaluate-constructor-flow` retains all 2,849 whole-head selections
+  in place and adds nine. The 24-project unchanged result moves from
+  28 TP, 47 FP, 39 FN to 37 TP, 47 FP, 30 FN. For unchanged tests across
+  560 cases, precision moves from 1,421/2,191 to 1,430/2,200 and
+  recall from 1,421/1,528 to 1,430/1,528. No affected or uncertain
+  picks drop at 1, 3, 5, 10 or uncapped. An independent recount from
+  the saved labels, parent orders and new claims matched both pools,
+  all five cutoffs and every remaining missed ID.
+* The Light Cache regression first failed with all nine missing.
+  Additional adversarial tests exposed ambient name collisions, excessive
+  alias depth, invalid asynchronous syntax, ambiguous module ownership,
+  an invalid eager union and unsupported sibling registration. The
+  tightened checks reproduce the first report byte for byte.
+  `make test-constructor-flow` passed 93 tests. `make check-static`
+  passed in the shared working tree.
+* `make verify-constructor-flow` reran the 93 tests and reproduced
+  `761622e512bc129c27d6eaeafdd4da28a838353d9d0c61f5154063f06e8a7d4a`
+  in four separate processes with seeds 11 and 73 and both forward
+  and reversed snapshot file insertion.
+* `make verify-case-owner` passed 74 tests and all four parent replays.
+  `make audit-meridian` retained the historical release vetoes. The
+  Meridian report still hashes to
+  `51b48352877d9e27f31e759970f4d071193ddd782e4e5a03429a65c88f2a5bb0`.
+  `make evaluate` matched all 25 authored cases with 25 TP, 32 TN,
+  zero FP or FN and two unclassified selections.
+* To isolate concurrent work, `make check` used a local copy of CodeImpact
+  at `8de160f` plus the milestone 92 code, tests, receipt and Makefile.
+  **8,880 passed**, one skipped, 98 warnings in 2,509.51 s of pytest.
+  Production coverage was 92% (18,534 statements, 1,461 missed).
+  The Linux-only `RLIMIT_AS` test skipped on macOS. TypeScript and Vite
+  passed with the existing comparison chunk size warning. This full run
+  started with 87 constructor tests. After the final six startup and
+  collection regressions and corresponding guards, the isolated copy
+  passed `make check-static` and all 167 tests in
+  `tests/test_case_owner.py` and `tests/test_constructor_flow.py`
+  together under four workers.
+* A final shared-tree compatibility run added `tests/test_package_safety.py`
+  and `tests/test_private_names.py` to those two suites. All 211 tests
+  passed together. Neither concurrent study is a dependency of this replay.
+
 ## Case owner v1 · milestone 91
 
 The [offline correction](../datasets/case-owner-v1/README.md) starts
@@ -275,6 +328,127 @@ Riprova median gate at +20.156% against shipped. Python-aioretry and
 Traitlets timing passed. Maximum additional peak RSS was 5.703 MiB.
 The [verification ledger](../datasets/prism-v1/CHECKS.md) gives local
 commands, outcomes, warnings, limitations and artifact hashes.
+
+## Private name safety
+
+The [offline study](PRIVATE_NAMES.md) adds a private parameter check
+after the package review and an independent reconstruction of Horizon's
+private-local example. The original Atlas collision and six Horizon
+controls retained their expected outcomes in both file orders.
+`make review-atlas` and `make review-horizon` passed.
+`.venv/bin/python -m scripts.review_horizon --require-safe` exited 1
+with the expected release veto. The inherited checks passed with
+`make verify-horizon-binding verify-prism-safety verify-meridian-safety`.
+
+* The first test reproduced the unsupported keyword path through the
+  package check, then failed at the missing new module.
+  `.venv/bin/pytest --no-cov tests/test_private_names.py -x` later
+  passed all 20 tests. Running the same file alongside
+  `tests/test_package_safety.py`, `tests/test_case_owner.py`,
+  `tests/test_constructor_flow.py` and `tests/test_horizon_review.py`
+  passed 230 tests in the shared workspace.
+* `make check` passed in the shared workspace at `8de160f` with both
+  studies present and a separate coverage file. Ruff checked 928 files
+  and mypy checked 144 source files. Pytest reported 8,930 passed, one
+  skip, 98 warnings and 92% production statement coverage. The web
+  build passed with a chunk-size warning. Total elapsed time was
+  22 min 56 s. The four new Python files matched their pre-run hashes.
+* The Meridian parent report and three affected source pairs were
+  authenticated. The 11 surviving decorator additions and two
+  `atlas_keys` exclusions retained their decisions. The other 557
+  orders came from the parent. All 2,849 combined entries and their
+  order were unchanged. The duplicate layout in `horizon_082` remains
+  separate.
+* A local compatibility check verified the Case owner and Constructor
+  flow report receipts and matched their retained orders against the
+  Meridian order digest. Their claims did not intersect the 13 name
+  checks. Appending the nine existing `meridian_346` constructor
+  additions produced 2,858 entries with no duplicates within a case.
+  This is a comparison of the two workstreams. The nine additions
+  belong to the constructor study.
+
+The example pair of commands uses authored data. The historical
+commands require the existing Meridian materialization and source
+captures.
+
+```sh
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_private_names --examples --measure
+PYTHONHASHSEED=73 .venv/bin/python -m scripts.evaluate_private_names --examples --reverse --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_private_names --measure
+PYTHONHASHSEED=73 .venv/bin/python -m scripts.evaluate_private_names --reverse --measure
+```
+
+Both pairs produced byte-identical standard output across file orders.
+
+| Output | SHA-256 | Candidate CPU, forward / reverse | Peak traced bytes, forward / reverse |
+| --- | --- | --- | --- |
+| Three controls | `c3ffa5a6baa6c8dd8571df5a07bb2c8598fdcf43b636192a193a201ac27b9a81` | 69.300 / 73.316 ms | 96,806 / 96,812 |
+| Historical | `b477558757c8faaaa6976ed7bba92b6a2a7b335f730a2e611ef79252b0ab4b40` | 2,408.112 / 2,401.190 ms | 1,352,338 / 1,351,629 |
+
+Each observation covers only the added inference and verification
+with allocation tracing enabled. The totals exclude parent validation
+and serialization. The highest traced allocation peak across the input
+pairs is distinct from process RSS. These observations provide no cold
+release trial or prospective accuracy estimate.
+
+## Package import safety
+
+The [offline comparison and probe matrix](PACKAGE_SAFETY.md) extend
+roadmap 85 with a class-body import in a nested package initializer.
+Both original passes accepted a stale constructor. The candidate
+withholds that addition and preserves the deferred control. Production
+code, report schemas, measured labels and frozen policies are unchanged.
+
+* `make review-atlas` and `make review-horizon` reproduced the collision
+  and six safety probes. `.venv/bin/python -m scripts.review_horizon --require-safe`
+  exited 1 as expected with the historical release veto.
+  `make verify-horizon-binding verify-prism-safety verify-meridian-safety`
+  passed, including both input orders for the inherited controls.
+* The first new test reproduced the accepted path and failed on the
+  missing candidate module. The final focused run of
+  `.venv/bin/pytest --no-cov tests/test_package_safety.py tests/test_horizon_review.py tests/test_case_owner.py`
+  passed 117 tests, including 24 for the new study.
+* The initial shared-workspace `make check` stopped on four Ruff errors
+  in the concurrently edited `tests/test_constructor_flow.py`. The
+  isolated `make check` used the tracked files at `8de160f` plus only the
+  three new scripts and their test module, with the installed Python
+  environment and web dependencies. It passed in 34 min 30 s with
+  8,817 tests passed, one skip, 98 warnings and 92% production statement
+  coverage. The web build passed with a chunk-size warning. All four
+  Python files matched the workspace byte for byte after the run.
+* After the concurrent updates, the shared-workspace run of
+  `.venv/bin/pytest --no-cov tests/test_package_safety.py tests/test_constructor_flow.py tests/test_case_owner.py`
+  passed 191 tests. The constructor study's candidate sets for
+  `atlas_inject`, `atlas_processor` and `life_hashing` contained two,
+  nine and zero tests respectively. None overlapped the 20 checks here.
+  `make check-static` also passed in the shared workspace.
+
+To replay, use the existing pinned Meridian report and source captures.
+Only the two example commands work without those historical inputs.
+
+```sh
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_package_safety --examples --measure
+PYTHONHASHSEED=73 .venv/bin/python -m scripts.evaluate_package_safety --examples --reverse --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_package_safety --measure
+PYTHONHASHSEED=73 .venv/bin/python -m scripts.evaluate_package_safety --reverse --measure
+```
+
+The two example outputs matched byte for byte, as did the two
+historical outputs. The checked parent has 560 supported cases and
+2,849 combined order entries. The three source replays preserve all
+11 callable additions and nine package exclusions. Other orders pass
+through unchanged. The unsupported layout in `horizon_082` stays separate.
+
+| Standard output | SHA-256 in both directions | Candidate CPU, forward / reverse | Peak traced bytes, forward / reverse |
+| --- | --- | --- | --- |
+| Examples | `e74a1ca94a6eae279213f975e285b325edf2632ec4e9ba5e5c9551ef8f2fd97a` | 47.059 / 47.807 ms | 145,651 / 145,702 |
+| Historical | `76f7cfa4d574e4faf1f5f36aafe88f49b79b0e217a33334b245e4ae7b913bd3e` | 3,923.624 / 2,667.697 ms | 1,997,634 / 1,998,348 |
+
+These single observations sum process CPU for the added checks with
+`tracemalloc` active and take the highest traced allocation peak across
+the input pairs. They exclude report loading, parent verification and
+serialization. They cannot establish cold latency, process RSS, transfer
+or release eligibility. The existing timing and integrity gates stand.
 
 ## Horizon v1 · milestones 82–84
 

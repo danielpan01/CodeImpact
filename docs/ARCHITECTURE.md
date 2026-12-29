@@ -20,6 +20,23 @@ flowchart LR
     G --> I[CLI JSON export]
 ```
 
+## Constructor admission after Case owner
+
+[Constructor flow v1](../datasets/constructor-flow-v1/README.md) extends
+the verified offline order with a narrow method edit. The
+[producer](../scripts/constructor_flow.py) pairs a constructor call site
+on the instance with the same call under a new field guard. It resolves
+the imported class, binds the actual arguments and applies the preceding
+instance writes in order. Reaching the guard and invoking its body are
+distinct facts. The [checker](../scripts/constructor_check.py) reconstructs
+the difference from the tail, resolves aliases backwards and checks
+parameter positions, field ownership and spans in each snapshot.
+
+The [offline evaluator](../scripts/evaluate_constructor_flow.py) verifies
+the parent receipt and only appends previously undecided, unchanged tests
+with bilateral evidence. Existing safety decisions take precedence.
+The production graph, ranking and report schemas are unchanged.
+
 ## TestCase ownership after Meridian
 
 [Case owner v1](../datasets/case-owner-v1/README.md) is a separate offline
