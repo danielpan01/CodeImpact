@@ -152,7 +152,13 @@ test("tablet review exposes missing history without inventing a path", async ({
   for (const row of uncertain.rows) row.label = "uncertain";
   uncertain.budget_scores = counts(uncertain.rows);
   await load(page, uncertain);
+  // The empty report also displays dashes. Wait for the replacement
+  // rows before interacting with the new report's filter.
+  const rows = page.locator(".comparison-row");
+  await expect(rows).toHaveCount(uncertain.rows.length);
   await expect(page.locator(".comparison-stats").first()).toContainText("—");
-  await page.getByLabel("Show tests").selectOption("uncertain");
-  await expect(page.locator(".comparison-row")).toHaveCount(3);
+  const filter = page.getByLabel("Show tests");
+  await filter.selectOption("uncertain");
+  await expect(filter).toHaveValue("uncertain");
+  await expect(rows).toHaveCount(3);
 });
