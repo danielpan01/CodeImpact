@@ -146,11 +146,18 @@ test("review stays readable on phones, tablets and wide displays", async ({
       await rows(page).first().click();
       await expect(inspect(page)).toBeVisible();
       await fits(page);
-      await inspect(page)
-        .getByRole("button", { name: /Fixture request/ })
-        .click();
+      const request = inspect(page).getByRole("button", {
+        name: /Fixture request/,
+      });
+      await request.click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toBeVisible();
       await fits(page);
       await page.keyboard.press("Escape");
+      // History navigation closes the dialog asynchronously. The next
+      // Escape belongs to the investigation after focus returns.
+      await expect(dialog).toHaveCount(0);
+      await expect(request).toBeFocused();
       if (width < 900) {
         await page.keyboard.press("Escape");
         await expect(rows(page).first()).toBeFocused();

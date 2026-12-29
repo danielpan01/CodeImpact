@@ -840,3 +840,18 @@ verify-logging-delivery: test-logging-delivery reports/constructor-flow-v1.json 
 		PYTHONHASHSEED=$$seed .venv/bin/python -m scripts.evaluate_logging_delivery --verify; \
 		PYTHONHASHSEED=$$seed .venv/bin/python -m scripts.evaluate_logging_delivery --verify --reverse; \
 	done
+
+# Offline returned-callable proof over the authenticated logging delivery report.
+.PHONY: test-fixture-runner evaluate-fixture-runner verify-fixture-runner
+test-fixture-runner:
+	@.venv/bin/pytest --no-cov tests/test_fixture_runner.py
+reports/logging-delivery-v1.json:
+	@$(MAKE) evaluate-logging-delivery >&2
+evaluate-fixture-runner: reports/logging-delivery-v1.json reports/constructor-flow-v1.json reports/meridian-v1/report.json
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_fixture_runner
+	@.venv/bin/python -m scripts.recount_fixture_runner
+verify-fixture-runner: test-fixture-runner reports/logging-delivery-v1.json reports/constructor-flow-v1.json reports/meridian-v1/report.json
+	@set -e; for seed in 11 73; do \
+		PYTHONHASHSEED=$$seed .venv/bin/python -m scripts.evaluate_fixture_runner --verify; \
+		PYTHONHASHSEED=$$seed .venv/bin/python -m scripts.evaluate_fixture_runner --verify --reverse; \
+	done

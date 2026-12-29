@@ -149,7 +149,9 @@ pending. The study measures recommendations. It cannot establish runtime failure
 The [logging delivery study](datasets/logging-delivery-v1/README.md)
 revisits two of those projects as development cases. It traces how a
 test reaches an edited filter or formatter under explicit assumptions.
-Production selection is unchanged.
+The [fixture runner study](datasets/fixture-runner-v1/README.md) follows
+a returned pytest function to a changed path operation in a third project.
+Both studies are offline. Production selection is unchanged.
 
 [Try the comparison](docs/DASHBOARD_REVIEW.md#meridian-comparisons) · [Reproduce the study](datasets/meridian-v1/README.md) · [Prism](docs/PRISM_CASE_STUDY.md) · [Earlier research](docs/RESEARCH_HISTORY.md)
 

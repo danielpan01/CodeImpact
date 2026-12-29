@@ -20,6 +20,35 @@ flowchart LR
     G --> I[CLI JSON export]
 ```
 
+## Fixture-returned command runners after Logging delivery
+
+[Fixture runner v1](../datasets/fixture-runner-v1/README.md) is an offline,
+append-only experiment. It authenticates the logging and constructor
+orders, checks the frozen Meridian inputs and applies the earlier vetoes.
+No production graph edge, score or public report field changes.
+
+* The [source index](../scripts/fixture_runner_syntax.py) binds an import,
+  local pytest declarations and an ordinary returned nested function
+  separately in each revision. A [closed command prefix](../scripts/fixture_runner_commands.py)
+  identifies the option loop, directory guards, patched lookup, first
+  comprehension call and the changed right side in the nested helper.
+* The [producer](../scripts/fixture_runner_flow.py) expands fixture requests,
+  tracks the active patches and forwards a small argument vector.
+  Temporary paths are symbolic. A successful directory check requires
+  a known working directory or evidence of the exact directory creation.
+  The first token reaches path construction before any subsequent file
+  observation or subprocess execution.
+* The [checker](../scripts/fixture_runner_check.py) separately authenticates
+  and parses the snapshots. It solves fixture prerequisites by readiness,
+  reconstructs invocation, binding and option handling, and uses an
+  explicit parent sequence for levels. It compares the entire bilateral
+  result, including unsupported callers. The passes share syntax and
+  serialization, so common grammar errors remain a risk.
+* The [evaluator](../scripts/evaluate_fixture_runner.py) keeps prior evidence
+  by pinned reference and checks all previous budget prefixes. A
+  [separate recount](../scripts/recount_fixture_runner.py) verifies saved
+  membership, misses, classified counts and ratios from the labels.
+
 ## Logging record delivery after Constructor flow
 
 [Logging delivery v1](../datasets/logging-delivery-v1/README.md) is an

@@ -656,15 +656,24 @@ framework assumptions the 24-project development panel reaches
 The two real-socket and seven record-field uncertainties remain open.
 Keep the study offline pending independent review and fresh transfer.
 
+**94 · Bounded fixture-returned runners.** [Fixture runner v1](../datasets/fixture-runner-v1/README.md)
+connects fixture setup and a returned closure to the first path
+construction in a local helper. All seven affected callers in 271
+enter under explicit assumptions. The help test stays out. All 2,868
+logging selections retain their ranks. On the 24 development projects
+the unchanged pool reaches 54/67 affected definitions with the same
+47 unaffected picks. This is one project and remains offline.
+
 Recommended sequence for the next cycle, subject to owner review
 
-1. **94 · Trace a fixture-returned command runner to its local helper.**
-   Seven of the [20 remaining panel misses](../datasets/logging-delivery-v1/MISSES.md)
-   are in 271. Bind the fixture dependencies, returned closure, arguments
-   and local function. Prove the first token reaches the edited path
-   construction in both revisions. Protect the help exit and stop before
-   process launch. Count the result as one development project.
-2. **Separate imports from execution.** Of the 47 fresh extras, 40 have
+1. **95 · Prove decorator application and exception delivery.**
+   Four of the [13 remaining panel misses](../datasets/fixture-runner-v1/MISSES.md)
+   are in 232. Distinguish direct application from a returned decorator,
+   bind the inherited wrapper and prove which call raises the caught
+   exception before the changed rethrow guard. Protect nonmatching
+   exceptions, successful calls and wrappers that are never invoked.
+   Require independent reconstruction in both revisions.
+2. **Separate imports from execution.** Of the 47 panel extras, 40 have
    conservative evidence. Prove initialization and collection disjointness
    before trying to remove any one of them. Keep the cached path, companion,
    descriptor, instance and script controls, plus independent paths.
