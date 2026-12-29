@@ -814,3 +814,15 @@ verify-case-owner: test-case-owner reports/meridian-v1/report.json
 		PYTHONHASHSEED=$$seed .venv/bin/python -m scripts.evaluate_case_owner --verify; \
 		PYTHONHASHSEED=$$seed .venv/bin/python -m scripts.evaluate_case_owner --verify --reverse; \
 	done
+
+# Offline constructor edit admission, layered over the checked Case owner and Meridian orders.
+.PHONY: test-constructor-flow evaluate-constructor-flow verify-constructor-flow
+test-constructor-flow:
+	@.venv/bin/pytest --no-cov tests/test_constructor_flow.py
+evaluate-constructor-flow: reports/meridian-v1/report.json
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_constructor_flow
+verify-constructor-flow: test-constructor-flow reports/meridian-v1/report.json
+	@set -e; for seed in 11 73; do \
+		PYTHONHASHSEED=$$seed .venv/bin/python -m scripts.evaluate_constructor_flow --verify; \
+		PYTHONHASHSEED=$$seed .venv/bin/python -m scripts.evaluate_constructor_flow --verify --reverse; \
+	done

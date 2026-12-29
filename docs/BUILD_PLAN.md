@@ -640,14 +640,22 @@ script additions retain bilateral support. All 2,849 historical selections
 stay in order. This resolves a safety defect in a separate offline check.
 Meridian's original release veto stands.
 
+**92 · Constructor admission and receiver tracking.** [Constructor flow
+v1](../datasets/constructor-flow-v1/README.md) admits one of five
+previously ineligible edits. Nine Light Cache tests reach the changed
+constructor operation in both revisions. Four static controls stay out.
+The 24-project development panel now has 30 unchanged misses, including
+15 in the other four method cases. All earlier picks retain their ranks.
+The gain is confined to one project. Keep this successor offline.
+
 Recommended sequence for the next cycle, subject to owner review
 
-1. **92 · Measure admission of method-body edits.** Start with the
-   [24 of 39 misses](../datasets/meridian-v1/FRESH_MISSES.md) in cases
-   026, 232, 300, 346 and 351. Count eligible edits before searching
-   callers. Track construction, receiver identity, method ownership and
-   earlier exits separately. Require a bilateral path to the actual edited
-   operation before counting a recovery. Preserve the milestone 91 vetoes.
+1. **93 · Verify logging record delivery.** Start with the ten
+   [remaining callers](../datasets/constructor-flow-v1/MISSES.md) in
+   300 and 351. Bind the configured logger, check its effective level
+   and follow a record through registration to the selected filter or
+   formatter. Require bilateral evidence of the edited lookup or field
+   iteration. Keep disabled, plain-record and uncertain controls separate.
 2. **Separate imports from execution.** Of the 47 fresh extras, 40 have
    conservative evidence. Prove initialization and collection disjointness
    before trying to remove any one of them. Keep the cached path, companion,
