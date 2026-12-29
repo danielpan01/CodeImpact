@@ -1,6 +1,6 @@
 # CodeImpact daily maintenance report
 
-Checked on **2026-12-28** (America/New_York).
+Checked on **2026-12-29** (America/New_York).
 
 Generated automatically by the daily project health workflow. This is a maintenance observation, not a new research result or application test run.
 
@@ -21,7 +21,9 @@ Generated automatically by the daily project health workflow. This is a maintena
 | README.md: CONTRIBUTING.md | PASS | Local target exists; fragment not checked |
 | README.md: SECURITY.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/atlas-v1/README.md | PASS | Local target exists; fragment not checked |
+| README.md: datasets/fixture-runner-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/lifecycle-flow-v1/README.md | PASS | Local target exists; fragment not checked |
+| README.md: datasets/logging-delivery-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/meridian-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/safe-runner-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/ARCHITECTURE.md | PASS | Local target exists; fragment not checked |
@@ -68,6 +70,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/ARCHITECTURE.md: ../datasets/bound-alias-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/case-owner-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/construction-members-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../datasets/constructor-flow-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/eager-sql-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/export-equality-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/export-list-v1/README.md | PASS | Local target exists; fragment not checked |
@@ -75,6 +78,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/ARCHITECTURE.md: ../datasets/export-membership-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/exported-helper-v1/GUARD.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/fixture-instances-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../datasets/fixture-runner-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/formatter-exports-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/formatter-exports-v1/TRACE.md#fresh-control-with-returned-wrappers | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/guarded-typing-v1/README.md | PASS | Local target exists; fragment not checked |
@@ -94,6 +98,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/ARCHITECTURE.md: ../datasets/lifecycle-flow-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/local-class-members-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/local-receiver-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../datasets/logging-delivery-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/meridian-v1/CONTRACTS.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/meridian-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/module-fixture-v1/README.md | PASS | Local target exists; fragment not checked |
@@ -137,13 +142,25 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/ARCHITECTURE.md: ../scripts/case_owner.py | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../scripts/case_owner_check.py | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../scripts/compare_helper.py | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../scripts/constructor_check.py | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../scripts/constructor_flow.py | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../scripts/evaluate_constructor_flow.py | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../scripts/evaluate_fixture_runner.py | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../scripts/export_semantic_comparison.py | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../scripts/fixture_runner_check.py | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../scripts/fixture_runner_commands.py | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../scripts/fixture_runner_flow.py | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../scripts/fixture_runner_syntax.py | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../scripts/helper_calls.py | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../scripts/helper_engine.py | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../scripts/helper_factory.py | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../scripts/helper_guard.py | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../scripts/helper_metrics.py | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../scripts/helper_study.py | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../scripts/logging_check.py | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../scripts/logging_delivery.py | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../scripts/logging_routes.py | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../scripts/logging_syntax.py | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../scripts/package_engine.py | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../scripts/package_exports.py | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../scripts/package_formatter.py | PASS | Local target exists; fragment not checked |
@@ -154,6 +171,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/ARCHITECTURE.md: ../scripts/receiver_engine.py | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../scripts/receiver_methods.py | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../scripts/receiver_validators.py | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../scripts/recount_fixture_runner.py | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../scripts/review_report.py | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../scripts/safeconfig_policy.py | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../scripts/safeperf_engine.py | PASS | Local target exists; fragment not checked |
@@ -332,6 +350,8 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ../datasets/construction-members-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/construction-members-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/construction-members-v1/successor.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/constructor-flow-v1/MISSES.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/constructor-flow-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/consumed-generator-v1/successor.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/data-read-ties-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/data-read-ties-v1/PROTOCOL.md | PASS | Local target exists; fragment not checked |
@@ -371,6 +391,10 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ../datasets/fixture-instances-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/fixture-instances-v1/successor.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/fixture-receiver-validation/search.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/fixture-runner-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/fixture-runner-v1/MISSES.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/fixture-runner-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/fixture-runner-v1/TRACE.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/formatter-exports-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/formatter-exports-v1/PICKS.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/formatter-exports-v1/README.md | PASS | Local target exists; fragment not checked |
@@ -440,6 +464,9 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ../datasets/local-class-members-v1/successor.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/local-receiver-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/local-receiver-v1/successor.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/logging-delivery-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/logging-delivery-v1/MISSES.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/logging-delivery-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/meridian-v1/CHECKS.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/meridian-v1/EXTRAS.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/meridian-v1/FRESH_EXTRAS.md | PASS | Local target exists; fragment not checked |
@@ -652,6 +679,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: BRANCH_RANKING.md#authored-direct-stream-to-constructor-benchmark | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: BRANCH_RANKING.md#can-the-production-only-edit-reach-the-space-assertion | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: BUILD_PLAN.md#milestone-sequence-and-remaining-work | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: CALL_BINDING.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: CONSUMED_GENERATOR.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: CORPUS.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: CORPUS.md#literal-runtime-import-successor | PASS | Local target exists; fragment not checked |
@@ -669,6 +697,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: DESCRIPTOR_REFINEMENT_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: DEVELOPER_PILOT.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: EMPTY_STRING_GUARD_REVIEW.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: FIELD_OWNERSHIP.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: FIXED_BUDGET_RANKING.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: FIXED_BUDGET_RANKING.md#child-process-audit-of-the-wheel-requirements-fallback | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: FIXED_BUDGET_RANKING.md#controlled-settings-file-creation-and-rewrite | PASS | Local target exists; fragment not checked |
@@ -691,10 +720,12 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: MERIDIAN_CASE_STUDY.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: MODULE_DATA_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: OYAML_DUMP_LOAD_AUDIT.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: PACKAGE_SAFETY.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: PARAMETER_TABLE_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: PDM_COMMAND_REGISTRATION.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: PERFORMANCE.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: PRISM_CASE_STUDY.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: PRIVATE_NAMES.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: PYBOTB_REGISTRATION_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V2.md | PASS | Local target exists; fragment not checked |
@@ -823,7 +854,7 @@ Live PyPI metadata compared alongside the declared constraints. The reported lat
 | certifi | ==2026.10.23 | 2026.11.20 | >=3.7 |
 | click | ==8.5.0 | 8.5.1 | >=3.10 |
 | coverage | ==7.17.2 | 7.18.1 | >=3.11 |
-| fastapi | ==0.162.0 | 0.170.1 | >=3.11 |
+| fastapi | ==0.162.0 | 0.170.3 | >=3.11 |
 | h11 | ==0.16.0 | 0.16.0 | >=3.8 |
 | httpcore | ==1.0.9 | 1.0.9 | >=3.8 |
 | httpx | ==0.28.1 | 0.29.0 | >=3.10 |
