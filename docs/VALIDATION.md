@@ -180,6 +180,84 @@ at `5403634` have identical trees. All successor results are local.
   comparisons passed with a maximum additional peak of 10.953 MiB.
   The timing result is an independent release veto.
 
+## Fixture runner v1 · milestone 94
+
+Local CPython 3.12.0 on macOS, in a detached worktree at the reviewed
+`2ad236dd56d59c4b98e4e0d39fcb960cc4630bdf`. The scheduled logging
+branch still pointed there at kickoff. The [offline study](../datasets/fixture-runner-v1/README.md)
+reuses draft judgments. It supplies one development-project gain under
+explicit environment assumptions. No human adjudication or fresh study
+occurred.
+
+* The [investigation](../datasets/fixture-runner-v1/TRACE.md) located
+  the common call and the help exit in both revisions. The first 88
+  tests failed on absent runner modules. The first implementation run
+  had 87 passes and one test harness failure. The independence test
+  now preserves a reference to the original producer while disabling
+  the module entry point. Further failing probes led to guards for
+  collection hook aliases, empty patched program names, marker path
+  normalization and malformed location types.
+* `make test-fixture-runner` passed 98 tests. A joint run of
+  `.venv/bin/pytest --no-cov tests/test_{package_safety,private_names,field_ownership,case_owner,constructor_flow,logging_delivery,fixture_runner}.py`
+  passed 454. The three package, private-name and field example
+  commands completed. `PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_field_ownership`
+  preserved the four registration additions and 13 exclusions.
+* `make verify-logging-delivery` passed 126 tests and four replays,
+  matching `eeba589821b524f651f4c0677d2185c748d8cf5b8067e0bca3bca4330deea75b`.
+  `make verify-constructor-flow` and `make verify-case-owner` passed
+  93 and 74 tests respectively, each with four matching replays.
+  `make verify-horizon-binding verify-prism-safety verify-meridian-safety`
+  passed. `make audit-meridian` verified 536 earlier changes, 24 pairs
+  and 92 claims with the existing decision intact.
+* `make evaluate-fixture-runner` kept all 2,868 whole-head selections
+  and added seven affected definitions. The unchanged Meridian panel
+  reached 54 TP, 47 FP, 13 FN, 112 TN, 53.47% precision, 80.60% recall
+  and 64.29% F1. Two uncertain picks remain. The independent recount
+  checked 3,980 rows across 197 repository groups and two aggregates,
+  both engines, both pools and five cutoffs. A separate AST check
+  located all 644 recorded sites in the 14 revision witnesses. See
+  [budgets](../datasets/fixture-runner-v1/BUDGETS.md) and
+  [exact misses](../datasets/fixture-runner-v1/MISSES.md).
+* `/usr/bin/time -l make evaluate-fixture-runner` with the authenticated
+  parent reports present took 179.95 s wall time, 64.24 s user and 9.49 s
+  system, with 377,520,128 bytes maximum RSS reported. An isolated
+  invocation on the already loaded eight callers took 45.406 ms
+  producer CPU and 45.985 ms checker CPU, including their separate
+  source authentication. These single observations ran alongside
+  other checks and do not measure production overhead or establish a
+  resource pass. Historical AST parsing emitted escape-sequence warnings.
+* `make verify-fixture-runner` reproduced
+  `910188cfda7c1c1c67e373d39a24671f28519377b5aea832eff9555161ec5806`
+  in four fresh processes with seeds 11 and 73, each in forward
+  and reverse snapshot insertion order. A further ten manual source
+  variations preserved all seven additions under renaming and the
+  two long option forms. A mismatched marker removed just its caller.
+  Replacing setup, the callback patch, forwarding, argv slicing,
+  lookup polarity or parent indexing blocked the corresponding proofs.
+* `make evaluate` matched all 25 authored cases, with 25 TP, 32 TN,
+  zero FP or FN and two unclassified picks. `make check-static`
+  passed Ruff on 945 files and mypy on 144 production files.
+  `make check` passed with **9,172 tests**, zero failures, one
+  Linux-only `RLIMIT_AS` skip and 98 warnings in 2,785.13 seconds
+  of pytest. Production statement coverage was 92% (18,534 statements,
+  1,460 missed). TypeScript and Vite passed with the existing comparison
+  chunk warning. The full suite and determinism run collected the
+  initial 97 runner tests. The additional independent recount test
+  passed in the final focused and joint runs. No dashboard behavior
+  changed and no browser tests were run.
+
+### Integration check with the call binding study
+
+Combining the two studies on the logging delivery branch passed
+`make check-static` and 590 focused tests across ten suites. The
+authored evaluation matched all 25 cases. Forward replay at seed
+11 and reverse replay at seed 73 matched the fixture runner receipt.
+The independent recount verified 3,980 rows. All 644 source locations
+across the 14 revision witnesses matched nodes in the captured syntax
+trees. The call binding examples and historical results matched the
+hashes in the [call binding check](#call-binding-and-first-rejection).
+The full suite results in each section refer to the individual studies.
+
 ## Logging delivery v1 · milestone 93
 
 Local CPython 3.12.0 checks in a detached worktree at
@@ -381,6 +459,87 @@ Riprova median gate at +20.156% against shipped. Python-aioretry and
 Traitlets timing passed. Maximum additional peak RSS was 5.703 MiB.
 The [verification ledger](../datasets/prism-v1/CHECKS.md) gives local
 commands, outcomes, warnings, limitations and artifact hashes.
+
+## Call binding and first rejection
+
+The [call study](CALL_BINDING.md) checks where a registration parameter
+came from and which argument prevented entry into a dispatcher. The
+candidate stays offline. All source snapshots were read as data.
+
+* `make review-atlas` and `make review-horizon` reproduced the original
+  collision and six Horizon probes. Both commands exited 0. The strict
+  `.venv/bin/python -m scripts.review_horizon --require-safe` exited 1
+  with the historical rejection. The inherited controls passed with
+  `make verify-horizon-binding verify-prism-safety verify-meridian-safety`.
+* The first regression confirmed the earlier false addition through
+  an unpacked string and stopped at the missing evaluator. After the
+  implementation, `.venv/bin/pytest --no-cov tests/test_call_binding.py -x`
+  passed 49 tests. The same file with `tests/test_field_ownership.py`,
+  `tests/test_private_names.py`, `tests/test_package_safety.py`,
+  `tests/test_constructor_flow.py`, `tests/test_case_owner.py`,
+  `tests/test_horizon_flow.py`, `tests/test_horizon_cuts.py` and
+  `tests/test_horizon_review.py` passed 386 tests.
+* `make check` passed at `4cb6425` with the field and call work present
+  in 42 min 40 s. Ruff checked 936 files and mypy checked 144 source
+  files. Pytest reported 8,998 passed, one skip, 98 warnings and 92%
+  production statement coverage. Repeating the skipped test with
+  `-rs` confirmed Linux-only address space enforcement. The web build
+  passed with the existing 565.84 kB comparison chunk warning.
+  The four new Python files matched their pre-run hashes. No dashboard
+  behavior changed, so the browser suites were outside this check.
+* An additional local check used a fixed, authored CPython 3.12.0
+  function `probe(a, b=90, *, c, d=91)` returning its four inputs.
+  For zero through four positional integers, it tried every ordered
+  subset of `a, b, c, d, unknown` as keywords with distinct integer
+  values. The two static passes agreed with all 1,630 outcomes. The
+  function returned 52 tuples. The remaining calls had 797 duplicate
+  values, 737 unexpected keywords, 10 excess positional inputs and
+  34 missing-parameter errors. This checks a single signature.
+* Six decisions in two source pairs survived revalidation. The other
+  558 orders were carried through from the authenticated Meridian report.
+  All 2,849 entries across 560 supported cases retained their order.
+  The duplicate layout in `horizon_082` remains unscorable. An additional
+  local audit removed each call, changed a binding or rejection, and
+  displaced an input span, one at a time, on both revisions. All 42
+  mutations affected only the intended decision. Twelve restored resolved
+  paths with their original rank relative to survivors and 30 withheld
+  additions.
+* The Case owner and Constructor flow reports matched their receipts.
+  Their claims are disjoint from these checks. Adding the nine constructor
+  paths gives 2,858 entries. The separate Logging delivery report matched
+  its receipt at `2ad236d` and retained those orders. Including its ten
+  additions gives 2,868 entries without a duplicate within any case.
+  The SHA-256 of that combined order map is
+  `b84077e76e38cf345e8d3fb2cefb0a555bb5799de818900b2b07fa1164fa8057`.
+* The separate in-progress Fixture runner report matched its local
+  receipt (`910188cfda7c1c1c67e373d39a24671f28519377b5aea832eff9555161ec5806`)
+  and named that Logging delivery report as its parent. Its seven
+  additions in `meridian_271` were disjoint from the six checks here.
+  Appending them reproduced all 560 reported orders and 2,875 entries.
+  These counts check compatibility and give no new accuracy result.
+  The isolated patch passed `git apply --check` in the two newer
+  worktrees based on `2ad236d`, which already include field ownership.
+
+The five examples need only the development environment. The historical
+commands also require the existing Meridian report and source captures.
+
+```sh
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_call_binding --examples --measure
+PYTHONHASHSEED=73 .venv/bin/python -m scripts.evaluate_call_binding --examples --measure --reverse
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_call_binding --measure
+PYTHONHASHSEED=73 .venv/bin/python -m scripts.evaluate_call_binding --measure --reverse
+```
+
+Both pairs produced byte-identical standard output. The following local
+observations cover only proposal and verification with allocation tracing
+active. CPU is summed across pairs and the peak is the largest traced
+allocation peak. Report loading, earlier validation and serialization
+are excluded. The full cold and process memory gates remain open.
+
+| Output | SHA-256 | CPU, forward / reverse | Peak traced bytes, forward / reverse |
+| --- | --- | --- | --- |
+| Five examples | `a7725a370805e85e06a4eefb759c649ab4aea610c6c46fe31bb82f9ddfed7454` | 146.970 / 154.730 ms | 275,420 / 275,161 |
+| Historical | `998708af8a0123e1581e9c53ee09ae3e048cfc7ee88aae4773048be5ca43f1cd` | 893.892 / 807.363 ms | 903,894 / 905,482 |
 
 ## Field ownership and assignment tracking
 
