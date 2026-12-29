@@ -1,6 +1,6 @@
 # CodeImpact daily maintenance report
 
-Checked on **2026-12-27** (America/New_York).
+Checked on **2026-12-28** (America/New_York).
 
 Generated automatically by the daily project health workflow. This is a maintenance observation, not a new research result or application test run.
 
@@ -21,32 +21,36 @@ Generated automatically by the daily project health workflow. This is a maintena
 | README.md: CONTRIBUTING.md | PASS | Local target exists; fragment not checked |
 | README.md: SECURITY.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/atlas-v1/README.md | PASS | Local target exists; fragment not checked |
-| README.md: datasets/atlas-v1/RESULTS.md | PASS | Local target exists; fragment not checked |
-| README.md: datasets/atlas-v1/REVIEW.md | PASS | Local target exists; fragment not checked |
-| README.md: datasets/atlas-v1/screen/TRACE.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/lifecycle-flow-v1/README.md | PASS | Local target exists; fragment not checked |
+| README.md: datasets/meridian-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/safe-runner-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/ARCHITECTURE.md | PASS | Local target exists; fragment not checked |
-| README.md: docs/ATLAS_CASE_STUDY.md | PASS | Local target exists; fragment not checked |
-| README.md: docs/ATLAS_PORTFOLIO.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/BUILD_PLAN.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/CORPUS.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/DASHBOARD_REVIEW.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/DASHBOARD_REVIEW.md#atlas-gallery | PASS | Local target exists; fragment not checked |
+| README.md: docs/DASHBOARD_REVIEW.md#horizon-review-guide | PASS | Local target exists; fragment not checked |
+| README.md: docs/DASHBOARD_REVIEW.md#meridian-comparisons | PASS | Local target exists; fragment not checked |
+| README.md: docs/HORIZON_CASE_STUDY.md | PASS | Local target exists; fragment not checked |
+| README.md: docs/HORIZON_PORTFOLIO.md | PASS | Local target exists; fragment not checked |
+| README.md: docs/MERIDIAN_CASE_STUDY.md | PASS | Local target exists; fragment not checked |
+| README.md: docs/PRISM_CASE_STUDY.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/RESEARCH_HISTORY.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/USAGE.md | PASS | Local target exists; fragment not checked |
+| README.md: docs/USAGE.md#optional-ci-step | PASS | Local target exists; fragment not checked |
+| README.md: docs/USAGE.md#preview-the-recorded-walkthrough | PASS | Local target exists; fragment not checked |
 | README.md: docs/VALIDATION.md | PASS | Local target exists; fragment not checked |
-| README.md: docs/screenshots/atlas/01-entry.png | PASS | Local target exists; fragment not checked |
-| README.md: docs/screenshots/atlas/02-tests.png | PASS | Local target exists; fragment not checked |
-| README.md: docs/screenshots/atlas/04-evidence.png | PASS | Local target exists; fragment not checked |
-| README.md: docs/screenshots/atlas/05-map.png | PASS | Local target exists; fragment not checked |
-| README.md: docs/screenshots/atlas/06-source.png | PASS | Local target exists; fragment not checked |
-| README.md: docs/screenshots/atlas/08-comparison.png | PASS | Local target exists; fragment not checked |
-| README.md: docs/screenshots/atlas/09-timeline.png | PASS | Local target exists; fragment not checked |
-| README.md: docs/screenshots/atlas/10-bypass.png | PASS | Local target exists; fragment not checked |
-| README.md: docs/screenshots/atlas/11-missed.png | PASS | Local target exists; fragment not checked |
-| README.md: docs/screenshots/atlas/15-mobile-queue.png | PASS | Local target exists; fragment not checked |
-| README.md: docs/screenshots/atlas/16-mobile-investigation.png | PASS | Local target exists; fragment not checked |
+| README.md: docs/screenshots/horizon/01-entry.png | PASS | Local target exists; fragment not checked |
+| README.md: docs/screenshots/horizon/03-demo.png | PASS | Local target exists; fragment not checked |
+| README.md: docs/screenshots/horizon/06-evidence.png | PASS | Local target exists; fragment not checked |
+| README.md: docs/screenshots/horizon/07-source.png | PASS | Local target exists; fragment not checked |
+| README.md: docs/screenshots/horizon/08-impact-map.png | PASS | Local target exists; fragment not checked |
+| README.md: docs/screenshots/horizon/13-collision.png | PASS | Local target exists; fragment not checked |
+| README.md: docs/screenshots/horizon/14-conditional.png | PASS | Local target exists; fragment not checked |
+| README.md: docs/screenshots/horizon/15-mobile-queue.png | PASS | Local target exists; fragment not checked |
+| README.md: docs/screenshots/horizon/16-mobile-investigation.png | PASS | Local target exists; fragment not checked |
+| README.md: docs/screenshots/horizon/17-recovered.png | PASS | Local target exists; fragment not checked |
+| README.md: docs/screenshots/horizon/19-withdrawals.png | PASS | Local target exists; fragment not checked |
 | CONTRIBUTING.md: docs/USAGE.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../corpus/real-v4/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../corpus/real/README.md | PASS | Local target exists; fragment not checked |
@@ -62,6 +66,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/ARCHITECTURE.md: ../datasets/atlas-v1/REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/batch-pipeline-v1/PATHS.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/bound-alias-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../datasets/case-owner-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/construction-members-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/eager-sql-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/export-equality-v1/README.md | PASS | Local target exists; fragment not checked |
@@ -74,6 +79,10 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/ARCHITECTURE.md: ../datasets/formatter-exports-v1/TRACE.md#fresh-control-with-returned-wrappers | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/guarded-typing-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/guarded-typing-v1/TRACE.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../datasets/horizon-v1/CONTRACTS.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../datasets/horizon-v1/DRIVER.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../datasets/horizon-v1/RELEASE.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../datasets/horizon-v1/REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/http-dispatch-v1/PROOF.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/http-dispatch-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/inherited-members-v1/README.md | PASS | Local target exists; fragment not checked |
@@ -85,6 +94,8 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/ARCHITECTURE.md: ../datasets/lifecycle-flow-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/local-class-members-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/local-receiver-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../datasets/meridian-v1/CONTRACTS.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../datasets/meridian-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/module-fixture-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/module-scope-v1/COMPANION.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/module-scope-v1/GUIDE.md | PASS | Local target exists; fragment not checked |
@@ -95,6 +106,9 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/ARCHITECTURE.md: ../datasets/policy-transfer-v1/PROOF.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/policy-transfer-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/postponed-imports-v1/PROOF.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../datasets/prism-v1/CONTRACTS.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../datasets/prism-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../datasets/prism-v1/REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/receiver-dispatch-v1/FRESH.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/receiver-dispatch-v1/GUIDE.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/retry-cells-v1/README.md | PASS | Local target exists; fragment not checked |
@@ -120,6 +134,8 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/ARCHITECTURE.md: ../scripts/batch_loop.py | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../scripts/batch_paths.py | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../scripts/batch_study.py | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../scripts/case_owner.py | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../scripts/case_owner_check.py | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../scripts/compare_helper.py | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../scripts/export_semantic_comparison.py | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../scripts/helper_calls.py | PASS | Local target exists; fragment not checked |
@@ -138,6 +154,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/ARCHITECTURE.md: ../scripts/receiver_engine.py | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../scripts/receiver_methods.py | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../scripts/receiver_validators.py | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../scripts/review_report.py | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../scripts/safeconfig_policy.py | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../scripts/safeperf_engine.py | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../scripts/saferunner_engine.py | PASS | Local target exists; fragment not checked |
@@ -159,7 +176,9 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/ARCHITECTURE.md: CORPUS.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: DASHBOARD_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: DASHBOARD_REVIEW.md#atlas-file-contract | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: DASHBOARD_REVIEW.md#horizon-comparison-contract | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: DASHBOARD_REVIEW.md#lifecycle-comparison | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: DASHBOARD_REVIEW.md#prism-comparisons | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: DEPLOYMENT.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: DESCRIPTOR_REFINEMENT_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: EMPTY_STRING_GUARD_REVIEW.md | PASS | Local target exists; fragment not checked |
@@ -308,6 +327,8 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ../datasets/batch-pipeline-v1/screen/search.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/bound-alias-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/bound-alias-v1/successor.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/case-owner-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/case-owner-v1/receipt.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/construction-members-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/construction-members-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/construction-members-v1/successor.json | PASS | Local target exists; fragment not checked |
@@ -363,6 +384,17 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ../datasets/guarded-typing-v1/first-result.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/heldout-ranking-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/heldout-ranking-v1/first-result.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/horizon-v1/CHANGES.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/horizon-v1/CHECKS.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/horizon-v1/DECISIONS.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/horizon-v1/INTERRUPTION.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/horizon-v1/PERFORMANCE.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/horizon-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/horizon-v1/REVIEW.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/horizon-v1/WITHDRAWALS.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/horizon-v1/baseline.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/horizon-v1/fresh-first.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/horizon-v1/screen/horizon_133.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/http-dispatch-v1/COMMANDS.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/http-dispatch-v1/DECISION.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/http-dispatch-v1/METRICS.md | PASS | Local target exists; fragment not checked |
@@ -408,6 +440,16 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ../datasets/local-class-members-v1/successor.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/local-receiver-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/local-receiver-v1/successor.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/meridian-v1/CHECKS.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/meridian-v1/EXTRAS.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/meridian-v1/FRESH_EXTRAS.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/meridian-v1/FRESH_MISSES.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/meridian-v1/MISSES.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/meridian-v1/PERFORMANCE.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/meridian-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/meridian-v1/RESULTS.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/meridian-v1/REVIEW.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/meridian-v1/fresh-first.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/module-fixture-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/module-fixture-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/module-fixture-v1/successor.json | PASS | Local target exists; fragment not checked |
@@ -457,6 +499,14 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ../datasets/postponed-imports-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/postponed-imports-v1/first-result.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/postponed-imports-v1/labels.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/prism-v1/CHECKS.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/prism-v1/METRICS.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/prism-v1/PERFORMANCE.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/prism-v1/PRECISION.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/prism-v1/QUEUES.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/prism-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/prism-v1/REVIEW.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/prism-v1/fresh-first.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/real-bound-alias-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/real-bound-alias-v1/MULTI_FILE.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/real-bound-alias-v1/README.md | PASS | Local target exists; fragment not checked |
@@ -609,6 +659,8 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: DASHBOARD_REVIEW.md#atlas-contrast-follow-up | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: DASHBOARD_REVIEW.md#atlas-gallery | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: DASHBOARD_REVIEW.md#atlas-review-checks | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: DASHBOARD_REVIEW.md#horizon-contrast-review | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: DASHBOARD_REVIEW.md#horizon-review-guide | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: DASHBOARD_REVIEW.md#lifecycle-comparison | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: DASHBOARD_REVIEW.md#lifecycle-workspace-verification | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: DASHBOARD_REVIEW.md#sealed-report-compatibility | PASS | Local target exists; fragment not checked |
@@ -636,11 +688,13 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: LITERAL_PARSER_RANKING.md#authored-immediate-receiver-benchmark | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: LITERAL_PARSER_RANKING.md#fresh-receiver-audit | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: MAPPING_FALLBACK_REVIEW.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: MERIDIAN_CASE_STUDY.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: MODULE_DATA_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: OYAML_DUMP_LOAD_AUDIT.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: PARAMETER_TABLE_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: PDM_COMMAND_REGISTRATION.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: PERFORMANCE.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: PRISM_CASE_STUDY.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: PYBOTB_REGISTRATION_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V2.md | PASS | Local target exists; fragment not checked |
@@ -721,8 +775,12 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: SUBPROCESS_VALIDATION.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: TEST_DISCOVERY.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: UNCOUNTABLE_GUARD_REVIEW.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: USAGE.md#optional-ci-step | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: USAGE.md#preview-the-recorded-walkthrough | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: V4_REVIEW_PILOT.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: VALIDATOR_EXPORT_REVIEW.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: examples/pr-summary/ | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: examples/pr-summary/linux.lock | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: media/before-desktop.png | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: media/before-mobile.png | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: media/changes.png | PASS | Local target exists; fragment not checked |
@@ -760,12 +818,12 @@ Live PyPI metadata compared alongside the declared constraints. The reported lat
 | --- | --- | --- | --- |
 | Pygments | ==2.21.0 | 2.21.1 | >=3.9 |
 | annotated-doc | ==0.0.5 | 0.0.7 | >=3.11 |
-| annotated-types | ==0.8.0 | 0.8.0 | >=3.10 |
+| annotated-types | ==0.8.0 | 0.9.0 | >=3.11 |
 | anyio | ==4.16.0 | 4.16.0 | >=3.10 |
 | certifi | ==2026.10.23 | 2026.11.20 | >=3.7 |
 | click | ==8.5.0 | 8.5.1 | >=3.10 |
 | coverage | ==7.17.2 | 7.18.1 | >=3.11 |
-| fastapi | ==0.162.0 | 0.169.0 | >=3.11 |
+| fastapi | ==0.162.0 | 0.170.1 | >=3.11 |
 | h11 | ==0.16.0 | 0.16.0 | >=3.8 |
 | httpcore | ==1.0.9 | 1.0.9 | >=3.8 |
 | httpx | ==0.28.1 | 0.29.0 | >=3.10 |
