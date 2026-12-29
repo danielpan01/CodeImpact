@@ -146,6 +146,11 @@ affected definitions, 47 unaffected ones and two uncertain ones.
 These judgments come from source inspection by agents. Human review is
 pending. The study measures recommendations. It cannot establish runtime failures.
 
+The [logging delivery study](datasets/logging-delivery-v1/README.md)
+revisits two of those projects as development cases. It traces how a
+test reaches an edited filter or formatter under explicit assumptions.
+Production selection is unchanged.
+
 [Try the comparison](docs/DASHBOARD_REVIEW.md#meridian-comparisons) · [Reproduce the study](datasets/meridian-v1/README.md) · [Prism](docs/PRISM_CASE_STUDY.md) · [Earlier research](docs/RESEARCH_HISTORY.md)
 
 [Horizon study](docs/HORIZON_CASE_STUDY.md) · [Lifecycle study](datasets/lifecycle-flow-v1/README.md) · [Safe Runner](datasets/safe-runner-v1/README.md) · [Atlas](datasets/atlas-v1/README.md) · [Dashboard guide](docs/DASHBOARD_REVIEW.md) · [Roadmap](docs/BUILD_PLAN.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

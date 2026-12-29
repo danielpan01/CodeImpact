@@ -826,3 +826,17 @@ verify-constructor-flow: test-constructor-flow reports/meridian-v1/report.json
 		PYTHONHASHSEED=$$seed .venv/bin/python -m scripts.evaluate_constructor_flow --verify; \
 		PYTHONHASHSEED=$$seed .venv/bin/python -m scripts.evaluate_constructor_flow --verify --reverse; \
 	done
+
+# Offline logging record delivery over authenticated Constructor flow orders.
+.PHONY: test-logging-delivery evaluate-logging-delivery verify-logging-delivery
+test-logging-delivery:
+	@.venv/bin/pytest --no-cov tests/test_logging_delivery.py
+reports/constructor-flow-v1.json:
+	@$(MAKE) evaluate-constructor-flow >&2
+evaluate-logging-delivery: reports/constructor-flow-v1.json reports/meridian-v1/report.json
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_logging_delivery
+verify-logging-delivery: test-logging-delivery reports/constructor-flow-v1.json reports/meridian-v1/report.json
+	@set -e; for seed in 11 73; do \
+		PYTHONHASHSEED=$$seed .venv/bin/python -m scripts.evaluate_logging_delivery --verify; \
+		PYTHONHASHSEED=$$seed .venv/bin/python -m scripts.evaluate_logging_delivery --verify --reverse; \
+	done

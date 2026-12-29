@@ -648,14 +648,22 @@ The 24-project development panel now has 30 unchanged misses, including
 15 in the other four method cases. All earlier picks retain their ranks.
 The gain is confined to one project. Keep this successor offline.
 
+**93 · Bounded logging record delivery.** [Logging delivery v1](../datasets/logging-delivery-v1/README.md)
+adds five filter callers in 300 and five formatter callers in 351.
+All 2,858 parent selections remain in place. Under the documented
+framework assumptions the 24-project development panel reaches
+47/67 unchanged affected tests, with 47 unaffected picks unchanged.
+The two real-socket and seven record-field uncertainties remain open.
+Keep the study offline pending independent review and fresh transfer.
+
 Recommended sequence for the next cycle, subject to owner review
 
-1. **93 · Verify logging record delivery.** Start with the ten
-   [remaining callers](../datasets/constructor-flow-v1/MISSES.md) in
-   300 and 351. Bind the configured logger, check its effective level
-   and follow a record through registration to the selected filter or
-   formatter. Require bilateral evidence of the edited lookup or field
-   iteration. Keep disabled, plain-record and uncertain controls separate.
+1. **94 · Trace a fixture-returned command runner to its local helper.**
+   Seven of the [20 remaining panel misses](../datasets/logging-delivery-v1/MISSES.md)
+   are in 271. Bind the fixture dependencies, returned closure, arguments
+   and local function. Prove the first token reaches the edited path
+   construction in both revisions. Protect the help exit and stop before
+   process launch. Count the result as one development project.
 2. **Separate imports from execution.** Of the 47 fresh extras, 40 have
    conservative evidence. Prove initialization and collection disjointness
    before trying to remove any one of them. Keep the cached path, companion,
