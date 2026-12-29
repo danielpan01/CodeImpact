@@ -180,6 +180,59 @@ at `5403634` have identical trees. All successor results are local.
   comparisons passed with a maximum additional peak of 10.953 MiB.
   The timing result is an independent release veto.
 
+## Logging delivery v1 · milestone 93
+
+Local CPython 3.12.0 checks in a detached worktree at
+`4cb64258d4dd4a6b6c0484014853207a5230e686`, the reviewed head of
+[PR #184](https://github.com/danielpan01/codeimpact/pull/184), which
+was open at kickoff. The [conditional model](../datasets/logging-delivery-v1/README.md)
+uses the same 560 supported observations. There was no new holdout,
+independent human adjudication, resource trial or production change.
+
+* The first 49 regressions failed before the implementation existed.
+  Further probes caught unchecked eager effects in setup, mock list
+  construction and variadic annotations, competing module ownership
+  and reliance on shared event locations. The final
+  `make test-logging-delivery` passed 126 tests. The checker rejects
+  corrupted levels and registration sites even when injected into
+  the shared event decoder.
+* `make evaluate-logging-delivery` retained all 2,858 whole-head picks
+  in order and added ten draft affected tests. No affected, uncertain
+  or unclassified pick was lost. No new draft false positive appeared.
+  A separate recount matched all 520 aggregate and per-project metric
+  rows for the two engines, including [both pools and all budgets](../datasets/logging-delivery-v1/BUDGETS.md).
+  [Remaining misses](../datasets/logging-delivery-v1/MISSES.md) total
+  88 unchanged and 91 whole-head. The unscorable layout stays separate.
+* `make verify-constructor-flow` passed 93 tests and reproduced its
+  pinned parent report in all four runs. The initial `make audit-meridian`
+  stopped at a missing local matrix. After checking the matrix, summary,
+  sensitivity and inventory against the original hashes and copying them
+  into the worktree, the audit verified 536 earlier changes, 24 panel
+  pairs and 92 claims. The original release vetoes stand.
+  `make verify-case-owner` passed 74 tests and four parent replays.
+* `make verify-logging-delivery` reran 126 tests and matched
+  `eeba589821b524f651f4c0677d2185c748d8cf5b8067e0bca3bca4330deea75b`
+  in four separate runs with seeds 11 and 73 and both file orders.
+  An additional source check located all 576 recorded steps across
+  the 20 revision witnesses in the pinned ASTs or package mapping.
+* `make evaluate` matched 25 authored cases with 25 TP, 32 TN, zero
+  FP or FN and two unclassified selections.
+* `make check-static` passed Ruff checks and formatting on 934 files
+  and mypy on 144 production files. `make check` passed **9,056 tests**
+  with zero failures, one Linux-only `RLIMIT_AS` skip and 98 warnings
+  in 1,177.22 seconds of pytest. Production statement coverage was
+  92% (18,534 statements, 1,460 missed). TypeScript and Vite passed
+  with the existing comparison chunk size warning. The dashboard
+  was unchanged, so no browser behavior tests were run.
+* A separate integration check combined this work with the
+  [field ownership study](FIELD_OWNERSHIP.md). Static checks passed
+  on 938 files with mypy checking 144 source files. All 443 tests
+  across eight focused suites passed together. Both the forward
+  (seed 11) and reverse (seed 73) logging replays matched the receipt.
+  The field examples and historical comparison also reproduced their
+  respective hashes. The full test counts above and in the field
+  study refer to the two individual development runs.
+
 ## Constructor flow v1 · milestone 92
 
 Local CPython 3.12.0 replay from `8de160f`. The [study](../datasets/constructor-flow-v1/README.md)
@@ -328,6 +381,67 @@ Riprova median gate at +20.156% against shipped. Python-aioretry and
 Traitlets timing passed. Maximum additional peak RSS was 5.703 MiB.
 The [verification ledger](../datasets/prism-v1/CHECKS.md) gives local
 commands, outcomes, warnings, limitations and artifact hashes.
+
+## Field ownership and assignment tracking
+
+The [field study](FIELD_OWNERSHIP.md) checks which object owns the
+maps read during registration and whether a constructor assignment
+could shadow a method on a derived instance. It follows the existing
+package and private-name checks. All work stays offline.
+
+* `make review-atlas` and `make review-horizon` passed. The strict
+  `.venv/bin/python -m scripts.review_horizon --require-safe` exited 1
+  with the historical veto. The inherited checks passed with
+  `make verify-horizon-binding verify-prism-safety verify-meridian-safety`.
+  The original collision and six Horizon probes retained their expected
+  outcomes in both input orders.
+* The first test confirmed the incorrect path through both earlier
+  safety layers and failed on the missing new evaluator. The subsequent
+  `.venv/bin/pytest --no-cov tests/test_field_ownership.py -x` passed
+  19 tests. Running that file with `tests/test_private_names.py`,
+  `tests/test_package_safety.py`, `tests/test_constructor_flow.py`,
+  `tests/test_case_owner.py`, `tests/test_meridian_ownership.py` and
+  `tests/test_horizon_review.py` passed 317 tests.
+* The shared-workspace `make check` at `4cb6425` with the field study
+  present passed in 23 min 42 s. Ruff checked 932 files and mypy checked
+  144 source files. Pytest reported 8,949 passed, one skip, 98 warnings
+  and 92% production statement coverage. The web build passed with a
+  chunk-size warning. The four new Python files matched their pre-run
+  hashes. The study did not change dashboard behavior.
+* The authenticated Meridian report has 560 supported cases and 2,849
+  ordered entries. Two input pairs were revalidated from source.
+  All four `atlas_inject` registration additions and 13 `tomli_load`
+  exclusions survived. The other 558 orders pass through unchanged.
+  The duplicate layout in `horizon_082` remains unscorable.
+* The Case owner and Constructor flow reports matched their receipts.
+  Their reviewed claims are disjoint from these 17 checks. The four
+  registrations also appear in both earlier safety reports. Appending
+  the nine existing constructor additions to the retained orders still
+  gives 2,858 entries with no duplicates within a case. The SHA-256
+  digest of the combined order map is
+  `e42ffbba6d6e9416585c06b0a085e5296fc5ff293e359afe6783c55c233e8aad`.
+
+The examples use authored snapshots. The historical commands require
+the existing Meridian report and source captures.
+
+```sh
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_field_ownership --examples --measure
+PYTHONHASHSEED=73 .venv/bin/python -m scripts.evaluate_field_ownership --examples --reverse --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_field_ownership --measure
+PYTHONHASHSEED=73 .venv/bin/python -m scripts.evaluate_field_ownership --measure --reverse
+```
+
+Both comparisons produced byte-identical standard output across input
+orders. Each observation sums CPU spent proposing and checking the
+new evidence with allocation tracing active. The peak is the largest
+traced allocation peak across input pairs. These measurements exclude
+initial parent validation, report loading and serialization. The
+full cold timing, process RSS and transfer gates remain outstanding.
+
+| Output | SHA-256 | Candidate CPU, forward / reverse | Peak traced bytes, forward / reverse |
+| --- | --- | --- | --- |
+| Two examples | `1e89ef766bf0ce375a4bd2186f55ba0744aa18c8141326027a77940fc04c82e7` | 125.857 / 141.887 ms | 270,906 / 270,316 |
+| Historical | `e5e274d639e173fdfdc75ef5db2deb38df41c3d6cb058b317f5e37bb50d2643e` | 29,579.107 / 21,852.668 ms | 6,101,601 / 6,382,648 |
 
 ## Private name safety
 

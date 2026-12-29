@@ -20,6 +20,30 @@ flowchart LR
     G --> I[CLI JSON export]
 ```
 
+## Logging record delivery after Constructor flow
+
+[Logging delivery v1](../datasets/logging-delivery-v1/README.md) is an
+offline extension to the verified Constructor flow order. The
+[declaration index](../scripts/logging_syntax.py) resolves literal package
+mappings, imports, aliases, ordinary TestCase methods and supported setup
+effects in each revision. [Route extraction](../scripts/logging_routes.py)
+records the source order of configuration, receiver binding and emission.
+
+The [forward pass](../scripts/logging_delivery.py) checks effective level,
+registration and the destination of the record. A logger filter runs
+before the handler threshold. A formatter needs a live attachment,
+passing filters and a record reaching the handler. The field-loop proof
+also requires an explicit key that survives the source predicate. A
+caught exception, context entry or inherited method alone is insufficient.
+
+The [checker](../scripts/logging_check.py) starts again from raw inputs.
+The passes share the narrow syntax and event grammar. The checker resolves
+bindings backwards, re-indexes the decisive sites, checks earlier receiver
+definitions, and derives the terminal expression and field set independently.
+Proofs include explicit environment assumptions. Both complete records
+must agree before a new unchanged test can be appended. No production
+graph edge, score or public schema depends on the experiment.
+
 ## Constructor admission after Case owner
 
 [Constructor flow v1](../datasets/constructor-flow-v1/README.md) extends
