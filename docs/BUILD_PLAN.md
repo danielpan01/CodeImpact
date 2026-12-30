@@ -609,22 +609,12 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
 
 ### Next decisions after Meridian
 
-**Next decision: milestone 98.** Milestones 95 to 97 are measured. The
-entries below the list say what was measured, from 88 on.
+**Milestone 99 will examine inherited runner protections.** The results
+for milestones 88 through 98 follow the list below.
 
 Recommended sequence for the next cycle, subject to owner review
 
-1. **98 · Follow classes that a project metaclass builds.** On the new
-   projects 15 of the 22 affected tests that the combined order misses stop
-   at this one construct, 13 in one project and two in another. Two extras
-   in two projects stop there as well, and so do 19 tests of two older
-   projects and all 281 tests of the Traitlets workload in the benchmark.
-   If every one of the 15 were proved, recall on the new projects
-   would rise from 74 to at most 89 of 96. Support a small explicit set of
-   metaclass forms, such as one that collects marked attributes, and refuse
-   the rest. Keep the rule that a second implementation has to agree. Vantage
-   is development data now, so a claim about new projects needs another panel.
-2. **Settle earlier protections and runner settings.** 29 unaffected picks
+1. **99 · Settle earlier protections and runner settings.** 29 unaffected picks
    have a confirmed avoidance proof and supported settings. They stay only
    because an earlier study protects them. The number of unaffected picks in
    real projects that wait only for their settings is 0. So decide first
@@ -643,6 +633,15 @@ Recommended sequence for the next cycle, subject to owner review
    have supported settings. This replaces the earlier item on separating
    imports from execution. The avoidance proof now checks imports, collection
    and calls one by one.
+2. **Test the extended method on new projects.** Milestone 98 finds 15
+   more affected tests on Vantage and adds no unaffected one, but those
+   projects led to the method. The gain comes from two of 24 projects. Whether
+   it repeats is open. Freeze the extended method, then draw a panel that
+   shares no repository with any earlier one. Add a stratum of projects with a
+   metaclass of their own, chosen by a source feature before any prediction,
+   and report it apart from the general stratum. The captures need public
+   reads, so the owner decides when to start. Labels by people would make the
+   result stronger than another agent draft.
 3. **Review the labels with people.** Every label is an agent draft, including
    both drafts of the new panel. Start where a proof and a draft label point
    in different directions. In real projects these are 4 accepted reach claims
@@ -653,8 +652,10 @@ Recommended sequence for the next cycle, subject to owner review
    every conclusion.
 4. **Repair the known errors, then extend both proofs.** The [known limits](../datasets/operation-reach-v1/LIMITS.md)
    name small programs on which the producer still makes a wrong claim. Only
-   the second implementation stops them today. A wrong avoidance could
-   withdraw an affected test, so repair these first. For new steps, the [traces](../datasets/operation-reach-v1/TRACE.md)
+   the second implementation stops them today. Six kinds of wrong avoidance
+   pass both sides of the sealed method. The extension of milestone 98 repairs
+   those six and several others, so build the next version on it. A wrong
+   avoidance could withdraw an affected test. For new steps, the [traces](../datasets/operation-reach-v1/TRACE.md)
    list the steps that stop the remaining misses, by number of independent
    projects. The [remaining extras](../datasets/path-closure-v1/REMAINING.md) list
    what still keeps each one. Take the next step from these tables, never from
@@ -743,6 +744,20 @@ unaffected and 0 affected unchanged picks on the panel, and 20 and 0 over all
 560 changes. The evidence order, measured on its own, puts 17 affected tests
 in the first slot of the panel, against 16 before. The [decision ledger](../datasets/decision-ledger-v1/README.md)
 shows why each test stays or leaves.
+
+**98 · Classes that a project metaclass builds.** [Metaclass flow v1](../datasets/metaclass-flow-v1/README.md)
+follows the class statement through the metaclass to the finished class, by a
+[contract](../datasets/metaclass-flow-v1/CONTRACT.md) with a list of refused
+forms. Nine of 584 changes define or name a metaclass. On the opened Vantage
+projects the combined order selects 89/96 affected unchanged tests instead of
+74, and 68 unaffected ones as before. Precision moves from 52.11% to 56.69%.
+The 15 tests belong to two projects, and the projects are development data
+now. The panel and the 560 older changes keep every total. All 281 tests of the
+Traitlets workload still end without a proof. They now stop at a call of
+`globals()` instead of the metaclass. The review found
+[six kinds of wrong avoidance](../datasets/operation-reach-v1/LIMITS.md#wrong-avoidance-claims-that-both-implementations-accept)
+that both sides of the sealed method accept. No earlier withdrawal rests on
+them. Keep selection offline.
 
 **97 · Comparison on new projects.** [Vantage v1](../datasets/vantage-v1/README.md)
 fixed its [sampling rules](../datasets/vantage-v1/screen/PROTOCOL.md) before any

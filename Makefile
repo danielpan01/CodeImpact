@@ -960,3 +960,24 @@ compare-vantage:
 	@.venv/bin/python -m scripts.vantage_run compare $(VANTAGE) $(RESULT) --replays $(REPLAYS)
 why-vantage:
 	@.venv/bin/python -m scripts.vantage_run why $(VANTAGE) "$$CASE" "$$TEST"
+
+# Offline proofs through classes that a project metaclass builds, over the sealed orders of path closure and
+# of the opened Vantage panel. Both are development data. The scenarios are authored text that nothing runs.
+.PHONY: test-metaclass-flow evaluate-metaclass-flow verify-metaclass-flow
+.PHONY: metaclass-scenarios metaclass-scenarios-smoke
+test-metaclass-flow:
+	@.venv/bin/pytest --no-cov -n 4 tests/test_metaclass_*.py tests/test_evaluate_metaclass_flow.py \
+		tests/test_operation_shared_errors.py
+reports/path-closure.json: reports/operation-reach.json
+	@$(MAKE) evaluate-path-closure >&2
+evaluate-metaclass-flow: reports/path-closure.json reports/policy_study.json
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_metaclass_flow
+	@.venv/bin/python -m scripts.recount_metaclass_flow
+verify-metaclass-flow: test-metaclass-flow reports/path-closure.json reports/policy_study.json
+	$(call four-modes,scripts.evaluate_metaclass_flow)
+	@test -f reports/metaclass-flow.json || PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_metaclass_flow
+	@.venv/bin/python -m scripts.recount_metaclass_flow
+metaclass-scenarios:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.metaclass_scenarios run "$${OUTPUT:-reports/metaclass-scenarios.jsonl}" --jobs 3
+metaclass-scenarios-smoke:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.metaclass_scenarios smoke

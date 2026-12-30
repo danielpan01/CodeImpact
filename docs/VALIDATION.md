@@ -1,5 +1,84 @@
 # Validation record
 
+## Metaclass flow · milestone 98
+
+The original CPython 3.12.0 run took place on December 30, 2026.
+The [study](../datasets/metaclass-flow-v1/README.md)
+starts from the sealed combined orders of milestones 96 and 97. Vantage was
+open before this work began, so every number here is a development result
+with draft labels. The shipped analyzer, API, schemas and dashboard are
+unchanged.
+
+* Nine of 584 changes define or name a metaclass. On unchanged Vantage tests
+  without a budget the combined order moves from 74 TP, 68 FP, 22 FN and 86
+  TN to 89, 68, 7 and 86. That is 52.11% to 56.69% precision and 77.08% to
+  92.71% recall. 13 of the 15 new tests are in one
+  project and two in another. The Meridian panel stays at 65 TP, 43 FP and 2
+  FN, and the 560 older changes at 1,471 TP, 750 FP and 57 FN.
+* No protected test and no sealed proof left an order. No checker accepts a
+  wrong claim about the 527 authored programs or the 8,050 generated ones. The
+  producer makes two, both in authored programs. The checkers refused all
+  3,375 false records.
+* `make verify-metaclass-flow` reproduced
+  `23bedbd3ce33450403237ac1f4d0f7518fea6ed09408ed68bad493d6d034f6ed`
+  with seeds 11 and 73 in both file orders, and the recount agreed on 520
+  totals and 72 intervals.
+* The extended producer answered all 584 changes. Of 1,222 accepted sealed
+  proofs it repeated 1,221 with the same record. One arrival proof in
+  `safe_wait` is not repeated, because a class there holds an outside queue
+  object that could be a descriptor.
+* `make check-static` passed Ruff on 1,094 files and mypy on 144 production
+  files. `make check` ended with 18,889 passed tests, 0 failures and 1
+  skipped in 527 seconds of pytest, with 92% production statement coverage
+  and a complete web build. Another 30 tests are strict expected failures.
+
+### Integration with PR #187
+
+The first reverse replay stopped at `Metaclass flow drift in program`.
+Of the 588 files covered by the code digest, only
+`scripts/evaluate_path_closure.py` differed. PR #187 fixed how it
+handled a crash in the avoidance search. The
+[first receipt](../datasets/metaclass-flow-v1/first-receipt.json) is
+preserved byte for byte. The [integration receipt](../datasets/metaclass-flow-v1/receipt.json)
+changes only `program.closure`. A regression test checks that every other
+field stays identical, including the original predictions and report hash.
+
+The integration run passed 2,112 metaclass and shared error tests and
+232 earlier error and closure tests. The 200 generated smoke cases had
+no incorrect accepted claim. All 25 authored cases matched their baseline.
+A fresh forward replay with seed 11 matched the original report byte for
+byte, including all recommendations and the seven remaining Vantage misses.
+
+### First failures and what they showed
+
+* The first contract said that an object with `__set__` in a metaclass
+  always answers before the class. Python asks for `__get__` too. Producer
+  and checkers followed the contract, so both accepted a wrong claim. The
+  sealed method has the same error for ordinary classes. [Six kinds of
+  wrong avoidance](../datasets/operation-reach-v1/LIMITS.md#wrong-avoidance-claims-that-both-implementations-accept)
+  pass both of its sides. No measured withdrawal rests on them.
+* Two methods of the new class had the name of something in the parent
+  class. One hid the search for namespace packages. A test now compares all
+  names, those of instances included.
+* The full comparison found what the authored programs had missed. 47 sealed
+  proofs were lost because a method called itself, 14 because a lookup
+  before a write counted as a read, 20 because every undecided class
+  attribute counted as a possible descriptor, and 3 because a slot such as
+  `__non_key__` counted as a name of Python.
+* An independent review of the finished code found one more kind that both
+  sides accept, a patch that Python refuses. It is repaired in the new method
+  and stays in the sealed one.
+
+### Limits
+
+* The gain comes from two projects that were known when the method was
+  written. Whether it repeats needs another panel.
+* The 281 Traitlets searches of the resource benchmark still end without a
+  proof, now at a call of `globals()`. The inherited time and memory limits
+  still fail and were not measured again.
+* No interpreter confirmed the expected answers of the authored programs.
+* Not run: browser suites, hosted CI, a Linux run, a human label review.
+
 ## Operation reach, path closure and Vantage · milestones 95 to 97
 
 The original study ran on macOS with CPython 3.12.0 in a worktree based
@@ -172,9 +251,10 @@ The shipped analyzer, API, schemas and dashboard are unchanged.
   stays the merge gate.
 * Producer and checker share the contract and the parser of Python. An
   error in the contract can pass both. The [known limits](../datasets/operation-reach-v1/LIMITS.md)
-  list 82 small programs on which the frozen producer still makes a wrong
+  list 84 small programs on which the frozen producer still makes a wrong
   claim, and one test checks that the second implementation refuses each.
-  A few reach claims after a line that always raises pass both sides. In
+  A few reach claims after a line that always raises pass both sides, and
+  so do six kinds of wrong avoidance that milestone 98 found later. In
   the 560 changes the only such defects are eight records with a missing
   entry, and all eight are refused.
 * Not run: browser suites (no dashboard file changed), hosted CI, a

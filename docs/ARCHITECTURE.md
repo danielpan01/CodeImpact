@@ -97,6 +97,16 @@ flowchart LR
   [Vantage v1](../datasets/vantage-v1/README.md) pins all inputs and all
   code before a prediction. It writes one journal entry for each change.
   Labels join only in the last step.
+* **Project metaclasses.** [Metaclass flow v1](../datasets/metaclass-flow-v1/README.md)
+  is asked only about a change whose syntax trees hold such a class. Its
+  [producer](../scripts/metaclass_run.py) subclasses the search above and
+  replaces only the steps that make a class, read or write its attributes and
+  call it. The metaclass runs as ordinary followed code on a copy of the
+  class namespace. The [reach](../scripts/metaclass_reach_check.py) and
+  [avoidance](../scripts/metaclass_avoid_check.py) checkers were again written
+  apart, from the [contract](../datasets/metaclass-flow-v1/CONTRACT.md). A
+  proof of the sealed method stays in use whatever the new one says, unless
+  the two contradict each other.
 * **Assumptions.** Each record lists what it leans on. A reach proof may
   assume that outside calls return and that undecided assertions hold. An
   avoidance proof that runs outside code assumes that this code never
@@ -108,7 +118,8 @@ flowchart LR
   limits end a proof, and the parent decision then stands. The
   [known limits](../datasets/operation-reach-v1/LIMITS.md) list wrong
   claims that the producer still makes and the second implementation
-  refuses, and a few reach claims that both accept. The service, the CLI
+  refuses, and the wrong claims that both accept. Six kinds of these are
+  avoidances. The extension for metaclasses does not repeat them. The service, the CLI
   and the dashboard contain none of this code.
 
 ## Fixture-returned command runners after Logging delivery
