@@ -1,5 +1,99 @@
 # Validation record
 
+## Protection resolution · milestone 99
+
+The original study ran on December 30, 2026 with CPython 3.12.0. The
+[study](../datasets/protection-resolution-v1/README.md) starts from the
+sealed combined order of milestone 98. The history and Vantage are
+development data with draft labels. The shipped analyzer, API, schemas and
+dashboard are unchanged.
+
+* No protection is lifted. Every total of milestone 98 stays: 65 TP, 43 FP
+  and 2 FN on the unchanged tests of the panel, 1,471, 750 and 57 on the 560
+  older changes, 89, 68 and 7 on Vantage.
+* The study asked about 1,486 protected tests in 176 changes. 1,164 have a
+  protection of another kind. 59 have an avoidance proof, 30 of them with
+  supported settings. Ten meet every condition except one. The file of the
+  test must be the only test module, and their project has a second one.
+* Without that condition the ten would leave, all labeled unaffected, all in
+  one project: 33 instead of 43 unaffected picks on the panel, 60.19% to
+  66.33% precision at 97.01% recall. That is a diagnosis and no order uses it.
+* The checker was written from the
+  [contract](../datasets/protection-resolution-v1/CONTRACT.md) without sight
+  of the producer. It refuses all ten under the final rule and confirms all
+  ten in the diagnosis.
+* The two sides withdraw 36 of 342 authored programs, all of them safe, and
+  none of the 305 that must stay. The checker refuses all 224 forged inputs.
+  Alone, the producer is wrong about 11 programs. The checker keeps those.
+* `make verify-protection-resolution` reproduced
+  `3ea1b588ce6a81b19ea3d664243a41a94d3a4338b2261215ad66c0e75f794908` with
+  seeds 11 and 73 in both file orders, with one worker each. Single runs with
+  three and six workers gave the same digest. The recount agreed on 240
+  totals. A run takes 60 seconds with six workers and at most 722 MiB per
+  process.
+* PR #187 corrected the handling of a failed avoidance search. The integrated
+  milestone 98 receipt pins that dependency change. With the integrated
+  parent, the original milestone 99 report matched byte for byte and the
+  recount verified all 1,486 protected tests and 240 totals.
+* `make evaluate`, `make decision-ledger` and `make check-vantage-source`
+  passed. So did the recounts of milestones 95, 96 and 98, and one repeated
+  evaluation of each gave its sealed digest.
+* The second full `make check` passed: 21,046 tests, 1 skipped, 30 expected
+  failures and 92% statement coverage in 12 minutes 30 seconds with 14
+  workers, then the production web build. It ran before this line was written.
+
+### First failures and what they showed
+
+* The first draft run withdrew the ten tests. Then the adversarial programs
+  found state that a second test file leaves behind, a plugin in a tox
+  command, a doctest in `test*.txt`, a plugin in `.coveragerc`, a module-level
+  `setup()` that older versions of pytest call, and a package setting that
+  moves the import root. Both sides had accepted all of them. The rule was
+  tightened three times. Each time it could only keep more tests.
+* An earlier trial missed 806 protected tests, because the oldest decisions
+  are in a separate file. The run now stops when its list differs from the
+  list of milestone 98.
+* The older policy saved only its first problem. Lifting that one alone
+  would have hidden a `conftest.py` and a use of `__import__` in the same
+  project. The study derives every stop again.
+
+* The first full `make check` failed. `tests/test_protection_check.py` did not
+  put the repository on the import path, so its tests could not load there.
+  Earlier focused runs used `python -m pytest`, which hides that. The file now
+  sets the path like the others. Running the evaluator and producer tests
+  separately during integration exposed the same dependency on collection
+  order. Both suites now set up their own import paths.
+
+### Integration safeguards
+
+Eight new regression cases failed before the fix and passed after it.
+A checker returning the string `confirmed` could authorize a withdrawal
+even though the contract accepts only `None`. A failure in the diagnostic
+check could also abort the run. The evaluator now keeps the test on an
+invalid response, an internal stop or a disagreement. The independent
+recount rejects withdrawals recorded alongside an internal stop.
+
+The [first receipt](../datasets/protection-resolution-v1/first-receipt.json)
+is preserved byte for byte. The [integration receipt](../datasets/protection-resolution-v1/receipt.json)
+changes only the evaluator source digest. A regression checks that the
+original report hash, predictions, decisions and every other field remain
+identical.
+
+### Limits
+
+* The proofs of milestones 95 to 98 assume that other test files leave
+  captured modules as they found them. Seven of their 23 withdrawals are in
+  changes with a second test module, so they lean on that. All seven are
+  labeled unaffected.
+* The sealed methods share the errors with the module-level `setup()`, the
+  coverage plugin and the import root. None of the 23 withdrawals has such a
+  function, option or pair of files.
+* The history showed before this work that all 29 candidates are labeled
+  unaffected. So it cannot show whether a wider rule is safe.
+* A CI workflow or a Makefile can start pytest with other options. Their text
+  is not captured.
+* Not run: browser suites, hosted CI, a Linux run, a human label review.
+
 ## Metaclass flow · milestone 98
 
 The original CPython 3.12.0 run took place on December 30, 2026.

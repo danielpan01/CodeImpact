@@ -168,13 +168,15 @@ another hash seed and stops at the first difference.
 | `make evaluate-metaclass-flow` | Follows classes that a project metaclass builds, on the history and the opened Vantage panel, compares the receipt and recounts every total. |
 | `make verify-metaclass-flow` | Runs the focused tests, then repeats that evaluation with two hash seeds and both file orders. |
 | `make metaclass-scenarios`, `make metaclass-scenarios-smoke` | Ask producer and checkers about 8,050 or 200 generated programs with a metaclass and compare the answers with a model. |
+| `make evaluate-protection-resolution` | Asks which tests nothing but an old doubt about the runner configuration keeps, withdraws those with a proof that two implementations confirm, and recounts every total. Offline, in a separate order. |
+| `make verify-protection-resolution` | Runs the focused tests, then repeats that evaluation with two hash seeds and both file orders. |
 | `make benchmark-operation` | Times the method on the inherited workloads and keeps every sample in the folder `OUTPUT`. Use a quiet machine. |
 | `make verify-operation-resources` | Computes the times again from that folder and repeats one process for each arm. |
 
 Each study has focused tests: `make test-operation-reach`,
 `make test-path-closure`, `make test-decision-ledger`,
-`make test-scenarios`, `make test-vantage`, `make test-metaclass-flow` and
-`make test-benchmark-operation`. Reports go to the ignored `reports/`
+`make test-scenarios`, `make test-vantage`, `make test-metaclass-flow`,
+`make test-protection-resolution` and `make test-benchmark-operation`. Reports go to the ignored `reports/`
 folder and are not meant for publication. `make check` runs the tests but
 none of the evaluations.
 

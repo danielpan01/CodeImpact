@@ -981,3 +981,18 @@ metaclass-scenarios:
 	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.metaclass_scenarios run "$${OUTPUT:-reports/metaclass-scenarios.jsonl}" --jobs 3
 metaclass-scenarios-smoke:
 	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.metaclass_scenarios smoke
+
+# Offline withdrawal of tests that nothing but an old doubt about the runner configuration keeps, over the sealed
+# combined order of milestone 98. Both populations are development data. The shipped analyzer does not change.
+.PHONY: test-protection-resolution evaluate-protection-resolution verify-protection-resolution
+test-protection-resolution:
+	@.venv/bin/pytest --no-cov -n 4 tests/test_protection_*.py tests/test_*_protection_resolution.py
+reports/metaclass-flow.json: reports/path-closure.json reports/policy_study.json
+	@$(MAKE) evaluate-metaclass-flow >&2
+evaluate-protection-resolution: reports/metaclass-flow.json
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_protection_resolution
+	@.venv/bin/python -m scripts.recount_protection_resolution
+verify-protection-resolution: test-protection-resolution reports/metaclass-flow.json
+	$(call four-modes,scripts.evaluate_protection_resolution)
+	@test -f reports/protection-resolution.json || PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_protection_resolution
+	@.venv/bin/python -m scripts.recount_protection_resolution

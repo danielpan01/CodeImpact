@@ -107,6 +107,20 @@ flowchart LR
   apart, from the [contract](../datasets/metaclass-flow-v1/CONTRACT.md). A
   proof of the sealed method stays in use whatever the new one says, unless
   the two contradict each other.
+* **Inherited protections.** [Protection resolution v1](../datasets/protection-resolution-v1/README.md)
+  is a separate last step after the combined order. The
+  [producer](../scripts/protection_resolution.py) reads the saved decisions of
+  the six older studies, sorts each reason into one category and goes on only
+  when every reason is a doubt about the runner configuration. It derives all
+  stops of the older policy again and needs a rule for each one. The
+  [checker](../scripts/protection_check.py) starts from the source, the
+  captured settings, the Git tree and both proof records. It gets no verdict
+  of the producer. A test leaves only when both agree. By the
+  [contract](../datasets/protection-resolution-v1/CONTRACT.md) the file of the
+  test has to be the only test module, because nothing follows what other test
+  files leave behind. No test of the history or of Vantage passes, so the arm
+  `resolved` equals the combined order. The arm `assumed` shows what would
+  leave without that condition. It is a diagnosis.
 * **Assumptions.** Each record lists what it leans on. A reach proof may
   assume that outside calls return and that undecided assertions hold. An
   avoidance proof that runs outside code assumes that this code never

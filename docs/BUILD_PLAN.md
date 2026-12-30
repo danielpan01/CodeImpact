@@ -609,40 +609,41 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
 
 ### Next decisions after Meridian
 
-**Milestone 99 will examine inherited runner protections.** The results
-for milestones 88 through 98 follow the list below.
+**Milestone 100 will check how state changes across test files.** Results
+for milestones 88 through 99 follow the list below.
 
 Recommended sequence for the next cycle, subject to owner review
 
-1. **99 · Settle earlier protections and runner settings.** 29 unaffected picks
-   have a confirmed avoidance proof and supported settings. They stay only
-   because an earlier study protects them. The number of unaffected picks in
-   real projects that wait only for their settings is 0. So decide first
-   whether a complete proof may lift an inherited protection. The simplest
-   case is a protection because of the runner configuration, where the
-   settings reader supports every setting. It finds nothing open in 12 of the
-   39 changes that Safe Runner or a later study protects. They hold 56 draft
-   affected picks, so each test still needs its own proof. Then capture more
-   settings. Of the 560 changes, 364 are authored examples without a
-   repository. Of the 196 real ones, 96 have supported settings, 72 have an
-   open setting, two change a setting and 26 have no captured runner files.
-   Capture the files of these 26 and every requirement list that a captured
-   tree names, within the existing source limits. Such a list is the
+1. **100 · Prove what other test files leave behind.** An avoidance proof
+   follows every other test of the same file and assumes that other test files
+   change nothing. Milestone 99 does not accept this assumption for a
+   protected test. Of the 30 protected picks with a proof and supported
+   settings, all labeled unaffected, 29 are in changes with a second test
+   module, in six projects, and one is not. Seven of the 23 withdrawals of milestones 96 to
+   98 rest on the same assumption. So apply the existing analysis of sibling
+   tests to every collected file: what its import, fixtures and tests write
+   to captured modules and do not put back. Keep a test when one step is
+   unknown. First check the seven, then the ten that wait for nothing else.
+   They are in one project, so this can show a mechanism and no transfer.
+2. **Decide which code reasons a proof may answer.** The other 20 of the 30
+   are kept because an older prover found no match for the edit or reached a
+   limit. Both proofs answer that question directly. Write the rule before
+   measuring it, one reason at a time, as in the
+   [contract](../datasets/protection-resolution-v1/CONTRACT.md) of milestone
+   99. 14 of the 20 are in two projects with a tox environment, which the
+   same contract refuses, so the reader has to understand tox first.
+3. **Test the extended method on new projects.** Milestone 98 finds 15 more
+   affected tests on Vantage and adds no unaffected one, but those projects
+   led to the method, and the gain comes from two of 24. Freeze the method,
+   then draw a panel that shares no repository with any earlier one. Add a
+   stratum of projects with a metaclass of their own, chosen by a source
+   feature before any prediction, and report it apart. The captures need
+   public reads, so the owner decides when to start. Capture requirement
+   lists too. Such a list is the
    [only open setting](../datasets/path-closure-v1/SETTINGS.md#evidence-that-would-settle-an-open-setting)
-   in 22 of the 72. On the new projects this matters less, since 19 of the 24
-   have supported settings. This replaces the earlier item on separating
-   imports from execution. The avoidance proof now checks imports, collection
-   and calls one by one.
-2. **Test the extended method on new projects.** Milestone 98 finds 15
-   more affected tests on Vantage and adds no unaffected one, but those
-   projects led to the method. The gain comes from two of 24 projects. Whether
-   it repeats is open. Freeze the extended method, then draw a panel that
-   shares no repository with any earlier one. Add a stratum of projects with a
-   metaclass of their own, chosen by a source feature before any prediction,
-   and report it apart from the general stratum. The captures need public
-   reads, so the owner decides when to start. Labels by people would make the
-   result stronger than another agent draft.
-3. **Review the labels with people.** Every label is an agent draft, including
+   in 22 of the 72 older real changes with an open setting. Another 26 have
+   no captured runner files.
+4. **Review the labels with people.** Every label is an agent draft, including
    both drafts of the new panel. Start where a proof and a draft label point
    in different directions. In real projects these are 4 accepted reach claims
    on tests labeled unaffected and 0 complete avoidance proofs on tests with
@@ -650,12 +651,14 @@ Recommended sequence for the next cycle, subject to owner review
    and report both scores. This replaces the earlier item on testing transfer.
    Vantage has the new projects for that test, and draft labels now limit
    every conclusion.
-4. **Repair the known errors, then extend both proofs.** The [known limits](../datasets/operation-reach-v1/LIMITS.md)
+5. **Repair the known errors, then extend both proofs.** The [known limits](../datasets/operation-reach-v1/LIMITS.md)
    name small programs on which the producer still makes a wrong claim. Only
    the second implementation stops them today. Six kinds of wrong avoidance
    pass both sides of the sealed method. The extension of milestone 98 repairs
    those six and several others, so build the next version on it. A wrong
-   avoidance could withdraw an affected test. For new steps, the [traces](../datasets/operation-reach-v1/TRACE.md)
+   avoidance could withdraw an affected test. Milestone 99 found
+   [three more forms](../datasets/protection-resolution-v1/README.md#limits)
+   that both methods miss. For new steps, the [traces](../datasets/operation-reach-v1/TRACE.md)
    list the steps that stop the remaining misses, by number of independent
    projects. The [remaining extras](../datasets/path-closure-v1/REMAINING.md) list
    what still keeps each one. Take the next step from these tables, never from
@@ -744,6 +747,20 @@ unaffected and 0 affected unchanged picks on the panel, and 20 and 0 over all
 560 changes. The evidence order, measured on its own, puts 17 affected tests
 in the first slot of the panel, against 16 before. The [decision ledger](../datasets/decision-ledger-v1/README.md)
 shows why each test stays or leaves.
+
+**99 · Protections because of the runner configuration.** [Protection resolution v1](../datasets/protection-resolution-v1/README.md)
+asks when a proof may lift an older decision to keep a test. Milestone 98
+selects 1,486 protected unchanged tests in 176 changes. 59 have an avoidance
+proof, 30 of them with supported settings. Ten are kept for the runner
+configuration alone, all in one project. The first version of the
+[contract](../datasets/protection-resolution-v1/CONTRACT.md) withdrew these
+ten, and none is labeled affected. Then an adversary wrote programs in which
+that version withdraws a test that reaches the change, for example through
+state that a second test file leaves behind. The final rule refuses those
+programs and also the ten, because their project has a second test file. So no
+protection is lifted and every total of milestone 98 stays. If other test
+files changed nothing, the panel would have 33 unaffected picks instead of 43
+with the same 65 affected ones. That is a diagnosis. Keep selection offline.
 
 **98 · Classes that a project metaclass builds.** [Metaclass flow v1](../datasets/metaclass-flow-v1/README.md)
 follows the class statement through the metaclass to the finished class, by a
