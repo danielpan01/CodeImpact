@@ -1,6 +1,6 @@
 # Build plan and portfolio strategy
 
-## Active roadmap — updated December 28, 2026
+## Active roadmap — updated December 30, 2026
 
 **Recommendation accuracy is the current priority.** Milestones 1–6 match their
 implemented technical scope, including local deployment preparation. Live hosting
@@ -609,6 +609,64 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
 
 ### Next decisions after Meridian
 
+**Next decision: milestone 98.** Milestones 95 to 97 are measured. The
+entries below the list say what was measured, from 88 on.
+
+Recommended sequence for the next cycle, subject to owner review
+
+1. **98 · Follow classes that a project metaclass builds.** On the new
+   projects 15 of the 22 affected tests that the combined order misses stop
+   at this one construct, 13 in one project and two in another. Two extras
+   in two projects stop there as well, and so do 19 tests of two older
+   projects and all 281 tests of the Traitlets workload in the benchmark.
+   If every one of the 15 were proved, recall on the new projects
+   would rise from 74 to at most 89 of 96. Support a small explicit set of
+   metaclass forms, such as one that collects marked attributes, and refuse
+   the rest. Keep the rule that a second implementation has to agree. Vantage
+   is development data now, so a claim about new projects needs another panel.
+2. **Settle earlier protections and runner settings.** 29 unaffected picks
+   have a confirmed avoidance proof and supported settings. They stay only
+   because an earlier study protects them. The number of unaffected picks in
+   real projects that wait only for their settings is 0. So decide first
+   whether a complete proof may lift an inherited protection. The simplest
+   case is a protection because of the runner configuration, where the
+   settings reader supports every setting. It finds nothing open in 12 of the
+   39 changes that Safe Runner or a later study protects. They hold 56 draft
+   affected picks, so each test still needs its own proof. Then capture more
+   settings. Of the 560 changes, 364 are authored examples without a
+   repository. Of the 196 real ones, 96 have supported settings, 72 have an
+   open setting, two change a setting and 26 have no captured runner files.
+   Capture the files of these 26 and every requirement list that a captured
+   tree names, within the existing source limits. Such a list is the
+   [only open setting](../datasets/path-closure-v1/SETTINGS.md#evidence-that-would-settle-an-open-setting)
+   in 22 of the 72. On the new projects this matters less, since 19 of the 24
+   have supported settings. This replaces the earlier item on separating
+   imports from execution. The avoidance proof now checks imports, collection
+   and calls one by one.
+3. **Review the labels with people.** Every label is an agent draft, including
+   both drafts of the new panel. Start where a proof and a draft label point
+   in different directions. In real projects these are 4 accepted reach claims
+   on tests labeled unaffected and 0 complete avoidance proofs on tests with
+   another label. The authored examples add 1 and 107. Keep the first drafts
+   and report both scores. This replaces the earlier item on testing transfer.
+   Vantage has the new projects for that test, and draft labels now limit
+   every conclusion.
+4. **Repair the known errors, then extend both proofs.** The [known limits](../datasets/operation-reach-v1/LIMITS.md)
+   name small programs on which the producer still makes a wrong claim. Only
+   the second implementation stops them today. A wrong avoidance could
+   withdraw an affected test, so repair these first. For new steps, the [traces](../datasets/operation-reach-v1/TRACE.md)
+   list the steps that stop the remaining misses, by number of independent
+   projects. The [remaining extras](../datasets/path-closure-v1/REMAINING.md) list
+   what still keeps each one. Take the next step from these tables, never from
+   one project alone. Require one positive and two negative authored controls,
+   a run over every eligible change and a new panel before any claim about new
+   projects. Vantage counts as development data as soon as its results are
+   open. This replaces the earlier item on decorators and exceptions.
+   Milestone 95 traces 4 of the 4 decorated callers. The cost has to fall as
+   well. On the [inherited workloads](../datasets/operation-reach-v1/PERFORMANCE.md)
+   the combined order misses all nine time limits and six of the nine
+   memory limits.
+
 **88 · Ownership and call reach.** The [successor](../datasets/meridian-v1/README.md)
 rechecks all five Prism counterexamples in both revisions and retains the
 earlier vetoes. It traces package exports, local decorator application,
@@ -664,24 +722,39 @@ logging selections retain their ranks. On the 24 development projects
 the unchanged pool reaches 54/67 affected definitions with the same
 47 unaffected picks. This is one project and remains offline.
 
-Recommended sequence for the next cycle, subject to owner review
+**95 · Reach of a changed operation.** [Operation reach v1](../datasets/operation-reach-v1/README.md)
+adds a test when every branch that lets one of its parameter rows pass starts
+a changed operation, in both revisions. A second implementation checks each
+record from the raw source. The study adds 28 unchanged tests, 4 of them in
+authored examples and the others in 12 projects. 11 are on the 24-project
+panel, among them 4 of 4 decorated callers in change 232. All 2,875 parent
+selections keep their rank and evidence. The unchanged panel reaches 65/67
+affected definitions with 47 unaffected picks. Keep the study offline pending
+label review.
 
-1. **95 · Prove decorator application and exception delivery.**
-   Four of the [13 remaining panel misses](../datasets/fixture-runner-v1/MISSES.md)
-   are in 232. Distinguish direct application from a returned decorator,
-   bind the inherited wrapper and prove which call raises the caught
-   exception before the changed rethrow guard. Protect nonmatching
-   exceptions, successful calls and wrappers that are never invoked.
-   Require independent reconstruction in both revisions.
-2. **Separate imports from execution.** Of the 47 panel extras, 40 have
-   conservative evidence. Prove initialization and collection disjointness
-   before trying to remove any one of them. Keep the cached path, companion,
-   descriptor, instance and script controls, plus independent paths.
-3. **Test transfer before expanding scope.** Treat all 561 observations as
-   development material, including the unscorable layout. Preserve the
-   earlier reference ladder and protection and resource limits. Use another
-   predeclared, independently labeled panel. A higher development score or
-   a faster diagnostic alone cannot justify activation.
+**96 · Proven bypass and evidence order.** [Path closure v1](../datasets/path-closure-v1/README.md)
+withdraws a selected test only when every branch finishes without a changed
+operation in both revisions, the second implementation agrees and the captured
+runner settings are supported and equal. A [source reading](../datasets/path-closure-v1/ROUTES.md)
+of the 47 panel extras found that 46 avoid the edit, seven of them without any
+fact about the runner or outside code. An earlier decision protects 33 of the
+47, four of these seven among them, so those stay. The cuts withdraw 4
+unaffected and 0 affected unchanged picks on the panel, and 20 and 0 over all
+560 changes. The evidence order, measured on its own, puts 17 affected tests
+in the first slot of the panel, against 16 before. The [decision ledger](../datasets/decision-ledger-v1/README.md)
+shows why each test stays or leaves.
+
+**97 · Comparison on new projects.** [Vantage v1](../datasets/vantage-v1/README.md)
+fixed its [sampling rules](../datasets/vantage-v1/screen/PROTOCOL.md) before any
+search. It has 12 general and 12 enriched projects with 274 test definitions,
+250 of them unchanged. Two agent drafts of the labels agree on 268 definitions
+and were sealed before any prediction. Among unchanged tests the combined
+order selects 74/96 affected definitions and 68 unaffected ones, against 73/96
+and 71 for milestone 94. Projects with more affected picks: 1. Projects with
+fewer: 0. The gain is small and does not repeat across projects. These release
+conditions fail for the combined order: `assumptions`, `checked proofs`,
+`replication`. These are unavailable: `audits`, `resources`. Keep selection
+offline.
 
 ### Next decisions after Prism
 

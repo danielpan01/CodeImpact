@@ -20,6 +20,97 @@ flowchart LR
     G --> I[CLI JSON export]
 ```
 
+## Operation reach and path closure after Fixture runner
+
+[Operation reach v1](../datasets/operation-reach-v1/README.md) and
+[Path closure v1](../datasets/path-closure-v1/README.md) are offline
+studies on top of the Fixture runner order. The first adds tests that
+start a changed operation. The second removes selected tests that finish
+without one. Both follow one [contract](../datasets/operation-reach-v1/CONTRACT.md).
+No production graph edge, score, schema or report field changes.
+
+```mermaid
+flowchart LR
+    A[Two raw snapshots] --> B[Align revisions and mark edits]
+    B --> C[Follow every branch of a test]
+    C -->|starts an edit| D[Reach record]
+    C -->|finishes without one| E[Avoidance record]
+    A --> F[Second implementation]
+    D --> F
+    E --> F
+    F --> G[Arm builder]
+    S[Captured runner settings] --> G
+    P[Parent order and protection] --> G
+    G --> H[One order per arm]
+    L[Draft labels] --> I[Score]
+    H --> I
+```
+
+* **Input.** The [reach](../scripts/evaluate_operation_reach.py) and
+  [closure](../scripts/evaluate_path_closure.py) evaluators authenticate
+  the parent report, both snapshots and the captured runner files. A
+  worker process gets two snapshots and a list of test names, but no
+  label, case name or project.
+* **Search.** The [aligner](../scripts/operation_targets.py) marks the
+  smallest changed expression or statement. The
+  [evaluator](../scripts/operation_engine.py) parses the source, runs
+  nothing and follows every branch, both ways where a condition is
+  unknown. [Library rules](../scripts/operation_library.py) cover
+  documented builtin and standard library behavior. The result of any
+  other outside call is unknown and recorded as an assumption. An
+  unsupported step ends the proof.
+* **Reach.** The [reach search](../scripts/operation_harness.py) needs one
+  parameter row in which every branch starts a changed operation, in both
+  revisions and at the same edit. A branch that ends in an uncaught
+  exception may be set aside when another one arrives. The proof is then
+  conditional. Importing the module or entering the function is never
+  enough.
+* **Avoidance.** The [avoidance search](../scripts/operation_bypass.py)
+  needs every row and every branch to finish without a changed operation,
+  also after other tests of the same file ran. Six more obligations must
+  hold: startup, modules, callbacks, loaders, plugins and settings. For
+  example, no outside code may start project code from a name, a path or a
+  process.
+* **Second implementations.** The [reach checker](../scripts/reach_check.py)
+  and the [avoidance checker](../scripts/avoid_check.py) were written from
+  the contract, without sight of the producer's code. Each starts again
+  from the raw text. A refused record changes nothing. Both sides share
+  the contract, its [vocabulary](../scripts/operation_contract.py) and the
+  parser of Python, so an error in the contract can pass both.
+* **Runner settings.** The [reader](../scripts/runner_settings.py)
+  compares the captured root configuration of both revisions and answers
+  supported, unsupported, changed or missing. A withdrawal needs supported
+  settings. The reader never lifts a protection of an earlier study.
+* **Arms.** The [arm builder](../scripts/operation_arms.py) turns the
+  answers into one order per arm. A test without a usable proof keeps its
+  evidence, category and place. A reach proof cancels an avoidance proof
+  of the same test. The closure study has six arms and two diagnostic
+  ones. The [policy study](../scripts/policy_study.py) and the new projects
+  use a second fixed set of seven, without `closed-cuts` and the
+  diagnostic arms and with `combined-ranking` and `unconditional`.
+* **Decision ledger.** The [ledger](../datasets/decision-ledger-v1/README.md)
+  has one row for each test definition of each change, with its rank at
+  every stage, each recorded decision and the first open obligation. A
+  [second derivation](../scripts/decision_routes.py) builds every row
+  again.
+* **New projects.** The [prospective runner](../scripts/vantage_run.py) of
+  [Vantage v1](../datasets/vantage-v1/README.md) pins all inputs and all
+  code before a prediction. It writes one journal entry for each change.
+  Labels join only in the last step.
+* **Assumptions.** Each record lists what it leans on. A reach proof may
+  assume that outside calls return and that undecided assertions hold. An
+  avoidance proof that runs outside code assumes that this code never
+  enters the project on its own and that no installed package keeps what
+  another test gave it. Both assume that other test files leave captured
+  modules as they found them.
+* **Out of scope.** Data files, child processes and command line
+  frameworks are not modeled. An unknown plugin blocks a withdrawal. Fixed
+  limits end a proof, and the parent decision then stands. The
+  [known limits](../datasets/operation-reach-v1/LIMITS.md) list wrong
+  claims that the producer still makes and the second implementation
+  refuses, and a few reach claims that both accept. The service, the CLI
+  and the dashboard contain none of this code.
+
 ## Fixture-returned command runners after Logging delivery
 
 [Fixture runner v1](../datasets/fixture-runner-v1/README.md) is an offline,

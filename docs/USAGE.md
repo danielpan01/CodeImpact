@@ -84,7 +84,7 @@ One minute is a design goal. No participant timing has been measured.
 | 1. Recorded walkthrough | Inspect the three cases above and the [local checks](VALIDATION.md#recorded-walkthrough). |
 | 2. Pull request review | Review the [advisory summary and offline previews](#optional-ci-step). A live fork trial requires an owner-reviewed tool commit. Keep required test jobs intact. |
 | 3–5. Safety, missed tests and false alarms | Continue from [Prism](PRISM_CASE_STUDY.md), [Meridian](MERIDIAN_CASE_STUDY.md) and the [current decision](BUILD_PLAN.md#next-decisions-after-meridian). Keep the TestCase ownership checks in place while measuring missed method edits. Require independent proof before removing a fallback. |
-| 6. Transfer | Preserve the [first result](../datasets/meridian-v1/FRESH.md). Freeze a separate panel of at least 24 new supported projects before any new measurement. Review the protocol separately. The [release gates](../datasets/meridian-v1/RELEASE.md) still apply. |
+| 6. Transfer | Preserve the [first result](../datasets/meridian-v1/FRESH.md). A second panel, [Vantage](../datasets/vantage-v1/README.md), has 24 new projects. Their labels were sealed before any prediction. Have people review these labels before another panel is drawn. The [release gates](../datasets/meridian-v1/RELEASE.md) still apply. |
 | 7. Developer benefit | The [pilot](DEVELOPER_PILOT.md) remains deferred. A future study could compare four balanced tasks per person with 5–10 consenting developers, tracking correctness and false assurance alongside time. |
 | 8. Presentation | Record the walkthrough after review and check public claims against measured results. Hosting and publication are separate owner decisions. |
 
@@ -119,6 +119,61 @@ conditional paths. The CLI can compare any measured order using
 and `BUDGET=1`, `3`, `5`, `10` or `all`. The CLI retains out-of-pool
 definitions with an explicit status so their exclusion is inspectable.
 A search stop identifies missing proof, never a permission to skip.
+
+## Inspect the operation studies
+
+These offline studies explain why a test is added to the review queue,
+removed from it or kept. They read captured source as text and start no
+project code. Run the first four commands in this order.
+
+```sh
+make evaluate-operation-reach
+make evaluate-path-closure
+make decision-ledger
+make explain-decision CASE=meridian_159 TEST=tests/test_smoke.py::test_generate_api_requires_url_or_path BUDGET=5
+make why-vantage CASE=vantage_110 TEST=tests/test_api.py::test_iterformats
+```
+
+For a recovered call, ask for `CASE=meridian_232` and
+`TEST=tests/test_generic.py::TestDecorators.test_log_on_error_w_trace_stack`.
+The answer names the reach proof and the rank in each new order.
+
+The test in the `explain-decision` example calls a code generator without
+a URL and without a path. The function raises on its argument check,
+before the edited call. The command prints the rank before and after, the
+first open obligation, the inherited path, any new proof and the changed
+code of both revisions. An open obligation is never a permission to skip
+a test. `BUDGET` is optional and defaults to 5.
+
+`make decision-ledger` builds the rows, derives them a second time with
+another hash seed and stops at the first difference.
+
+| Command | What it does |
+| --- | --- |
+| `make evaluate-operation-reach` | Adds tests with an accepted reach proof to the milestone 94 order, compares the receipt and recounts every total. |
+| `make evaluate-path-closure` | Builds every arm with withdrawals and orderings, recounts it and writes the proofs to `reports/operation_facts.json`. |
+| `make verify-operation-reach`, `make verify-path-closure` | Run the focused tests, then repeat the evaluation with two hash seeds and both file orders. |
+| `make decision-ledger` | Builds one row per test and change, derives all of them again, compares them with the receipt and prints a summary. |
+| `make explain-decision CASE= TEST= BUDGET=` | Explains one row of the ledger, with source from both revisions. |
+| `make policy-study` | Compares seven fixed policies at every budget and writes `reports/policy_study.md`. |
+| `make development-audit` | Checks the sensitivity tables: related projects, uncertain labels, each kind of evidence alone. |
+| `make scenarios-smoke` | Checks a small set of rewritten changes, then about 1,000 authored scenarios. |
+| `make scenarios-full` | Runs both campaigns within a time limit. The scenarios resume where a stopped run ended, and end with an error while the producer still makes a [known wrong claim](../datasets/operation-reach-v1/LIMITS.md). |
+| `make corruption-audit` | Changes one thing in valid proof records or their programs and lists what the checkers accept. |
+| `make check-vantage-source` | Checks the sealed captures of the new projects without opening a label. |
+| `make label-pack-vantage` | Prints a blank sheet for a human reviewer. With `CASE=` it prints the source of one change. Neither shows a label. |
+| `make replay-vantage` | Repeats the sealed prediction in eight process states and compares the bytes. |
+| `make compare-vantage` | Joins the labels and writes tables to `reports/vantage-v1/result`. It never replaces a result. |
+| `make why-vantage CASE= TEST=` | Explains one test of the new projects from the journal and pinned source. |
+| `make benchmark-operation` | Times the method on the inherited workloads and keeps every sample in the folder `OUTPUT`. Use a quiet machine. |
+| `make verify-operation-resources` | Computes the times again from that folder and repeats one process for each arm. |
+
+Each study has focused tests: `make test-operation-reach`,
+`make test-path-closure`, `make test-decision-ledger`,
+`make test-scenarios`, `make test-vantage` and
+`make test-benchmark-operation`. Reports go to the ignored `reports/`
+folder and are not meant for publication. `make check` runs the tests but
+none of the evaluations.
 
 ## Follow a Prism proof
 

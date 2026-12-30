@@ -855,3 +855,108 @@ verify-fixture-runner: test-fixture-runner reports/logging-delivery-v1.json repo
 		PYTHONHASHSEED=$$seed .venv/bin/python -m scripts.evaluate_fixture_runner --verify; \
 		PYTHONHASHSEED=$$seed .venv/bin/python -m scripts.evaluate_fixture_runner --verify --reverse; \
 	done
+
+# Hash seeds 11 and 73, snapshots forward and reversed. The four runs share no output, so they go together.
+define four-modes
+	@set -e; pids=; for seed in 11 73; do for way in "" --reverse; do \
+		PYTHONHASHSEED=$$seed .venv/bin/python -m $(1) --verify $$way --workers 1 & pids="$$pids $$!"; \
+	done; done; for pid in $$pids; do wait $$pid; done
+endef
+
+# Offline proofs that a test arrives at a changed operation, over the authenticated fixture runner
+# orders. A producer and a separately written checker have to agree on every record.
+.PHONY: test-operation-reach evaluate-operation-reach verify-operation-reach
+test-operation-reach:
+	@.venv/bin/pytest --no-cov -n 4 tests/test_operation_*.py tests/test_reach_check*.py \
+		tests/test_evaluate_operation_reach.py
+reports/fixture-runner-v1.json:
+	@$(MAKE) evaluate-fixture-runner >&2
+evaluate-operation-reach: reports/fixture-runner-v1.json reports/logging-delivery-v1.json reports/constructor-flow-v1.json reports/meridian-v1/report.json
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_operation_reach
+	@.venv/bin/python -m scripts.recount_operation_reach
+verify-operation-reach: test-operation-reach reports/fixture-runner-v1.json reports/logging-delivery-v1.json reports/constructor-flow-v1.json reports/meridian-v1/report.json
+	$(call four-modes,scripts.evaluate_operation_reach)
+
+# Offline proofs that a test avoids every changed operation, joined with the reach proofs.
+.PHONY: test-path-closure evaluate-path-closure verify-path-closure
+test-path-closure:
+	@.venv/bin/pytest --no-cov -n 4 tests/test_avoid_check*.py tests/test_runner_settings.py \
+		tests/test_operation_bypass.py tests/test_operation_arms.py tests/test_evaluate_path_closure.py
+reports/operation-reach.json:
+	@$(MAKE) evaluate-operation-reach >&2
+evaluate-path-closure: reports/operation-reach.json
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_path_closure
+	@.venv/bin/python -m scripts.recount_path_closure
+verify-path-closure: test-path-closure reports/operation-reach.json
+	$(call four-modes,scripts.evaluate_path_closure)
+
+# One reason for every kept, added and withdrawn test: make explain-decision CASE=... TEST=... [BUDGET=5]
+.PHONY: test-decision-ledger decision-ledger explain-decision policy-study development-audit
+test-decision-ledger:
+	@.venv/bin/pytest --no-cov -n 4 tests/test_decision_ledger.py tests/test_policy_study.py \
+		tests/test_review_metrics.py tests/test_development_audit.py
+reports/operation_facts.json: reports/operation-reach.json
+	@$(MAKE) evaluate-path-closure >&2
+decision-ledger: reports/operation_facts.json
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.decision_ledger build --facts reports/operation_facts.json
+	@PYTHONHASHSEED=73 .venv/bin/python -m scripts.decision_ledger build --verify --facts reports/operation_facts.json
+	@.venv/bin/python -m scripts.decision_ledger summary --facts reports/operation_facts.json
+explain-decision: reports/operation_facts.json
+	@.venv/bin/python -m scripts.decision_ledger query "$$CASE" "$$TEST" --budget "$${BUDGET:-5}" --facts reports/operation_facts.json
+policy-study: reports/operation_facts.json
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.policy_study --facts reports/operation_facts.json
+reports/policy_study.json: reports/operation_facts.json
+	@$(MAKE) policy-study >&2
+# Checks the tables of SENSITIVITY.md and one of ROUTES.md. WRITE=1 fills them.
+development-audit: reports/policy_study.json
+	@.venv/bin/python -m scripts.development_audit $(if $(WRITE),--write)
+	@.venv/bin/python -m scripts.development_audit --projections $(if $(WRITE),--write)
+
+# Opt-in stress runs on authored programs that nothing ever executes. No default target or CI job needs them.
+.PHONY: test-scenarios scenarios-smoke scenarios-full corruption-audit
+test-scenarios:
+	@.venv/bin/pytest --no-cov -n 4 tests/test_scenario*.py tests/test_evidence_corruption.py
+# The second study fails while the producer still makes its known wrong claims, so it comes last.
+scenarios-smoke:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.scenario_transform --smoke
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.scenario_run --smoke
+scenarios-full:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.scenario_transform --full --jobs 3
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.scenario_run --full --workers 3
+corruption-audit:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evidence_corruption --workers 3
+
+# Timing of the offline proofs on the inherited workloads, 18 cyclic rotations and their reversals. A folder
+# is written once and keeps every raw sample. Use a quiet machine.
+.PHONY: test-benchmark-operation benchmark-operation verify-operation-resources
+test-benchmark-operation:
+	@.venv/bin/pytest --no-cov tests/test_benchmark_operation.py tests/test_operation_limits.py \
+		tests/test_phase_manifest.py
+benchmark-operation:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_operation run "$${OUTPUT:-reports/operation-benchmark/run}"
+verify-operation-resources:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_operation verify "$${OUTPUT:-reports/operation-benchmark/run}"
+
+# One sealed prospective panel. The freeze and the first prediction are no targets on purpose.
+.PHONY: test-vantage check-vantage-source label-pack-vantage replay-vantage compare-vantage why-vantage
+VANTAGE := datasets/vantage-v1/first
+REPLAYS ?= reports/vantage-v1/replays
+RESULT ?= reports/vantage-v1/result
+test-vantage:
+	@.venv/bin/pytest --no-cov -n 2 tests/test_vantage_run.py tests/test_vantage_screen.py tests/test_phase_manifest.py
+# Without --source this command prints label counts. Nobody should read them before the first prediction.
+check-vantage-source:
+	@.venv/bin/python -m scripts.vantage_screen --source
+# A blank sheet for a human reviewer, or with CASE the source of one change. Neither shows a label.
+label-pack-vantage:
+	@.venv/bin/python -m scripts.vantage_screen $(if $(value CASE),--blind "$$CASE",--human-worksheet)
+# Never replaces a result. Name another folder for another run.
+replay-vantage:
+	@set -e; for mode in 11-forward-prepared 11-forward-cold 11-reverse-prepared 11-reverse-cold \
+		73-forward-prepared 73-forward-cold 73-reverse-prepared 73-reverse-cold; do \
+		.venv/bin/python -m scripts.vantage_run replay $(VANTAGE) $(REPLAYS) --mode $$mode --workers 2; \
+	done
+compare-vantage:
+	@.venv/bin/python -m scripts.vantage_run compare $(VANTAGE) $(RESULT) --replays $(REPLAYS)
+why-vantage:
+	@.venv/bin/python -m scripts.vantage_run why $(VANTAGE) "$$CASE" "$$TEST"

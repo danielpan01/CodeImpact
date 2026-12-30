@@ -1,0 +1,1701 @@
+{
+  "author": "Claude, Vantage source reviewer B",
+  "blind_sha256": "bef1ea80b49d94c9d7e898e75292b46d1c5decf1a0b3c40fba69c14aaeec2cac",
+  "cases": {
+    "vantage_019": {
+      "tests/test_cli.py::CommandLineTests.test_check_examples_exit_zero_with_json_report": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_cli.py:34-50",
+        "rationale": "Direct edit: the definition is new on the head side. Its light.jsonl run also evaluates the added blank-line guard in records."
+      },
+      "tests/test_cli.py::CommandLineTests.test_check_skips_blank_jsonl_lines": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_cli.py:102-110",
+        "rationale": "Direct edit: the definition is new on the head side. Its spaced.jsonl input takes the added continue in records."
+      },
+      "tests/test_cli.py::CommandLineTests.test_check_validation_and_file_errors_exit_one": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_cli.py:75-90",
+        "rationale": "Direct edit: the definition is new on the head side. Its bad.jsonl row also passes the added guard before parse rejects it."
+      },
+      "tests/test_cli.py::CommandLineTests.test_demo_refuses_overwrite_and_bad_suffix": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_cli.py:63-73",
+        "rationale": "Direct edit: the definition is new on the head side. The demo command itself never calls records, so the edit alone decides."
+      },
+      "tests/test_cli.py::CommandLineTests.test_demo_then_check_round_trip": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_cli.py:52-61",
+        "rationale": "Direct edit: the definition is new on the head side. The jsonl round also runs the added guard on every demo line."
+      },
+      "tests/test_cli.py::CommandLineTests.test_invalid_syntax_exits_two": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_cli.py:92-100",
+        "rationale": "Direct edit: the definition is new on the head side. argparse exits before any file is read, so the edit alone decides."
+      },
+      "tests/test_observation_qa.py::ObservationTests.test_blank_jsonl_lines_are_skipped": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_observation_qa.py:72-78",
+        "rationale": "Direct edit: the definition is new on the head side, and its blank lines take the added continue."
+      },
+      "tests/test_observation_qa.py::ObservationTests.test_blank_lines_keep_original_line_numbers": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_observation_qa.py:80-89",
+        "rationale": "Direct edit: the definition is new on the head side, and its blank lines take the added continue."
+      },
+      "tests/test_observation_qa.py::ObservationTests.test_csv_jsonl_equivalence": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "observation_qa.py:49-52",
+        "rationale": "The jsonl round sends demo.jsonl through summarize into the .jsonl loop of records, where the added blank-line guard is evaluated for every line."
+      },
+      "tests/test_observation_qa.py::ObservationTests.test_demo_preserves_existing_files": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "observation_qa.py:132-135",
+        "rationale": "Only demo is called and it stops at open('x') with FileExistsError. summarize and records never run."
+      },
+      "tests/test_observation_qa.py::ObservationTests.test_explicit_positive_cadence": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "observation_qa.py:91-92",
+        "rationale": "A cadence of 0 fails the first check in summarize, which raises before records is called."
+      },
+      "tests/test_observation_qa.py::ObservationTests.test_interleaved_demo_has_expected_coverage": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "observation_qa.py:43-48",
+        "rationale": "The sample file ends in .csv, so records stays in the CSV branch and never enters the changed .jsonl loop."
+      },
+      "tests/test_observation_qa.py::ObservationTests.test_reject_duplicate_keys_and_empty_batch": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "observation_qa.py:49-54",
+        "rationale": "The one-line bad.jsonl enters the .jsonl loop, and the added guard is evaluated before json.loads raises on the repeated key."
+      },
+      "tests/test_observation_qa.py::ObservationTests.test_reject_duplicate_out_of_order_and_offgrid": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "observation_qa.py:49-54",
+        "rationale": "Two JSON rows in bad.jsonl go through the .jsonl loop of records, so the added guard runs on both lines before summarize rejects the second."
+      },
+      "tests/test_observation_qa.py::ObservationTests.test_reject_invalid_fields_types_units": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "observation_qa.py:49-54",
+        "rationale": "Every patched pair of rows is read from bad.jsonl through the .jsonl loop, so the added guard runs before parse rejects line 2."
+      }
+    },
+    "vantage_022": {
+      "tests/test_dummy_context.py::test_dummy_context_allows_only_registered_notification_types": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_dummy_context.py:16-22",
+        "rationale": "The body only drives DummyContext and the registry. conftest imports utils, but the changed try statement sits inside send_notification, which is never called."
+      },
+      "tests/test_dummy_context.py::test_dummy_context_allows_only_strings_as_keys_for_contexts": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_dummy_context.py:25-31",
+        "rationale": "The body only drives DummyContext and the registry. conftest imports utils, but the changed try statement sits inside send_notification, which is never called."
+      },
+      "tests/test_dummy_context.py::test_dummy_context_builds_correctly": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_dummy_context.py:34-43",
+        "rationale": "The body only drives DummyContext and the registry. conftest imports utils, but the changed try statement sits inside send_notification, which is never called."
+      },
+      "tests/test_dummy_context.py::test_dummy_context_handles_enums": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_dummy_context.py:46-59",
+        "rationale": "The body only drives DummyContext and the registry. conftest imports utils, but the changed try statement sits inside send_notification, which is never called."
+      },
+      "tests/test_dummy_context.py::test_dummy_context_update_accepts_only_dicts": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_dummy_context.py:9-13",
+        "rationale": "The body only drives DummyContext and the registry. conftest imports utils, but the changed try statement sits inside send_notification, which is never called."
+      },
+      "tests/test_notification_queries.py::test_query_notification_templates": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "django_ilmoitin/utils.py:150-160",
+        "rationale": "The GraphQL resolvers and the test call render_preview, which has its own unchanged try. send_notification is never called."
+      },
+      "tests/test_notifications.py::test_notification_delayed_sending": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "django_ilmoitin/utils.py:36-51",
+        "rationale": "The fixture creates the event_created template, so send_notification passes the missing-template return and executes the try statement whose handler list changed. Rendering succeeds, so no handler is entered."
+      },
+      "tests/test_notifications.py::test_notification_sending": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "django_ilmoitin/utils.py:36-51",
+        "rationale": "The fixture creates the event_created template, so send_notification passes the missing-template return and executes the try statement whose handler list changed. Rendering succeeds, so no handler is entered."
+      },
+      "tests/test_notifications.py::test_notification_template_rendering": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_notifications.py:21-33",
+        "rationale": "render_notification_template is called directly. The changed try is in its caller send_notification, which does not run."
+      },
+      "tests/test_notifications.py::test_notification_template_rendering_no_body_text_provided": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_notifications.py:51-63",
+        "rationale": "render_notification_template is called directly. The changed try is in its caller send_notification, which does not run."
+      },
+      "tests/test_notifications.py::test_send_notification_does_not_if_subject_is_missing": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "django_ilmoitin/utils.py:36-58",
+        "rationale": "The template exists, so the changed try statement is executed around the patched renderer. It returns an empty subject and the function leaves at the next check without entering a handler."
+      },
+      "tests/test_notifications.py::test_send_notification_does_not_send_if_no_template": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "django_ilmoitin/utils.py:36-43",
+        "rationale": "No template of type nonexistent is stored, so send_notification logs the warning and returns before the changed try statement."
+      },
+      "tests/test_notifications.py::test_send_notification_does_not_send_on_render_error": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "django_ilmoitin/utils.py:45-51",
+        "rationale": "The patched renderer raises NotificationTemplateException inside the try, so the exception is matched against the changed handler list."
+      },
+      "tests/test_notifications.py::test_send_notification_notify_admins": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "django_ilmoitin/utils.py:36-51",
+        "rationale": "The fixture creates the event_created template, so send_notification passes the missing-template return and executes the try statement whose handler list changed. Rendering succeeds, so no handler is entered."
+      },
+      "tests/test_notifications.py::test_translated_from_email": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "django_ilmoitin/utils.py:36-51",
+        "rationale": "The fixture creates the event_created template, so send_notification passes the missing-template return and executes the try statement whose handler list changed. Rendering succeeds, so no handler is entered."
+      },
+      "tests/test_notifications.py::test_undefined_rendering_context_variable": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_notifications.py:71-75",
+        "rationale": "render_notification_template is called directly and its exception goes to pytest.raises, not through the changed try in send_notification."
+      }
+    },
+    "vantage_026": {
+      "tests/test_client.py::test_client_identifies_itself_as_sistat": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/sistat/client.py:50-50",
+        "rationale": "The client fixture builds Client(), which runs the changed assignment. The search then reads the renamed attribute in tables."
+      },
+      "tests/test_client.py::test_constructing_a_client_makes_no_request": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/sistat/client.py:50-60",
+        "rationale": "with Client() runs the changed assignment on entry and the changed close call on exit."
+      },
+      "tests/test_client.py::test_errors_are_the_pxweb_errors": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_client.py:28-29",
+        "rationale": "Only exported exception classes are compared. No client is built and no fixture is requested, so the changed lines are only defined by the imports."
+      },
+      "tests/test_client.py::test_get_records_returns_long_records": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/sistat/client.py:124-124",
+        "rationale": "get_records on the fixture client executes the changed attribute access, after the changed constructor line ran in the fixture."
+      },
+      "tests/test_client.py::test_live_roundtrip": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "src/sistat/client.py:50-50",
+        "rationale": "Its first statement builds Client(), so the changed assignment runs before any network access. The project deselects live tests by default, so this describes the test when it is run."
+      },
+      "tests/test_client.py::test_metadata_accepts_unnormalised_ids": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/sistat/client.py:99-99",
+        "rationale": "Both metadata calls execute the changed attribute access, after the changed constructor line ran in the fixture."
+      },
+      "tests/test_client.py::test_search_is_case_and_accent_insensitive": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/sistat/client.py:80-81",
+        "rationale": "The first search finds no cached tables and executes the changed fetch in tables. The fixture already ran the changed constructor line."
+      },
+      "tests/test_client.py::test_table_id_normalisation": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/sistat/client.py:17-26",
+        "rationale": "Only the unchanged function table_id runs. No client is built and no fixture is requested."
+      },
+      "tests/test_client.py::test_tables_are_fetched_once": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/sistat/client.py:80-81",
+        "rationale": "The first search fills the cache through the changed fetch in tables. The fixture already ran the changed constructor line."
+      },
+      "tests/test_client.py::test_tables_refresh_fetches_again": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/sistat/client.py:80-81",
+        "rationale": "Both tables calls execute the changed fetch, the second because of refresh=True."
+      },
+      "tests/test_client.py::test_tables_refresh_is_keyword_only": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/sistat/client.py:50-50",
+        "rationale": "tables(True) already fails at argument binding, but the client fixture has built Client() before that and closes it afterwards, so the changed assignment and close call run."
+      }
+    },
+    "vantage_058": {
+      "tests/test_fallback.py::TestRapidApiFallback.test_fallback_inference_and_wrappers": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "rapidapi_fallback_mcp/fallback.py:65-84",
+        "rationale": "The amazon and google-search hosts match the platform map, so infer_fallback_target returns inside the loop before the changed note. generate_fallback_wrapper builds its own unchanged remediation."
+      },
+      "tests/test_fallback.py::TestRapidApiFallback.test_healthy_response_omits_remediation": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "rapidapi_fallback_mcp/fallback.py:175-221",
+        "rationale": "Status 200 with 80 percent headroom leaves is_error false and arm b is not c, so the changed remediation is skipped. The instagram host matches the map, so the changed note is skipped too."
+      },
+      "tests/test_fallback.py::TestRapidApiFallback.test_mcp_rpc": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "rapidapi_fallback_mcp/fallback.py:65-84",
+        "rationale": "The tool call maps a twitter host, which matches the platform map and returns before the changed note. tools/list only returns the tool table."
+      },
+      "tests/test_fallback.py::TestRapidApiFallback.test_monthly_quota_429_and_low_headroom": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "rapidapi_fallback_mcp/fallback.py:221-239",
+        "rationale": "Status 429 makes is_error true, so the remediation dictionary with the changed coverage text is built. The call with 5 percent headroom builds it again."
+      }
+    },
+    "vantage_060": {
+      "tests/test_cli.py::test_a_token_that_is_past_its_hour_is_expired": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/parazun_cli/config.py:83-95",
+        "rationale": "Only expiry and is_expired of the config module run. No request is made, so _post_form is not called."
+      },
+      "tests/test_cli.py::test_the_body_of_the_request_is_json": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/parazun_cli/client.py:119-144",
+        "rationale": "The stored credential is fresh and the answer is 200, so ApiClient.request neither refreshes before the request nor after it. _post_form is not called."
+      },
+      "tests/test_cli.py::test_the_client_refreshes_a_refused_token": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/parazun_cli/oauth.py:72-72",
+        "rationale": "The 401 of the API leads to a refresh through _post_form, but the token endpoint answers 200, so the status check is false and the changed refusal block is skipped."
+      },
+      "tests/test_cli.py::test_the_client_sends_the_api_key_when_there_is_no_token": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/parazun_cli/client.py:119-144",
+        "rationale": "There is no stored credential to refresh and the answer is 200, so _post_form is not called."
+      },
+      "tests/test_cli.py::test_the_client_sends_the_bearer_header": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/parazun_cli/client.py:119-144",
+        "rationale": "The stored credential is fresh and the answer is 200, so ApiClient.request neither refreshes before the request nor after it. _post_form is not called."
+      },
+      "tests/test_cli.py::test_the_credentials_file_is_a_secret": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/parazun_cli/config.py:126-149",
+        "rationale": "Only config.store and file mode checks run. The oauth module is imported but not called."
+      },
+      "tests/test_cli.py::test_the_credentials_survive_a_read": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/parazun_cli/config.py:113-149",
+        "rationale": "Only config.store and config.load run. The oauth module is imported but not called."
+      },
+      "tests/test_cli.py::test_the_description_of_the_provider_is_the_message": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_cli.py:152-165",
+        "rationale": "Direct edit: the definition is new on the head side. Its 400 answer also runs the changed message and raise statements."
+      },
+      "tests/test_cli.py::test_the_device_code_is_read_from_the_answer_of_the_provider": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/parazun_cli/oauth.py:72-72",
+        "rationale": "The provider answers 200, so the status check in _post_form is false and the changed refusal block is skipped."
+      },
+      "tests/test_cli.py::test_the_message_of_a_refusal_names_the_code_of_the_provider": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_cli.py:132-149",
+        "rationale": "Direct edit: the definition is new on the head side. Its 400 answer also runs the changed message and raise statements."
+      },
+      "tests/test_cli.py::test_the_poll_gives_up_when_the_customer_denies_the_device": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/parazun_cli/oauth.py:72-90",
+        "rationale": "The provider answers 400 with access_denied, so _post_form builds the new message and raises through the changed statement."
+      },
+      "tests/test_cli.py::test_the_poll_waits_for_the_customer": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/parazun_cli/oauth.py:72-90",
+        "rationale": "The first two answers are 400 with authorization_pending, so _post_form raises through the changed statements before the poll catches the error."
+      },
+      "tests/test_cli.py::test_the_refresh_answers_a_new_pair": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/parazun_cli/oauth.py:72-72",
+        "rationale": "The token endpoint answers 200, so the status check in _post_form is false and the changed refusal block is skipped."
+      }
+    },
+    "vantage_061": {
+      "tests/test_abcmd.py::test_CommandFormatter_caches_commands": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_abcmd.py:86-91",
+        "rationale": "Only CommandFormatter runs. Importing abcmd creates Command without bases, so the metaclass returns at its first check and the changed handler check is not evaluated."
+      },
+      "tests/test_abcmd.py::test_CommandFormatter_format": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_abcmd.py:81-83",
+        "rationale": "Only CommandFormatter runs. Importing abcmd creates Command without bases, so the metaclass returns at its first check and the changed handler check is not evaluated."
+      },
+      "tests/test_abcmd.py::test_CommandFormatter_on_config_change": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_abcmd.py:94-99",
+        "rationale": "Only CommandFormatter runs. Importing abcmd creates Command without bases, so the metaclass returns at its first check and the changed handler check is not evaluated."
+      },
+      "tests/test_abcmd.py::test_Command_caches_templated_functions": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "abcmd/__init__.py:169-175",
+        "rationale": "Creating the Runner subclass walks its namespace in MetaCommand.__new__, and the run method reaches the changed hasattr(val, '_handler') check."
+      },
+      "tests/test_abcmd.py::test_Command_calls_handle_error_on_subprocess_error": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "abcmd/__init__.py:169-175",
+        "rationale": "Creating the Runner subclass reaches the changed hasattr(val, '_handler') check for its methods. The later error path has no decorated handlers, so is_matching_handler itself is not called."
+      },
+      "tests/test_abcmd.py::test_Command_creates_callables_and_proper_naming": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "abcmd/__init__.py:169-175",
+        "rationale": "Creating the Runner subclass walks its namespace in MetaCommand.__new__, and the run method reaches the changed hasattr(val, '_handler') check."
+      },
+      "tests/test_abcmd.py::test_Command_dont_run_prevents_calling_run": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "abcmd/__init__.py:169-175",
+        "rationale": "Creating the Runner subclass walks its namespace in MetaCommand.__new__, and the run method reaches the changed hasattr(val, '_handler') check."
+      },
+      "tests/test_abcmd.py::test_Command_init_arguments": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "abcmd/__init__.py:169-175",
+        "rationale": "The Runner subclass is created before the failing constructor call, and its run method reaches the changed hasattr(val, '_handler') check in MetaCommand.__new__."
+      },
+      "tests/test_abcmd.py::test_Command_instantiated_more_times": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "abcmd/__init__.py:169-175",
+        "rationale": "Creating the Runner subclass walks its namespace in MetaCommand.__new__, and the run method reaches the changed hasattr(val, '_handler') check."
+      },
+      "tests/test_abcmd.py::test_Command_on_config_change_clears_caches": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "abcmd/__init__.py:169-175",
+        "rationale": "Creating the Runner subclass walks its namespace in MetaCommand.__new__, and the run method reaches the changed hasattr(val, '_handler') check."
+      },
+      "tests/test_abcmd.py::test_Command_run": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "abcmd/__init__.py:169-175",
+        "rationale": "Creating the Runner subclass walks its namespace in MetaCommand.__new__, and the run method reaches the changed hasattr(val, '_handler') check."
+      },
+      "tests/test_abcmd.py::test_Command_run_templates": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "abcmd/__init__.py:169-175",
+        "rationale": "Creating the Runner subclass walks its namespace in MetaCommand.__new__, and the run method reaches the changed hasattr(val, '_handler') check."
+      },
+      "tests/test_abcmd.py::test_Command_runs_run_before_and_run_after_if_they_are_defined": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "abcmd/__init__.py:169-175",
+        "rationale": "Creating the Runner subclass walks its namespace in MetaCommand.__new__, and the run method reaches the changed hasattr(val, '_handler') check."
+      },
+      "tests/test_abcmd.py::test_Command_stops_if_handle_error_returns_False": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "abcmd/__init__.py:169-175",
+        "rationale": "Creating the Runner subclass reaches the changed hasattr(val, '_handler') check for its methods. The later error path has no decorated handlers, so is_matching_handler itself is not called."
+      },
+      "tests/test_abcmd.py::test_Command_subclassing_keeps_templates_from_all_parent_classes": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "abcmd/__init__.py:169-175",
+        "rationale": "Creating FirstRunner walks its namespace in MetaCommand.__new__, and its run method reaches the changed hasattr(val, '_handler') check."
+      },
+      "tests/test_abcmd.py::test_Command_subclassing_with_overwriting_templates_as_methods_and_calling_super": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "abcmd/__init__.py:169-175",
+        "rationale": "Creating the Runner subclass walks its namespace in MetaCommand.__new__, and the run method reaches the changed hasattr(val, '_handler') check."
+      },
+      "tests/test_abcmd.py::test_error_handler_decorator": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "abcmd/__init__.py:152-155",
+        "rationale": "The decorator stores the renamed attribute, the metaclass collects the handler through the changed check, and the failing command is matched in the changed is_matching_handler."
+      },
+      "tests/test_abcmd.py::test_subclass_inherits_error_handler_decorated_methods": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_abcmd.py:376-404",
+        "rationale": "Direct edit: the error text and both handler patterns changed. The failing command also runs the changed is_matching_handler."
+      }
+    },
+    "vantage_073": {
+      "tests/test_core.py::CompareCoreTests.test_copy_folder_replaces_existing_tree": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "foldercompare/core.py:222-226",
+        "rationale": "The source d is a real folder, so copy_selected takes the is_dir branch with copytree and never evaluates the changed file branch. compare_trees is not called."
+      },
+      "tests/test_core.py::CompareCoreTests.test_copy_requires_overwrite_and_then_replaces": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "foldercompare/core.py:225-228",
+        "rationale": "The overwriting call copies a regular file, so it evaluates the new is_file check and the copy under it."
+      },
+      "tests/test_core.py::CompareCoreTests.test_empty_folder_same": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "foldercompare/core.py:167-169",
+        "rationale": "Both entries are folders, which continue before the changed branch for other types. copy_selected is not called."
+      },
+      "tests/test_core.py::CompareCoreTests.test_full_byte_verification": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "foldercompare/core.py:174-179",
+        "rationale": "Both entries are regular files, so compare_trees takes the FILE branch and never reaches the changed branch for other types. copy_selected is not called."
+      },
+      "tests/test_core.py::CompareCoreTests.test_large_multichunk_file": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "foldercompare/core.py:174-179",
+        "rationale": "Both entries are regular files, so compare_trees takes the FILE branch and never reaches the changed branch for other types. copy_selected is not called."
+      },
+      "tests/test_core.py::CompareCoreTests.test_left_and_right_only": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "foldercompare/core.py:161-164",
+        "rationale": "Each file exists on one side only, so compare_trees leaves through the first two branches. copy_selected is not called."
+      },
+      "tests/test_core.py::CompareCoreTests.test_nested_folder_reflects_child_difference": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "foldercompare/core.py:167-179",
+        "rationale": "The entries are a folder and a regular file on both sides, handled before the changed branch for other types. copy_selected is not called."
+      },
+      "tests/test_core.py::CompareCoreTests.test_readonly_file_compares": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "foldercompare/core.py:174-179",
+        "rationale": "Both entries are regular files, so compare_trees takes the FILE branch and never reaches the changed branch for other types. copy_selected is not called."
+      },
+      "tests/test_core.py::CompareCoreTests.test_same_content_different_mtime_is_still_same": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "foldercompare/core.py:174-179",
+        "rationale": "Both entries are regular files, so compare_trees takes the FILE branch and never reaches the changed branch for other types. copy_selected is not called."
+      },
+      "tests/test_core.py::CompareCoreTests.test_same_content_is_same": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "foldercompare/core.py:174-179",
+        "rationale": "Both entries are regular files, so compare_trees takes the FILE branch and never reaches the changed branch for other types. copy_selected is not called."
+      },
+      "tests/test_core.py::CompareCoreTests.test_same_size_different_content_is_modified": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "foldercompare/core.py:174-179",
+        "rationale": "Both entries are regular files, so compare_trees takes the FILE branch and never reaches the changed branch for other types. copy_selected is not called."
+      },
+      "tests/test_core.py::CompareCoreTests.test_size_short_circuit": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "foldercompare/core.py:174-179",
+        "rationale": "Both entries are regular files, so compare_trees takes the FILE branch and never reaches the changed branch for other types. copy_selected is not called."
+      },
+      "tests/test_core.py::CompareCoreTests.test_special_type_fails_closed_not_same": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_core.py:129-138",
+        "rationale": "Direct edit: the definition is new on the head side. Its FIFOs also reach both changed branches in core.py."
+      },
+      "tests/test_core.py::CompareCoreTests.test_symlink_is_compared_as_link_not_followed": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "foldercompare/core.py:170-179",
+        "rationale": "link.txt takes the LINK branch and target.txt the FILE branch, both before the changed branch for other types. copy_selected is not called."
+      },
+      "tests/test_core.py::CompareCoreTests.test_type_mismatch": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "foldercompare/core.py:165-166",
+        "rationale": "A file against a folder leaves at the kind comparison, before the changed branch for other types. copy_selected is not called."
+      },
+      "tests/test_core.py::CompareCoreTests.test_unicode_and_zero_byte": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "foldercompare/core.py:167-179",
+        "rationale": "The entries are a folder and an empty regular file on both sides, handled before the changed branch for other types. copy_selected is not called."
+      }
+    },
+    "vantage_105": {
+      "tests/test_scanner.py::test_cli_csv_output": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/todofind/cli.py:58-73",
+        "rationale": "main gets past the path check, evaluates the added summary guard and then the changed csv branch."
+      },
+      "tests/test_scanner.py::test_cli_csv_summary": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_scanner.py:82-89",
+        "rationale": "Direct edit: the definition is new on the head side. It also runs the added summary block and the new csv summary rows."
+      },
+      "tests/test_scanner.py::test_cli_csv_summary_empty": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_scanner.py:92-94",
+        "rationale": "Direct edit: the definition is new on the head side. It also runs the added summary block and the new csv summary rows."
+      },
+      "tests/test_scanner.py::test_cli_fail_on_found": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/todofind/cli.py:56-63",
+        "rationale": "Both runs pass the path check and evaluate the added summary guard right after the scan, although the text branch they end in prints as before."
+      },
+      "tests/test_scanner.py::test_cli_json_output": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/todofind/cli.py:58-65",
+        "rationale": "The run evaluates the added summary guard and the changed payload expression of the json branch."
+      },
+      "tests/test_scanner.py::test_cli_json_summary": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/todofind/cli.py:58-65",
+        "rationale": "The run builds the summary in the added block and uses it in the changed payload expression of the json branch."
+      },
+      "tests/test_scanner.py::test_cli_missing_path_returns_clear_error": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/todofind/cli.py:52-54",
+        "rationale": "The path does not exist, so main prints the error and returns 2 before the scan and every changed statement."
+      },
+      "tests/test_scanner.py::test_cli_summary": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/todofind/cli.py:58-77",
+        "rationale": "The run builds the summary in the added block and prints it through the changed loop of the text summary branch."
+      },
+      "tests/test_scanner.py::test_custom_tags": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_scanner.py:39-42",
+        "rationale": "Only the unchanged scanner module runs. main, which holds every changed statement, is imported but not called."
+      },
+      "tests/test_scanner.py::test_scan_file_finds_tags_and_lines": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_scanner.py:20-27",
+        "rationale": "Only the unchanged scanner module runs. main, which holds every changed statement, is imported but not called."
+      },
+      "tests/test_scanner.py::test_scan_path_ignores_dirs_and_binaries": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_scanner.py:30-36",
+        "rationale": "Only the unchanged scanner module runs. main, which holds every changed statement, is imported but not called."
+      },
+      "tests/test_scanner.py::test_word_boundary_avoids_false_positives": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_scanner.py:45-48",
+        "rationale": "Only the unchanged scanner module runs. main, which holds every changed statement, is imported but not called."
+      }
+    },
+    "vantage_109": {
+      "test/test_autodetect.py::test_autodetection": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/aio_usb_hotplug/backends/autodetect.py:31-48",
+        "rationale": "Only choose_backend runs. HotplugDetector.events with the changed loop is never started, and base.py changed in a comment only."
+      },
+      "test/test_dummy.py::test_dummy_key": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/aio_usb_hotplug/backends/dummy.py:18-19",
+        "rationale": "Only the dummy backend runs. HotplugDetector.events with the changed loop is never started, and base.py changed in a comment only."
+      },
+      "test/test_dummy.py::test_dummy_scan": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/aio_usb_hotplug/backends/dummy.py:21-22",
+        "rationale": "Only the dummy backend runs. HotplugDetector.events with the changed loop is never started, and base.py changed in a comment only."
+      },
+      "test/test_dummy.py::test_dummy_supported": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/aio_usb_hotplug/backends/dummy.py:14-16",
+        "rationale": "Only the dummy backend runs. HotplugDetector.events with the changed loop is never started, and base.py changed in a comment only."
+      },
+      "test/test_dummy.py::test_wait_until_next_scan": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "test/test_dummy.py:25-29",
+        "rationale": "Direct edit: the assert at the end of the body became a raise statement."
+      },
+      "test/test_task.py::test_added_device_generator": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/aio_usb_hotplug/task.py:147-157",
+        "rationale": "added_devices iterates events, which runs the changed for statement after every scan of the mock backend."
+      },
+      "test/test_task.py::test_event_generator": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/aio_usb_hotplug/task.py:147-157",
+        "rationale": "The test iterates events, which runs the changed for statement after every scan of the mock backend."
+      },
+      "test/test_task.py::test_event_generator_suspension": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/aio_usb_hotplug/task.py:144-157",
+        "rationale": "events waits only while the detector is suspended. The scans before and after that wait run the changed for statement, and the test expects the events of the resumed scans."
+      },
+      "test/test_task.py::test_removed_device_generator": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/aio_usb_hotplug/task.py:147-157",
+        "rationale": "removed_devices iterates events, which runs the changed for statement after every scan of the mock backend."
+      },
+      "test/test_task.py::test_run_for_each_device": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/aio_usb_hotplug/task.py:147-157",
+        "rationale": "run_for_each_device iterates events, which runs the changed for statement after every scan of the mock backend."
+      },
+      "test/test_task.py::test_run_for_each_device_non_cancellable": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/aio_usb_hotplug/task.py:147-157",
+        "rationale": "run_for_each_device iterates events, which runs the changed for statement after every scan of the mock backend."
+      },
+      "test/test_task.py::test_vid_pid_transformation": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "test/test_task.py:297-306",
+        "rationale": "Direct edit: the loop variable in the body was renamed."
+      }
+    },
+    "vantage_110": {
+      "tests/test_api.py::test_iterformats": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "src/s3migrate/api.py:28-37",
+        "rationale": "Every object that the tentaclio walk lists is matched through get_fmt_match_dict, whose expression line changed, and the test needs four matches. The listing itself relies on moto and tentaclio behavior."
+      },
+      "tests/test_paths.py::test_fmt_string_to_regex_pattern": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/s3migrate/paths.py:1-8",
+        "rationale": "Despite its name the test only calls immutable_base in the unchanged paths module."
+      },
+      "tests/test_patterns.py::test_check_formats_compatible": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/s3migrate/patterns.py:20-23",
+        "rationale": "check_formats_compatible compares the keys with findall and never calls get_fmt_match_dict."
+      },
+      "tests/test_patterns.py::test_fmt_string_to_regex_pattern": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/s3migrate/patterns.py:8-9",
+        "rationale": "The unchanged helper fmt_string_to_regex_pattern is called directly. The changed line is in its caller get_fmt_match_dict."
+      },
+      "tests/test_patterns.py::test_get_fmt_match_dict": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_patterns.py:25-42",
+        "rationale": "Direct edit: a parameter row was added. Every row also runs the changed line in get_fmt_match_dict."
+      },
+      "tests/test_patterns.py::test_reformat": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/s3migrate/patterns.py:12-28",
+        "rationale": "reformat first calls get_fmt_match_dict, which runs the changed expression line."
+      }
+    },
+    "vantage_122": {
+      "tests/test.py::test_local_dovetail_shutdown": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "dovetail/dovetail.py:497-508",
+        "rationale": "The test calls local.shutdown(), which evaluates the new trace guard. Tracing is off by default, so the debug call under it is skipped."
+      },
+      "tests/test.py::test_run_blocking": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "dovetail/dovetail.py:347-362",
+        "rationale": "run_blocking executes the coroutine object and returns. Nothing in the package registers an exit hook, and shutdown is never called."
+      },
+      "tests/test.py::test_run_blocking_from_event_loop_raises": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "dovetail/dovetail.py:311-315",
+        "rationale": "run_blocking finds the running loop and raises RuntimeError. Nothing in the package registers an exit hook, and shutdown is never called."
+      },
+      "tests/test.py::test_run_blocking_sync_function": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "dovetail/dovetail.py:372-389",
+        "rationale": "run_blocking calls the sync function and returns its result. Nothing in the package registers an exit hook, and shutdown is never called."
+      },
+      "tests/test.py::test_schedule_async_function_and_args": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "dovetail/dovetail.py:438-442",
+        "rationale": "schedule creates a task from the async function. Nothing in the package registers an exit hook, and shutdown is never called."
+      },
+      "tests/test.py::test_schedule_coro": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "dovetail/dovetail.py:431-434",
+        "rationale": "schedule creates a task from the coroutine object. Nothing in the package registers an exit hook, and shutdown is never called."
+      },
+      "tests/test.py::test_schedule_fire_and_forget_runs": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "dovetail/dovetail.py:431-434",
+        "rationale": "schedule creates a task from the coroutine object and the test waits for its event. Nothing in the package registers an exit hook, and shutdown is never called."
+      },
+      "tests/test.py::test_schedule_invalid_input": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "dovetail/dovetail.py:428-495",
+        "rationale": "The integer matches none of the accepted kinds, so schedule raises TypeError. Nothing in the package registers an exit hook, and shutdown is never called."
+      },
+      "tests/test.py::test_schedule_sync_callable": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "dovetail/dovetail.py:445-493",
+        "rationale": "schedule runs the lambda in the thread pool of the module-level instance. Nothing in the package registers an exit hook, and shutdown is never called."
+      },
+      "tests/test.py::test_schedule_sync_callable_with_args_kwargs": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "dovetail/dovetail.py:445-493",
+        "rationale": "schedule runs the function in the thread pool of the module-level instance. Nothing in the package registers an exit hook, and shutdown is never called."
+      },
+      "tests/test.py::test_to_thread": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "dovetail/dovetail.py:180-228",
+        "rationale": "to_thread runs the helper in the thread pool of the module-level instance. Nothing in the package registers an exit hook, and shutdown is never called."
+      },
+      "tests/test.py::test_to_thread_exception": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "dovetail/dovetail.py:180-228",
+        "rationale": "to_thread passes the ValueError of the worker back to the test. Nothing in the package registers an exit hook, and shutdown is never called."
+      }
+    },
+    "vantage_150": {
+      "tests/test_sources.py::test_env_key_host_binding_verify_and_fetch": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/reamer_research_mcp/rest_source.py:599-608",
+        "rationale": "Once the host variable is 127.0.0.1 the key check passes, so test and fetch both download. The spec has no pages, so _windows runs its new first line and the changed return, and the changed outside count follows."
+      },
+      "tests/test_sources.py::test_tools_left_out_inside_the_app": {
+        "confidence": "medium",
+        "label": "unaffected",
+        "range": "tests/test_sources.py:89-98",
+        "rationale": "The test imports and reloads the server and lists tool names, which loads neither rest_source nor any tool body. The changed version string is only bound by the imports and is read solely inside engine_status and diagnostics, which do not run."
+      }
+    },
+    "vantage_261": {
+      "tests/test_tracker.py::test_find_changes_empty_input": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tracker.py:76-83",
+        "rationale": "The test calls only find_changes and compares the returned list. report_changes, which holds both changed prints, never runs."
+      },
+      "tests/test_tracker.py::test_find_changes_ignores_a_new_product": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tracker.py:76-83",
+        "rationale": "The test calls only find_changes and compares the returned list. report_changes, which holds both changed prints, never runs."
+      },
+      "tests/test_tracker.py::test_find_changes_ignores_an_unchanged_price": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tracker.py:76-83",
+        "rationale": "The test calls only find_changes and compares the returned list. report_changes, which holds both changed prints, never runs."
+      },
+      "tests/test_tracker.py::test_find_changes_reports_a_drop": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tracker.py:76-83",
+        "rationale": "The test calls only find_changes and compares the returned list. report_changes, which holds both changed prints, never runs."
+      },
+      "tests/test_tracker.py::test_get_products_skips_a_product_with_no_price": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tracker.py:48-60",
+        "rationale": "The test calls only get_products, which parses the page and logs the skipped product. report_changes, which holds both changed prints, never runs."
+      },
+      "tests/test_tracker.py::test_load_last_run_returns_empty_when_file_is_missing": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tracker.py:64-65",
+        "rationale": "load_last_run returns at its missing-file check. report_changes, which holds both changed prints, never runs."
+      },
+      "tests/test_tracker.py::test_load_last_run_uses_only_the_latest_run": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tracker.py:62-73",
+        "rationale": "The test calls only load_last_run, which reads the CSV file. report_changes, which holds both changed prints, never runs."
+      },
+      "tests/test_tracker.py::test_parse_product_reads_title_and_price": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tracker.py:41-46",
+        "rationale": "The test calls only parse_product on one parsed tag. report_changes, which holds both changed prints, never runs."
+      },
+      "tests/test_tracker.py::test_report_changes_says_when_nothing_changed": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tracker.py:88-90",
+        "rationale": "The empty list takes the early branch of report_changes, which runs the changed print on line 89."
+      },
+      "tests/test_tracker.py::test_report_changes_shows_a_drop": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tracker.py:91-93",
+        "rationale": "The one change enters the loop of report_changes, which runs the changed print on line 93."
+      },
+      "tests/test_tracker.py::test_save_prices_adds_to_the_file_without_a_second_header": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tracker.py:95-106",
+        "rationale": "The test calls only save_prices, which writes the CSV file. report_changes, which holds both changed prints, never runs."
+      },
+      "tests/test_tracker.py::test_save_prices_writes_a_header_and_the_rows": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tracker.py:95-106",
+        "rationale": "The test calls only save_prices, which writes the CSV file. report_changes, which holds both changed prints, never runs."
+      }
+    },
+    "vantage_269": {
+      "tests/exjson_test.py::PyXJSONTests.test_load_json_in_different_positions": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "exjson.py:84-95",
+        "rationale": "multi-include.json holds three include directives, so the loop of _include_files runs and evaluates the changed _remove_comments call on line 87 for each match."
+      },
+      "tests/exjson_test.py::PyXJSONTests.test_load_json_with_comments": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "exjson.py:53-57",
+        "rationale": "The sample pipeline.stage.001.json has no include directive, so the search on line 53 finds nothing and the loop body with both changed calls is skipped."
+      },
+      "tests/exjson_test.py::PyXJSONTests.test_load_json_with_comments_and_included_files": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "exjson.py:84-95",
+        "rationale": "pipeline.json holds an include directive, so the loop of _include_files runs and evaluates the changed _remove_comments call on line 87."
+      },
+      "tests/exjson_test.py::PyXJSONTests.test_load_simple_json": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "exjson.py:53-57",
+        "rationale": "The sample clean-simple.json has no include directive, so the search on line 53 finds nothing and the loop body with both changed calls is skipped."
+      },
+      "tests/exjson_test.py::PyXJSONTests.test_loads_json_in_different_positions": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "exjson.py:84-95",
+        "rationale": "multi-include.json holds three include directives, so the loop of _include_files runs and evaluates the changed _remove_comments call on line 87 for each match."
+      },
+      "tests/exjson_test.py::PyXJSONTests.test_loads_json_includes_followed_by_comment_before_EOF": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/exjson_test.py:320-371",
+        "rationale": "Direct edit: the definition is new on the head side. Its three include directives also run the changed calls in _include_files."
+      },
+      "tests/exjson_test.py::PyXJSONTests.test_loads_json_string_with_comments": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "exjson.py:53-57",
+        "rationale": "The sample pipeline.stage.001.json has no include directive, so the search on line 53 finds nothing and the loop body with both changed calls is skipped."
+      },
+      "tests/exjson_test.py::PyXJSONTests.test_loads_json_with_comments_and_included_files": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "exjson.py:84-95",
+        "rationale": "pipeline.json holds an include directive, so the loop of _include_files runs and evaluates the changed _remove_comments call on line 87."
+      },
+      "tests/exjson_test.py::PyXJSONTests.test_loads_simple_json_string": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "exjson.py:53-57",
+        "rationale": "The sample clean-simple.json has no include directive, so the search on line 53 finds nothing and the loop body with both changed calls is skipped."
+      },
+      "tests/exjson_test.py::PyXJSONTests.test_loads_with_includes_and_no_provided_includes_path": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/exjson_test.py:167-188",
+        "rationale": "Direct edit: the layout of the expected dictionary changed. Its include directive also runs the changed calls in _include_files."
+      }
+    },
+    "vantage_272": {
+      "tests/test_dpapi_config.py::test_ciphertext_differs_per_call": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "dpapi_config/__init__.py:110-134",
+        "rationale": "The test calls only protect, twice. encrypt_config is never called."
+      },
+      "tests/test_dpapi_config.py::test_config_encrypt_decrypt_roundtrip": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "dpapi_config/__init__.py:198-208",
+        "rationale": "encrypt_config is called directly with two filled fields, and the added None check is evaluated for each. The test is skipped off Windows and is judged as if it ran."
+      },
+      "tests/test_dpapi_config.py::test_is_protected": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "dpapi_config/__init__.py:100-102",
+        "rationale": "The test calls only is_protected with three values. encrypt_config is never called."
+      },
+      "tests/test_dpapi_config.py::test_load_does_not_write_by_default": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "dpapi_config/__init__.py:237-239",
+        "rationale": "migrate is false, so load only decrypts and never calls save. encrypt_config is never called."
+      },
+      "tests/test_dpapi_config.py::test_load_migrates_plaintext_in_place_when_asked": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "dpapi_config/__init__.py:237-241",
+        "rationale": "The plaintext password needs migration, so load calls save, and encrypt_config evaluates the added None check. The test is skipped off Windows and is judged as if it ran."
+      },
+      "tests/test_dpapi_config.py::test_load_rejects_non_object": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "dpapi_config/__init__.py:235-236",
+        "rationale": "load raises because the file holds a list, before any field is handled. encrypt_config is never called."
+      },
+      "tests/test_dpapi_config.py::test_load_survives_a_read_only_file": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "dpapi_config/__init__.py:237-241",
+        "rationale": "The plaintext password needs migration, so load calls save, and encrypt_config runs the added None check before the write can fail. The test is skipped off Windows and is judged as if it ran."
+      },
+      "tests/test_dpapi_config.py::test_missing_paths_are_skipped": {
+        "confidence": "low",
+        "label": "affected",
+        "range": "dpapi_config/__init__.py:198-208",
+        "rationale": "encrypt_config runs the changed for statement, but _walk yields no item, so the added None check in its body is not evaluated. The label counts running the changed loop statement as reaching it, and the test is judged as if it ran on Windows."
+      },
+      "tests/test_dpapi_config.py::test_non_string_secret_raises_instead_of_writing_plaintext": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "dpapi_config/__init__.py:198-206",
+        "rationale": "_needs_migration ignores values that are not strings, so save goes on to encrypt_config on every platform, and the added None check is evaluated before the integer raises."
+      },
+      "tests/test_dpapi_config.py::test_null_secret_is_left_as_null": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_dpapi_config.py:150-155",
+        "rationale": "Direct edit: the definition is new on the head side. Its null password takes the added continue in encrypt_config."
+      },
+      "tests/test_dpapi_config.py::test_placeholders_are_not_encrypted": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "dpapi_config/__init__.py:198-208",
+        "rationale": "encrypt_config is called directly with two placeholder values, and the added None check is evaluated before the placeholder test. The test is skipped off Windows and is judged as if it ran."
+      },
+      "tests/test_dpapi_config.py::test_plain_value_is_returned_unchanged": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "dpapi_config/__init__.py:137-140",
+        "rationale": "unprotect returns a plain value at its first check, and is_protected only tests the prefix. encrypt_config is never called."
+      },
+      "tests/test_dpapi_config.py::test_roundtrip": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "dpapi_config/__init__.py:110-162",
+        "rationale": "The test calls only protect and unprotect. encrypt_config is never called."
+      },
+      "tests/test_dpapi_config.py::test_save_and_load_persist_ciphertext": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "dpapi_config/__init__.py:198-208",
+        "rationale": "save calls encrypt_config on line 266, and the added None check is evaluated for both filled fields. The test is skipped off Windows and is judged as if it ran."
+      },
+      "tests/test_dpapi_config.py::test_save_is_atomic_and_leaves_no_temp_files": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "dpapi_config/__init__.py:198-208",
+        "rationale": "Both save calls run encrypt_config on line 266, and the added None check is evaluated for the password. The test is skipped off Windows and is judged as if it ran."
+      },
+      "tests/test_dpapi_config.py::test_unprotect_rejects_bad_base64": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "dpapi_config/__init__.py:137-146",
+        "rationale": "unprotect raises, either because DPAPI is missing or because the payload cannot be decoded. encrypt_config is never called."
+      }
+    },
+    "vantage_290": {
+      "tests/test_command.py::TestDefaultParser.test_boolean": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tooler/parser.py:212-214",
+        "rationale": "Both functions have only one boolean parameter, which _parse fills from its table of boolean keys. _match_param_type is never called."
+      },
+      "tests/test_command.py::TestDefaultParser.test_var_args": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tooler/parser.py:215-245",
+        "rationale": "The function takes only *args and **va, so _parse copies the values in those two branches. _match_param_type is never called."
+      },
+      "tests/test_command.py::TestRawParser.test_basic": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tooler/parser.py:71-73",
+        "rationale": "RawParser.parse returns the argument list as it is and does not look at parameter types."
+      },
+      "tests/test_examples.py::test_bool": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tooler/parser.py:237-248",
+        "rationale": "Each child process runs the options command with two positional values, and _parse sends both through _match_param_type, where the reordered checks run."
+      },
+      "tests/test_examples.py::test_default": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tooler/parser.py:215-236",
+        "rationale": "Both runs use the default command, which takes only *args, so _parse copies the values without calling _match_param_type."
+      },
+      "tests/test_examples.py::test_paths": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tooler/parser.py:215-236",
+        "rationale": "path-exists takes only *paths, so _parse converts values with _match_annotation_type and never calls _match_param_type. The test also raises first, because Path does not accept the temporary file object."
+      },
+      "tests/test_examples.py::test_read_file": {
+        "confidence": "medium",
+        "label": "unaffected",
+        "range": "tests/test_examples.py:25-27",
+        "rationale": "Path does not accept the NamedTemporaryFile object, so line 26 raises TypeError before any child process starts. The read-file command, which would call _match_param_type, never runs."
+      },
+      "tests/test_examples.py::test_shorthands": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tooler/parser.py:237-248",
+        "rationale": "The help run stops before any conversion, but the two later runs send positional and keyword values through _match_param_type, where the reordered checks run."
+      }
+    },
+    "vantage_308": {
+      "tests/config_test.py::TestBoolField.test_normalize": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/config/fields.py:7-12",
+        "rationale": "The test builds a BoolField and calls normalize directly. No Config object is built, so load_from_dict of Config never runs."
+      },
+      "tests/config_test.py::TestConfig.test_load_from_dict": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/config/abc.py:120-124",
+        "rationale": "load_from_dict is called directly, and the added truth check runs for both fields."
+      },
+      "tests/config_test.py::TestConfig.test_set_defaults": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/config/abc.py:103-124",
+        "rationale": "The constructor receives a defaults dictionary and calls load_from_dict, where the added truth check runs."
+      },
+      "tests/config_test.py::TestConfigInheritance.test_inherit_fields_from_base": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/config/abc.py:103-124",
+        "rationale": "The constructor receives a defaults dictionary and calls load_from_dict, where the added truth check runs for all three fields."
+      },
+      "tests/config_test.py::TestConfigInheritance.test_rewrite_fields_from_base": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/config/abc.py:99-104",
+        "rationale": "The config is built without defaults, so the constructor copies the field defaults and skips load_from_dict."
+      },
+      "tests/config_test.py::TestConfigWithNested.test_load_from_dict": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/config/abc.py:120-124",
+        "rationale": "load_from_dict is called directly, and the added truth check runs for the nested config and for its two fields."
+      },
+      "tests/config_test.py::TestConfigWithNested.test_load_multiple_from_dict": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/config/abc.py:120-124",
+        "rationale": "load_from_dict is called directly, and the added truth check runs on every level of the nested configs."
+      },
+      "tests/config_test.py::TestConfigWithNested.test_set_defaults": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/config/abc.py:103-124",
+        "rationale": "The constructor receives a defaults dictionary and calls load_from_dict, where the added truth check runs for the nested config and its fields."
+      },
+      "tests/config_test.py::TestFloatField.test_normalize": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/config/fields.py:26-34",
+        "rationale": "The test builds a FloatField and calls normalize directly. No Config object is built, so load_from_dict of Config never runs."
+      },
+      "tests/config_test.py::TestFloatField.test_normalize_failed": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/config/fields.py:26-34",
+        "rationale": "The test builds a FloatField and calls normalize directly. No Config object is built, so load_from_dict of Config never runs."
+      },
+      "tests/config_test.py::TestIntField.test_normalize": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/config/fields.py:15-23",
+        "rationale": "The test builds an IntField and calls normalize directly. No Config object is built, so load_from_dict of Config never runs."
+      },
+      "tests/config_test.py::TestIntField.test_normalize_failed": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/config/fields.py:15-23",
+        "rationale": "The test builds an IntField and calls normalize directly. No Config object is built, so load_from_dict of Config never runs."
+      }
+    },
+    "vantage_331": {
+      "tests/test_const.py::TestConst.test___delattr__": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "pconst/const.py:248-266",
+        "rationale": "Deleting a constant raises at once in __delattr__ of Const. No ConstDict is built, so neither changed line runs."
+      },
+      "tests/test_const.py::TestConst.test___getattr__": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "pconst/const.py:268-290",
+        "rationale": "The test sets one constant and reads a missing one, which uses only the attribute methods of Const. No ConstDict is built, so neither changed line runs."
+      },
+      "tests/test_const.py::TestConst.test___setattr__": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "pconst/const.py:220-246",
+        "rationale": "The test sets and resets constants, which uses only the attribute methods of Const. No ConstDict is built, so neither changed line runs."
+      },
+      "tests/test_const.py::TestConst.test__has_key": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "pconst/const.py:174-189",
+        "rationale": "The test calls _has_key and sets one constant on the Const object. No ConstDict is built, so neither changed line runs."
+      },
+      "tests/test_const.py::TestConst.test__is_settable_const_name": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "pconst/const.py:191-218",
+        "rationale": "The test calls only _is_settable_const_name on the Const object. No ConstDict is built, so neither changed line runs."
+      },
+      "tests/test_const.py::TestConstDict.test___init__": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "pconst/const.py:57-65",
+        "rationale": "The second constructor call passes a dictionary, so the moved parent constructor call with its new argument runs on line 62."
+      },
+      "tests/test_const.py::TestConstDict.test___setitem__": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_const.py:135-142",
+        "rationale": "Direct edit: a print call was removed from the except block. The ConstDict it builds also runs the changed parent constructor call."
+      },
+      "tests/test_const.py::TestConstList.test___init__": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "pconst/const.py:114-119",
+        "rationale": "The test builds only ConstList objects, whose constructor did not change. No ConstDict is built, so neither changed line runs."
+      }
+    },
+    "vantage_339": {
+      "tests/test_analytics.py::AnalyticsTests.test_attendance": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "insightnexus/analytics.py:34-55",
+        "rationale": "The test calls only attendance. The changed lines are inside retail, which never runs."
+      },
+      "tests/test_analytics.py::AnalyticsTests.test_bounds_and_label": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "insightnexus/analytics.py:14-32",
+        "rationale": "The test calls only climate. The changed lines are inside retail, which never runs."
+      },
+      "tests/test_analytics.py::AnalyticsTests.test_climate_celsius": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "insightnexus/analytics.py:14-32",
+        "rationale": "The test calls only climate. The changed lines are inside retail, which never runs."
+      },
+      "tests/test_analytics.py::AnalyticsTests.test_dates": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "insightnexus/quality.py:6-15",
+        "rationale": "The test calls only parse_date. The changed lines are inside retail, which never runs."
+      },
+      "tests/test_analytics.py::AnalyticsTests.test_deterministic": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "insightnexus/analytics.py:59-71",
+        "rationale": "encode calls report, which passes the generated retail rows to retail, where the changed sales lines run."
+      },
+      "tests/test_analytics.py::AnalyticsTests.test_empty": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "insightnexus/analytics.py:57-59",
+        "rationale": "retail receives an empty list, so its row loop, which holds all changed lines, has no iteration."
+      },
+      "tests/test_analytics.py::AnalyticsTests.test_fixture_counts": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "insightnexus/analytics.py:59-71",
+        "rationale": "report passes the generated retail rows to retail, and the changed sales lines run for every row with a valid date."
+      },
+      "tests/test_analytics.py::AnalyticsTests.test_retail_exact_raw_units": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "insightnexus/analytics.py:59-71",
+        "rationale": "Every row has a valid date and category, so the changed sales lines run for all six values."
+      },
+      "tests/test_analytics.py::AnalyticsTests.test_zero_vs_missing": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "insightnexus/analytics.py:59-71",
+        "rationale": "The single row has a valid date and category, so the changed sales lines run for the value 0."
+      }
+    },
+    "vantage_341": {
+      "tests/test_contrib_click.py::test_argument": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/easy_config/contrib/click.py:23-35",
+        "rationale": "args_from_config reads only the dataclass fields to build click parameters, and the test never calls load. _load_environment is never called."
+      },
+      "tests/test_contrib_click.py::test_mixed": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/easy_config/contrib/click.py:23-35",
+        "rationale": "args_from_config reads only the dataclass fields to build click parameters, and the test never calls load. _load_environment is never called."
+      },
+      "tests/test_contrib_click.py::test_option": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/easy_config/contrib/click.py:23-35",
+        "rationale": "args_from_config reads only the dataclass fields to build click parameters, and the test never calls load. _load_environment is never called."
+      },
+      "tests/test_easy_config.py::test_dump": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/easy_config/__init__.py:136-146",
+        "rationale": "load keeps _parse_environment at its default of true, although every value is also passed by keyword. _load_environment runs the new try statement for every field."
+      },
+      "tests/test_easy_config.py::test_load": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/easy_config/__init__.py:136-146",
+        "rationale": "Two of the load calls keep _parse_environment at its default of true. _load_environment runs the new try statement for every field."
+      },
+      "tests/test_easy_config.py::test_load_dict": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/easy_config/__init__.py:162-166",
+        "rationale": "The test calls only _load_dict. _load_environment is never called."
+      },
+      "tests/test_easy_config.py::test_load_environment": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/easy_config/__init__.py:136-146",
+        "rationale": "_load_environment is called directly, and the new try statement runs for all four fields."
+      },
+      "tests/test_easy_config.py::test_load_file": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/easy_config/__init__.py:98-121",
+        "rationale": "The test calls only _load_file with paths and open files. _load_environment is never called."
+      },
+      "tests/test_easy_config.py::test_load_from_env": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/easy_config/__init__.py:136-146",
+        "rationale": "load keeps _parse_environment at its default of true. _load_environment runs the new try statement for every field."
+      },
+      "tests/test_easy_config.py::test_load_from_env_empty": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/easy_config/__init__.py:136-146",
+        "rationale": "load keeps _parse_environment at its default of true, although every value is also passed by keyword. _load_environment runs the new try statement for every field."
+      },
+      "tests/test_easy_config.py::test_load_from_env_missing": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/easy_config/__init__.py:136-146",
+        "rationale": "load keeps _parse_environment at its default of true, although every value is also passed by keyword. _load_environment runs the new try statement for every field."
+      },
+      "tests/test_easy_config.py::test_load_from_env_unset": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/easy_config/__init__.py:136-146",
+        "rationale": "load keeps _parse_environment at its default of true, although every value is also passed by keyword. _load_environment runs the new try statement for every field."
+      },
+      "tests/test_easy_config.py::test_load_raises_plain_type_error": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "src/easy_config/__init__.py:136-146",
+        "rationale": "load collects all sources before it calls the raising constructor, and _parse_environment is true. _load_environment runs the new try statement for every field."
+      },
+      "tests/test_easy_config.py::test_load_with_default_files": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/easy_config/__init__.py:228-241",
+        "rationale": "load is called with _parse_environment set to false, so the helper skips line 230. _load_environment is never called."
+      },
+      "tests/test_easy_config.py::test_unsubclassed_easy_config_raises": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "src/easy_config/__init__.py:73-82",
+        "rationale": "The constructor of the base class raises TypeError at once. _load_environment is never called."
+      }
+    },
+    "vantage_344": {
+      "tests/test_language.py::LanguageTests.test_arithmetic": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "lumen/vm.py:137-154",
+        "rationale": "The program compiles to MULTIPLY and ADD, and both handlers run their new try statements."
+      },
+      "tests/test_language.py::LanguageTests.test_boolean_display": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "lumen/vm.py:125-130",
+        "rationale": "The third program evaluates 10 > 5, and the GREATER handler runs its new try statement."
+      },
+      "tests/test_language.py::LanguageTests.test_closure": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "lumen/vm.py:137-142",
+        "rationale": "The inner function adds 1 to the captured value, and the ADD handler runs its new try statement."
+      },
+      "tests/test_language.py::LanguageTests.test_collections": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "lumen/vm.py:226-247",
+        "rationale": "The dictionary literal runs the rewritten BUILD_DICT handler, and both lookups run the new try statement of INDEX."
+      },
+      "tests/test_language.py::LanguageTests.test_disassembler_recurses": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "lumen/runtime.py:27-29",
+        "rationale": "disassemble_source only compiles the text and formats the bytecode. No VM object is created, so no changed handler runs."
+      },
+      "tests/test_language.py::LanguageTests.test_integer_division_display": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "lumen/vm.py:155-162",
+        "rationale": "All three programs divide, and the DIVIDE handler runs its new try statement."
+      },
+      "tests/test_language.py::LanguageTests.test_local_shadowing": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "lumen/vm.py:137-142",
+        "rationale": "The function body adds 1 to the global value, and the ADD handler runs its new try statement."
+      },
+      "tests/test_language.py::LanguageTests.test_logical_short_circuit": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "lumen/vm.py:318-323",
+        "rationale": "Both programs use only literals, globals, jumps and a call, whose handlers did not change. print receives false, for which _lumen_repr returns before the added checks."
+      },
+      "tests/test_language.py::LanguageTests.test_null_display": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "lumen/vm.py:318-325",
+        "rationale": "The program only loads null and calls print. _lumen_repr returns for it on line 325, before the added checks."
+      },
+      "tests/test_language.py::LanguageTests.test_recursion": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "lumen/vm.py:131-154",
+        "rationale": "The function compares, subtracts and multiplies, so the LESS, SUBTRACT and MULTIPLY handlers run their new try statements."
+      },
+      "tests/test_language.py::LanguageTests.test_type_builtin": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "lumen/vm.py:331-340",
+        "rationale": "type returns a string, which passes the first checks of _lumen_repr, so the added list and dict checks on lines 331 and 334 are evaluated. No changed opcode handler runs."
+      },
+      "tests/test_language.py::LanguageTests.test_while": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "lumen/vm.py:131-142",
+        "rationale": "The loop condition runs LESS and the loop body runs ADD, each with its new try statement."
+      }
+    },
+    "vantage_349": {
+      "tests/test_grip_client.py::TestContainer.test_container_from_dict": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "grip_intros/base.py:7-11",
+        "rationale": "The test builds a Container from a dictionary and reads its attributes. to_payload of Thing never runs."
+      },
+      "tests/test_grip_client.py::TestContainer.test_container_payload": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "grip_intros/container.py:23-37",
+        "rationale": "The test calls to_payload of Container, a separate method that did not change. to_payload of Thing never runs."
+      },
+      "tests/test_grip_client.py::TestGripClient.test_base_url_auto": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "grip_intros/client.py:30-34",
+        "rationale": "The test calls only get of the client with a mocked response. to_payload of Thing never runs."
+      },
+      "tests/test_grip_client.py::TestGripClient.test_build_uri": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "grip_intros/client.py:18-19",
+        "rationale": "The test calls only build_uri of the client. to_payload of Thing never runs."
+      },
+      "tests/test_grip_client.py::TestGripClient.test_create_container": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "grip_intros/client.py:81-88",
+        "rationale": "create_container receives a Container and calls the unchanged to_payload of Container. to_payload of Thing never runs."
+      },
+      "tests/test_grip_client.py::TestGripClient.test_create_thing_from_thing": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "grip_intros/thing.py:31-40",
+        "rationale": "create_thing receives a Thing and calls its to_payload, which runs the added assertion and the added check for every field."
+      },
+      "tests/test_grip_client.py::TestGripClient.test_get_categories": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "grip_intros/client.py:111-113",
+        "rationale": "The client builds Category objects from a mocked response. to_payload of Thing never runs."
+      },
+      "tests/test_grip_client.py::TestGripClient.test_get_container": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "grip_intros/client.py:76-79",
+        "rationale": "The client builds one Container from a mocked response. to_payload of Thing never runs."
+      },
+      "tests/test_grip_client.py::TestGripClient.test_get_container_things": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "grip_intros/client.py:90-92",
+        "rationale": "The client builds Thing objects with from_dict from a mocked response. to_payload of Thing never runs."
+      },
+      "tests/test_grip_client.py::TestGripClient.test_get_headers": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "grip_intros/client.py:59-69",
+        "rationale": "The test calls only get_headers of the client. to_payload of Thing never runs."
+      },
+      "tests/test_grip_client.py::TestGripClient.test_get_thing_detail": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "grip_intros/client.py:94-96",
+        "rationale": "The client builds one Thing with from_dict from a mocked response. to_payload of Thing never runs."
+      },
+      "tests/test_grip_client.py::TestGripClient.test_list_containers": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "grip_intros/client.py:71-74",
+        "rationale": "The client builds Container objects from a mocked response. to_payload of Thing never runs."
+      },
+      "tests/test_grip_client.py::TestGripClient.test_thing_payload": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_grip_client.py:87-97",
+        "rationale": "Direct edit: an email argument was added and two assertions were removed. The test also calls the changed to_payload of Thing."
+      }
+    },
+    "vantage_363": {
+      "tests/test_splunk_handler.py::TestSplunkHandler.test_full_queue_error": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "splunk_handler/__init__.py:309-316",
+        "rationale": "The logged records fill the queue, and the joined timer run calls empty_queue, which computes the batch size on the changed line."
+      },
+      "tests/test_splunk_handler.py::TestSplunkHandler.test_init": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "splunk_handler/__init__.py:300-303",
+        "rationale": "The test logs nothing to its handler, so a timer run during the test returns at the check for an empty queue, before the changed line."
+      },
+      "tests/test_splunk_handler.py::TestSplunkHandler.test_splunk_worker": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "splunk_handler/__init__.py:309-316",
+        "rationale": "The logged record waits in the queue until the joined timer run calls empty_queue, which computes the batch size on the changed line."
+      },
+      "tests/test_splunk_handler.py::TestSplunkHandler.test_splunk_worker_override": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "splunk_handler/__init__.py:309-316",
+        "rationale": "The logged record waits in the queue until the joined timer run calls empty_queue, which computes the batch size on the changed line."
+      },
+      "tests/test_splunk_handler.py::TestSplunkHandler.test_wait_until_empty_and_keep_ahead": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "splunk_handler/__init__.py:309-316",
+        "rationale": "Twenty records go into a queue limited to ten, so the test can only finish after timer runs empty the queue through the changed line."
+      }
+    },
+    "vantage_377": {
+      "tests/test_quickparse.py::test_basics": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "quickparse/quickparse.py:57-61",
+        "rationale": "The first call raises at the argument check, and the second has no arguments, so the loop of _process_args does not run. The changed unpacking code is never reached."
+      },
+      "tests/test_quickparse.py::test_basics_with_configs": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "quickparse/quickparse.py:57-61",
+        "rationale": "The argument list is empty, so the loop of _process_args does not run. The changed unpacking code is never reached."
+      },
+      "tests/test_quickparse.py::test_commands_config_dupe_keys": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "quickparse/quickparse.py:29-33",
+        "rationale": "The repeated key makes the config check fail, so the constructor raises ValueError before _process_args. The changed unpacking code is never reached."
+      },
+      "tests/test_quickparse.py::test_commands_config_ok": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "quickparse/quickparse.py:142-157",
+        "rationale": "Every argument is a plain word, which the last branch handles as a command or a parameter. The changed unpacking code is never reached."
+      },
+      "tests/test_quickparse.py::test_default_processing_doubleminus_key_value": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "quickparse/quickparse.py:103-111",
+        "rationale": "The argument contains an equals sign, so the branch for an option with a value handles it. The changed unpacking code is never reached."
+      },
+      "tests/test_quickparse.py::test_default_processing_minus_key_value": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "quickparse/quickparse.py:103-111",
+        "rationale": "The argument contains an equals sign, so the branch for an option with a value handles it. The changed unpacking code is never reached."
+      },
+      "tests/test_quickparse.py::test_default_processing_no_unpacking": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "quickparse/quickparse.py:118-119",
+        "rationale": "-abc-d contains a second dash, so unpackable is false and the block with the changed lines is skipped."
+      },
+      "tests/test_quickparse.py::test_default_processing_numerics": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "quickparse/quickparse.py:83-87",
+        "rationale": "Both arguments are signed numbers, which the numeric branch handles. The changed unpacking code is never reached."
+      },
+      "tests/test_quickparse.py::test_default_processing_single_parameter": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "quickparse/quickparse.py:142-157",
+        "rationale": "Every argument is a plain word, which the last branch handles as a command or a parameter. The changed unpacking code is never reached."
+      },
+      "tests/test_quickparse.py::test_default_processing_unpacking": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "quickparse/quickparse.py:118-139",
+        "rationale": "-abc is a long option without a second dash and without a config entry, so it is unpacked by the changed lines 124-139."
+      },
+      "tests/test_quickparse.py::test_double_processing_unpacking": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_quickparse.py:65-74",
+        "rationale": "Direct edit: the definition is new on the head side. Both of its arguments are also unpacked by the changed lines 124-139."
+      },
+      "tests/test_quickparse.py::test_non_commands": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "quickparse/quickparse.py:83-93",
+        "rationale": "The words go to the last branch, -3 to the numeric branch and --list to the option branch. The changed unpacking code is never reached."
+      },
+      "tests/test_quickparse.py::test_options_config_equivalent_key_values": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "quickparse/quickparse.py:89-117",
+        "rationale": "-nFoo leaves at the validator of its first letter on lines 114-117, and the option branches above handle all other inputs. The changed unpacking code is never reached."
+      },
+      "tests/test_quickparse.py::test_options_config_equivalents": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "quickparse/quickparse.py:89-93",
+        "rationale": "-a is a single letter, so the option branch handles it. The changed unpacking code is never reached."
+      },
+      "tests/test_quickparse.py::test_options_config_no_unpacking": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "quickparse/quickparse.py:89-93",
+        "rationale": "-abc is listed in the options config, so the option branch handles it as a whole. The changed unpacking code is never reached."
+      },
+      "tests/test_quickparse.py::test_options_config_unpacking_with_value": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_quickparse.py:137-176",
+        "rationale": "Direct edit: the definition is new on the head side. Its second, third and fourth inputs also run the new branch for one option with a value."
+      },
+      "tests/test_quickparse.py::test_parameters": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "quickparse/quickparse.py:142-157",
+        "rationale": "Every argument is a plain word, which the last branch handles as a command or a parameter. The changed unpacking code is never reached."
+      }
+    }
+  },
+  "human_review": "pending",
+  "status": "draft",
+  "version": 1
+}

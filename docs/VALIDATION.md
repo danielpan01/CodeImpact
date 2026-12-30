@@ -1,5 +1,185 @@
 # Validation record
 
+## Operation reach, path closure and Vantage · milestones 95 to 97
+
+The original study ran on macOS with CPython 3.12.0 in a worktree based
+on `7e1aee63bff380a5b5567f5ef1bf3f69a7ff5dca`.
+The [reach](../datasets/operation-reach-v1/README.md) and
+[closure](../datasets/path-closure-v1/README.md) studies start from the
+Fixture runner order. All labels are agent drafts without a human review.
+The shipped analyzer, API, schemas and dashboard are unchanged.
+
+* The parent passed first, on untouched code: 3,980 recounted rows,
+  `make check-static`, `make evaluate`, the Meridian, Prism and Horizon
+  safety targets, and the verify targets of milestones 91 to 94 with 391
+  tests. The first `make audit-meridian` stopped at a missing local
+  matrix. It passed after `make evaluate-meridian` had reproduced
+  `51b48352877d9e27f31e759970f4d071193ddd782e4e5a03429a65c88f2a5bb0`.
+* `make test-operation-reach` passed 4,761 tests.
+  `make evaluate-operation-reach` accepted 992 of 1,009 reach records. It
+  added 28 unchanged tests, 4 of them in authored examples and the others
+  in 12 projects. By draft label 24 are affected, 0 unaffected and 4
+  uncertain. The unchanged panel moved from 54 TP, 47 FP and 13 FN to 65
+  TP, 47 FP and 2 FN, the full history from 1,447 TP and 770 FP to 1,471 TP
+  and 770 FP. All 2,875 parent selections kept their order.
+  `make verify-operation-reach` reproduced
+  `55e3c64ec9aaa623c83a58baefe364d34f31d25958683da4b2024da5c256f463` with
+  seeds 11 and 73 in both file orders.
+* `make test-path-closure` passed 1,906 tests. `make evaluate-path-closure`
+  accepted 212 of 241 avoidance records. On the panel, `cuts` withdrew 4
+  unaffected, 0 affected and 0 uncertain unchanged picks. In the full
+  history these are 20, 0 and 0 in 5 projects. 29 more extras have a
+  confirmed proof and stay, because an earlier study protects them. 0 more
+  wait only for their runner settings. The combined order on the unchanged
+  panel has 65 TP, 43 FP, 60.19% precision and 97.01% recall.
+  `make verify-path-closure` reproduced
+  `6cfafd6fb9bf8bf12ccd275df0ae163c8663cfdea9fc4993dce9fdaadf16d284` with
+  seeds 11 and 73 in both file orders.
+* `make decision-ledger` derived all 4,365 rows again and matched the saved
+  rows and the receipt
+  `1efdac90a3d96a2253c01f5ec384600d8f20d3f19a08801bbc13ee7ceab62eba`.
+* `make policy-study` built seven arms from the final proofs. They leave
+  out `closed-cuts` and the two diagnostic arms of the closure study and
+  add `combined-ranking` and `unconditional`. Ranking alone puts 17
+  affected tests in the first slot of the unchanged panel, against 16
+  before. Under some budget it has fewer affected picks than an earlier
+  order in 1 of the 560 changes.
+* `make scenarios-smoke` asked for both proofs of 1,069 authored scenarios.
+  47 claims of the producer contradicted the scenario model, and the
+  checkers refused all of them. `make scenarios-full` wrote 61,483
+  scenarios, of which 42,945 differ in their events. 29,646 were supported,
+  11,972 rejected, 1,327 unverified, 0 timed out and 0 did not run within
+  the time limit. 631 claims of the producer contradicted the model, in
+  five groups, and the checkers refused all of them. The checkers were
+  corrected with earlier runs of the same scenarios, so this is a
+  regression result. The avoidance checker accepted 0 of 19,454 false
+  records. Rewrites that keep the meaning, and edits that break one
+  premise, ran on 575 changes. They gave 0 wrong claims, 11 lost proofs and
+  0 errors.
+* `make corruption-audit` changed one thing in each of 5,452 copies of 20
+  valid records, or in their programs. The checkers refused 5,152. Of the
+  accepted copies 195 are still true, 69 change only a count of the search,
+  36 name a wrong detail of an assumption and 0 carry a false claim or
+  false evidence. The [record audit](../datasets/path-closure-v1/CORRUPTION.md)
+  has one row for each changed field.
+* [Vantage](../datasets/vantage-v1/README.md) has 12 general and 12 enriched
+  projects with 274 test definitions, 250 of them unchanged. The [protocol](../datasets/vantage-v1/screen/PROTOCOL.md)
+  is older than the first search. Two agent drafts of the labels agree on
+  268 of the 274 definitions, with a Cohen kappa of 0.956. Both drafts were
+  sealed before the freeze
+  `39716ed0ad4d9ee48479f27c1d6a88918f9f0bd2d80c23f9cf9cb1cd6c22f89a`. The
+  first observation
+  `1e7646c864bb775f0c29f2fb02d9abeb103de404f62c45cce47b2ef84259b129` ran
+  once and is complete. `make replay-vantage` matched it in 8 of 8 process
+  states. On unchanged tests without a budget, the combined order has 74
+  TP, 68 FP, 22 FN and 86 TN. The milestone 94 order has 73, 71, 23 and 83,
+  and the shipped order has 73 TP and 71 FP. The 95% interval of the recall
+  difference from 2,000 paired project draws is +0.00 to +3.74 points.
+  These release conditions fail for the combined order: `assumptions`,
+  `checked proofs`, `replication`. These are unavailable: `audits`,
+  `resources`.
+* `make benchmark-operation` timed 648 fresh processes on python-aioretry,
+  Riprova and Traitlets. The combined arm may raise the median by at most
+  25%, 20% and 10% against each reference and the peak memory by at most 12
+  MiB. The largest increase of the median is 170.8% on python-aioretry,
+  974.8% on Riprova and 96.9% on Traitlets, and the largest extra peak is
+  24.0 MiB. The time limit fails on python-aioretry, Riprova and Traitlets.
+  The memory limit fails on python-aioretry, Riprova and Traitlets. The Mac
+  slept for six hours during this run. No sample was removed. These inputs
+  have no captured runner settings, so the avoidance search is timed and
+  withdraws nothing.
+* `make check-static` passed Ruff on 1,076 files and mypy on 144 production
+  files. `make check` ended with 16,776 passed tests, 0 failures and 1
+  skipped in 605 seconds of pytest, with 92% production statement coverage.
+  Another 30 tests are strict expected failures. They mark known limits of
+  the frozen producer, either a wrong claim or a proof that it does not
+  find.
+
+### First failures and what they showed
+
+* During integration, a regression test showed that the offline closure
+  evaluator could hide a crash in the avoidance search behind a successful
+  reach claim. It now records the failure and keeps the test without
+  granting it a ranking advantage. The independent recount rejects a
+  promotion in that state. All 148 closure evaluator tests passed, and
+  the original 560 changes still matched the recorded totals. A new Vantage
+  replay with seed 73, reversed files and prepared workers matched all
+  eight saved replays byte for byte.
+* A first closure over names cleared 5 of the 770 historical extras and
+  also 12 affected picks, because a name does not show which object a call
+  reaches. The proof now follows every branch.
+* Without rules for callbacks, loaders and plugins, 527 extras finished
+  without the change, and so did 326 affected picks. Django, a child
+  process or a test helper had entered the edit out of sight.
+* The first complete avoidance run cleared 32 affected picks. Stricter
+  rules for shared state, unknown values and outside errors left one,
+  where the change adds a skip mark that pytest reads. The check now
+  covers names that the runner reads.
+* The first reach checker accepted 483 of 1,041 records. In 440 cases it
+  derived another result from the same source. The producer had followed a
+  private call although a subclass defined its long name `_Safe__open`.
+  The checker had let an open file swallow an exception. A few errors were
+  on both sides, such as `[1].sort(None)`, which raises in Python.
+  Agreement of the two is therefore no proof by itself.
+* The captured runner files alone would have turned 32 open changes into
+  supported ones. The settings reader therefore needs the complete tree.
+* One panel test of change 276 avoids the edit only when it runs alone.
+  Two earlier tests of its class register calls that run the edit later. A
+  proof now has to hold after the other tests of the file ran.
+* The wording of a refusal depended on the hash seed for 18 tests and on
+  the order of the questions for seven. No proof, decision or order
+  changed. The engine sorts these names now and keeps no wording of an
+  earlier test. The four runs of milestone 96 had found the second case,
+  and its first receipt was withdrawn.
+* A review of the finished code found that the protections were
+  incomplete. The lifecycle study saved its decisions under a name of its
+  own, and all readers had missed them. Five of 25 withdrawals broke the
+  rule, three of them on the panel, and stay in the queue now. 61 tests
+  that this study had withdrawn are no candidates any more. Milestone 95
+  was sealed again, with the same additions and one less group of
+  questions. No prediction on new projects existed at that time.
+* The producer kept one table for each builtin class as long as its
+  process lived. A change whose test sets `ValueError.__str__` could alter
+  the answer about the next change. Two authored changes in both orders
+  showed it. None of the 560 changes writes to a builtin class. After the
+  repair 1,007 of 1,009 records were identical, and two list one more
+  assumption.
+* 510 ordinary expressions that raise, such as `os.environ['a'] = None`
+  or `typing.List[1, 2]`, went into a `try` with the change in its
+  handler. The producer wrongly cleared 33 of them, and the avoidance
+  checker had let 15 of these pass. It refuses them now.
+* Both sides still cleared tests after another test of the file had
+  changed an object of the standard library, such as
+  `Sized.register(int)` or `log.error = own`. The avoidance checker now
+  treats such a call or store as unknown state.
+* Several helper agents ran small programs of their own, some of them under
+  pytest, to compare Python with a checker. The study rules did not allow
+  this. The programs held no code of an analyzed project and were deleted.
+
+### Limits
+
+* The panel and the history guided the method. Only Vantage measures new
+  projects.
+* Nothing is withdrawn outside the 96 of 560 changes with supported runner
+  settings. Of the others, 364 are authored examples without settings, 26
+  have no captured runner files, 72 have an open setting and two change
+  one. The history therefore says little about how often an avoidance
+  proof would hold.
+* Protections of earlier studies stay in force, also where the reader
+  supports the settings. They cover 33 of the 47 extras of the panel.
+* A proof says that a changed operation starts, or that no followed path
+  starts one. It does not say that a test fails. The full test suite
+  stays the merge gate.
+* Producer and checker share the contract and the parser of Python. An
+  error in the contract can pass both. The [known limits](../datasets/operation-reach-v1/LIMITS.md)
+  list 82 small programs on which the frozen producer still makes a wrong
+  claim, and one test checks that the second implementation refuses each.
+  A few reach claims after a line that always raises pass both sides. In
+  the 560 changes the only such defects are eight records with a missing
+  entry, and all eight are refused.
+* Not run: browser suites (no dashboard file changed), hosted CI, a
+  Linux run and a human review of the labels.
+
 ## Advisory PR summary
 
 The [opt-in example](USAGE.md#optional-ci-step) was checked locally on

@@ -138,21 +138,37 @@ line.** The [Meridian case study](docs/MERIDIAN_CASE_STUDY.md) shows
 how CodeImpact checks arguments, receiver identity and startup effects
 in each revision. It also explains why the candidate stays offline.
 
-On 28 development projects, the candidate recovered 11 draft affected
-tests under explicit environment assumptions and removed three extra
-picks. On **24 previously unseen projects**, it produced the same orders
-as the earlier engines. Among unchanged tests it selected 28 of 67 draft
-affected definitions, 47 unaffected ones and two uncertain ones.
-These judgments come from source inspection by agents. Human review is
-pending. The study measures recommendations. It cannot establish runtime failures.
+On 28 development projects, the Meridian candidate recovered 11 draft
+affected tests under explicit environment assumptions and removed three
+extra picks. On **24 projects that were new at the time** it produced the
+same orders as the earlier engines. Among unchanged tests it selected 28
+of 67 draft affected definitions, 47 unaffected ones and two uncertain
+ones. All labels come from source inspection by agents. Human review is
+pending. The studies measure recommendations. They cannot establish
+runtime failures.
 
-The [logging delivery study](datasets/logging-delivery-v1/README.md)
-revisits two of those projects as development cases. It traces how a
-test reaches an edited filter or formatter under explicit assumptions.
-The [fixture runner study](datasets/fixture-runner-v1/README.md) follows
-a returned pytest function to a changed path operation in a third project.
-Both studies are offline. Production selection is unchanged.
+Those 24 projects now count as development data. The
+[logging delivery](datasets/logging-delivery-v1/README.md) and
+[fixture runner](datasets/fixture-runner-v1/README.md) studies traced
+missed tests in three of them to an edited filter, formatter and path
+operation.
+
+Two newer studies look for proof in both directions.
+[Operation reach](datasets/operation-reach-v1/README.md) adds a test when
+every branch that lets one of its parameter rows pass starts a changed
+operation, in both revisions. [Path closure](datasets/path-closure-v1/README.md)
+removes a test when every branch finishes without one, nothing handed to
+outside code can start one, and the captured pytest settings are
+supported and equal. A second implementation, written from the
+[contract](datasets/operation-reach-v1/CONTRACT.md) without sight of the
+producer's code, has to reach the same answer from the raw source.
+
+On the 24 development projects, the combined order selects 65 of 67 draft
+affected unchanged tests and 43 unaffected ones, against 54 and 47 before.
+On [24 new projects](datasets/vantage-v1/README.md) whose labels were sealed
+first, it selects 74 of 96 and 68, against 73 and 71 for the previous
+method. All of this stays offline. Production selection is unchanged.
 
 [Try the comparison](docs/DASHBOARD_REVIEW.md#meridian-comparisons) · [Reproduce the study](datasets/meridian-v1/README.md) · [Prism](docs/PRISM_CASE_STUDY.md) · [Earlier research](docs/RESEARCH_HISTORY.md)
 
-[Horizon study](docs/HORIZON_CASE_STUDY.md) · [Lifecycle study](datasets/lifecycle-flow-v1/README.md) · [Safe Runner](datasets/safe-runner-v1/README.md) · [Atlas](datasets/atlas-v1/README.md) · [Dashboard guide](docs/DASHBOARD_REVIEW.md) · [Roadmap](docs/BUILD_PLAN.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Operation reach](datasets/operation-reach-v1/README.md) · [Path closure](datasets/path-closure-v1/README.md) · [Decision ledger](datasets/decision-ledger-v1/README.md) · [Vantage](datasets/vantage-v1/README.md) · [Horizon study](docs/HORIZON_CASE_STUDY.md) · [Lifecycle study](datasets/lifecycle-flow-v1/README.md) · [Safe Runner](datasets/safe-runner-v1/README.md) · [Atlas](datasets/atlas-v1/README.md) · [Dashboard guide](docs/DASHBOARD_REVIEW.md) · [Roadmap](docs/BUILD_PLAN.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
