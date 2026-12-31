@@ -981,6 +981,143 @@ Traitlets timing passed. Maximum additional peak RSS was 5.703 MiB.
 The [verification ledger](../datasets/prism-v1/CHECKS.md) gives local
 commands, outcomes, warnings, limitations and artifact hashes.
 
+## Container-held aliases, mutation visibility and state restoration verification
+
+Does putting a saved object back in a dictionary undo a change made
+through another name? The [walkthrough](CONTAINER_ALIAS.md) follows
+one slot and its original object through distinct histories.
+
+| Authored head example | Slot at the read | Object 41 at the read | Evidence for the scalar |
+| --- | --- | --- | --- |
+| Leave replacement | Object 58 | Changed | The replacement's initializer at 60 supplies `'False'`. |
+| Restore reference | Object 41 | Changed | `paint` at 67 supplies `'teal'`. |
+| Restore reference and field | Object 41 | Restored | The assignment at 70 supplies `'False'`. |
+| Shadow `read` | Lookup stops | No final claim | The method is shadowed even after the reference returns. |
+
+The [forward pass](../scripts/container_alias.py) tracks container
+identity and the field values at the first binding of a returned object
+to each location. The [checker](../scripts/container_alias_check.py)
+uses the preceding verified receipt, rebuilds slot contents backward
+and checks the starting, first different and last write to each field.
+Typed values distinguish Boolean `False` from integer `0`. The two
+passes share [syntax limits and source locations](../scripts/container_alias_contract.py).
+Each observation ends at the inspected expression. It does not certify
+cleanup on exceptional exits or isolation across tests.
+
+### What the recorded source supports
+
+Both [Prism 157 revisions](../datasets/prism-v1/screen/prism_157.json)
+have the same sites in `clingwrap/launch_builder.py`. Lines 61–65
+create a dictionary on the `None` branch, write `"use_sim_time"` and
+return the parameter. Four assignments at 97, 161, 209 and 253 reuse
+the input name for the result. The identity of each input stays open.
+
+In `namespace`, the save and replacement at 124–125 precede the call
+at 128 and suspension at 130. Calls at 133 and 135 precede the
+assignment back at 138, outside `finally`. The parent at 56 remains
+unbound. `container_sites` describes syntax. The evidence leaves
+sharing, resumption and restoration unknown. All seven requests
+remain withheld with no execution events.
+
+### Container checks
+
+* The initial regression reproduced the missing support in the earlier
+  review. One argument-order example then reached the six-call limit.
+  The [tests](../tests/test_container_alias.py) keep that refusal and
+  separately verify that replacing the slot during argument evaluation
+  cannot redirect an already selected method.
+* All 96 focused tests passed. A separate coverage run exercised
+  578 of 607 statements (95%) in the four new scripts. An additional
+  1,596 tests passed in 22 related files.
+* `make check` passed in 2 h 6 min 20 s at `4cb6425` with the
+  preceding studies present. Ruff checked formatting on 1,003 files
+  and mypy checked 144 source files. Pytest reported 10,422 passed,
+  one skip, 98 warnings and 92% production statement coverage. A
+  separate run confirmed the Linux address space check skips on
+  macOS. The web build passed with the existing 565.84 kB comparison
+  chunk warning. Dashboard behavior stayed unchanged, so the browser
+  suite was not repeated.
+* `make review-atlas`, `make review-horizon` and
+  `make verify-horizon-binding verify-prism-safety verify-meridian-safety`
+  reproduced the preceding outputs byte for byte. The separate strict
+  Horizon review exited 1 with the same six vetoes. The [Horizon restriction](../datasets/horizon-v1/REVIEW.md),
+  [Meridian timing failure](../datasets/meridian-v1/PERFORMANCE.md#aioretry_policy)
+  and [transfer requirements](BUILD_PLAN.md#next-decisions-after-horizon)
+  remain in force.
+* A local audit changed one scalar at a time and recomputed each
+  row's link. The checker rejected all 296 changes to new container
+  events, 40 to observations and 152 to archived syntax evidence.
+  These checks used one package example and one archived request.
+* An independently written local Python model used authored values
+  only. All 360 combinations of layout, import style, container,
+  replacement, mutation and reader agreed on the object read, source
+  allocation, typed value and final state in both revisions.
+
+| Original reference at the end | Fields preserved | Fields changed | Fields restored |
+| --- | ---: | ---: | ---: |
+| Retained throughout | 24 | 72 | 24 |
+| Replaced | 48 | 48 | 24 |
+| Restored | 48 | 48 | 24 |
+
+These counts describe authored examples. They do not estimate
+the frequency of restoration or recommendation accuracy.
+
+### Compatibility with parallel development
+
+Only Prism 157 qualified for this layer across the 561 input pairs.
+Fifteen mapping and suspension locations per revision matched the
+archived bytes and the enclosing definitions. Removing `container_sites`
+recovered all seven prior rows. Removing `container_alias` from the
+comparison recovered the [previous report](#returned-object-method-dispatch-alias-tracking-and-mutation-verification)
+exactly.
+
+A separate read-only comparison verified 1,120 historical source maps,
+4,365 records and 2,875 inherited ranks. Across the 560 shared cases,
+the parallel Proof Obligations report at SHA-256
+`2c7d79d08b59b474b0f52e861b9486db67a71fed6b88bd474f003190990894f2`
+matched its receipt and inherited all 2,879 Cross-file State entries.
+Its own order removes three in `meridian_246` and keeps 2,876. The
+removals and their prior ranks match its receipt. Prism 157 retains
+empty orders. The container verifier reads neither report. A field
+restored on one path supplies no reason to remove a test.
+
+The incremental patch passed `git apply --check` in the parallel
+development clone at `ae6751d`. All 76 earlier files added at that
+commit matched this checkout. The demo, trace and controls imported
+512 project source files. Four come from the patch and the other
+508 matched that clone byte for byte. None of the four files pinned
+by Proof Obligations or the 13 pinned by Isolation Guard occur in
+the patch. These checks do not establish a combined test run.
+
+### Reproduce the container review
+
+```sh
+.venv/bin/pytest --no-cov tests/test_container_alias.py
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_container_alias --demo --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_container_alias --trace --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_container_alias --examples --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_container_alias --measure
+```
+
+The final command requires the saved Meridian report. This offline
+study changes no production graph, recommendation, public report
+or dashboard behavior.
+
+Standard output matched byte for byte when repeated with
+`PYTHONHASHSEED=73` and `--reverse`. CPU covers proposal and verification
+with allocation tracing. Peak bytes are the largest traced peak for a
+single pair. The historical measurement covers the eligible pair and
+excludes loading, earlier comparisons and serialization. The runs
+overlapped other checks. These are local measurements of the offline
+review and do not measure cold latency or process memory.
+
+| Output | SHA-256 | CPU, forward / reverse | Peak bytes, forward / reverse |
+| --- | --- | --- | --- |
+| Demo | `6da14bc9a24bd588ba824a56cfb835daaba6842ad9e93322c04a169e884187c3` | 3,883.723 / 3,573.663 ms | 721,992 / 721,928 |
+| Trace | `8d3443fa06c212a451507bfe0eb2a9a241609b274d69f893cc2e71761698d97e` | 5,254.827 / 5,808.188 ms | 3,345,863 / 3,345,876 |
+| Fourteen controls | `17a905250cc04d91e2e0fcdcc12b9069143d6e1b18cc5c5ecdce59ffc3174523` | 12,587.473 / 12,231.605 ms | 724,838 / 724,774 |
+| Historical | `c3130604a28f8bc3144435911133ae80744bc9b34a0b02b6d377126c3737a286` | 7,861.617 / 7,541.626 ms | 3,320,743 / 3,320,687 |
+
 ## Returned-object method dispatch, alias tracking and mutation verification
 
 The [walkthrough](OBJECT_MUTATION.md) follows a local alias of an
