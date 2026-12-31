@@ -172,8 +172,8 @@ method. All of this stays offline. Production selection is unchanged.
 The [metaclass study](datasets/metaclass-flow-v1/README.md) used the
 misses on those 24 projects to guide development. Following how metaclasses
 build classes recovered 15 draft affected tests in two projects, bringing
-the total to 89 of 96. The 68 unaffected picks stayed selected. We have
-yet to measure this change on new projects.
+the total to 89 of 96. The 68 unaffected picks stayed selected. The next
+independent sample is recorded in the [Compass study](datasets/compass-v1/README.md).
 
 [Milestone 99](datasets/protection-resolution-v1/README.md) revisited
 1,486 recommendations that earlier studies kept as a precaution. Ten
@@ -187,6 +187,15 @@ every file pytest would collect. 22 of 23 earlier withdrawals keep their
 evidence, and one returns. Five of the ten closest tests may leave, all in
 one project: 38 instead of 43 unaffected picks with the same 65 affected
 ones. One project is not enough to recommend it.
+
+[Compass](datasets/compass-v1/README.md) traces which older decisions a
+new proof can supersede and checks for unsafe assumptions shared by
+two analyzers. It also distinguishes requesting a fixture from invoking
+a callable it returns. The [fresh study](datasets/compass-fresh-v1/README.md)
+uses separate source-only drafts on twelve previously unused projects.
+On that sample the shipped and experimental orders agreed, finding 36 of
+49 draft affected unchanged tests with 18 extra picks. All four milestones
+remain offline.
 
 [Try the comparison](docs/DASHBOARD_REVIEW.md#meridian-comparisons) · [Reproduce the study](datasets/meridian-v1/README.md) · [Prism](docs/PRISM_CASE_STUDY.md) · [Earlier research](docs/RESEARCH_HISTORY.md)
 

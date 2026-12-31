@@ -138,6 +138,18 @@ flowchart LR
   confirms. An older withdrawal without a confirmed record returns to its old
   place in the arm `audited`. A protected test that milestone 99 kept for other
   files alone may leave in the arm `isolated`.
+* **Proof provenance and isolation.** [Milestone 101](../datasets/proof-obligations-v1/README.md)
+  checks the source and the earlier decision that created each obligation.
+  [Isolation Guard](../datasets/isolation-guard-v1/CONTRACT.md) can veto an
+  otherwise eligible withdrawal. Shared writes outside the tested module must
+  also have both sibling proofs in the applicable revision.
+* **Conditional fixture delivery.** The [Compass study](../datasets/compass-v1/ENGINEERING.md)
+  verifies delivery of a default installed pytest plugin through its literal
+  entry point. It checks fixture setup and returned-callable execution
+  separately. Only a confirmed arrival in each revision can add a caller.
+  [The runtime](../scripts/compass_runtime.py) reuses an early collection
+  refusal inside one request. The ordinary search remains available for
+  independent replay. None of these modules runs in the shipped analyzer.
 * **Assumptions.** Each record lists what it leans on. A reach proof may
   assume that outside calls return and that undecided assertions hold. An
   avoidance proof that runs outside code assumes that this code never

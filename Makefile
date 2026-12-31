@@ -1011,3 +1011,51 @@ verify-cross-file-state: test-cross-file-state reports/protection-resolution.jso
 	$(call four-modes,scripts.evaluate_cross_file_state)
 	@test -f reports/cross-file-state.json || PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_cross_file_state
 	@.venv/bin/python -m scripts.recount_cross_file_state
+
+# Offline only. The prospective targets never create or replace a first observation.
+.PHONY: test-proof-obligations evaluate-proof-obligations verify-proof-obligations
+.PHONY: test-isolation-guard verify-isolation-guard test-compass evaluate-compass
+.PHONY: verify-compass recount-compass verify-compass-fresh verify-compass-runtime
+.PHONY: benchmark-compass profile-compass check-compass-source
+COMPASS_WORKERS ?= 2
+reports/cross-file-state.json: reports/protection-resolution.json
+	@$(MAKE) evaluate-cross-file-state >&2
+test-proof-obligations:
+	@.venv/bin/pytest --no-cov tests/test_proof_obligations.py
+evaluate-proof-obligations: reports/cross-file-state.json
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_proof_obligations --workers $(COMPASS_WORKERS)
+	@.venv/bin/python -m scripts.recount_proof_obligations
+reports/proof-obligations.json: reports/cross-file-state.json
+	@$(MAKE) evaluate-proof-obligations >&2
+verify-proof-obligations: test-proof-obligations reports/proof-obligations.json
+	@PYTHONHASHSEED=73 .venv/bin/python -m scripts.evaluate_proof_obligations --verify --reverse --workers 1
+	@.venv/bin/python -m scripts.recount_proof_obligations
+
+test-isolation-guard:
+	@.venv/bin/pytest --no-cov tests/test_isolation_guard*.py
+verify-isolation-guard: test-isolation-guard
+	@PYTHONHASHSEED=73 .venv/bin/python -m scripts.isolation_guard_campaign --verify
+test-compass:
+	@.venv/bin/pytest --no-cov tests/test_compass_*.py
+evaluate-compass: reports/proof-obligations.json
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_compass --workers $(COMPASS_WORKERS)
+	@.venv/bin/python -m scripts.recount_compass
+reports/compass/report.json: reports/proof-obligations.json
+	@$(MAKE) evaluate-compass >&2
+recount-compass: reports/compass/report.json
+	@.venv/bin/python -m scripts.recount_compass
+verify-compass: test-compass reports/compass/report.json
+	@PYTHONHASHSEED=73 .venv/bin/python -m scripts.evaluate_compass --reverse --verify --workers 1
+	@.venv/bin/python -m scripts.recount_compass
+check-compass-source:
+	@.venv/bin/python -m scripts.compass_capture_screen
+verify-compass-fresh: check-compass-source
+	@.venv/bin/python -m scripts.compass_fresh verify --optimized --reverse --seed 73
+	@.venv/bin/python -m scripts.recount_compass --fresh
+verify-compass-runtime: reports/cross-file-state.json
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.compass_equivalence --workers $(COMPASS_WORKERS)
+	@PYTHONHASHSEED=73 .venv/bin/python -m scripts.compass_equivalence --verify --workers 1 --reverse
+profile-compass:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_operation profile aioretry_policy riprova_timeout traitlets init_guard scrapedo_hooks
+benchmark-compass:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_compass --output "$${OUTPUT:-reports/compass/trial.jsonl}"

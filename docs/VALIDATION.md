@@ -1,5 +1,124 @@
 # Validation record
 
+## Compass integration on merged PR #188 · December 31, 2026
+
+The integration checkout starts at `e5f32b1` with CPython 3.12.16. The
+original experiment below used the earlier checker. Recomputing the
+program fingerprints found one changed transitive dependency, the
+inherited builtin slot checker from PR #188. The archived
+[101 receipt](../datasets/proof-obligations-v1/pre-31216-receipt.json)
+and [first Compass freeze](../datasets/compass-fresh-v1/freeze.json)
+preserve the original inputs. The current 101 method digest and three
+[explicit replay pins](../datasets/compass-fresh-v1/replay-31216.json)
+cover the compatibility changes. First observations, scores, judgments,
+order and historical report hashes are unchanged.
+
+The integrated checkout passed `make check-static`, `make evaluate`,
+`make evaluate-real`, `make evaluate-real-v2` and `make check-compass-source`.
+The source check retained the original 12 of 240 projects. Recounting
+the saved first observations matched all 1,260 prospective tables and
+the original first receipt. The development recount matched 840 tables
+and 878 errors. The 101 recount matched 1,486 decisions across 584
+changes. These are checks of recorded results. The full-suite figures
+below belong to the individual development runs.
+
+## Compass · milestones 101–104
+
+December 31, 2026. Independent local clone at
+`ae6751d70ba1a7ea399b582a0599249bc8831e6b`, CPython 3.12.0. These are
+offline source judgments. No shipped behavior changed. See
+[the consolidated comparison](../datasets/compass-v1/README.md) and
+[the prospective study](../datasets/compass-fresh-v1/README.md).
+
+* The 100 recount and forward replay reproduced
+  `4cc9a286e3662cca45e1afae35f7954b35e86688d311f30e54d62f713834e8b2`.
+  The original three uncapped baselines were independently reproduced.
+  The four source checks from Atlas to Meridian and the recounts of
+  operation reach, path closure, metaclass flow and protection resolution
+  passed, as did Vantage source validation and the Prism, Horizon and
+  Meridian safety checks.
+* The [101 report](../datasets/proof-obligations-v1/receipt.json) hashes to
+  `2c7d79d08b59b474b0f52e861b9486db67a71fed6b88bd474f003190990894f2`.
+  Its recount reconciles 1,486 decisions, 1,986 reasons and 2,972 test
+  sites. Four draft false positives leave at 101. The guard retains
+  `AnalyticsTests.test_empty`. The two other runner vetoes and all
+  fourteen tox cases stay in force.
+* All 124 guard tests passed. The [generated study](../datasets/isolation-guard-v1/README.md)
+  checks 7,440 distinct source pairs. Both receipts repeated under seed 73.
+  The reserved file SHA-256 is
+  `d4655b54593d50b488568e6ed07c67cfa3c8aef254ced702b09385eeb694420d`.
+* Compass forward report SHA-256
+  `287c5427210299489b5428d02e8d240590545621b67834b6ffd925940fef0d42`.
+  Its separate recount matches 840 tables and 878 development errors. On
+  unchanged historical tests the first draft has 1,475 TP, 743 FP, 53 FN
+  and 1,378 TN. Each of the two fixture routes contributes two conditional
+  recoveries. Three extra picks leave in a different project. All Vantage
+  orders of the combined comparison match 100. The optional priority rule
+  loses one affected selection at ten in both pools of `maps_quota` and
+  was rejected. The primary queue has no protected losses.
+* Local audits for Atlas, Horizon, Prism and Meridian passed after
+  reconstructing missing local predecessors. Five historical verification
+  targets reproduced their original report bytes at seeds 11 and 73,
+  both file orders. Operation reach passed 4,775 focused tests with 30
+  expected failures and eight warnings, path closure 1,907, metaclass flow
+  2,112, protection resolution 2,166 and cross-file state 2,735. The last
+  target includes `make test-cross-file-state`.
+* The 46 provenance tests and 52 Compass tests passed. Seed 73,
+  reversed source order and one worker reproduced the 101 report and the
+  combined comparison from the original seed 11 runs. The independent
+  aggregate review matched every development table. Three workers on
+  seed 11 and two in reverse on seed 73 reproduced the operation
+  [equivalence file](../datasets/compass-v1/equivalence.json) byte for
+  byte. All 4,248 decisions matched the unoptimized search with 218
+  shortcuts. The comparison exercises proposals before checking.
+* The [first prospective receipt](../datasets/compass-fresh-v1/receipt.json)
+  hashes to `74a42a2374354674fa516d36eae8ff3d9d57757a9e6186aaff613fbd302bbdbd`.
+  The full optimized chain with reversed source order and seed 73 reproduced
+  every stable response of the cold seed 11 run. All 1,260 tables recount.
+  The score SHA-256 is
+  `45508bf53df859d53dbe2e3ad35ac688e22b765bf4050e626d92e15494c034da`.
+  No failure, no fresh gain. For the 12 projects both drafts give 36 TP,
+  18 FP, 13 FN and 29 TN on unchanged tests. Five of 13 confirmed paths
+  refer to an edit outside the label interval. See the
+  [per-test audit](../datasets/compass-fresh-v1/FIRST_ERRORS.md). SQLow
+  does not demonstrate the required whole-change bypass. The original
+  judgments stand. Leaving this disputed project out separately gives
+  32/15/13/29 with no relative gain.
+* The [resource comparison](../datasets/compass-v1/PERFORMANCE.md)
+  was refused for official timing because of host load. The diagnostic
+  reproduced all 45 fresh process signatures. All three workloads exceed
+  the numeric median limits relative to shipped. Riprova uses an extra
+  16.953 MiB peak. No production recommendation follows.
+* `make evaluate` reproduced the 25 authored cases with 25 TP, 32 TN and
+  two unclassified picks. `make evaluate-real` selected 56/201 and
+  `make evaluate-real-v2` selected 327/581. All passed. The four frozen
+  resource checks from Atlas through Meridian passed.
+* Final `make check-static` passed with 1,210 formatted files and 144
+  checked by mypy. `make check TEST_WORKERS=10` passed on the completed
+  tree in 1,621 s of pytest time. There were 25,342 passes, one Linux-only
+  address-space skip, 30 expected failures, 146 warnings and 92% coverage.
+  The web production build passed with a large-chunk advisory. Warnings
+  include dependency deprecations and syntax warnings in archived source.
+* Earlier attempts remain in the local logs. The first stopped on three
+  import-order errors during editing. A two-worker run started before the
+  final guard and remaining tests were on disk. It had 25,329 passes, one
+  skip, 30 expected failures, 100 warnings and three failures. Two worker
+  tests exceeded time budgets. A parameter reference to a callable passed
+  the enum guard in that process. The guard and its tests changed 31
+  seconds after launch. The exact loaded version cannot be established.
+  Replaying both files on the frozen tree gave 149 passes and one skip.
+  The full clean-process run above also passed without changing assertions,
+  analysis, limits or labels after measurement.
+* Web type checking via `./node_modules/.bin/tsc --noEmit` and
+  `npm run build` passed. The package has no `typecheck` alias.
+  `npm run test:e2e` passed 547/581 on the loaded host. Failures
+  included HTTP 504 responses and Playwright timeouts.
+  `npm run test:e2e -- --last-failed --workers=1` passed 33 of the 34.
+  The last mobile LFU check received the API time-budget message instead
+  of a report. Running `npm run test:e2e -- --workers=1 --project=mobile tests/diagnostics.spec.ts:267`
+  passed. All 581 thus passed across attempts, with no snapshot or time
+  limit changes. There was no clean single full browser run.
+
 ## PR #188 compatibility and keyboard focus · December 31, 2026
 
 At `ae6751d`, both hosted Python jobs failed during the import of
