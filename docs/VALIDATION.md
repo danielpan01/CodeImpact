@@ -1,5 +1,100 @@
 # Validation record
 
+## Cross-file state · milestone 100
+
+The original study ran on December 30, 2026 with CPython 3.12.0 in the
+detached research worktree. The
+[study](../datasets/cross-file-state-v1/README.md) starts from the sealed
+order of milestone 98 and the inventory of milestone 99. The history and
+Vantage are development data with draft labels. The shipped analyzer, API,
+schemas and dashboard are unchanged.
+
+* The question was asked about all 216 accepted avoidance proofs in 86 of
+  584 changes. 73 of the 86 have no usable runner settings, so nothing is
+  known about their other files. For 36 tests both sides agree that no other
+  file can disturb the proof. 23 of the 36 are in runs without another
+  collected file. 13, in five projects, have one.
+* Of the 23 older withdrawals 22 are confirmed. pytest collects no other file
+  in their projects. One returns to the queue:
+  `tests/test_binfootprint.py::test_version_tag` in `prism_257`. The import of
+  a neighbor there opens a data file and decorates with code that the method
+  does not follow. Its label is unaffected.
+* Of the ten tests that milestone 99 kept for other files alone, five leave.
+  All ten are in `meridian_046` and labeled unaffected. The other five stay,
+  because tests of their own file patch the class that they read. The contract
+  accepts no restoration there.
+* The panel has 65 TP, 38 FP and 2 FN on the unchanged tests, against 65, 43
+  and 2. The 560 older changes have 1,471, 746 and 57, against 1,471, 750 and
+  57. Vantage keeps 89, 68 and 7. No budget of any change loses an affected
+  pick.
+* All gains are in one project. The contract asks for two, so the method is
+  not recommended for adoption.
+* The checker was written from the
+  [contract](../datasets/cross-file-state-v1/CONTRACT.md) without sight of the
+  producer. It confirms all 36 records of real projects.
+* An adversary wrote 885 programs, 771 of them unsafe. The older method has a
+  proof to ask about for 765 of those. None passes both sides, none passes the
+  producer alone, and one passes the checker alone: a type alias with a lazy
+  value, which the producer refuses. Both sides accept 102 of the 114 harmless
+  ones. The checker refuses all 1,322 damaged records and inputs.
+* The receipt names the report
+  `4cc9a286e3662cca45e1afae35f7954b35e86688d311f30e54d62f713834e8b2`. Seeds
+  11 and 73 in both file orders gave it again with one worker each, and the
+  sealed run had eight workers. A copy with the evaluators and receipts of
+  the pending release gave it as well. The recount agrees on all totals.
+  294 s with eight workers on a busy machine, at most 507 MiB per process.
+* `make evaluate`, `make decision-ledger`, `make check-vantage-source` and
+  `make verify-protection-resolution` passed. So did the recounts of
+  milestones 95, 96, 98 and 99. One repeated evaluation of milestones 95, 96
+  and 98 gave each sealed digest.
+* `make verify-cross-file-state` passed: 2,735 focused tests, the four repeats
+  and the recount.
+* `make check TEST_WORKERS=14`: 23,781 passed, 1 skipped, 30 expected
+  failures, 92% coverage, web build passed. It took 27 minutes on the busy
+  machine.
+
+### Integration on December 31, 2026
+
+The release branch starts from `5abe6c9` and includes the daily health
+report from `e1957ad`. The only change relative to the reviewed parent of
+milestone 98 was `docs/maintenance/daily-health.md`. All 2,735 cross-file
+tests passed on the integrated code. The authored baseline matched, as
+did the separate recounts of 520 metaclass totals and 240 runner totals.
+The original cross-file receipt and both sets of earlier receipts are
+preserved.
+
+### First failures and what they showed
+
+* The first producer accepted a test class with only `runTest`, a `+=` on an
+  alias of a shared list and a module-level `setup()`. In the logged runs 13
+  unsafe programs passed both sides at some time, among them a module-level
+  `__getattr__`, a dataclass factory that returns a shared list, and texts
+  that import a module, as in `patch("helper.SIZE")`. Each became a rule in
+  sections 14 and 15 of the contract. In the last round the code was frozen:
+  none of 32 new unsafe programs passed both sides.
+* The sealed method of milestone 98 misses `runTest`, `setup()`, a module-level
+  `__getattr__` and `*=` through a local name when the program stands in the
+  test's own file. None of the 23 withdrawals has one of these forms. A test
+  records all four.
+* Two identical runs once gave different answers. A cache used the address of
+  an object as its key, and Python had used the address again for a later
+  proof. The cache now keeps the object. A regression test fails with the old
+  code.
+* A search of my own for 56 ways to hand a shared list on first found nothing,
+  because one line of its library blocked every program. With a control
+  program that has to pass, it found seven gaps.
+* The first checker declined 13 older withdrawals because of other tests in
+  their only test file. The older proofs have settled that. The contract now
+  says so, and this is the one later rule that keeps withdrawals.
+
+### Limits
+
+* The evidence covers the plain command `pytest` in one process. Options,
+  plugins of the project and parallel runs are outside of it.
+* A rehearsal with a stand-in for the checker printed totals with labels
+  before section 15 was written. No rule in it names a project, and all but
+  one can only keep more tests.
+
 ## Protection resolution · milestone 99
 
 The original study ran on December 30, 2026 with CPython 3.12.0. The

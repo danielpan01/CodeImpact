@@ -121,12 +121,30 @@ flowchart LR
   files leave behind. No test of the history or of Vantage passes, so the arm
   `resolved` equals the combined order. The arm `assumed` shows what would
   leave without that condition. It is a diagnosis.
+* **Other files of the run.** [Cross-file state v1](../datasets/cross-file-state-v1/README.md)
+  checks the assumption that every avoidance proof makes about other test
+  files. The [producer](../scripts/cross_file_state.py) imports every file
+  that pytest would collect, follows the test of the proof once more and notes
+  each place it reads. Then it compares [names](../scripts/cross_file_names.py):
+  can the import, a fixture, a hook or a test of another file write one of
+  these places? If a name fits, that test is
+  [followed](../scripts/cross_file_faults.py) on every path, with a failure at
+  every point where a place is changed, and has to put the old value back.
+  [Code that hides what it does](../scripts/cross_file_refusals.py), such as
+  threads, `exec` or a runner hook, is a refusal. The
+  [checker](../scripts/cross_file_check.py) was written from the
+  [contract](../datasets/cross-file-state-v1/CONTRACT.md) without sight of the
+  producer and answers again from the raw source. Only its answer `None`
+  confirms. An older withdrawal without a confirmed record returns to its old
+  place in the arm `audited`. A protected test that milestone 99 kept for other
+  files alone may leave in the arm `isolated`.
 * **Assumptions.** Each record lists what it leans on. A reach proof may
   assume that outside calls return and that undecided assertions hold. An
   avoidance proof that runs outside code assumes that this code never
   enters the project on its own and that no installed package keeps what
   another test gave it. Both assume that other test files leave captured
-  modules as they found them.
+  modules as they found them. Only the arms `audited` and `isolated` of
+  cross-file state check that.
 * **Out of scope.** Data files, child processes and command line
   frameworks are not modeled. An unknown plugin blocks a withdrawal. Fixed
   limits end a proof, and the parent decision then stands. The

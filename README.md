@@ -181,6 +181,13 @@ tests in one project came close to removal. A second test file could
 change state they depend on, so the study kept all ten. Precision and
 recall stayed the same.
 
+An avoidance proof also assumed that other test files leave its state alone.
+[Cross-file state](datasets/cross-file-state-v1/README.md) checks that for
+every file pytest would collect. 22 of 23 earlier withdrawals keep their
+evidence, and one returns. Five of the ten closest tests may leave, all in
+one project: 38 instead of 43 unaffected picks with the same 65 affected
+ones. One project is not enough to recommend it.
+
 [Try the comparison](docs/DASHBOARD_REVIEW.md#meridian-comparisons) · [Reproduce the study](datasets/meridian-v1/README.md) · [Prism](docs/PRISM_CASE_STUDY.md) · [Earlier research](docs/RESEARCH_HISTORY.md)
 
-[Operation reach](datasets/operation-reach-v1/README.md) · [Path closure](datasets/path-closure-v1/README.md) · [Decision ledger](datasets/decision-ledger-v1/README.md) · [Vantage](datasets/vantage-v1/README.md) · [Metaclass flow](datasets/metaclass-flow-v1/README.md) · [Protection resolution](datasets/protection-resolution-v1/README.md) · [Horizon study](docs/HORIZON_CASE_STUDY.md) · [Lifecycle study](datasets/lifecycle-flow-v1/README.md) · [Safe Runner](datasets/safe-runner-v1/README.md) · [Atlas](datasets/atlas-v1/README.md) · [Dashboard guide](docs/DASHBOARD_REVIEW.md) · [Roadmap](docs/BUILD_PLAN.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Operation reach](datasets/operation-reach-v1/README.md) · [Path closure](datasets/path-closure-v1/README.md) · [Decision ledger](datasets/decision-ledger-v1/README.md) · [Vantage](datasets/vantage-v1/README.md) · [Metaclass flow](datasets/metaclass-flow-v1/README.md) · [Protection resolution](datasets/protection-resolution-v1/README.md) · [Cross-file state](datasets/cross-file-state-v1/README.md) · [Horizon study](docs/HORIZON_CASE_STUDY.md) · [Lifecycle study](datasets/lifecycle-flow-v1/README.md) · [Safe Runner](datasets/safe-runner-v1/README.md) · [Atlas](datasets/atlas-v1/README.md) · [Dashboard guide](docs/DASHBOARD_REVIEW.md) · [Roadmap](docs/BUILD_PLAN.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

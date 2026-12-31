@@ -996,3 +996,18 @@ verify-protection-resolution: test-protection-resolution reports/metaclass-flow.
 	$(call four-modes,scripts.evaluate_protection_resolution)
 	@test -f reports/protection-resolution.json || PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_protection_resolution
 	@.venv/bin/python -m scripts.recount_protection_resolution
+
+# Offline proof that no other test file can change what an older avoidance proof relies on, over the sealed order of
+# milestone 99. All populations are development data. The shipped analyzer does not change.
+.PHONY: test-cross-file-state evaluate-cross-file-state verify-cross-file-state
+test-cross-file-state:
+	@.venv/bin/pytest --no-cov -n 6 tests/test_cross_file_*.py tests/test_*_cross_file_state.py
+reports/protection-resolution.json: reports/metaclass-flow.json
+	@$(MAKE) evaluate-protection-resolution >&2
+evaluate-cross-file-state: reports/protection-resolution.json
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_cross_file_state
+	@.venv/bin/python -m scripts.recount_cross_file_state
+verify-cross-file-state: test-cross-file-state reports/protection-resolution.json
+	$(call four-modes,scripts.evaluate_cross_file_state)
+	@test -f reports/cross-file-state.json || PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_cross_file_state
+	@.venv/bin/python -m scripts.recount_cross_file_state

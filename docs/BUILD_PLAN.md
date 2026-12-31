@@ -609,29 +609,26 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
 
 ### Next decisions after Meridian
 
-**Milestone 100 will check how state changes across test files.** Results
-for milestones 88 through 99 follow the list below.
+**Next decision: which code reasons a proof may answer.** Milestones 95 to 100
+are measured. The entries below the list say what was measured, from 88 on.
 
 Recommended sequence for the next cycle, subject to owner review
 
-1. **100 · Prove what other test files leave behind.** An avoidance proof
-   follows every other test of the same file and assumes that other test files
-   change nothing. Milestone 99 does not accept this assumption for a
-   protected test. Of the 30 protected picks with a proof and supported
-   settings, all labeled unaffected, 29 are in changes with a second test
-   module, in six projects, and one is not. Seven of the 23 withdrawals of milestones 96 to
-   98 rest on the same assumption. So apply the existing analysis of sibling
-   tests to every collected file: what its import, fixtures and tests write
-   to captured modules and do not put back. Keep a test when one step is
-   unknown. First check the seven, then the ten that wait for nothing else.
-   They are in one project, so this can show a mechanism and no transfer.
-2. **Decide which code reasons a proof may answer.** The other 20 of the 30
-   are kept because an older prover found no match for the edit or reached a
-   limit. Both proofs answer that question directly. Write the rule before
+1. **101 · Decide which code reasons a proof may answer.** Of the 30 protected
+   picks with a proof and supported settings, 20 are kept because an older
+   prover found no match for the edit or reached a limit. Both avoidance
+   proofs answer that question directly. Milestone 100 settles the other files
+   for nine of the 20. All 20 are labeled unaffected. Write the rule before
    measuring it, one reason at a time, as in the
    [contract](../datasets/protection-resolution-v1/CONTRACT.md) of milestone
-   99. 14 of the 20 are in two projects with a tox environment, which the
-   same contract refuses, so the reader has to understand tox first.
+   99. 14 of the 20 are in two projects with a tox environment, which the same
+   contract refuses. Leave those out first. The other six are in four
+   projects, one of them in Vantage. So this step can meet the condition of
+   two independent projects, which milestones 99 and 100 do not.
+2. **Follow more imports of neighbors.** The question about other files stays
+   open for eleven tests of one project and for the older withdrawal in
+   `prism_257`. There the import of a test file reads standard input or opens
+   a data file and decorates with code that is not followed.
 3. **Test the extended method on new projects.** Milestone 98 finds 15 more
    affected tests on Vantage and adds no unaffected one, but those projects
    led to the method, and the gain comes from two of 24. Freeze the method,
@@ -747,6 +744,19 @@ unaffected and 0 affected unchanged picks on the panel, and 20 and 0 over all
 560 changes. The evidence order, measured on its own, puts 17 affected tests
 in the first slot of the panel, against 16 before. The [decision ledger](../datasets/decision-ledger-v1/README.md)
 shows why each test stays or leaves.
+
+**100 · Other files of the same run.** [Cross-file state v1](../datasets/cross-file-state-v1/README.md)
+asks for every avoidance proof whether another test file can change what the
+proof reads. The [contract](../datasets/cross-file-state-v1/CONTRACT.md) came
+first. A producer and a checker that was written without sight of it have to
+agree on every collected file, in both revisions and for any order. 22 of the
+23 older withdrawals pass. One in `prism_257` has no sufficient evidence and
+returns to the queue. Five of the ten tests that milestone 99 kept for other
+files alone may leave, all in one project and all labeled unaffected. The
+panel then has 38 unaffected picks instead of 43 with the same 65 affected
+ones, and the older changes have 746 instead of 750. Vantage does not change.
+A gain in one project does not meet the condition of two. Keep selection
+offline.
 
 **99 · Protections because of the runner configuration.** [Protection resolution v1](../datasets/protection-resolution-v1/README.md)
 asks when a proof may lift an older decision to keep a test. Milestone 98
