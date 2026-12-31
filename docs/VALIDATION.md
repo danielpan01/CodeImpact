@@ -1,5 +1,124 @@
 # Validation record
 
+## Compass integration on merged PR #188 · December 31, 2026
+
+The integration checkout starts at `e5f32b1` with CPython 3.12.16. The
+original experiment below used the earlier checker. Recomputing the
+program fingerprints found one changed transitive dependency, the
+inherited builtin slot checker from PR #188. The archived
+[101 receipt](../datasets/proof-obligations-v1/pre-31216-receipt.json)
+and [first Compass freeze](../datasets/compass-fresh-v1/freeze.json)
+preserve the original inputs. The current 101 method digest and three
+[explicit replay pins](../datasets/compass-fresh-v1/replay-31216.json)
+cover the compatibility changes. First observations, scores, judgments,
+order and historical report hashes are unchanged.
+
+The integrated checkout passed `make check-static`, `make evaluate`,
+`make evaluate-real`, `make evaluate-real-v2` and `make check-compass-source`.
+The source check retained the original 12 of 240 projects. Recounting
+the saved first observations matched all 1,260 prospective tables and
+the original first receipt. The development recount matched 840 tables
+and 878 errors. The 101 recount matched 1,486 decisions across 584
+changes. These are checks of recorded results. The full-suite figures
+below belong to the individual development runs.
+
+## Compass · milestones 101–104
+
+December 31, 2026. Independent local clone at
+`ae6751d70ba1a7ea399b582a0599249bc8831e6b`, CPython 3.12.0. These are
+offline source judgments. No shipped behavior changed. See
+[the consolidated comparison](../datasets/compass-v1/README.md) and
+[the prospective study](../datasets/compass-fresh-v1/README.md).
+
+* The 100 recount and forward replay reproduced
+  `4cc9a286e3662cca45e1afae35f7954b35e86688d311f30e54d62f713834e8b2`.
+  The original three uncapped baselines were independently reproduced.
+  The four source checks from Atlas to Meridian and the recounts of
+  operation reach, path closure, metaclass flow and protection resolution
+  passed, as did Vantage source validation and the Prism, Horizon and
+  Meridian safety checks.
+* The [101 report](../datasets/proof-obligations-v1/receipt.json) hashes to
+  `2c7d79d08b59b474b0f52e861b9486db67a71fed6b88bd474f003190990894f2`.
+  Its recount reconciles 1,486 decisions, 1,986 reasons and 2,972 test
+  sites. Four draft false positives leave at 101. The guard retains
+  `AnalyticsTests.test_empty`. The two other runner vetoes and all
+  fourteen tox cases stay in force.
+* All 124 guard tests passed. The [generated study](../datasets/isolation-guard-v1/README.md)
+  checks 7,440 distinct source pairs. Both receipts repeated under seed 73.
+  The reserved file SHA-256 is
+  `d4655b54593d50b488568e6ed07c67cfa3c8aef254ced702b09385eeb694420d`.
+* Compass forward report SHA-256
+  `287c5427210299489b5428d02e8d240590545621b67834b6ffd925940fef0d42`.
+  Its separate recount matches 840 tables and 878 development errors. On
+  unchanged historical tests the first draft has 1,475 TP, 743 FP, 53 FN
+  and 1,378 TN. Each of the two fixture routes contributes two conditional
+  recoveries. Three extra picks leave in a different project. All Vantage
+  orders of the combined comparison match 100. The optional priority rule
+  loses one affected selection at ten in both pools of `maps_quota` and
+  was rejected. The primary queue has no protected losses.
+* Local audits for Atlas, Horizon, Prism and Meridian passed after
+  reconstructing missing local predecessors. Five historical verification
+  targets reproduced their original report bytes at seeds 11 and 73,
+  both file orders. Operation reach passed 4,775 focused tests with 30
+  expected failures and eight warnings, path closure 1,907, metaclass flow
+  2,112, protection resolution 2,166 and cross-file state 2,735. The last
+  target includes `make test-cross-file-state`.
+* The 46 provenance tests and 52 Compass tests passed. Seed 73,
+  reversed source order and one worker reproduced the 101 report and the
+  combined comparison from the original seed 11 runs. The independent
+  aggregate review matched every development table. Three workers on
+  seed 11 and two in reverse on seed 73 reproduced the operation
+  [equivalence file](../datasets/compass-v1/equivalence.json) byte for
+  byte. All 4,248 decisions matched the unoptimized search with 218
+  shortcuts. The comparison exercises proposals before checking.
+* The [first prospective receipt](../datasets/compass-fresh-v1/receipt.json)
+  hashes to `74a42a2374354674fa516d36eae8ff3d9d57757a9e6186aaff613fbd302bbdbd`.
+  The full optimized chain with reversed source order and seed 73 reproduced
+  every stable response of the cold seed 11 run. All 1,260 tables recount.
+  The score SHA-256 is
+  `45508bf53df859d53dbe2e3ad35ac688e22b765bf4050e626d92e15494c034da`.
+  No failure, no fresh gain. For the 12 projects both drafts give 36 TP,
+  18 FP, 13 FN and 29 TN on unchanged tests. Five of 13 confirmed paths
+  refer to an edit outside the label interval. See the
+  [per-test audit](../datasets/compass-fresh-v1/FIRST_ERRORS.md). SQLow
+  does not demonstrate the required whole-change bypass. The original
+  judgments stand. Leaving this disputed project out separately gives
+  32/15/13/29 with no relative gain.
+* The [resource comparison](../datasets/compass-v1/PERFORMANCE.md)
+  was refused for official timing because of host load. The diagnostic
+  reproduced all 45 fresh process signatures. All three workloads exceed
+  the numeric median limits relative to shipped. Riprova uses an extra
+  16.953 MiB peak. No production recommendation follows.
+* `make evaluate` reproduced the 25 authored cases with 25 TP, 32 TN and
+  two unclassified picks. `make evaluate-real` selected 56/201 and
+  `make evaluate-real-v2` selected 327/581. All passed. The four frozen
+  resource checks from Atlas through Meridian passed.
+* Final `make check-static` passed with 1,210 formatted files and 144
+  checked by mypy. `make check TEST_WORKERS=10` passed on the completed
+  tree in 1,621 s of pytest time. There were 25,342 passes, one Linux-only
+  address-space skip, 30 expected failures, 146 warnings and 92% coverage.
+  The web production build passed with a large-chunk advisory. Warnings
+  include dependency deprecations and syntax warnings in archived source.
+* Earlier attempts remain in the local logs. The first stopped on three
+  import-order errors during editing. A two-worker run started before the
+  final guard and remaining tests were on disk. It had 25,329 passes, one
+  skip, 30 expected failures, 100 warnings and three failures. Two worker
+  tests exceeded time budgets. A parameter reference to a callable passed
+  the enum guard in that process. The guard and its tests changed 31
+  seconds after launch. The exact loaded version cannot be established.
+  Replaying both files on the frozen tree gave 149 passes and one skip.
+  The full clean-process run above also passed without changing assertions,
+  analysis, limits or labels after measurement.
+* Web type checking via `./node_modules/.bin/tsc --noEmit` and
+  `npm run build` passed. The package has no `typecheck` alias.
+  `npm run test:e2e` passed 547/581 on the loaded host. Failures
+  included HTTP 504 responses and Playwright timeouts.
+  `npm run test:e2e -- --last-failed --workers=1` passed 33 of the 34.
+  The last mobile LFU check received the API time-budget message instead
+  of a report. Running `npm run test:e2e -- --workers=1 --project=mobile tests/diagnostics.spec.ts:267`
+  passed. All 581 thus passed across attempts, with no snapshot or time
+  limit changes. There was no clean single full browser run.
+
 ## PR #188 compatibility and keyboard focus · December 31, 2026
 
 At `ae6751d`, both hosted Python jobs failed during the import of
@@ -980,6 +1099,143 @@ Riprova median gate at +20.156% against shipped. Python-aioretry and
 Traitlets timing passed. Maximum additional peak RSS was 5.703 MiB.
 The [verification ledger](../datasets/prism-v1/CHECKS.md) gives local
 commands, outcomes, warnings, limitations and artifact hashes.
+
+## Container-held aliases, mutation visibility and state restoration verification
+
+Does putting a saved object back in a dictionary undo a change made
+through another name? The [walkthrough](CONTAINER_ALIAS.md) follows
+one slot and its original object through distinct histories.
+
+| Authored head example | Slot at the read | Object 41 at the read | Evidence for the scalar |
+| --- | --- | --- | --- |
+| Leave replacement | Object 58 | Changed | The replacement's initializer at 60 supplies `'False'`. |
+| Restore reference | Object 41 | Changed | `paint` at 67 supplies `'teal'`. |
+| Restore reference and field | Object 41 | Restored | The assignment at 70 supplies `'False'`. |
+| Shadow `read` | Lookup stops | No final claim | The method is shadowed even after the reference returns. |
+
+The [forward pass](../scripts/container_alias.py) tracks container
+identity and the field values at the first binding of a returned object
+to each location. The [checker](../scripts/container_alias_check.py)
+uses the preceding verified receipt, rebuilds slot contents backward
+and checks the starting, first different and last write to each field.
+Typed values distinguish Boolean `False` from integer `0`. The two
+passes share [syntax limits and source locations](../scripts/container_alias_contract.py).
+Each observation ends at the inspected expression. It does not certify
+cleanup on exceptional exits or isolation across tests.
+
+### What the recorded source supports
+
+Both [Prism 157 revisions](../datasets/prism-v1/screen/prism_157.json)
+have the same sites in `clingwrap/launch_builder.py`. Lines 61–65
+create a dictionary on the `None` branch, write `"use_sim_time"` and
+return the parameter. Four assignments at 97, 161, 209 and 253 reuse
+the input name for the result. The identity of each input stays open.
+
+In `namespace`, the save and replacement at 124–125 precede the call
+at 128 and suspension at 130. Calls at 133 and 135 precede the
+assignment back at 138, outside `finally`. The parent at 56 remains
+unbound. `container_sites` describes syntax. The evidence leaves
+sharing, resumption and restoration unknown. All seven requests
+remain withheld with no execution events.
+
+### Container checks
+
+* The initial regression reproduced the missing support in the earlier
+  review. One argument-order example then reached the six-call limit.
+  The [tests](../tests/test_container_alias.py) keep that refusal and
+  separately verify that replacing the slot during argument evaluation
+  cannot redirect an already selected method.
+* All 96 focused tests passed. A separate coverage run exercised
+  578 of 607 statements (95%) in the four new scripts. An additional
+  1,596 tests passed in 22 related files.
+* `make check` passed in 2 h 6 min 20 s at `4cb6425` with the
+  preceding studies present. Ruff checked formatting on 1,003 files
+  and mypy checked 144 source files. Pytest reported 10,422 passed,
+  one skip, 98 warnings and 92% production statement coverage. A
+  separate run confirmed the Linux address space check skips on
+  macOS. The web build passed with the existing 565.84 kB comparison
+  chunk warning. Dashboard behavior stayed unchanged, so the browser
+  suite was not repeated.
+* `make review-atlas`, `make review-horizon` and
+  `make verify-horizon-binding verify-prism-safety verify-meridian-safety`
+  reproduced the preceding outputs byte for byte. The separate strict
+  Horizon review exited 1 with the same six vetoes. The [Horizon restriction](../datasets/horizon-v1/REVIEW.md),
+  [Meridian timing failure](../datasets/meridian-v1/PERFORMANCE.md#aioretry_policy)
+  and [transfer requirements](BUILD_PLAN.md#next-decisions-after-horizon)
+  remain in force.
+* A local audit changed one scalar at a time and recomputed each
+  row's link. The checker rejected all 296 changes to new container
+  events, 40 to observations and 152 to archived syntax evidence.
+  These checks used one package example and one archived request.
+* An independently written local Python model used authored values
+  only. All 360 combinations of layout, import style, container,
+  replacement, mutation and reader agreed on the object read, source
+  allocation, typed value and final state in both revisions.
+
+| Original reference at the end | Fields preserved | Fields changed | Fields restored |
+| --- | ---: | ---: | ---: |
+| Retained throughout | 24 | 72 | 24 |
+| Replaced | 48 | 48 | 24 |
+| Restored | 48 | 48 | 24 |
+
+These counts describe authored examples. They do not estimate
+the frequency of restoration or recommendation accuracy.
+
+### Compatibility with parallel development
+
+Only Prism 157 qualified for this layer across the 561 input pairs.
+Fifteen mapping and suspension locations per revision matched the
+archived bytes and the enclosing definitions. Removing `container_sites`
+recovered all seven prior rows. Removing `container_alias` from the
+comparison recovered the [previous report](#returned-object-method-dispatch-alias-tracking-and-mutation-verification)
+exactly.
+
+A separate read-only comparison verified 1,120 historical source maps,
+4,365 records and 2,875 inherited ranks. Across the 560 shared cases,
+the parallel Proof Obligations report at SHA-256
+`2c7d79d08b59b474b0f52e861b9486db67a71fed6b88bd474f003190990894f2`
+matched its receipt and inherited all 2,879 Cross-file State entries.
+Its own order removes three in `meridian_246` and keeps 2,876. The
+removals and their prior ranks match its receipt. Prism 157 retains
+empty orders. The container verifier reads neither report. A field
+restored on one path supplies no reason to remove a test.
+
+The incremental patch passed `git apply --check` in the parallel
+development clone at `ae6751d`. All 76 earlier files added at that
+commit matched this checkout. The demo, trace and controls imported
+512 project source files. Four come from the patch and the other
+508 matched that clone byte for byte. None of the four files pinned
+by Proof Obligations or the 13 pinned by Isolation Guard occur in
+the patch. These checks do not establish a combined test run.
+
+### Reproduce the container review
+
+```sh
+.venv/bin/pytest --no-cov tests/test_container_alias.py
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_container_alias --demo --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_container_alias --trace --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_container_alias --examples --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_container_alias --measure
+```
+
+The final command requires the saved Meridian report. This offline
+study changes no production graph, recommendation, public report
+or dashboard behavior.
+
+Standard output matched byte for byte when repeated with
+`PYTHONHASHSEED=73` and `--reverse`. CPU covers proposal and verification
+with allocation tracing. Peak bytes are the largest traced peak for a
+single pair. The historical measurement covers the eligible pair and
+excludes loading, earlier comparisons and serialization. The runs
+overlapped other checks. These are local measurements of the offline
+review and do not measure cold latency or process memory.
+
+| Output | SHA-256 | CPU, forward / reverse | Peak bytes, forward / reverse |
+| --- | --- | --- | --- |
+| Demo | `6da14bc9a24bd588ba824a56cfb835daaba6842ad9e93322c04a169e884187c3` | 3,883.723 / 3,573.663 ms | 721,992 / 721,928 |
+| Trace | `8d3443fa06c212a451507bfe0eb2a9a241609b274d69f893cc2e71761698d97e` | 5,254.827 / 5,808.188 ms | 3,345,863 / 3,345,876 |
+| Fourteen controls | `17a905250cc04d91e2e0fcdcc12b9069143d6e1b18cc5c5ecdce59ffc3174523` | 12,587.473 / 12,231.605 ms | 724,838 / 724,774 |
+| Historical | `c3130604a28f8bc3144435911133ae80744bc9b34a0b02b6d377126c3737a286` | 7,861.617 / 7,541.626 ms | 3,320,743 / 3,320,687 |
 
 ## Returned-object method dispatch, alias tracking and mutation verification
 

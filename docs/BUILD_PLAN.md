@@ -609,10 +609,38 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
 
 ### Next decisions after Meridian
 
-**Next decision: which code reasons a proof may answer.** Milestones 95 to 100
-are measured. The entries below the list say what was measured, from 88 on.
+**Milestones 101–104.** [Compass](../datasets/compass-v1/README.md)
+reconstructs protected decisions, vetoes shared safety failures, checks
+conditional fixture and factory delivery, and reuses bounded collection
+refusals. See the [prospective study](../datasets/compass-fresh-v1/README.md)
+for the two strata. All primary orders agreed on 36/49 draft affected
+unchanged picks and 18 extra recommendations. No fresh gain or passing
+resource trial. The shipped order remains unchanged.
 
-Recommended sequence for the next cycle, subject to owner review
+**105 · Identify which edit a proof actually reached.** On the first
+Compass panel five inherited confirmations reach a different operation from
+the draft target. Separate support for a changed test-module binding from
+support for the production operation. Start with SQLow and TorchCRF. Pin
+operation identity, source ranges and dispatch phase in each revision. Keep
+all independent evidence and the frozen judgments. A different operation
+is no proof of avoidance. Review these mismatches with a human before
+trying further cuts.
+
+**Then** prioritize delivery from an explicit application registration to
+a synchronous request. Pyramid Retry and Django JWT Auth account for all
+13 prospective misses. Require evidence beyond registration, negative
+controls for rejected requests and a different transfer panel.
+
+**Separate safety backlog.** Investigate whether the state read by a suspended
+generator can be proved disjoint from the edited operation. Start with
+the retained InsightNexus control and a second project. Require
+independent checking and adversarial resumption controls before lifting
+any veto. Keep tox and unknown project setup outside this rule. Maintain
+the original release criteria including budget protections.
+
+### Historical priorities at milestone 100
+
+The original sequence remains here to explain the study design.
 
 1. **101 · Decide which code reasons a proof may answer.** Of the 30 protected
    picks with a proof and supported settings, 20 are kept because an older

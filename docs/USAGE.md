@@ -172,6 +172,15 @@ another hash seed and stops at the first difference.
 | `make verify-protection-resolution` | Runs the focused tests, then repeats that evaluation with two hash seeds and both file orders. |
 | `make evaluate-cross-file-state` | Asks for every avoidance proof whether the other files of a pytest run leave the state alone that the proof reads, returns older withdrawals without that evidence, and recounts every total. Offline, in a separate order. |
 | `make verify-cross-file-state` | Runs the focused tests, then repeats that evaluation with two hash seeds and both file orders. |
+| `make evaluate-proof-obligations` | Materializes the protected-decision inventory and recounts changes independently. |
+| `make verify-proof-obligations` | Reconstructs earlier decisions before releasing any code protection. |
+| `make verify-isolation-guard` | Repeats the two sealed generated campaigns. |
+| `make evaluate-compass` | Builds the development comparison in `reports/compass/report.json` and checks the counts independently. |
+| `make verify-compass` | Checks the reverse order and alternative seed against the frozen report hash. |
+| `make check-compass-source` | Checks the prospective selection, sources and admitting draft without running inference. |
+| `make verify-compass-fresh` | Replays the optimized method on the frozen first sample and compares every decision and proof. |
+| `make verify-compass-runtime` | Compares all cold and prepared operation claims, including refusals, over 584 development changes. |
+| `make profile-compass` | Profiles five prior workloads. See the [study](../datasets/compass-v1/README.md) for limits and timing boundaries. |
 | `make benchmark-operation` | Times the method on the inherited workloads and keeps every sample in the folder `OUTPUT`. Use a quiet machine. |
 | `make verify-operation-resources` | Computes the times again from that folder and repeats one process for each arm. |
 

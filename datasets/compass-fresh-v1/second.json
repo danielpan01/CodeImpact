@@ -1,0 +1,675 @@
+{
+  "author": "GPT-6, separate Compass reviewer",
+  "blind_sha256": "ee793f2bc775f3ffe2b7aefb534554605faca2bad96ed2bd9d6ad70a23324c64",
+  "cases": {
+    "compass_003": {
+      "tests/test_giticket.py::test_ci_message_with_nl_regex_match_mode": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_giticket.py:110-125",
+        "rationale": "Even the newline-only row supplies contents[0]. Both versions read the branch and evaluate the edited check before formatting the first line."
+      },
+      "tests/test_giticket.py::test_get_branch_name": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_giticket.py:160-170",
+        "rationale": "Both versions call only get_branch_name with a mocked subprocess. Branch lookup never calls the message updater."
+      },
+      "tests/test_giticket.py::test_main": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_giticket.py:173-185",
+        "rationale": "Both versions patch update_commit_message itself, so main records the call without executing the edited check."
+      },
+      "tests/test_giticket.py::test_update_commit_message_multiple_ticket_all_selected": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_giticket.py:92-107",
+        "rationale": "Formatting all tickets requires passing the edited message check after reading COMMIT_MESSAGE and the mocked branch in both versions."
+      },
+      "tests/test_giticket.py::test_update_commit_message_multiple_ticket_first_selected": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_giticket.py:73-89",
+        "rationale": "The first-ticket format applies after the edited early return check, reached even for the single JIRA-1234 row on both sides."
+      },
+      "tests/test_giticket.py::test_update_commit_message_no_modification": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_giticket.py:17-30",
+        "rationale": "The ABC ticket in the first line makes update_commit_message return at the edited guard after the patched branch lookup in both versions."
+      },
+      "tests/test_giticket.py::test_update_commit_message_no_modification_if_commit_is_a_fixup": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_giticket.py:145-157",
+        "rationale": "The new test definition writes a fixup! header and calls update_commit_message to exercise the added guard."
+      },
+      "tests/test_giticket.py::test_update_commit_message_no_modification_if_ticket_in_body": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_giticket.py:128-142",
+        "rationale": "Both versions enter the edited check and search the body for digits, finding 2397 before any ticket insertion."
+      },
+      "tests/test_giticket.py::test_update_commit_message_regex_match_mode": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_giticket.py:53-70",
+        "rationale": "The patched branch and populated file let update_commit_message evaluate the edited condition before extracting JIRA-1234 in either revision."
+      },
+      "tests/test_giticket.py::test_update_commit_message_underscore_split_mode": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_giticket.py:33-50",
+        "rationale": "Each row writes COMMIT_MESSAGE and calls update_commit_message. The changed guard runs before underscore splitting in both versions."
+      }
+    },
+    "compass_013": {
+      "tests/test_crf.py::TestCRF.test_compute_log_likelihood": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_crf.py:64-79",
+        "rationale": "The direct denominator call with three timesteps reaches the edited mask assignment at t=1 on CPU in both versions, before the numerator call."
+      },
+      "tests/test_crf.py::TestCRF.test_decode": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_crf.py:81-89",
+        "rationale": "viterbi_decode computes maxima and backtracks via _viterbi_compute_best_path in both versions. Neither path calls the edited scoring routines."
+      },
+      "tests/test_crf.py::TestCRF.test_forward": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_crf.py:56-62",
+        "rationale": "With the CPU setup and sequence length three, forward enters the changed numerator mask handling and then the denominator mask loop in both versions."
+      },
+      "tests/test_crf.py::TestCRF.test_initialize_score_when_padidx_None": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_crf.py:38-45",
+        "rationale": "The default CRF initializes parameters and the test checks their extrema. Neither version computes a likelihood or transfers a timestep mask."
+      },
+      "tests/test_crf.py::TestCRF.test_initialize_score_when_set_padidx": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_crf.py:47-54",
+        "rationale": "Constructing the padded CRF and inspecting its transition values stays in parameter initialization and tensor operations on both sides."
+      },
+      "tests/test_crf.py::TestCRF.test_initialize_variables": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_crf.py:23-36",
+        "rationale": "setUp constructs CRF and tensors. Checking sizes and rejecting a negative label count never invokes either likelihood routine in either version."
+      }
+    },
+    "compass_025": {
+      "test.py::FastdtwTest.test_1d_dtw": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test.py:25-27",
+        "rationale": "Both versions call dtw directly and iterate the full window. Only fastdtw invokes __reduce_by_half, and setUp just builds inputs."
+      },
+      "test.py::FastdtwTest.test_1d_fastdtw": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "test.py:21-23",
+        "rationale": "The lists have lengths five and three, meeting the radius-one threshold in both versions. fastdtw calls the edited __reduce_by_half on x."
+      },
+      "test.py::FastdtwTest.test_2d_fastdtw": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "test.py:29-31",
+        "rationale": "The arrays have five and three rows. In both versions fastdtw enters __reduce_by_half before using the custom distance function."
+      }
+    },
+    "compass_027": {
+      "tests/test_ema_module_kwargs.py::test_ema_module_wrapper_scenarios": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_ema_module_kwargs.py:82-125",
+        "rationale": "Both versions wrap NestedTreeModel with the ordinary EMA. The custom keyword captured by forward_online does not use the post-hoc decay property."
+      },
+      "tests/test_ema_module_kwargs.py::test_forward_only_online_and_only_ema_flags": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_ema_module_kwargs.py:356-425",
+        "rationale": "Both versions dispatch the online and EMA flags through EMAModuleWrapper with its default EMA. The flag checks and forwards never read KarrasEMA.beta."
+      },
+      "tests/test_ema_module_kwargs.py::test_invalid_kwarg_raises_assertion_at_init": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_ema_module_kwargs.py:330-354",
+        "rationale": "In both versions the missing keyword on BlockNoKwarg is checked during EMAModuleWrapper initialization. No KarrasEMA is created or updated."
+      },
+      "tests/test_ema_module_kwargs.py::test_multi_view_ssl": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_ema_module_kwargs.py:127-192",
+        "rationale": "Both the tuple and raw teacher inputs use EMAModuleWrapper with ordinary EMA updates. Neither revision constructs a KarrasEMA for MultiViewModule."
+      },
+      "tests/test_ema_module_kwargs.py::test_next_latent_prediction": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_ema_module_kwargs.py:263-328",
+        "rationale": "Target injection from encoder to predictor uses the wrapper’s standard EMA and its own decay logic in both revisions."
+      },
+      "tests/test_ema_module_kwargs.py::test_readme_module_target_injection": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_ema_module_kwargs.py:14-80",
+        "rationale": "In both versions DoubleNestedModel uses EMAModuleWrapper with its default EMA. The injection hooks and updates never access KarrasEMA.beta."
+      },
+      "tests/test_ema_module_kwargs.py::test_self_flow_example": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_ema_module_kwargs.py:194-261",
+        "rationale": "In both versions the layer1 and layer3 teacher hooks belong to the default EMA wrapper. Neither argument form reaches KarrasEMA.beta."
+      },
+      "tests/test_ema_pytorch.py::test_ema_tensor_detach_and_device": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_ema_pytorch.py:106-129",
+        "rationale": "EMATensor aliases EMAPytree in both versions. Detaching and updating the tensor tuple never invokes the KarrasEMA decay property."
+      },
+      "tests/test_ema_pytorch.py::test_ema_tensor_pytree": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_ema_pytorch.py:79-104",
+        "rationale": "Both versions of EMA.__new__ route the tensor dictionary to EMAPytree, which stores its own numeric beta independently of KarrasEMA."
+      },
+      "tests/test_ema_pytorch.py::test_karras_ema_profile_does_not_depend_on_update_every": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_ema_pytorch.py:144-160",
+        "rationale": "This new parametrized definition constructs KarrasEMA directly and checks the moving average after updates at three different intervals."
+      },
+      "tests/test_ema_pytorch.py::test_nested_ema_deepcopy": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_ema_pytorch.py:131-142",
+        "rationale": "Both the parent’s inner wrapper and its outer copy use ordinary EMA on modules. Deep copying and updating those objects never calls KarrasEMA.beta in either revision."
+      },
+      "tests/test_ema_pytorch.py::test_readme_basic_ema": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_ema_pytorch.py:13-34",
+        "rationale": "In both versions the Linear model uses the ordinary EMA with numeric beta and its own update path. Importing the post-hoc classes does not evaluate their properties."
+      },
+      "tests/test_ema_pytorch.py::test_readme_post_hoc_ema": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_ema_pytorch.py:36-60",
+        "rationale": "PostHocEMA builds KarrasEMA instances. The first update at step zero passes the interval check and calls update_moving_average, which reads the edited beta property in both versions."
+      },
+      "tests/test_ema_pytorch.py::test_readme_switch_ema": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_ema_pytorch.py:62-77",
+        "rationale": "In both versions the five switch updates use EMA’s own decay and model-copy routines. No KarrasEMA instance participates."
+      }
+    },
+    "compass_032": {
+      "tests/test_it.py::test_BeforeRetry_event_is_raised": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_it.py:113-141",
+        "rationale": "The fixture registers the execution policy. Both versions evaluate its edited hook check on GET before any BeforeRetry subscriber notifications."
+      },
+      "tests/test_it.py::test_BeforeRetry_event_is_raised_from_squashed_exception": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_it.py:144-176",
+        "rationale": "The GET runs the retry policy’s changed setup on both sides before exc_view can squash an exception or a subscriber sees its response."
+      },
+      "tests/test_it.py::test_activate_hook_cleans_up_threadmanager_on_exception": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_it.py:238-255",
+        "rationale": "This new definition installs a hook that raises Exception and checks the thread manager after the GET."
+      },
+      "tests/test_it.py::test_activate_hook_cleans_up_threadmanager_on_generator_exit": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_it.py:258-275",
+        "rationale": "The new test definition raises GeneratorExit from the activation hook and inspects the thread manager after propagation."
+      },
+      "tests/test_it.py::test_activate_hook_falls_back_to_default_attempts": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_it.py:199-216",
+        "rationale": "Both versions call the hook on GET, see None and select the configured three attempts within the changed initialization block."
+      },
+      "tests/test_it.py::test_activate_hook_overrides_default_attempts": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_it.py:179-196",
+        "rationale": "The configured hook returns one. Both versions call it in the edited selection block even though a single attempt bypasses make_body_seekable."
+      },
+      "tests/test_it.py::test_handled_error_is_retried": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_it.py:76-96",
+        "rationale": "The GET uses the fixture-installed policy. Both versions execute the changed retry setup before dispatching the view or its exception handlers."
+      },
+      "tests/test_it.py::test_is_last_attempt_True_when_inactive": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_it.py:278-281",
+        "rationale": "Both versions inspect a blank request directly with is_last_attempt. There is no configured application or call to retry_policy."
+      },
+      "tests/test_it.py::test_last_retry_attempt_predicate_is_bool": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_it.py:292-297",
+        "rationale": "Both versions validate the last_retry_attempt string during view configuration. Registering a policy does not run its edited inner function, and no GET occurs."
+      },
+      "tests/test_it.py::test_mark_error_retryable_on_non_error": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_it.py:299-302",
+        "rationale": "Both versions pass a string directly to mark_error_retryable and raise ValueError. Neither the fixture nor the request policy is invoked."
+      },
+      "tests/test_it.py::test_raising_IRetryableError_instance_is_caught": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_it.py:24-41",
+        "rationale": "In both versions the configured GET runs the edited retry initialization before bad_view marks its exception instance retryable."
+      },
+      "tests/test_it.py::test_raising_IRetryableError_type_is_caught": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_it.py:43-61",
+        "rationale": "Marking MyRetryableError does not prevent the request. Both versions run the installed policy’s hook check before the view raises that type."
+      },
+      "tests/test_it.py::test_raising_RetryableException_is_caught": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_it.py:7-22",
+        "rationale": "The config fixture includes pyramid_retry. In both versions app.get enters the registered retry_policy and checks the hook before bad_view raises RetryableException."
+      },
+      "tests/test_it.py::test_raising_nonretryable_is_not_caught": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_it.py:63-73",
+        "rationale": "The ordinary exception originates inside bad_view, after both versions have selected the default attempts in the edited policy block for app.get."
+      },
+      "tests/test_it.py::test_request_make_body_seekable_cleans_up_threadmanger_on_exception": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_it.py:219-235",
+        "rationale": "This newly added definition sends an inconsistent Content-Length to test request context cleanup when making the body seekable fails."
+      },
+      "tests/test_it.py::test_retryable_error_predicate_is_bool": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_it.py:284-289",
+        "rationale": "The fixture and config.commit can register the policy, but the invalid retryable_error value is checked during configuration. Neither version dispatches a request."
+      },
+      "tests/test_it.py::test_retryable_exception_is_ignored_on_last_attempt": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_it.py:99-110",
+        "rationale": "In both versions app.get reaches the policy’s attempt selection and seekable-body setup before the repeated failures and final exception."
+      }
+    },
+    "compass_036": {
+      "tests/test_create_table.py::test_all": {
+        "confidence": "medium",
+        "label": "unaffected",
+        "range": "tests/test_create_table.py:71-77",
+        "rationale": "In isolation the autouse fixture drops the table before the test. Recreating it with either field schema leaves no rows for all() to pass to the edited Value.load branch."
+      },
+      "tests/test_create_table.py::test_delete": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_create_table.py:80-97",
+        "rationale": "Both versions insert alert with set and no ID. The first all() sends that row to the edited field checks in Value.load before the two-row assertion can fail."
+      },
+      "tests/test_create_table.py::test_delete_all": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_create_table.py:100-117",
+        "rationale": "Both versions use set to insert button, so all() runs the changed non-float handling in Value.load before the count assertion or deletion."
+      },
+      "tests/test_create_table.py::test_set_insert_and_get": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_create_table.py:39-51",
+        "rationale": "The renamed head definition inserts fake_data via set and now checks the new is_good field after get_by."
+      },
+      "tests/test_create_table.py::test_set_update_and_get": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_create_table.py:55-67",
+        "rationale": "The test definition was renamed to test_set_update_and_get. This counts directly even though the fresh table may yield no button row."
+      },
+      "tests/test_sqlow.py::test_all": {
+        "confidence": "medium",
+        "label": "unaffected",
+        "range": "tests/test_sqlow.py:72-78",
+        "rationale": "With no preceding insert, the decorated Components table recreated after the fixture drop is empty. The all() comprehension skips Value.load on both sides."
+      },
+      "tests/test_sqlow.py::test_delete": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_sqlow.py:81-97",
+        "rationale": "In isolation set inserts the fake button row into the decorated table. The first all() reaches the changed Value.load type checks in both versions before the count assertion."
+      },
+      "tests/test_sqlow.py::test_delete_all": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_sqlow.py:100-117",
+        "rationale": "The decorated table receives the button row via set in both versions. The first all() runs the edited Value.load checks even if the later two-row assertion fails."
+      },
+      "tests/test_sqlow.py::test_insert_and_get": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_sqlow.py:39-51",
+        "rationale": "The head test definition directly adds an is_good assertion after fetching the inserted button."
+      },
+      "tests/test_sqlow.py::test_rename": {
+        "confidence": "medium",
+        "label": "unaffected",
+        "range": "tests/test_sqlow.py:55-68",
+        "rationale": "The autouse fixture drops the decorated table before use. In isolation rename and both get_by calls find no rows, so Value.load exits before the edited field checks in both versions."
+      }
+    },
+    "compass_050": {
+      "test/test_examples.py::test_tautologies": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_examples.py:4-15",
+        "rationale": "Each example is assigned with set_ascii and evaluated through Formula methods. Neither revision advances the factory via move_forward."
+      },
+      "test/test_following.py::test_following": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_following.py:4-7",
+        "rationale": "Both versions construct a factory, parse the prefix and call Symbols.follow directly. That method does not advance the factory."
+      },
+      "test/test_following.py::test_next": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "test/test_following.py:10-14",
+        "rationale": "This newly added test sets an incomplete expression and calls next to verify advancement to the expected expression."
+      },
+      "test/test_sequence.py::test_sequence": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "test/test_sequence.py:5-33",
+        "rationale": "In both versions the first f.next() calls move_forward without a position, executing the edited length calculation before the counting loop."
+      },
+      "test/test_twitter.py::test_twitter": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "test/test_twitter.py:5-18",
+        "rationale": "After parsing the seed, fac.next() enters the default-position branch of move_forward on both sides, before any tautology checks."
+      }
+    },
+    "compass_058": {
+      "tests/test_code_actions.py::test_fix_all": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_code_actions.py:145-186",
+        "rationale": "The first run_ruff_fix call uses run_ruff with fix enabled. Both versions resolve the declared Ruff module on the initial uncached lookup before comparing the corrected text."
+      },
+      "tests/test_code_actions.py::test_import_action": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_code_actions.py:119-142",
+        "rationale": "The import-rule selection still calls pylsp_lint before requesting actions. Both versions use the installed module branch of find_executable with no explicit path in isolation."
+      },
+      "tests/test_code_actions.py::test_ruff_code_actions": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_code_actions.py:79-94",
+        "rationale": "Before constructing code actions, pylsp_lint enters run_ruff_check. With no configured executable, the initial uncached lookup builds the installed Ruff module command in both versions."
+      },
+      "tests/test_code_actions.py::test_ruff_code_actions_unfixable": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_code_actions.py:97-116",
+        "rationale": "Marking F841 unfixable changes check arguments only. Both versions first lint the file via run_ruff and build the command for the declared Ruff module on a fresh lookup."
+      },
+      "tests/test_ruff_format.py::test_ruff_format_and_sort_imports": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_ruff_format.py:114-129",
+        "rationale": "Both versions run the formatting pass before sorting imports. The initial run_ruff call with no executable selected builds the installed module command on a fresh cache."
+      },
+      "tests/test_ruff_format.py::test_ruff_format_disabled": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_ruff_format.py:101-111",
+        "rationale": "The fixture sets up a workspace and the test disables formatting. Both generators return at the format_enabled check before invoking either Ruff pass or looking up an executable."
+      },
+      "tests/test_ruff_format.py::test_ruff_format_only": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_ruff_format.py:93-98",
+        "rationale": "run_plugin_format advances the generator through formatting. Both versions call run_ruff_format and resolve the installed Ruff module on the first lookup with the default executable."
+      },
+      "tests/test_ruff_lint.py::test_notebook_input": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_ruff_lint.py:298-320",
+        "rationale": "The notebook URI changes the check inputs. Both versions pass through pylsp_lint and run_ruff to a fresh lookup of the installed Ruff module with no explicit executable."
+      },
+      "tests/test_ruff_lint.py::test_python_ran_in_isolated_mode": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_ruff_lint.py:147-160",
+        "rationale": "This new definition tests that the Python invocation ignores a working-directory module and still produces the expected Ruff diagnostic."
+      },
+      "tests/test_ruff_lint.py::test_ruff_config_param": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_ruff_lint.py:100-122",
+        "rationale": "The config path changes arguments without choosing an executable. Both versions resolve the installed module on the initial lookup before the patched Popen receives the command."
+      },
+      "tests/test_ruff_lint.py::test_ruff_executable_param": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_ruff_lint.py:125-144",
+        "rationale": "The test supplies the path of a temporary file made executable. Under ordinary POSIX permissions shutil.which resolves it, so both versions bypass the Python module command."
+      },
+      "tests/test_ruff_lint.py::test_ruff_invalid": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_ruff_lint.py:82-97",
+        "rationale": "Syntax validation follows command selection. In both versions the initial lookup for the invalid document builds the installed module command before the parser can report an error."
+      },
+      "tests/test_ruff_lint.py::test_ruff_lint": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_ruff_lint.py:65-79",
+        "rationale": "The temporary file is linted via run_ruff_check. In isolation both versions find the declared Ruff module with no explicit executable, before reading diagnostics or removing the file."
+      },
+      "tests/test_ruff_lint.py::test_ruff_settings": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_ruff_lint.py:178-295",
+        "rationale": "The head definition directly changes the assertion on the intercepted argument list to require the Python isolation flag."
+      },
+      "tests/test_ruff_lint.py::test_ruff_unsaved": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_ruff_lint.py:51-62",
+        "rationale": "The blank path skips the filename argument only. Both versions lint the supplied source and resolve the installed Ruff module in the first uncached run_ruff call."
+      }
+    },
+    "compass_059": {
+      "tests/test_sort.py::TestSort.test_heapsort": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_sort.py:12-15",
+        "rationale": "In both versions heapsort constructs a Heap for 100 items and build_max_heap immediately enters the edited max_heapify initialization, regardless of the random values."
+      },
+      "tests/test_sort.py::TestSort.test_mergesort": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_sort.py:17-20",
+        "rationale": "setUp creates integers. Recursive mergesort and the built-in sorted stay independent of max_heapify in both versions despite the heapsort import."
+      }
+    },
+    "compass_064": {
+      "tests/test_alphabet_detector.py::TestAlphabetDetector.test_detect_alphabet": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_alphabet_detector.py:39-44",
+        "rationale": "In both versions detect_alphabet builds the set directly. It is a helper called by is_cjk and does not itself invoke that caller."
+      },
+      "tests/test_alphabet_detector.py::TestAlphabetDetector.test_is_arabic": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_alphabet_detector.py:61-64",
+        "rationale": "In both versions the fixture initializes a detector and is_arabic delegates to only_alphabet_chars for ARABIC. That route bypasses is_cjk."
+      },
+      "tests/test_alphabet_detector.py::TestAlphabetDetector.test_is_cjk": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_alphabet_detector.py:71-78",
+        "rationale": "Already the first assertion invokes is_cjk on Chinese characters and evaluates the edited set difference in both versions."
+      },
+      "tests/test_alphabet_detector.py::TestAlphabetDetector.test_is_cyrillic": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_alphabet_detector.py:51-54",
+        "rationale": "In both versions the fixture initializes a detector and is_cyrillic delegates to only_alphabet_chars for CYRILLIC. That route bypasses is_cjk."
+      },
+      "tests/test_alphabet_detector.py::TestAlphabetDetector.test_is_greek": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_alphabet_detector.py:46-49",
+        "rationale": "In both versions the fixture initializes a detector and is_greek delegates to only_alphabet_chars for GREEK. That route bypasses is_cjk."
+      },
+      "tests/test_alphabet_detector.py::TestAlphabetDetector.test_is_hangul": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_alphabet_detector.py:80-83",
+        "rationale": "is_hangul uses only_alphabet_chars with HANGUL even for the Chinese input. The fixture and method bypass is_cjk in both versions."
+      },
+      "tests/test_alphabet_detector.py::TestAlphabetDetector.test_is_hebrew": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_alphabet_detector.py:66-69",
+        "rationale": "In both versions the fixture initializes a detector and is_hebrew delegates to only_alphabet_chars for HEBREW. That route bypasses is_cjk."
+      },
+      "tests/test_alphabet_detector.py::TestAlphabetDetector.test_is_in_alphabet": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_alphabet_detector.py:17-26",
+        "rationale": "Both fixtures just construct detectors. The two cache modes of is_in_alphabet use character names without invoking is_cjk in either revision."
+      },
+      "tests/test_alphabet_detector.py::TestAlphabetDetector.test_is_latin": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_alphabet_detector.py:56-59",
+        "rationale": "In both versions the fixture initializes a detector and is_latin delegates to only_alphabet_chars for LATIN. That route bypasses is_cjk."
+      },
+      "tests/test_alphabet_detector.py::TestAlphabetDetector.test_is_thai": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_alphabet_detector.py:85-88",
+        "rationale": "is_thai checks THAI via only_alphabet_chars. Neither the detector fixture nor this predicate calls is_cjk in either version."
+      },
+      "tests/test_alphabet_detector.py::TestAlphabetDetector.test_only_alphabet_chars": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_alphabet_detector.py:28-37",
+        "rationale": "For all inputs only_alphabet_chars filters letters and calls is_in_alphabet. Neither version calls is_cjk along that path."
+      }
+    },
+    "compass_065": {
+      "tests/test_vimeo_downloader.py::test_best_stream": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_vimeo_downloader.py:71-73",
+        "rationale": "Both versions validate the numeric URL during construction, executing the changed list assignment before either stream property can make a request."
+      },
+      "tests/test_vimeo_downloader.py::test_download_video": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_vimeo_downloader.py:50-58",
+        "rationale": "The first URL row alone constructs Vimeo by keyword and evaluates the edited pattern list before matching a URL or fetching streams in either revision."
+      },
+      "tests/test_vimeo_downloader.py::test_from_video_id": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_vimeo_downloader.py:61-68",
+        "rationale": "Both versions of from_video_id use cls.__new__ and assign the ID directly. The streams property calls _extractor without running __init__ or _validate_url, regardless of request results."
+      },
+      "tests/test_vimeo_downloader.py::test_metadata": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_vimeo_downloader.py:36-40",
+        "rationale": "For the numeric URL, Vimeo.__init__ calls _validate_url and builds the changed list of patterns in both versions before metadata makes a request."
+      }
+    },
+    "compass_076": {
+      "tests/test_mixins.py::JSONWebTokenAuthMixinTestCase.test_post_expired_token_failing_jwt_auth": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_mixins.py:97-118",
+        "rationale": "In both versions the exp=1 token passes the header checks on /jwt/ and the mixin reaches the edited jwt.decode call before expiry handling."
+      },
+      "tests/test_mixins.py::JSONWebTokenAuthMixinTestCase.test_post_invalid_jwt_header_failing_jwt_auth": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_mixins.py:78-95",
+        "rationale": "Bearer abc abc supplies three fields. Both versions reject the extra field before invoking jwt_decode_handler."
+      },
+      "tests/test_mixins.py::JSONWebTokenAuthMixinTestCase.test_post_invalid_token_failing_jwt_auth": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_mixins.py:120-137",
+        "rationale": "Bearer abc123 passes the prefix and length checks in both versions. The configured handler executes the edited decode call before any decoding error."
+      },
+      "tests/test_mixins.py::JSONWebTokenAuthMixinTestCase.test_post_json_failing_jwt_auth": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_mixins.py:45-57",
+        "rationale": "In both versions /jwt/ dispatch finds an empty authorization header and raises AuthenticationFailed before calling the decoder."
+      },
+      "tests/test_mixins.py::JSONWebTokenAuthMixinTestCase.test_post_json_passing_jwt_auth": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_mixins.py:25-43",
+        "rationale": "The encoded Bearer header has two fields. In both versions /jwt/ dispatches through MockView to the mixin, whose configured jwt_decode_handler executes the edited call."
+      },
+      "tests/test_mixins.py::JSONWebTokenAuthMixinTestCase.test_post_no_jwt_header_failing_jwt_auth": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_mixins.py:59-76",
+        "rationale": "The Bearer header splits into one field. Both versions reject missing credentials before jwt_decode_handler."
+      },
+      "tests/test_views.py::ObtainJSONWebTokenTestCase.test_jwt_login_json": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_views.py:25-40",
+        "rationale": "With the user created by setUp, /auth-token/ issues a token. Both versions of the test explicitly call utils.jwt_decode_handler on that response."
+      },
+      "tests/test_views.py::ObtainJSONWebTokenTestCase.test_jwt_login_json_bad_creds": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_views.py:42-55",
+        "rationale": "The wrong password fails JSONWebTokenForm.clean at /auth-token/. Neither version decodes a token in the form, view or status assertion."
+      },
+      "tests/test_views.py::ObtainJSONWebTokenTestCase.test_jwt_login_json_missing_fields": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_views.py:57-67",
+        "rationale": "Omitting the password leads to an invalid form and a bad request response on both sides. The login route does not use the JWT mixin or call the decoder."
+      },
+      "tests/test_views.py::ObtainJSONWebTokenTestCase.test_jwt_login_with_expired_token": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_views.py:69-91",
+        "rationale": "The login view handles the valid form independently of the expired header. Both versions then explicitly call the edited decoder on the newly issued token."
+      }
+    }
+  },
+  "human_review": "pending",
+  "status": "draft",
+  "version": 1
+}
