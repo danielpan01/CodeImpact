@@ -632,9 +632,11 @@ run, so no report or receipt contains them.
 * On its own the producer is wrong about 11 programs. The checker keeps all 11. It also declines one safe program.
 * An exception in the producer, in a proof search or in a checker keeps the test and is counted. The run had none.
 * The integrated parent includes the crash handling fix from [PR #187](https://github.com/danielpan01/CodeImpact/pull/187).
-  The [first receipt](first-receipt.json) preserves the original run. The [integration receipt](receipt.json)
+  The [first receipt](first-receipt.json) preserves the original run. The [PR #187 integration receipt](pre-31216-receipt.json)
   updates only the evaluator source digest. An invalid checker response or a failed diagnostic check now keeps
   the test. The recount rejects any withdrawal paired with an internal stop.
+* The [Python compatibility receipt](receipt.json) changes only `program.method`
+  for the inherited mutation descriptors in the metaclass checker.
 
 These programs were written in the same session as the rule and shaped it. They are no independent sample of real
 projects, and no interpreter confirmed their expected answers.

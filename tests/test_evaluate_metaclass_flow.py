@@ -363,7 +363,7 @@ def test_integration_only_changes_the_parent_code_digest(e):
         "b28a49e869cb3d8dc85578e556d557b86bcbf43092a99ff369db5f0e20792ad5"
     )
     first = json.loads(original)
-    integrated = json.loads((e.DATA / "receipt.json").read_bytes())
+    integrated = json.loads((e.DATA / "pre-31216-receipt.json").read_bytes())
     first["program"]["closure"] = "99079deabca447fa25687e41be6ab2d2781217d1085b55c408eeb1dee9786635"
     assert integrated == first
 
@@ -488,3 +488,17 @@ def test_the_recount_agrees_and_finds_changed_reports(e, recount):
         damage(broken)
         with pytest.raises((KeyError, ValueError)):
             recount.audit(broken, archive(changes, known))
+
+
+def test_inherited_slot_repair_preserves_the_measurement(e):
+    raw = (e.DATA / "pre-31216-receipt.json").read_bytes()
+    assert (
+        sha256(raw).hexdigest()
+        == "0e2d828ef2f11f99217e29e78ed06fc10770827208a8932e3243730e65d40dec"
+    )
+    prior = json.loads(raw)
+    code = e.program()
+    name = "scripts/metaclass_avoid_check_machine.py"
+    prior["program"]["files"][name] = code["files"][name]
+    prior["program"]["closure"] = code["closure"]
+    assert json.loads((e.DATA / "receipt.json").read_bytes()) == prior

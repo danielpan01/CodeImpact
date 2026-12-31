@@ -221,4 +221,16 @@ def test_original_measurement_is_preserved(e):
     original = json.loads(raw)
     name = "scripts/evaluate_protection_resolution.py"
     original["program"]["files"][name] = sha256((e.ROOT / name).read_bytes()).hexdigest()
-    assert json.loads((e.DATA / "receipt.json").read_bytes()) == original
+    assert json.loads((e.DATA / "pre-31216-receipt.json").read_bytes()) == original
+
+
+def test_inherited_slot_repair_preserves_the_measurement(e):
+    raw = (e.DATA / "pre-31216-receipt.json").read_bytes()
+    assert (
+        sha256(raw).hexdigest()
+        == "dbffde1c8fe92f13e3e5adc5e16c1ab400528e19d6b31b692bf6e5ff98afbcf0"
+    )
+    prior = json.loads(raw)
+    code = e.program()
+    prior["program"]["method"] = code["method"]
+    assert json.loads((e.DATA / "receipt.json").read_bytes()) == prior

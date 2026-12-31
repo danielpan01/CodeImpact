@@ -1970,3 +1970,49 @@ def test_parent_checker_is_left_as_it_was(monkeypatch):
     with pytest.raises(KeyboardInterrupt):
         check(base, head, record)
     assert all(a is b for a, b in zip(parts(), before, strict=True))
+
+
+@pytest.mark.parametrize("base", [object, BaseException, Exception, ValueError])
+@pytest.mark.parametrize("name", ["__setattr__", "__delattr__"])
+def test_builtin_mutation_slots_follow_inheritance(base, name):
+    from scripts.metaclass_avoid_check_machine import ACTION_SLOTS
+
+    descriptor = getattr(base, name)
+    assert descriptor.__objclass__ in (object, BaseException)
+    assert any(descriptor is slot for slot in ACTION_SLOTS)
+
+
+@pytest.mark.parametrize("base", ["object", "BaseException", "Exception", "ValueError"])
+def test_builtin_mutation_respects_explicit_dispatch(base):
+    lib = f"""
+class Item({base}):
+    def __setattr__(self, name, value):
+        touched()
+
+    def __delattr__(self, name):
+        touched()
+
+def work():
+    item = Item()
+    {base}.__setattr__(item, 'size', 3)
+    if item.size != 3:
+        touched()
+    {base}.__delattr__(item, 'size')
+"""
+    assert answer(lib) is None
+    assert answer(lib.replace(f"{base}.__setattr__", "Item.__setattr__")) is not None
+    assert answer(lib.replace(f"{base}.__delattr__", "Item.__delattr__")) is not None
+    assert answer(lib.replace("'size', 3", "'__class__', Item")) is not None
+
+
+@pytest.mark.parametrize("name", ["__setattr__", "__delattr__"])
+def test_shadowed_or_missing_mutation_is_not_a_builtin(name):
+    lib = f"""
+class Item:
+    {name} = None
+
+def work():
+    Item.{name}(Item(), 'size')
+"""
+    assert answer(lib) is not None
+    assert answer(lib.replace(f"    {name} = None", "    pass").replace(name, "absent")) is not None

@@ -50,11 +50,15 @@ test("review limit keeps analysis ranks before filters and export keeps every te
   const report = await manyTests(page);
   const rows = page.locator(".test-row");
   const skipLink = page.getByRole("link", { name: "Skip to workspace" });
+  await expect(
+    page.getByRole("region", { name: "Change explorer" }),
+  ).toBeFocused();
   await skipLink.focus();
   await expect(skipLink).toBeFocused();
   await expect(skipLink).toHaveCSS("clip-path", "none");
   await expect(skipLink).toBeInViewport({ ratio: 1 });
   await skipLink.press("Enter");
+  await expect(page).toHaveURL(/#review-workspace$/);
   await expect(limit(page)).toHaveValue("all");
   for (const k of [1, 3, 5, 10]) {
     await limit(page).selectOption(String(k));
@@ -302,4 +306,26 @@ test("offline comparison pages long lists, preserves literal text and resets on 
   await page.getByLabel("Show tests").selectOption("changed");
   await expect(rows).toHaveCount(2);
   await noOverflow(page);
+});
+
+test("report activation respects a focus move immediately after the explorer receives focus", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    // Move focus exactly once, at the first opportunity after report activation.
+    function move(event: FocusEvent) {
+      if (
+        !(event.target instanceof Element) ||
+        !event.target.matches('[aria-label="Change explorer"]')
+      )
+        return;
+      document.removeEventListener("focusin", move);
+      document.querySelector<HTMLAnchorElement>(".skip-link")!.focus();
+    }
+    document.addEventListener("focusin", move);
+  });
+  await manyTests(page);
+  await expect(
+    page.getByRole("link", { name: "Skip to workspace" }),
+  ).toBeFocused();
 });

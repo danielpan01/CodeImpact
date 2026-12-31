@@ -443,6 +443,9 @@ PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_cross_file_state
 .venv/bin/python -m scripts.recount_cross_file_state
 ```
 
+The [original receipt](pre-31216-receipt.json) predates the inherited descriptor repair.
+Only `program.method` changes in the [compatibility receipt](receipt.json).
+
 The first command compares the run with the receipt and writes `reports/cross-file-state.json`. The second one checks
 the report, the receipt, the tables and the inventory. `--write` fills the tables and the inventory from a report that
 passed every check.

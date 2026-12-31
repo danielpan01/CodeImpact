@@ -2,7 +2,9 @@
 
 import copy
 import inspect
+import json
 import sys
+from hashlib import sha256
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -421,3 +423,15 @@ def test_counts_follow_the_orders(e, monkeypatch):
     kept = e.receipt(report, code)
     assert kept["withdrawn"] == {"change": [SID]} and kept["restored"] == {}
     assert kept["program"] == code and kept["effort"] == amounts
+
+
+def test_inherited_slot_repair_preserves_the_measurement(e):
+    raw = (e.DATA / "pre-31216-receipt.json").read_bytes()
+    assert (
+        sha256(raw).hexdigest()
+        == "20fb21ef69bdb3aa161b9c4e63f5275c819f60b8da1a08e0c614ac76ac06248f"
+    )
+    prior = json.loads(raw)
+    code = e.program()
+    prior["program"]["method"] = code["method"]
+    assert json.loads((e.DATA / "receipt.json").read_bytes()) == prior

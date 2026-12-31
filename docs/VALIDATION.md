@@ -1,5 +1,77 @@
 # Validation record
 
+## PR #188 compatibility and keyboard focus · December 31, 2026
+
+At `ae6751d`, both hosted Python jobs failed during the import of
+`scripts.metaclass_avoid_check_machine`. On CPython 3.12.0, `BaseException`
+owns both mutation wrappers. On 3.12.16 it inherits them from `object`.
+Indexing its own dictionary failed at `__setattr__` before the machine
+could evaluate a single proof. The cascade included the two independent
+hash-seed subprocess tests. Both errors reproduced locally.
+
+The checker now resolves the two names on the two trusted builtins,
+retains only wrapper descriptors, and compares by identity. Missing slots
+and overrides cannot enter that shortcut. The existing checks on receivers,
+arguments, descriptors and frozen records still apply. No captured program
+runs. All 14 new tests passed on 3.12.0, 3.12.16, 3.13.15 and 3.14.7.
+The affected modules on 3.12.16 passed individually (330, 388 and 219
+tests) and in reversed module order with both subprocess tests (939
+passed with two workers). All 114 evaluator tests passed.
+
+The three `pre-31216-receipt.json` files preserve the exact preceding
+integration receipts. The tests pin those bytes and compare the entire
+successor after substituting only the following recomputed source hashes.
+The original first receipts and the operation and path studies are unchanged.
+
+| Study | Dependency | Previous | Successor |
+| --- | --- | --- | --- |
+| Metaclass flow | Machine source | `f1da7956` | `ca336534` |
+| Metaclass flow | Closure | `99079dea` | `fde26f6a` |
+| Protection resolution | Method | `2d35b70a` | `ca8f71a2` |
+| Cross-file state | Method | `f40c6c71` | `be41ce08` |
+
+Rebuilding from the PR's authenticated Prism and Horizon outputs gave
+the same five report files as the existing seals. Operation reach and
+path closure reproduced `55e3c64e` and `6cfafd6f`. For the three studies
+that load the machine, both file orders under seeds 11 and 73 matched
+`23bedbd3`, `3ea1b588` and `4cc9a286` respectively. Byte equality covers
+IDs, ordering, evidence, decisions, rejections, metrics and protections.
+The independent recounts passed. Cross-file state still has 36 confirmed
+records, five withdrawals, one restoration and zero crashes across 584
+changes. The contracts, assumptions, draft labels and release limits are
+unchanged. The 25-case authored evaluation also passed.
+
+The hosted mobile WebKit trace showed twelve rows before the skip-link
+assertion failed. The trace alone did not identify the next focus target. On
+the unmodified app a focus listener moved to the skip link once during
+explorer activation. WebKit recorded explorer → link → explorer with
+all twelve rows available at each event. Both explorer calls came from
+the workspace layout effect under React development Strict Mode. The API
+response and row count therefore could not establish focus stability.
+The original test alone passed 20 times locally even before the repair.
+The new regression failed with the inactive link and passed after making
+the initial focus and scroll run once per keyed report. Explicit later
+navigation and recorded-page startup retain their own focus behavior.
+
+The original mobile test passed 20 times serially and 20 times with
+three workers after the fix, including explorer activation, skip-link
+focus and visibility, Enter navigation, review ordering, filters and
+complete exports. All 40 impact tests passed across five projects.
+The build and Prettier check passed. Local runs under heavy contention
+also hit startup and analysis deadlines. The first full browser pass had
+18 failures (nine analysis timeouts, four still loading and five test
+timeouts). With reduced contention the same command passed all 586 tests
+at normal concurrency. Local accessibility passed 152 checks and visual
+preview rendered 32 cases. The canonical ARM64 comparison belongs to CI.
+
+The first full Python run under load exceeded the LFU worker deadline
+and the CPU fixture's wall limit. All ten worker controls passed separately
+under lighter load. No timeout, resource limit, skip or expected failure
+was changed. With all five study reports present, the four-worker
+`make check` on 3.12.16 finished with 25,132 passes, six skips, 30 expected
+failures, 92% statement coverage and a successful web build. Both parent
+studies also matched in all four verification modes.
+
 ## Cross-file state · milestone 100
 
 The original study ran on December 30, 2026 with CPython 3.12.0 in the
@@ -169,7 +241,7 @@ invalid response, an internal stop or a disagreement. The independent
 recount rejects withdrawals recorded alongside an internal stop.
 
 The [first receipt](../datasets/protection-resolution-v1/first-receipt.json)
-is preserved byte for byte. The [integration receipt](../datasets/protection-resolution-v1/receipt.json)
+is preserved byte for byte. The [integration receipt](../datasets/protection-resolution-v1/pre-31216-receipt.json)
 changes only the evaluator source digest. A regression checks that the
 original report hash, predictions, decisions and every other field remain
 identical.
@@ -228,7 +300,7 @@ Of the 588 files covered by the code digest, only
 `scripts/evaluate_path_closure.py` differed. PR #187 fixed how it
 handled a crash in the avoidance search. The
 [first receipt](../datasets/metaclass-flow-v1/first-receipt.json) is
-preserved byte for byte. The [integration receipt](../datasets/metaclass-flow-v1/receipt.json)
+preserved byte for byte. The [integration receipt](../datasets/metaclass-flow-v1/pre-31216-receipt.json)
 changes only `program.closure`. A regression test checks that every other
 field stays identical, including the original predictions and report hash.
 

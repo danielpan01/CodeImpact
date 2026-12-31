@@ -382,8 +382,12 @@ make metaclass-scenarios-smoke
 and recounts every total. `python -m scripts.evaluate_metaclass_flow --verify --all` also repeats the comparison with
 the sealed answers. The [original receipt](first-receipt.json) preserves the first run byte for byte.
 
-The [integration receipt](receipt.json) differs only in `program.closure`, the digest of the evaluator and its
+The [PR #187 integration receipt](pre-31216-receipt.json) differs only in `program.closure`, the digest of the evaluator and its
 local dependencies. The first run preceded the PR #187 fix for a failure in the path avoidance search.
 Of the 588 source files in that digest, only `scripts/evaluate_path_closure.py` changed. The original receipt
 still pins the same report, predictions, parent data, methods, comparison rows and totals. A regression test
 pins the first receipt and checks that the integration receipt changes only that dependency digest.
+
+The [Python compatibility receipt](receipt.json) updates the digest of
+`scripts/metaclass_avoid_check_machine.py` and the enclosing `program.closure`.
+The report and all decisions remain sealed against the same measurements.

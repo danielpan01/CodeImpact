@@ -49,7 +49,14 @@ CONVERTED = {
     "__class_getitem__": "classmethod",
 }
 ACTIONS = ("__setattr__", "__delattr__")
-ACTION_SLOTS = [vars(c)[name] for c in (object, BaseException) for name in ACTIONS]
+# BaseException may inherit these wrappers from object (including on CPython 3.12.16).
+# Only inspect trusted builtins. A missing slot must never match an unknown outside value.
+ACTION_SLOTS = tuple(
+    slot
+    for base in (object, BaseException)
+    for name in ACTIONS
+    if isinstance(slot := getattr(base, name, None), types.WrapperDescriptorType)
+)
 DATA = (types.MemberDescriptorType, types.GetSetDescriptorType, property)
 # What the runner asks a test class for. The metaclass could answer.
 ASKED = ("__call__", "__test__", "pytestmark", "setup_class", "teardown_class")
@@ -651,7 +658,7 @@ class BuiltMachine(BuiltPatching, Machine):
     def call_outer(self, fn, args, named):
         if fn.real is not MISSING and any(fn.real is x for x in CREATORS):
             raise Stop("outside code creates a class or counts its abstract members")
-        if fn.real in ACTION_SLOTS and args and isinstance(args[0], Instance):
+        if any(fn.real is slot for slot in ACTION_SLOTS) and args and isinstance(args[0], Instance):
             if isinstance(args[0].cls, Class):
                 action = self.plain_action(fn.real.__name__, args[0])
                 return (yield from self.call(action, args[1:], named))
