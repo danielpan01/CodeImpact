@@ -960,3 +960,54 @@ compare-vantage:
 	@.venv/bin/python -m scripts.vantage_run compare $(VANTAGE) $(RESULT) --replays $(REPLAYS)
 why-vantage:
 	@.venv/bin/python -m scripts.vantage_run why $(VANTAGE) "$$CASE" "$$TEST"
+
+# Offline proofs through classes that a project metaclass builds, over the sealed orders of path closure and
+# of the opened Vantage panel. Both are development data. The scenarios are authored text that nothing runs.
+.PHONY: test-metaclass-flow evaluate-metaclass-flow verify-metaclass-flow
+.PHONY: metaclass-scenarios metaclass-scenarios-smoke
+test-metaclass-flow:
+	@.venv/bin/pytest --no-cov -n 4 tests/test_metaclass_*.py tests/test_evaluate_metaclass_flow.py \
+		tests/test_operation_shared_errors.py
+reports/path-closure.json: reports/operation-reach.json
+	@$(MAKE) evaluate-path-closure >&2
+evaluate-metaclass-flow: reports/path-closure.json reports/policy_study.json
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_metaclass_flow
+	@.venv/bin/python -m scripts.recount_metaclass_flow
+verify-metaclass-flow: test-metaclass-flow reports/path-closure.json reports/policy_study.json
+	$(call four-modes,scripts.evaluate_metaclass_flow)
+	@test -f reports/metaclass-flow.json || PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_metaclass_flow
+	@.venv/bin/python -m scripts.recount_metaclass_flow
+metaclass-scenarios:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.metaclass_scenarios run "$${OUTPUT:-reports/metaclass-scenarios.jsonl}" --jobs 3
+metaclass-scenarios-smoke:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.metaclass_scenarios smoke
+
+# Offline withdrawal of tests that nothing but an old doubt about the runner configuration keeps, over the sealed
+# combined order of milestone 98. Both populations are development data. The shipped analyzer does not change.
+.PHONY: test-protection-resolution evaluate-protection-resolution verify-protection-resolution
+test-protection-resolution:
+	@.venv/bin/pytest --no-cov -n 4 tests/test_protection_*.py tests/test_*_protection_resolution.py
+reports/metaclass-flow.json: reports/path-closure.json reports/policy_study.json
+	@$(MAKE) evaluate-metaclass-flow >&2
+evaluate-protection-resolution: reports/metaclass-flow.json
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_protection_resolution
+	@.venv/bin/python -m scripts.recount_protection_resolution
+verify-protection-resolution: test-protection-resolution reports/metaclass-flow.json
+	$(call four-modes,scripts.evaluate_protection_resolution)
+	@test -f reports/protection-resolution.json || PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_protection_resolution
+	@.venv/bin/python -m scripts.recount_protection_resolution
+
+# Offline proof that no other test file can change what an older avoidance proof relies on, over the sealed order of
+# milestone 99. All populations are development data. The shipped analyzer does not change.
+.PHONY: test-cross-file-state evaluate-cross-file-state verify-cross-file-state
+test-cross-file-state:
+	@.venv/bin/pytest --no-cov -n 6 tests/test_cross_file_*.py tests/test_*_cross_file_state.py
+reports/protection-resolution.json: reports/metaclass-flow.json
+	@$(MAKE) evaluate-protection-resolution >&2
+evaluate-cross-file-state: reports/protection-resolution.json
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_cross_file_state
+	@.venv/bin/python -m scripts.recount_cross_file_state
+verify-cross-file-state: test-cross-file-state reports/protection-resolution.json
+	$(call four-modes,scripts.evaluate_cross_file_state)
+	@test -f reports/cross-file-state.json || PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_cross_file_state
+	@.venv/bin/python -m scripts.recount_cross_file_state

@@ -304,6 +304,22 @@ def work():
     except TypeError: return
     touched()
 
++ an abstract method is supplied after the class statement
+import abc
+class Base(abc.ABC):
+    @abc.abstractmethod
+    def f(self): ...
+class Box(Base): pass
+Box.f = lambda self: 1
+def work():
+    try: Box()
+    except TypeError: touched()
+
++ a codec name with underscores
+try: codecs.lookup('utf_8_sig')
+except LookupError: return
+touched()
+
 + slice as a key
 try: {slice(1): 1}
 except TypeError: touched()

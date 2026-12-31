@@ -31,7 +31,8 @@ affected test. `lib.touched()` holds the change.
 | avoided | can reach | the `teardown_class` hook of another test class, or a function among the parameter values of another test, changes what the branch reads |
 | avoided | can reach | captured code changed the state of a library before: `decimal.getcontext().prec`, `urllib.parse.uses_relative`, `json.JSONEncoder.item_separator`, or `locale.setlocale` ahead of `strftime('%b')` |
 | either | the other branch runs | `Crane.__name__ = 'Lift'` or `error.add_note('a')` runs before a branch that reads the name or `__notes__` |
-| avoided | reaches | `hasattr(obj, '__dict__')` for a class with `__slots__`, or a cleared `__abstractmethods__` before the class is called |
+| avoided | reaches | `hasattr(obj, '__dict__')` for a class with `__slots__`, or a cleared `__abstractmethods__` before the class is called. The same holds for an abstract method that is assigned after the class statement, which leaves the class abstract |
+| avoided | reaches | `codecs.lookup('utf_8_sig')`, a codec name with two underscores, is taken for an unknown one |
 | reached | the other branch can run | `monkeypatch.setattr(outer, 'hook', own)` or a `mock.patch` puts a captured function into an outside module. A later outside call runs it, and it changes what the branch reads |
 | either | the other branch can run | outside code received a function that writes an attribute through `type.__setattr__`, `builtins.setattr`, a renamed `setattr`, `functools.partial(setattr, ...)` or a name that is read from another object, or that starts a `mock.patch`. The branch depends on that attribute |
 | avoided | depends on the release | `{slice(1): 1}`, `bool(NotImplemented)`, `copy.copy(itertools.count())`, `parse_qs('a=1;b=2')`, or two equal data classes that hold the same object, since 3.13 calls its `__eq__`. `isinstance(1, Union[int, str])` fails before 3.10 and `1 in Color` before 3.12, with the change in `except TypeError` |
@@ -47,9 +48,34 @@ affected test. `lib.touched()` holds the change.
 | reached | leans on more | inside `pytest.raises(Halt)` an outside call receives a function that raises `Halt`. That call may be the one that fails |
 
 The second implementation has to agree before a claim is used. It refuses every program of this table.
-`tests/test_operation_known_errors.py` holds one program for each entry, 82 in all, and checks both sides. The table
+`tests/test_operation_known_errors.py` holds one program for each entry, 84 in all, and checks both sides. The table
 therefore shows what the second implementation adds, and that defects of this size stayed in the first one after
 several rounds of review. An error that both share would look like an accepted claim.
+
+### Wrong avoidance claims that both implementations accept
+
+Milestone 98 found these on December 30, 2026, after all studies up to 97 were sealed. The second implementation does
+not stop them. Both sides had the same wrong idea of a rule of Python. `tests/test_operation_shared_errors.py` holds a
+program for each line.
+
+| Python does | Program |
+| --- | --- |
+| reaches | A class attribute has `__set__` and no `__get__`, as many validators do, and stores the value in `obj.__dict__`. Both sides read the validator object, Python reads the stored value |
+| can reach | An outside object or an outside property stands in the class, and the instance stores the same name. The object may answer first |
+| reaches | A `mock.PropertyMock` replaces a class attribute that the instance also stores |
+| reaches | An assignment to a descriptor that has only `__delete__`, or to `Box.__dict__['size']`, raises. The handler has the change |
+| reaches | `mock.patch.object` sets a name that has no slot, or a member of an enumeration, and raises. The handler has the change |
+| reaches | `Box.__class__ is not type` for a class that derives from `abc.ABC`, or `type(Box) is abc.ABCMeta` with `metaclass=abc.ABCMeta` |
+
+The list comes from about 500 programs written to find such errors, so there may be more. The first and the last line
+also give a wrong reach claim when the condition is turned around.
+
+**Effect on the measured results.** The extension of milestone 98 [follows Python in these
+places](../metaclass-flow-v1/CONTRACT.md#7-errors-of-the-parent-that-are-not-repeated). It answered all 584 changes
+again, the 560 older ones and the 24 Vantage projects. Of the 1,222 accepted proofs, 1,221 came back with the same
+record. The other one is a reach proof in `safe_wait` for a test with the label affected. There a class of the project
+holds a `janus.Queue`, so the case is the second line of the table: the queue would have to be a descriptor to change
+the result. No withdrawal rests on any line of the table.
 
 ### Wrong reach claims that both implementations accept
 

@@ -1,5 +1,345 @@
 # Validation record
 
+## PR #188 compatibility and keyboard focus · December 31, 2026
+
+At `ae6751d`, both hosted Python jobs failed during the import of
+`scripts.metaclass_avoid_check_machine`. On CPython 3.12.0, `BaseException`
+owns both mutation wrappers. On 3.12.16 it inherits them from `object`.
+Indexing its own dictionary failed at `__setattr__` before the machine
+could evaluate a single proof. The cascade included the two independent
+hash-seed subprocess tests. Both errors reproduced locally.
+
+The checker now resolves the two names on the two trusted builtins,
+retains only wrapper descriptors, and compares by identity. Missing slots
+and overrides cannot enter that shortcut. The existing checks on receivers,
+arguments, descriptors and frozen records still apply. No captured program
+runs. All 14 new tests passed on 3.12.0, 3.12.16, 3.13.15 and 3.14.7.
+The affected modules on 3.12.16 passed individually (330, 388 and 219
+tests) and in reversed module order with both subprocess tests (939
+passed with two workers). All 114 evaluator tests passed.
+
+The three `pre-31216-receipt.json` files preserve the exact preceding
+integration receipts. The tests pin those bytes and compare the entire
+successor after substituting only the following recomputed source hashes.
+The original first receipts and the operation and path studies are unchanged.
+
+| Study | Dependency | Previous | Successor |
+| --- | --- | --- | --- |
+| Metaclass flow | Machine source | `f1da7956` | `ca336534` |
+| Metaclass flow | Closure | `99079dea` | `fde26f6a` |
+| Protection resolution | Method | `2d35b70a` | `ca8f71a2` |
+| Cross-file state | Method | `f40c6c71` | `be41ce08` |
+
+Rebuilding from the PR's authenticated Prism and Horizon outputs gave
+the same five report files as the existing seals. Operation reach and
+path closure reproduced `55e3c64e` and `6cfafd6f`. For the three studies
+that load the machine, both file orders under seeds 11 and 73 matched
+`23bedbd3`, `3ea1b588` and `4cc9a286` respectively. Byte equality covers
+IDs, ordering, evidence, decisions, rejections, metrics and protections.
+The independent recounts passed. Cross-file state still has 36 confirmed
+records, five withdrawals, one restoration and zero crashes across 584
+changes. The contracts, assumptions, draft labels and release limits are
+unchanged. The 25-case authored evaluation also passed.
+
+The hosted mobile WebKit trace showed twelve rows before the skip-link
+assertion failed. The trace alone did not identify the next focus target. On
+the unmodified app a focus listener moved to the skip link once during
+explorer activation. WebKit recorded explorer → link → explorer with
+all twelve rows available at each event. Both explorer calls came from
+the workspace layout effect under React development Strict Mode. The API
+response and row count therefore could not establish focus stability.
+The original test alone passed 20 times locally even before the repair.
+The new regression failed with the inactive link and passed after making
+the initial focus and scroll run once per keyed report. Explicit later
+navigation and recorded-page startup retain their own focus behavior.
+
+The original mobile test passed 20 times serially and 20 times with
+three workers after the fix, including explorer activation, skip-link
+focus and visibility, Enter navigation, review ordering, filters and
+complete exports. All 40 impact tests passed across five projects.
+The build and Prettier check passed. Local runs under heavy contention
+also hit startup and analysis deadlines. The first full browser pass had
+18 failures (nine analysis timeouts, four still loading and five test
+timeouts). With reduced contention the same command passed all 586 tests
+at normal concurrency. Local accessibility passed 152 checks and visual
+preview rendered 32 cases. The canonical ARM64 comparison belongs to CI.
+
+The first full Python run under load exceeded the LFU worker deadline
+and the CPU fixture's wall limit. All ten worker controls passed separately
+under lighter load. No timeout, resource limit, skip or expected failure
+was changed. With all five study reports present, the four-worker
+`make check` on 3.12.16 finished with 25,132 passes, six skips, 30 expected
+failures, 92% statement coverage and a successful web build. Both parent
+studies also matched in all four verification modes.
+
+## Cross-file state · milestone 100
+
+The original study ran on December 30, 2026 with CPython 3.12.0 in the
+detached research worktree. The
+[study](../datasets/cross-file-state-v1/README.md) starts from the sealed
+order of milestone 98 and the inventory of milestone 99. The history and
+Vantage are development data with draft labels. The shipped analyzer, API,
+schemas and dashboard are unchanged.
+
+* The question was asked about all 216 accepted avoidance proofs in 86 of
+  584 changes. 73 of the 86 have no usable runner settings, so nothing is
+  known about their other files. For 36 tests both sides agree that no other
+  file can disturb the proof. 23 of the 36 are in runs without another
+  collected file. 13, in five projects, have one.
+* Of the 23 older withdrawals 22 are confirmed. pytest collects no other file
+  in their projects. One returns to the queue:
+  `tests/test_binfootprint.py::test_version_tag` in `prism_257`. The import of
+  a neighbor there opens a data file and decorates with code that the method
+  does not follow. Its label is unaffected.
+* Of the ten tests that milestone 99 kept for other files alone, five leave.
+  All ten are in `meridian_046` and labeled unaffected. The other five stay,
+  because tests of their own file patch the class that they read. The contract
+  accepts no restoration there.
+* The panel has 65 TP, 38 FP and 2 FN on the unchanged tests, against 65, 43
+  and 2. The 560 older changes have 1,471, 746 and 57, against 1,471, 750 and
+  57. Vantage keeps 89, 68 and 7. No budget of any change loses an affected
+  pick.
+* All gains are in one project. The contract asks for two, so the method is
+  not recommended for adoption.
+* The checker was written from the
+  [contract](../datasets/cross-file-state-v1/CONTRACT.md) without sight of the
+  producer. It confirms all 36 records of real projects.
+* An adversary wrote 885 programs, 771 of them unsafe. The older method has a
+  proof to ask about for 765 of those. None passes both sides, none passes the
+  producer alone, and one passes the checker alone: a type alias with a lazy
+  value, which the producer refuses. Both sides accept 102 of the 114 harmless
+  ones. The checker refuses all 1,322 damaged records and inputs.
+* The receipt names the report
+  `4cc9a286e3662cca45e1afae35f7954b35e86688d311f30e54d62f713834e8b2`. Seeds
+  11 and 73 in both file orders gave it again with one worker each, and the
+  sealed run had eight workers. A copy with the evaluators and receipts of
+  the pending release gave it as well. The recount agrees on all totals.
+  294 s with eight workers on a busy machine, at most 507 MiB per process.
+* `make evaluate`, `make decision-ledger`, `make check-vantage-source` and
+  `make verify-protection-resolution` passed. So did the recounts of
+  milestones 95, 96, 98 and 99. One repeated evaluation of milestones 95, 96
+  and 98 gave each sealed digest.
+* `make verify-cross-file-state` passed: 2,735 focused tests, the four repeats
+  and the recount.
+* `make check TEST_WORKERS=14`: 23,781 passed, 1 skipped, 30 expected
+  failures, 92% coverage, web build passed. It took 27 minutes on the busy
+  machine.
+
+### Integration on December 31, 2026
+
+The release branch starts from `5abe6c9` and includes the daily health
+report from `e1957ad`. The only change relative to the reviewed parent of
+milestone 98 was `docs/maintenance/daily-health.md`. All 2,735 cross-file
+tests passed on the integrated code. The authored baseline matched, as
+did the separate recounts of 520 metaclass totals and 240 runner totals.
+The original cross-file receipt and both sets of earlier receipts are
+preserved.
+
+### First failures and what they showed
+
+* The first producer accepted a test class with only `runTest`, a `+=` on an
+  alias of a shared list and a module-level `setup()`. In the logged runs 13
+  unsafe programs passed both sides at some time, among them a module-level
+  `__getattr__`, a dataclass factory that returns a shared list, and texts
+  that import a module, as in `patch("helper.SIZE")`. Each became a rule in
+  sections 14 and 15 of the contract. In the last round the code was frozen:
+  none of 32 new unsafe programs passed both sides.
+* The sealed method of milestone 98 misses `runTest`, `setup()`, a module-level
+  `__getattr__` and `*=` through a local name when the program stands in the
+  test's own file. None of the 23 withdrawals has one of these forms. A test
+  records all four.
+* Two identical runs once gave different answers. A cache used the address of
+  an object as its key, and Python had used the address again for a later
+  proof. The cache now keeps the object. A regression test fails with the old
+  code.
+* A search of my own for 56 ways to hand a shared list on first found nothing,
+  because one line of its library blocked every program. With a control
+  program that has to pass, it found seven gaps.
+* The first checker declined 13 older withdrawals because of other tests in
+  their only test file. The older proofs have settled that. The contract now
+  says so, and this is the one later rule that keeps withdrawals.
+
+### Limits
+
+* The evidence covers the plain command `pytest` in one process. Options,
+  plugins of the project and parallel runs are outside of it.
+* A rehearsal with a stand-in for the checker printed totals with labels
+  before section 15 was written. No rule in it names a project, and all but
+  one can only keep more tests.
+
+## Protection resolution · milestone 99
+
+The original study ran on December 30, 2026 with CPython 3.12.0. The
+[study](../datasets/protection-resolution-v1/README.md) starts from the
+sealed combined order of milestone 98. The history and Vantage are
+development data with draft labels. The shipped analyzer, API, schemas and
+dashboard are unchanged.
+
+* No protection is lifted. Every total of milestone 98 stays: 65 TP, 43 FP
+  and 2 FN on the unchanged tests of the panel, 1,471, 750 and 57 on the 560
+  older changes, 89, 68 and 7 on Vantage.
+* The study asked about 1,486 protected tests in 176 changes. 1,164 have a
+  protection of another kind. 59 have an avoidance proof, 30 of them with
+  supported settings. Ten meet every condition except one. The file of the
+  test must be the only test module, and their project has a second one.
+* Without that condition the ten would leave, all labeled unaffected, all in
+  one project: 33 instead of 43 unaffected picks on the panel, 60.19% to
+  66.33% precision at 97.01% recall. That is a diagnosis and no order uses it.
+* The checker was written from the
+  [contract](../datasets/protection-resolution-v1/CONTRACT.md) without sight
+  of the producer. It refuses all ten under the final rule and confirms all
+  ten in the diagnosis.
+* The two sides withdraw 36 of 342 authored programs, all of them safe, and
+  none of the 305 that must stay. The checker refuses all 224 forged inputs.
+  Alone, the producer is wrong about 11 programs. The checker keeps those.
+* `make verify-protection-resolution` reproduced
+  `3ea1b588ce6a81b19ea3d664243a41a94d3a4338b2261215ad66c0e75f794908` with
+  seeds 11 and 73 in both file orders, with one worker each. Single runs with
+  three and six workers gave the same digest. The recount agreed on 240
+  totals. A run takes 60 seconds with six workers and at most 722 MiB per
+  process.
+* PR #187 corrected the handling of a failed avoidance search. The integrated
+  milestone 98 receipt pins that dependency change. With the integrated
+  parent, the original milestone 99 report matched byte for byte and the
+  recount verified all 1,486 protected tests and 240 totals.
+* `make evaluate`, `make decision-ledger` and `make check-vantage-source`
+  passed. So did the recounts of milestones 95, 96 and 98, and one repeated
+  evaluation of each gave its sealed digest.
+* The second full `make check` passed: 21,046 tests, 1 skipped, 30 expected
+  failures and 92% statement coverage in 12 minutes 30 seconds with 14
+  workers, then the production web build. It ran before this line was written.
+
+### First failures and what they showed
+
+* The first draft run withdrew the ten tests. Then the adversarial programs
+  found state that a second test file leaves behind, a plugin in a tox
+  command, a doctest in `test*.txt`, a plugin in `.coveragerc`, a module-level
+  `setup()` that older versions of pytest call, and a package setting that
+  moves the import root. Both sides had accepted all of them. The rule was
+  tightened three times. Each time it could only keep more tests.
+* An earlier trial missed 806 protected tests, because the oldest decisions
+  are in a separate file. The run now stops when its list differs from the
+  list of milestone 98.
+* The older policy saved only its first problem. Lifting that one alone
+  would have hidden a `conftest.py` and a use of `__import__` in the same
+  project. The study derives every stop again.
+
+* The first full `make check` failed. `tests/test_protection_check.py` did not
+  put the repository on the import path, so its tests could not load there.
+  Earlier focused runs used `python -m pytest`, which hides that. The file now
+  sets the path like the others. Running the evaluator and producer tests
+  separately during integration exposed the same dependency on collection
+  order. Both suites now set up their own import paths.
+
+### Integration safeguards
+
+Eight new regression cases failed before the fix and passed after it.
+A checker returning the string `confirmed` could authorize a withdrawal
+even though the contract accepts only `None`. A failure in the diagnostic
+check could also abort the run. The evaluator now keeps the test on an
+invalid response, an internal stop or a disagreement. The independent
+recount rejects withdrawals recorded alongside an internal stop.
+
+The [first receipt](../datasets/protection-resolution-v1/first-receipt.json)
+is preserved byte for byte. The [integration receipt](../datasets/protection-resolution-v1/pre-31216-receipt.json)
+changes only the evaluator source digest. A regression checks that the
+original report hash, predictions, decisions and every other field remain
+identical.
+
+### Limits
+
+* The proofs of milestones 95 to 98 assume that other test files leave
+  captured modules as they found them. Seven of their 23 withdrawals are in
+  changes with a second test module, so they lean on that. All seven are
+  labeled unaffected.
+* The sealed methods share the errors with the module-level `setup()`, the
+  coverage plugin and the import root. None of the 23 withdrawals has such a
+  function, option or pair of files.
+* The history showed before this work that all 29 candidates are labeled
+  unaffected. So it cannot show whether a wider rule is safe.
+* A CI workflow or a Makefile can start pytest with other options. Their text
+  is not captured.
+* Not run: browser suites, hosted CI, a Linux run, a human label review.
+
+## Metaclass flow · milestone 98
+
+The original CPython 3.12.0 run took place on December 30, 2026.
+The [study](../datasets/metaclass-flow-v1/README.md)
+starts from the sealed combined orders of milestones 96 and 97. Vantage was
+open before this work began, so every number here is a development result
+with draft labels. The shipped analyzer, API, schemas and dashboard are
+unchanged.
+
+* Nine of 584 changes define or name a metaclass. On unchanged Vantage tests
+  without a budget the combined order moves from 74 TP, 68 FP, 22 FN and 86
+  TN to 89, 68, 7 and 86. That is 52.11% to 56.69% precision and 77.08% to
+  92.71% recall. 13 of the 15 new tests are in one
+  project and two in another. The Meridian panel stays at 65 TP, 43 FP and 2
+  FN, and the 560 older changes at 1,471 TP, 750 FP and 57 FN.
+* No protected test and no sealed proof left an order. No checker accepts a
+  wrong claim about the 527 authored programs or the 8,050 generated ones. The
+  producer makes two, both in authored programs. The checkers refused all
+  3,375 false records.
+* `make verify-metaclass-flow` reproduced
+  `23bedbd3ce33450403237ac1f4d0f7518fea6ed09408ed68bad493d6d034f6ed`
+  with seeds 11 and 73 in both file orders, and the recount agreed on 520
+  totals and 72 intervals.
+* The extended producer answered all 584 changes. Of 1,222 accepted sealed
+  proofs it repeated 1,221 with the same record. One arrival proof in
+  `safe_wait` is not repeated, because a class there holds an outside queue
+  object that could be a descriptor.
+* `make check-static` passed Ruff on 1,094 files and mypy on 144 production
+  files. `make check` ended with 18,889 passed tests, 0 failures and 1
+  skipped in 527 seconds of pytest, with 92% production statement coverage
+  and a complete web build. Another 30 tests are strict expected failures.
+
+### Integration with PR #187
+
+The first reverse replay stopped at `Metaclass flow drift in program`.
+Of the 588 files covered by the code digest, only
+`scripts/evaluate_path_closure.py` differed. PR #187 fixed how it
+handled a crash in the avoidance search. The
+[first receipt](../datasets/metaclass-flow-v1/first-receipt.json) is
+preserved byte for byte. The [integration receipt](../datasets/metaclass-flow-v1/pre-31216-receipt.json)
+changes only `program.closure`. A regression test checks that every other
+field stays identical, including the original predictions and report hash.
+
+The integration run passed 2,112 metaclass and shared error tests and
+232 earlier error and closure tests. The 200 generated smoke cases had
+no incorrect accepted claim. All 25 authored cases matched their baseline.
+A fresh forward replay with seed 11 matched the original report byte for
+byte, including all recommendations and the seven remaining Vantage misses.
+
+### First failures and what they showed
+
+* The first contract said that an object with `__set__` in a metaclass
+  always answers before the class. Python asks for `__get__` too. Producer
+  and checkers followed the contract, so both accepted a wrong claim. The
+  sealed method has the same error for ordinary classes. [Six kinds of
+  wrong avoidance](../datasets/operation-reach-v1/LIMITS.md#wrong-avoidance-claims-that-both-implementations-accept)
+  pass both of its sides. No measured withdrawal rests on them.
+* Two methods of the new class had the name of something in the parent
+  class. One hid the search for namespace packages. A test now compares all
+  names, those of instances included.
+* The full comparison found what the authored programs had missed. 47 sealed
+  proofs were lost because a method called itself, 14 because a lookup
+  before a write counted as a read, 20 because every undecided class
+  attribute counted as a possible descriptor, and 3 because a slot such as
+  `__non_key__` counted as a name of Python.
+* An independent review of the finished code found one more kind that both
+  sides accept, a patch that Python refuses. It is repaired in the new method
+  and stays in the sealed one.
+
+### Limits
+
+* The gain comes from two projects that were known when the method was
+  written. Whether it repeats needs another panel.
+* The 281 Traitlets searches of the resource benchmark still end without a
+  proof, now at a call of `globals()`. The inherited time and memory limits
+  still fail and were not measured again.
+* No interpreter confirmed the expected answers of the authored programs.
+* Not run: browser suites, hosted CI, a Linux run, a human label review.
+
 ## Operation reach, path closure and Vantage · milestones 95 to 97
 
 The original study ran on macOS with CPython 3.12.0 in a worktree based
@@ -172,9 +512,10 @@ The shipped analyzer, API, schemas and dashboard are unchanged.
   stays the merge gate.
 * Producer and checker share the contract and the parser of Python. An
   error in the contract can pass both. The [known limits](../datasets/operation-reach-v1/LIMITS.md)
-  list 82 small programs on which the frozen producer still makes a wrong
+  list 84 small programs on which the frozen producer still makes a wrong
   claim, and one test checks that the second implementation refuses each.
-  A few reach claims after a line that always raises pass both sides. In
+  A few reach claims after a line that always raises pass both sides, and
+  so do six kinds of wrong avoidance that milestone 98 found later. In
   the 560 changes the only such defects are eight records with a missing
   entry, and all eight are refused.
 * Not run: browser suites (no dashboard file changed), hosted CI, a
@@ -639,6 +980,1477 @@ Riprova median gate at +20.156% against shipped. Python-aioretry and
 Traitlets timing passed. Maximum additional peak RSS was 5.703 MiB.
 The [verification ledger](../datasets/prism-v1/CHECKS.md) gives local
 commands, outcomes, warnings, limitations and artifact hashes.
+
+## Returned-object method dispatch, alias tracking and mutation verification
+
+The [walkthrough](OBJECT_MUTATION.md) follows a local alias of an
+object returned by a [pinned constructor](EXTERNAL_CONSTRUCTOR.md).
+The [forward pass](../scripts/object_mutation.py) updates fields per
+allocation. The [checker](../scripts/object_mutation_check.py) rebuilds
+the bindings and selects the most recent write to the same field on
+the same object. Both use the earlier dependency pins and the same
+[syntax limits](../scripts/object_mutation_contract.py).
+
+| Authored case | Verified head history |
+| --- | --- |
+| Shared alias | `paint` writes `'teal'` at 54 on object 41. A later read through `current` uses that write. |
+| Rebound alias | `paint` writes to a second object. `current` still holds object 41, so its read uses the original `'False'` from write 43. |
+| Shadowed method | Writing `None` to `alias.paint` blocks lookup through the other reference before argument evaluation. |
+
+The order of lookup and argument evaluation matters. A regression
+changes the method field while evaluating an argument. The pending
+call retains its selected method. The following lookup sees the field
+and stops.
+
+### What the captured alias sites establish
+
+In both [Prism 157 revisions](../datasets/prism-v1/screen/prism_157.json),
+`clingwrap/launch_builder.py` assigns `self` to `_action_list` at 55.
+The parent call at 56 still blocks an inference about the receiver
+at 80. The mapping write at 64 and property return at 69 both refer
+to `_use_sim_time`. In the separate `namespace` method, the save at
+124 and replacement at 125 precede a `yield` at 130. The call through
+the saved name at 135 and the assignment back at 138 require resumption.
+
+The new `alias_sites` record is syntax only. No archived method dispatch
+or mutation became an execution event. All seven requests remain
+withheld. There is no change to production edges, ranks, public schema
+or dashboard behavior.
+
+### Object mutation checks
+
+* The first regression confirmed the previous review lacked these
+  alias sites. A second regression caught two package exports of
+  the same class. Copying the declaration before comparing it to
+  the parent lost its identity. The verifier now checks the original
+  declarations first. All 74 [focused tests](../tests/test_object_mutation.py)
+  passed, exercising 431 of 463 statements (93%) in the four scripts.
+  The wider run passed 1,596 tests across 22 files.
+* I restarted `make check` after fixing the duplicate export. The
+  complete run passed at `4cb6425` with the earlier studies present.
+  Ruff checked formatting on 998 files and mypy checked 144 source
+  files. Pytest reported 10,326 passed, one skip, 98 warnings and
+  92% production statement coverage. Pytest reported 51 min 25 s.
+  The full command recorded 2 h 7 min 43 s of wall time. A separate
+  run confirmed the Linux address space test skips on macOS.
+  The web build passed with the existing 565.84 kB comparison chunk
+  warning. Dashboard behavior stayed unchanged, so the browser suite
+  was not repeated.
+* A local audit changed one scalar at a time and recomputed the
+  link to the prior evidence. The checker rejected all 753 alterations
+  to the archived row and all 3,730 to the package example.
+* A separate local check used an independently written Python class
+  with authored values. All 324 combinations of layout, import style,
+  rebinding, writer, reader and operation matched on receiver, write
+  source and typed value. The 228 shared reads saw the last mutation.
+  The other 96 read the initializer on a different object. The checks
+  distinguished the Boolean `False`, integer `0` and string `'False'`.
+* A local check renamed 29 identifiers and keys across two dependency
+  layouts and eight sets of names. All 64 cases agreed under reversal,
+  with 16 each supported, rejected at argument binding, missing a
+  method or blocked by an instance field.
+* The patch with prerequisites passed `git apply --check` in both
+  parallel worktrees at `7e1aee6` and `f753751`. The demo, trace and
+  controls loaded 508 project source files. The patch supplies 45
+  and the other 463 matched both worktrees byte for byte.
+* `make review-atlas`, `make review-horizon` and
+  `make verify-horizon-binding verify-prism-safety verify-meridian-safety`
+  matched the previous outputs. The separate strict Horizon check
+  exited 1 with the same six vetoes. The [Horizon restriction](../datasets/horizon-v1/REVIEW.md),
+  [Meridian timing failure](../datasets/meridian-v1/PERFORMANCE.md#aioretry_policy)
+  and [transfer requirements](BUILD_PLAN.md#next-decisions-after-horizon)
+  still apply.
+
+### Comparison with parallel work
+
+Removing `object_mutation` recovered the previous constructor report
+across 561 pairs. Only Prism 157 qualified. Twelve locations per
+revision matched the archived bytes and enclosing method ranges.
+Removing `alias_sites` recovered the seven prior rows exactly.
+
+A read-only comparison matched 1,120 historical source maps and
+2,875 inherited ranks across 4,365 records. The parallel Cross-file
+State report matched its receipt at SHA-256
+`4cc9a286e3662cca45e1afae35f7954b35e86688d311f30e54d62f713834e8b2`
+and linked to the [verified Protection Resolution report](#built-in-callable-resolution-scalar-conversion-and-argument-value-verification).
+Across the 560 shared changes, both agreed on discovered tests, direct
+edits and all 2,883 entries in the `resolved` orders. The comparison
+does not assume the studies have identical runner settings.
+
+The parallel `isolated` orders remove five entries from `meridian_046`
+and restore one in `prism_257`, leaving 2,879 entries. Both changes
+match the parallel receipt. Neither affects Prism 157, where all seven
+IDs match and every order remains empty. This verifier never reads
+the parallel report. It assumes isolated entry for one request in one
+revision. Seeing a write through an alias cannot establish that other
+test files preserve the state that the request reads.
+
+### Reproduce the object mutation review
+
+```sh
+.venv/bin/pytest --no-cov tests/test_object_mutation.py
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_object_mutation --demo --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_object_mutation --trace --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_object_mutation --examples --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_object_mutation --measure
+```
+
+The last command requires the saved Meridian report. Standard output
+from each evaluator command matched byte for byte when repeated with
+`PYTHONHASHSEED=73` and `--reverse`. The previous constructor demo,
+trace and controls also matched their earlier outputs. CPU measures
+proposal and verification with allocation tracing. Peak is the largest
+traced peak for one pair. The historical numbers cover the one eligible
+pair and exclude loading, earlier comparisons and serialization. Checks
+ran concurrently. These measurements do not describe cold latency,
+process RSS or accuracy on new repositories.
+
+| Output | SHA-256 | CPU, forward / reverse | Peak bytes, forward / reverse |
+| --- | --- | --- | --- |
+| Demo | `009169374f657d1a75f86849a755b18977b5af20fc07a201a42a8e1133be1529` | 1,918.668 / 1,893.299 ms | 643,966 / 644,022 |
+| Trace | `d989b9cb969a87384ef9874abe32081a4f1d85ff34dbd9cc087d3a724a771082` | 4,547.885 / 4,600.078 ms | 3,336,793 / 3,337,002 |
+| Fifteen controls | `263ca6612d51e963fad501ffd1a963dcad582ceaeceb7535c5a73a4dc422798e` | 9,504.333 / 9,653.208 ms | 644,950 / 644,766 |
+| Historical | `ec97af1b849530ba31b36807e628ac9d0da8a91e12396f899e23c4f587909ad5` | 5,774.630 / 5,485.500 ms | 3,311,766 / 3,311,817 |
+
+## External callable identity, constructor argument binding and returned-object provenance verification
+
+The [walkthrough](EXTERNAL_CONSTRUCTOR.md) follows a nested constructor
+through a package re-export, a signature and a consuming method. The
+[forward pass](../scripts/external_constructor.py) tracks writes by
+allocation. The [checker](../scripts/external_constructor_check.py)
+works back from the exported class and searches for the last matching
+write on the returned object. Both re-use the earlier dependency and
+[scalar conversion](SCALAR_CONVERSION.md) evidence under explicit
+[syntax and allocation limits](../scripts/external_constructor_contract.py).
+Analyzed source stays inert.
+
+In the authored package example, object 41 receives `tone='False'` at
+event 43 and reaches the setter at 53. Two evaluations of the same
+call expression with equal inputs in the second example produce distinct
+objects 40 and 62. Their reads point to writes 42 and 64 respectively.
+The third example lacks the required `tone` keyword and produces no
+returned-object evidence.
+
+### Distinct uses of external results
+
+In both [Prism 157 revisions](../datasets/prism-v1/screen/prism_157.json),
+the two aliases in `clingwrap/launch_builder.py` lead to different
+consumer expressions, conditional on reaching the displayed methods.
+
+| Imported candidate | Use in the archived source |
+| --- | --- |
+| `launch.actions.DeclareLaunchArgument` | Line 4 binds `act`. At line 80, the result of the call with the forwarded keywords supplies argument zero to `self._action_list.add_action`. |
+| `launch.substitutions.LaunchConfiguration` | Line 6 binds `sub`. The call at 81 takes only the name. Its return passes through line 85 to `self._use_sim_time` at 57. |
+
+The [declaration](../datasets/dependency-lifecycle-v1/prism_157.package.xml#L14)
+has no selected version. The parent remains unbound at line 56. Both
+records have status `import-only` with null binding and object, and no
+execution events. All seven requests remain withheld. There is no change
+to the production graph, recommendation order, public report or dashboard.
+
+### Constructor checks
+
+* The initial regression recorded the missing distinction between
+  the two results. A nested control first exceeded the existing
+  six-call limit. The [focused suite](../tests/test_external_constructor.py)
+  checks the last supported level and the next rejected level separately.
+  All 81 tests passed. A separate coverage run exercised 478 of 509 statements (94%)
+  across the four new scripts. The wider run passed 1,522 tests in
+  21 files.
+* After correcting the depth control, a fresh `make check` passed in
+  1 h 10 min 5 s at `4cb6425` with the earlier studies present. Ruff
+  reported 993 formatted files and mypy checked 144 source files.
+  Pytest reported 10,252 passed, one skip, 98 warnings and 92%
+  production statement coverage. A separate run confirmed the Linux
+  address space test skips on macOS. The web build passed with the
+  existing 565.84 kB comparison chunk warning. The dashboard did not
+  change, so the browser suite was not repeated.
+* A local audit changed each scalar separately and recomputed the
+  link to the preceding evidence. Verification rejected 629 of 629
+  altered archived records and 3,136 of 3,136 altered package controls.
+* An independent, authored Python class checked 144 combinations of
+  package layout, import style and arguments. All 32 successful cases
+  matched on bound values, initialized fields and the final field read.
+  The other 112 rejected the arguments and produced no returned object.
+  The reference class received only authored values.
+* A local check renamed 25 identifiers and keys, including the class,
+  caller alias, receiver and stored fields. Across two dependency
+  layouts and eight sets of names, all 64 cases agreed in forward
+  and reverse order. There were 16 each with success, rejected
+  arguments, a missing field or a duplicate keyword.
+* The patch with prerequisites passed `git apply --check` in the
+  worktrees at `7e1aee6` and `f753751`. The demos and controls loaded
+  504 project source files. The patch supplies 41. The other 463
+  matched both worktrees byte for byte.
+* `make review-atlas`, `make review-horizon` and
+  `make verify-horizon-binding verify-prism-safety verify-meridian-safety`
+  reproduced the preceding outputs. Strict Horizon review separately
+  exited 1 with the same six vetoes. The [Horizon restriction](../datasets/horizon-v1/REVIEW.md),
+  [Meridian timing failure](../datasets/meridian-v1/PERFORMANCE.md#aioretry_policy)
+  and [transfer requirements](BUILD_PLAN.md#next-decisions-after-horizon)
+  still apply.
+
+### Compatibility with parallel development
+
+Removing `external_constructor` recovered all earlier results across
+561 pairs. Only Prism 157 qualified for this pass. Ten locations per
+revision matched the archived bytes, including the two imports and
+the distinct call and consumer spans. Removing `external_calls` from
+each revision recovered the seven previous rows exactly.
+
+A separate read-only comparison checked 1,120 historical source maps
+and 2,875 inherited ranks across 4,365 records. The parallel Protection
+Resolution report matched its [previously verified digest](#built-in-callable-resolution-scalar-conversion-and-argument-value-verification).
+Its resolved orders agreed with the Metaclass Flow combined orders on
+all 560 shared changes (2,883 entries). The earlier difference of ten
+entries in the separate `assumed` arm for `meridian_046` remained.
+Prism 157 had empty orders throughout. The new verifier does not read
+these parallel reports or change their decisions.
+
+Object identity here is local to a single request and revision. The
+parallel Cross-file State study addresses whether other test files
+preserve the state a test relies on. This review retains its isolated
+entry assumption and excludes the draft Cross-file State report from
+the comparison. An allocation record cannot justify removing a test.
+
+### Reproduce the returned-object review
+
+```sh
+.venv/bin/pytest --no-cov tests/test_external_constructor.py
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_external_constructor --demo --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_external_constructor --trace --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_external_constructor --examples --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_external_constructor --measure
+```
+
+The last command requires the saved Meridian report. Standard output
+for each evaluator run matched byte for byte with `PYTHONHASHSEED=73`
+and `--reverse`. The previous scalar demo, trace and controls also
+matched their earlier outputs. CPU covers proposal and verification
+with allocation tracing. Peak is the highest traced peak for one pair.
+The historical measurements cover the sole eligible pair and exclude
+loading, earlier comparisons and serialization. Other checks ran
+concurrently. These figures do not measure cold latency, process RSS
+or accuracy on new repositories.
+
+| Output | SHA-256 | CPU, forward / reverse | Peak bytes, forward / reverse |
+| --- | --- | --- | --- |
+| Demo | `efa50ed8196a7133ccb1842eb20b0683dffcf545b551f4e024042b3fa6d62a44` | 1,631.148 / 1,654.417 ms | 612,453 / 612,629 |
+| Trace | `bc8b036dacd8bb62d710f1759b63bad77408b0c607d87a94e95e65dd2bf22c5c` | 4,422.425 / 4,241.445 ms | 3,329,074 / 3,328,850 |
+| Fourteen controls | `a642a9d14b6cdc15be07e5a14eecaa716c8e463d4e6af0912eb87ade1b92eb97` | 7,515.095 / 7,451.456 ms | 612,453 / 612,509 |
+| Historical | `873c55108141737bd8df755a71a235c4e6648bf8bf0f0986625bf12cbc444ece` | 6,257.892 / 5,143.261 ms | 3,304,048 / 3,304,323 |
+
+## Built-in callable resolution, scalar conversion and argument-value verification
+
+The [walkthrough](SCALAR_CONVERSION.md) follows the exact argument
+through a nested call, a conversion, a keyword expansion and a field
+write. The [forward pass](../scripts/scalar_conversion.py) checks
+the name before evaluating the argument. The [checker](../scripts/scalar_conversion_check.py)
+rescans the module and method scopes and recomputes the typed result.
+Both passes use the same [bounds and evidence format](../scripts/scalar_conversion_contract.py).
+A local `str` binding, including a later assignment, blocks built-in
+resolution. Only exact primitive values reach conversion. No analyzed
+source is executed.
+
+### Conditional values in the archive
+
+Both [Prism 157](../datasets/prism-v1/screen/prism_157.json) revisions
+contain `str(default_value)` in `clingwrap/launch_builder.py`. The
+[earlier forwarding record](KEYWORD_FORWARDING.md) established the two
+keyword dictionaries. The new `projection` records what the source
+would supply if these methods were reached with stable globals and
+standard built-ins.
+
+| Source | Verified argument evidence |
+| --- | --- |
+| Lines 57 and 83 | The explicit boolean `False` binds to `default_value`. Its origin is the caller, even though the declared default is also `False`. |
+| Lines 84–85 | `builtins.str` produces the string `'False'`. The other keyword carries the ordered list `["true", "false", "True", "False"]`. |
+| Lines 79–80 | The expression `act.DeclareLaunchArgument` would receive `"use_sim_time"` followed by `default_value` and `choices`. |
+
+The parent at line 56 remains unbound and external effects are unknown.
+Neither revision gains an execution event. All seven requests stay
+withheld. This is an offline review with no change to production edges,
+recommendations, ranks, public schema or dashboard behavior.
+
+### Scalar conversion checks
+
+* The initial regression confirmed that the previous review left the
+  call unresolved and failed at the missing evaluator. The
+  [focused suite](../tests/test_scalar_conversion.py) passed 68 tests.
+  Separate coverage measured 401 of 429 statements (93%) across the
+  four new scripts. A wider run passed 1,441 tests in 20 files.
+* `make check` passed in 23 min 50 s at `4cb6425` with the earlier
+  studies present. Ruff reported 988 formatted files and mypy checked
+  144 source files. Pytest reported 10,171 passed, one skip, 98 warnings
+  and 92% production statement coverage. A separate run confirmed the
+  Linux-only address space test skips on macOS. The web build passed
+  with the existing 565.84 kB comparison chunk warning. Dashboard
+  behavior was unchanged, so the browser suite was not repeated.
+* The previous keyword demo, trace and controls matched byte for byte.
+  Renaming 23 identifiers and keys across two dependency layouts and
+  eight sets of names preserved the results in both source orders.
+  The 64 cases split evenly between success, an unproved conversion,
+  an unknown scalar and a conversion over the size limit.
+* A local audit changed one scalar at a time and recomputed the outer
+  link. Verification rejected 441 of 441 altered archived records and
+  2,644 of 2,644 altered package controls.
+* An independent reference check supplied 21 authored values to each
+  of the three conversions across two dependency layouts. For 114
+  successful conversions, the type and value matched Python both at
+  conversion and at the final field write. The remaining 12 cases
+  stopped without a value. Only authored primitives reached the
+  reference functions.
+* The patch with prerequisites passed `git apply --check` against the
+  worktrees at `7e1aee6` and `f753751`. Of the 500 project source files
+  loaded by the two demos and controls, 37 are in the patch and all 463
+  others matched both worktrees byte for byte.
+* `make review-atlas`, `make review-horizon` and
+  `make verify-horizon-binding verify-prism-safety verify-meridian-safety`
+  matched the prior outputs. The separate strict Horizon run exited 1
+  with the same six vetoes. The [Horizon restriction](../datasets/horizon-v1/REVIEW.md),
+  [Meridian timing failure](../datasets/meridian-v1/PERFORMANCE.md#aioretry_policy)
+  and [transfer requirements](BUILD_PLAN.md#next-decisions-after-horizon)
+  remain in force.
+
+### Comparison with the other worktree
+
+Removing `scalar_conversion` recovered the previous historical report
+over all 561 pairs. Only Prism 157 qualified for this pass. Removing
+the two projections recovered all seven earlier rows exactly. Eight
+argument locations per revision matched the archived source bytes and
+the recorded ranges of their enclosing methods.
+
+The read-only comparison rechecked 1,120 source maps and the 2,875
+inherited ranks across 4,365 records. The parallel Protection Resolution
+report matched its receipt at SHA-256
+`3ea1b588ce6a81b19ea3d664243a41a94d3a4338b2261215ad66c0e75f794908`.
+Its `resolved` orders matched the Metaclass Flow combined orders on all
+560 shared historical cases (2,883 entries). The separate `assumed`
+orders omitted ten entries in `meridian_046`. That difference was
+already present in the parallel report. Prism 157 had empty orders
+throughout. Neither the evaluator nor the checker reads these sibling
+reports or changes those experiments.
+
+### Reproduce the argument-value review
+
+```sh
+.venv/bin/pytest --no-cov tests/test_scalar_conversion.py
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_scalar_conversion --demo --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_scalar_conversion --trace --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_scalar_conversion --examples --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_scalar_conversion --measure
+```
+
+The final command requires the saved Meridian report. Repeating each
+evaluator command with `PYTHONHASHSEED=73` and `--reverse` produced
+byte-identical standard output. CPU includes proposal and verification
+with allocation tracing. Peak is the largest traced peak per pair.
+The historical measurements cover the one eligible pair and exclude
+loading, other comparisons and serialization. Checks ran concurrently.
+These measurements do not describe cold latency, process RSS or
+accuracy on new repositories.
+
+| Output | SHA-256 | CPU, forward / reverse | Peak bytes, forward / reverse |
+| --- | --- | --- | --- |
+| Demo | `cf0210115742c9cf36f2d6278833befc0d98a3077a89caa4ca45d35c347e59ab` | 1,679.504 / 1,667.445 ms | 606,809 / 606,745 |
+| Trace | `79c9a4affbf6582ebfb5645e97dba64b0e20f901e0915341cac8e78e006bc869` | 3,311.451 / 3,310.776 ms | 3,319,774 / 3,319,667 |
+| Fifteen controls | `12d220a87a70af1b71411733a778289792be18d7ef3c5dec545c233f459f1fc5` | 6,129.048 / 5,872.653 ms | 606,809 / 606,745 |
+| Historical | `a2043b4e193584b535c76171d23c94c03f7ea13c96e3c9a6d3c5bf508aad2b04` | 4,082.606 / 3,958.443 ms | 3,294,402 / 3,294,295 |
+
+## Keyword expansion, argument forwarding and mapping-state verification
+
+The [walkthrough](KEYWORD_FORWARDING.md) follows a value through three
+fresh keyword dictionaries. The [preceding pass](CALL_EFFECTS.md)
+withheld this example. The [forward resolver](../scripts/keyword_forwarding.py)
+now records ordered updates and expansion snapshots. The [checker](../scripts/keyword_forwarding_check.py)
+reconstructs each snapshot by first insertion and last write. It
+checks the fixed parameters with the earlier signature binder and
+rebuilds the remaining keywords in order.
+
+In the authored example, `apply` consumes `copies=2` and passes `tone`
+and `paper` to the pinned helper. A later assignment to the callee's
+`tone` leaves the caller's value intact. A dictionary display can
+replace `tone`. Supplying `tone` twice while assembling the same call
+stops at the conflicting merge, before the later expansion or callee
+entry. An independent Python control checks the evaluation of a group
+of named arguments at this boundary.
+
+### What the archive establishes about forwarding
+
+For [Prism 157](../datasets/prism-v1/screen/prism_157.json), eight
+source spans per revision matched the sealed source and fell within
+the recorded caller or declaration. The two `arg_kwargs` parameters
+are separate. The following sequence is conditional on reaching
+the displayed definitions in `clingwrap/launch_builder.py`.
+
+| Lines | Source evidence |
+| --- | --- |
+| 57 and 83 | `default_value=False` binds to its named parameter. The first keyword dictionary starts empty. |
+| 84 | An assignment supplies `choices` in the order `["true", "false", "True", "False"]`. |
+| 85 and 79 | The call supplies `default_value` explicitly and expands `choices`. The receiving signature collects both keys in that order. The result of `str(default_value)` stays unresolved. |
+| 80 | The second dictionary is expanded in the nested call to `act.DeclareLaunchArgument`. |
+
+The parent implementation is still unknown at line 56. The shared
+[syntax checks](../scripts/keyword_forwarding_contract.py) describe
+these locations without adding a resolved event. All seven requests
+remain withheld. No production graph, public report, recommendation,
+withdrawal or dashboard behavior changed.
+
+### Comparison with the parallel worktree
+
+Removing `keyword_forwarding` recovered the preceding report across
+all 561 pairs. There were 559 ordinary pairs, one eligible case with
+file-loaded fixtures, one incompatible layout and 132 earlier runner
+checks. The inherited Decision ledger matched all 2,875 ranks across
+4,365 test records.
+
+A separate read-only check verified the historical Operation Reach
+and Path Closure reports against the [previously recorded digests](#nested-argument-evaluation-and-external-call-effect-verification)
+and matched 1,120 source maps. The Metaclass Flow report matched its
+receipt at SHA-256
+`23bedbd3ce33450403237ac1f4d0f7518fea6ed09408ed68bad493d6d034f6ed`.
+For the 560 common historical cases, all parent, addition, cut and
+combined orders matched Path Closure. In the separate ranking arm,
+Metaclass Flow had already reordered two tests in `life_representation`
+while retaining the same ten selections. That difference belongs to
+the parallel experiment. Prism 157 had empty orders in every arm.
+The new verifier consumes none of these sibling reports.
+
+### Forwarding checks
+
+* The initial regression reproduced the prior gap and failed at the
+  missing evaluator. The [focused suite](../tests/test_keyword_forwarding.py)
+  now passes 98 tests. A separate run covered 502 of 528 statements
+  across the four new scripts (95%). The wider run passed 1,373 tests
+  in 19 files.
+* `make check` passed in 25 min 57 s at `4cb6425` with the preceding
+  studies present. Ruff reported 983 formatted files and mypy checked
+  144 source files. Pytest reported 10,103 passed, one skip, 98 warnings
+  and 92% production statement coverage. A separate run confirmed the
+  Linux-only address space test skips on macOS. The web build passed
+  with the existing 565.84 kB comparison chunk warning. The dashboard
+  did not change, so the browser suite was not repeated.
+* The earlier nested-call demo, controls and archive trace stayed
+  byte-identical after extracting the argument collection steps and
+  enabling keyword parameters only for the new pass.
+* A local check renamed 23 identifiers and keys across two layouts,
+  eight name sets and four outcomes. All 64 inputs matched the reversed
+  runs with 16 each supported, duplicate, missing-key and mapping-escape
+  outcomes. These controls provide no estimate of accuracy on new projects.
+* A local audit altered each scalar separately and recomputed its link
+  to the preceding evidence. Verification rejected 313 of 313 altered
+  archived records and 2,536 of 2,536 altered package controls.
+* A separate Python reference function checked 192 combinations of two
+  package layouts, six input orders, four extra dictionaries and four
+  ways to merge or expand them. The 144 successful cases agreed on
+  the bound parameter and ordered remaining entries. All 48 duplicate
+  cases stopped at the expected key. The reference function received
+  authored values only. No analyzed source was executed.
+* The patch with prerequisites passed `git apply --check` at `7e1aee6`
+  and `f753751`. The demo, trace and controls imported 496 project
+  sources. The patch supplies 33. The other 463 matched both worktrees
+  byte for byte. These checks left both worktrees unchanged.
+* `make review-atlas`, `make review-horizon` and
+  `make verify-horizon-binding verify-prism-safety verify-meridian-safety`
+  matched the preceding outputs byte for byte. Strict Horizon review
+  exited 1 with the same vetoes. The [Horizon restriction](../datasets/horizon-v1/REVIEW.md),
+  [Meridian timing failure](../datasets/meridian-v1/PERFORMANCE.md#aioretry_policy)
+  and [transfer requirements](BUILD_PLAN.md#next-decisions-after-horizon)
+  still apply.
+
+### Reproduce the forwarding review
+
+```sh
+.venv/bin/pytest --no-cov tests/test_keyword_forwarding.py
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_keyword_forwarding --demo --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_keyword_forwarding --trace --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_keyword_forwarding --examples --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_keyword_forwarding --measure
+```
+
+Only the final command needs the saved Meridian report. Repeating
+the four evaluator runs with `PYTHONHASHSEED=73` and `--reverse`
+produced byte-identical standard output. CPU covers proposal and
+verification with allocation tracing. Peak is the largest traced
+peak for a single pair. The historical figures cover the sole
+eligible fixture pair and exclude archive loading, other comparisons
+and serialization. These measurements were taken during other checks
+and do not measure cold latency or process RSS.
+
+| Output | SHA-256 | CPU, forward / reverse | Peak bytes, forward / reverse |
+| --- | --- | --- | --- |
+| Demo | `de01a5484ec71e732ec0e19e53ba2ad4f81d3bb44a3ab483c7925d8ddbc4a29c` | 984.265 / 979.112 ms | 504,746 / 504,634 |
+| Trace | `a7b1c130f7dd1b5fd12851e568d7fe176f88a822d5ad9e90fcb2e4e9cd87fc4c` | 2,729.046 / 2,658.206 ms | 3,303,084 / 3,303,135 |
+| Twelve controls | `8c78cd3f04c9bc6d5b249e2bdd985e3cace0d5f75281cc6d9dd2a64823523d46` | 3,658.179 / 3,626.482 ms | 504,626 / 504,562 |
+| Historical | `36f8bf02c09ad0c2ef7e5fcadea7c8e7a4f019d3b64991a6c9df1427a2de287e` | 3,229.658 / 3,159.177 ms | 3,284,147 / 3,284,091 |
+
+## Nested argument evaluation and external call-effect verification
+
+The [walkthrough](CALL_EFFECTS.md) demonstrates a call whose argument
+writes to the very method being called. The [earlier verifier](RECEIVER_STATE.md)
+withheld this case. The [new pass](../scripts/call_effects.py) resolves
+the callable first, evaluates the explicit arguments in order, then
+binds their values. A write inside a nested argument can hide the method
+from a later lookup. The call already waiting for its arguments still
+holds the selected method.
+
+The [independent checker](../scripts/call_effects_check.py) verifies
+the preceding receiver evidence, reconstructs each argument and checks
+the ordered writes of a completed external helper. Both passes share
+[declaration checks and source bounds](../scripts/call_effects_contract.py).
+A separately supplied binding must authenticate the module and its files
+for that runner revision. No installed dependency is assumed or loaded.
+Callbacks from an external helper and open argument expansion cannot
+support a positive result.
+
+### Historical comparison
+
+Removing `call_effects` recovered the entire preceding JSON report.
+The 561 pairs still comprise 559 ordinary pairs, one eligible case with
+file-loaded fixtures and one incompatible layout. The 132 runner checks
+and all 2,875 inherited ranks across 4,365 test records were preserved.
+
+For [Prism 157](../datasets/prism-v1/screen/prism_157.json), the
+review checked the following source sequences in both revisions of
+`clingwrap/launch_builder.py`. All 15 locations per revision and the
+line 4 import of `launch.actions` as `act` matched the captured bytes.
+
+| Caller | Line | What has to happen before invocation |
+| --- | ---: | --- |
+| `declare_bool_arg` | 85 | Look up `self.declare_arg`, read `name`, evaluate `str(default_value)` and expand `**arg_kwargs`. |
+| `declare_arg` | 80 | Look up `self._action_list.add_action` before looking up `act.DeclareLaunchArgument`, reading `name` and expanding `**arg_kwargs` for the inner call. |
+
+The parent is still unbound at line 56. These are source references
+only. The result for `test_topic_relays` contains no resolved events
+or verified operation. Six other requests remain unsupported. No
+production graph, report schema, ranking or dashboard behavior changed.
+
+A separate read-only comparison verified these historical reports against
+their receipts in the parallel worktree after generating the new evidence.
+
+| Report | SHA-256 | Check |
+| --- | --- | --- |
+| Operation Reach | `55e3c64ec9aaa623c83a58baefe364d34f31d25958683da4b2024da5c256f463` | All 560 retained orders and 1,120 source maps matched. |
+| Path Closure | `6cfafd6fb9bf8bf12ccd275df0ae163c8663cfdea9fc4993dce9fdaadf16d284` | All 560 parent orders and orders with additions matched the corresponding earlier reports. All seven Prism 157 requests remained open. |
+
+These comparisons use the common historical population. The
+[transfer and cost requirements](BUILD_PLAN.md#next-decisions-after-horizon)
+remain open.
+
+### Nested call checks
+
+* The initial regression established that the previous pass withheld
+  the saved method example, then failed at the missing evaluator. The
+  [focused suite](../tests/test_call_effects.py) now passes 102 tests.
+  In a separate run these covered 472 of 497 statements across the four
+  new scripts (95%), including all statements in the forward resolver
+  and independent checker. The wider run passed 1,275 tests in 18 files.
+* `make check` passed in 27 min 12 s at `4cb6425` with the earlier
+  studies present. Ruff reported 978 formatted files and mypy checked
+  144 source files. Pytest reported 10,005 passed, one skip, 98 warnings
+  and 92% production statement coverage. A separate run confirmed the
+  Linux-only address space test skips on macOS. The web build passed
+  with the existing 565.84 kB comparison chunk warning. The dashboard
+  did not change, so the browser suite was not repeated.
+* The shared receiver checks were factored out for reuse. The earlier
+  demo, trace and controls remained byte-identical. A separate local
+  check renamed 15 identifiers across eight name sets, two module
+  layouts and three paths. All 48 cases matched their reversed inputs.
+  There were 16 supported, 16 shadowed and 16 open-callback outcomes.
+  These are authored controls and provide no new accuracy estimate.
+* A local audit changed each scalar in turn and recomputed the link
+  to the preceding receiver evidence. The checker rejected all 207
+  altered records for the archived request and 1,750 for the supported
+  package control. A separate check varied the initial receiver, the
+  field written by the argument, later assignment, subsequent lookup,
+  argument style and package layout. All 192 histories matched the
+  expected call count and decision. There were 36 supported outcomes,
+  68 changes of receiver and 88 cases of method shadowing.
+* The patch including prerequisites passed `git apply --check` at
+  `7e1aee6` and `f753751`. Of the 492 project sources imported by the
+  standalone demo, trace and controls, the patch supplies 29. The
+  other 463 matched both worktrees byte for byte. These checks left
+  both worktrees unchanged.
+* `make review-atlas`, `make review-horizon` and
+  `make verify-horizon-binding verify-prism-safety verify-meridian-safety`
+  matched the prior outputs byte for byte. Strict Horizon review
+  exited 1 with the same vetoes. The [Horizon restriction](../datasets/horizon-v1/REVIEW.md)
+  and [Meridian timing failure](../datasets/meridian-v1/PERFORMANCE.md#aioretry_policy)
+  still apply.
+
+### Reproduce the nested call review
+
+```sh
+.venv/bin/pytest --no-cov tests/test_call_effects.py
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_call_effects --demo --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_call_effects --trace --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_call_effects --examples --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_call_effects --measure
+```
+
+Only the final command requires the saved Meridian report. Repeating
+the four evaluator runs with `PYTHONHASHSEED=73` and `--reverse` gave
+byte-identical standard output. CPU includes proposal and verification
+with allocation tracing. Peak is the largest traced peak for one pair.
+The historical measurement covers the single eligible fixture pair,
+excluding archive loading, the rest of the comparison and serialization.
+These local measurements were taken alongside other tests. They do
+not measure cold latency or process RSS.
+
+| Output | SHA-256 | CPU, forward / reverse | Peak bytes, forward / reverse |
+| --- | --- | --- | --- |
+| Demo | `4151a1c7becef1c2c1fd2fc49b5307205fa69522fb713d51a41086a034374cbd` | 681.952 / 684.276 ms | 383,897 / 383,833 |
+| Trace | `2e322c05c7bc675ba3629fc1bf90f00434148aa773ce6c6965d87ac6b49eed4a` | 2,242.454 / 2,197.316 ms | 3,291,271 / 3,291,172 |
+| Eleven controls | `f44ed215c856976ed7687168d0db17ec188920960080432f186e1913b3919004` | 2,350.302 / 2,332.100 ms | 369,616 / 369,616 |
+| Historical | `077e33da058a731cad8c03d422c5850935aa290db6e389f835d9470e285510f5` | 2,644.304 / 2,543.807 ms | 3,271,856 / 3,271,861 |
+
+## Post-constructor call resolution and receiver-state verification
+
+The [walkthrough](RECEIVER_STATE.md) follows one instance through a
+constructor, inherited helpers and subsequent fixture calls. The
+[forward pass](../scripts/receiver_state.py) records ordered writes,
+bound calls, returns and closure activation. The [checker](../scripts/receiver_state_check.py)
+reconstructs each lookup from the declarations and the most recent
+write. It can verify a record even when the appropriate result is to
+withhold the operation.
+
+### What changed in the replay
+
+Removing `receiver_state` recovered the complete
+[preceding report](#dependency-provenance-and-lifecycle-verification)
+across 561 pairs. There were 559 ordinary pairs, one eligible case
+with path-loaded fixtures, one incompatible layout and 132 prior
+runner checks. All 2,875 ranks across 4,365 test records matched
+the inherited Decision ledger through Fixture runner. This comparison
+excluded the ongoing experiment's additional proof data.
+
+A separate read-only check matched the historical Operation Reach
+report with SHA-256
+`55e3c64ec9aaa623c83a58baefe364d34f31d25958683da4b2024da5c256f463`
+to its receipt in the parallel worktree. Its parent was the same
+Fixture runner report. All 560 retained orders and 1,120 base and
+head source maps matched. That report classified all seven Prism 157
+requests as unsupported. The comparison ran after the replay and
+supplied no inputs to either resolver.
+
+In [Prism 157](../datasets/prism-v1/screen/prism_157.json), all seven
+requests remain withheld. Six are unsupported by this check. For
+`test_topic_relays`, the parent implementation is unbound in both
+revisions. The two local helpers, the two same-named `add_action`
+declarations on other classes and the requested `topic_relay` method
+matched five ledger definition spans per revision. The nested argument
+spans matched `str(default_value)` and `act.DeclareLaunchArgument(name,
+**arg_kwargs)` in the captured source. The trace distinguishes these
+references from resolved events. It creates no call edge.
+
+On the authored example, the previous check could not confirm the
+operation. The new one follows the inherited setter through a saved
+instance alias and connects the `ink` read to its write. It withholds
+the operation after replacing the alias or hiding `send` on the instance.
+The production graph, public schema, rankings and dashboard are unchanged.
+The [transfer and cost requirements](BUILD_PLAN.md#next-decisions-after-horizon)
+remain open.
+
+### Receiver checks
+
+* The initial regression reproduced the archived gap and failed at
+  the missing evaluator. After implementation, the
+  [focused suite](../tests/test_receiver_state.py) passed 110 tests.
+  A separate coverage run on those tests covered 614 of 650 statements
+  in the four new scripts (94%). The wider run passed 1,173 tests
+  across 17 files.
+* `make check` passed in 27 min 58 s at `4cb6425` with the earlier
+  studies present. Ruff reported 973 formatted files and mypy checked
+  144 source files. Pytest reported 9,903 passed, one skip, 98 warnings
+  and 92% production statement coverage. A separate run confirmed that
+  `tests/test_execution.py::test_linux_address_space_limit` skips on
+  macOS. The web build passed with the existing 565.84 kB comparison
+  chunk warning. No dashboard behavior changed, so the browser suite
+  was not repeated.
+* In a local audit, changing each scalar in turn and recomputing the
+  link to the lifecycle evidence produced 147 altered archived records
+  and 862 altered package controls. Verification rejected all 1,009.
+  A separate two-field exercise checked 256 ordered assignment histories
+  against a simple identity model. All 128 that retained the instance
+  gave conditional evidence. The other 128 stopped at `different-receiver`.
+* Renaming 17 identifiers across three class arrangements, eight name
+  sets and four call paths gave 96 additional controls. All matched
+  their reversed inputs with eight local, 16 conditional and 72 withheld
+  outcomes. These controls do not measure accuracy on new projects.
+* The patch including prerequisites passed `git apply --check` in both
+  worktrees at `7e1aee6` and `f753751`. Of 488 project source files
+  imported by the standalone examples and trace, the patch supplies
+  25. The other 463 matched both worktrees byte for byte. Neither
+  worktree was modified by these checks.
+* `make review-atlas`, `make review-horizon` and
+  `make verify-horizon-binding verify-prism-safety verify-meridian-safety`
+  matched the preceding outputs byte for byte. Strict Horizon review
+  exited 1 with the same vetoes. The [Horizon restriction](../datasets/horizon-v1/REVIEW.md)
+  and [Meridian timing failure](../datasets/meridian-v1/PERFORMANCE.md#aioretry_policy)
+  still apply.
+
+### Reproduce the receiver review
+
+```sh
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_receiver_state --demo --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_receiver_state --trace --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_receiver_state --examples --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_receiver_state --measure
+```
+
+Only the last command needs the saved Meridian report. Repeating each
+command with `PYTHONHASHSEED=73` and `--reverse` produced byte-identical
+standard output. CPU includes proposal and verification with allocation
+tracing. Peak is the largest traced allocation peak for one pair. The
+historical measurement covers the one eligible fixture case and excludes
+archive loading, the rest of the comparison and serialization. These
+local measurements were taken during other checks and say nothing about
+cold latency or process RSS.
+
+| Output | SHA-256 | CPU, forward / reverse | Peak bytes, forward / reverse |
+| --- | --- | --- | --- |
+| Demo | `10843b6ae7b068162ee1dd22f2f923b53491ff6c83054d8dc7fd1efa65c8df65` | 308.785 / 328.630 ms | 295,466 / 295,354 |
+| Trace | `d2d607bd87aeb07e29c10d9bea6fe6f9ce12098b9c0307d3869f4480f95ab57b` | 1,110.105 / 1,673.673 ms | 3,272,634 / 3,272,586 |
+| Ten controls | `00ab347b281d388637bcc158f79895753e51505ea5c53ed0b72fec703cf275fe` | 1,360.025 / 1,226.260 ms | 280,752 / 280,752 |
+| Historical | `a1e88208ba2ac101692b725e32a857f783870d9e0a843f55ab18f63e247c371e` | 2,136.696 / 2,170.075 ms | 3,256,955 / 3,256,955 |
+
+## Dependency provenance and lifecycle verification
+
+The [walkthrough](DEPENDENCY_LIFECYCLE.md) extends the
+[external boundary review](#external-dependency-assumptions-and-independent-activation-verification).
+The offline checker now distinguishes a declared dependency, a separately
+pinned provider and the effects of running its initializer. It never
+executes a captured project or dependency.
+
+### What the archive establishes
+
+Three files read by Git blob ID from Spark-Autonomy/clingwrap matched
+the recorded size and Git object ID in both verified trees. The
+[sealed capture](../datasets/prism-v1/screen/prism_157.json) supplies
+the commits, trees, license text and formatter settings. The
+[additional manifest](../datasets/dependency-lifecycle-v1/prism_157.package.xml)
+is separate from the original capture. The build file and README were
+inspected locally as data and are unnecessary for offline replay.
+
+| Metadata | Bytes | Git blob in both trees | Finding |
+| --- | ---: | --- | --- |
+| [package.xml](https://github.com/Spark-Autonomy/clingwrap/blob/6312442cee698b5c790aba698fe2fafff5da0271/package.xml#L14) | 717 | `add69956912e32246b0d4c05d4b088dafd83580e` | Line 14 declares `launch` without a version. |
+| [CMakeLists.txt](https://github.com/Spark-Autonomy/clingwrap/blob/6312442cee698b5c790aba698fe2fafff5da0271/CMakeLists.txt) | 266 | `6edc86fccb0904baf4772be3bd2cc23cf0e188b7` | No selected `launch` artifact. |
+| [README.md](https://github.com/Spark-Autonomy/clingwrap/blob/6312442cee698b5c790aba698fe2fafff5da0271/README.md) | 2,955 | `f57e67fe6c3f85706041f7a68815f6e2bdc079dc` | Usage examples supply no exact implementation. |
+
+The additional manifest has SHA-256
+`cbea03c9c14f72c1e0999880fdc1a7cd02fc382559cc3729817ca5279ab4f5fb`.
+The GitHub Actions queries for the [base](https://api.github.com/repos/Spark-Autonomy/clingwrap/actions/runs?head_sha=2225b43eaeafad4fb26d7bc309bfd3f840233335&per_page=100)
+and [head](https://api.github.com/repos/Spark-Autonomy/clingwrap/actions/runs?head_sha=6312442cee698b5c790aba698fe2fafff5da0271&per_page=100)
+each returned zero runs during this review. That response supplies no
+environment record. It cannot establish whether CI ever ran.
+
+For `test_topic_relays`, the provider remains `unbound` on both
+sides. The initializer at `clingwrap/launch_builder.py:54` stores the
+instance in `_action_list` at 55 and calls `super().__init__()` at 56.
+The two passes found the same later source references in both revisions.
+
+| Caller | Line | Name at the call site |
+| --- | ---: | --- |
+| `LaunchBuilder.__init__` | 57 | `self.declare_bool_arg` |
+| `LaunchBuilder.declare_bool_arg` | 85 | `self.declare_arg` |
+| `LaunchBuilder.declare_arg` | 80 | `self._action_list.add_action` |
+
+Each span matched the captured source inside its recorded caller.
+The inherited Decision ledger does not resolve these sites as call
+edges. The new record keeps them as diagnostics. Even supplying an
+authored passive stand-in for the missing parent left the real project's
+remaining construction steps unsupported. The route stays withheld
+and the other six requests remain outside this check.
+
+Removing `lifecycle` recovered the entire preceding JSON report across
+561 archived pairs. The original 559 ordinary pairs, one file-request
+case, one incompatible layout and 132 runner checks stayed intact.
+All 2,875 ranks across 4,365 test records matched the inherited ledger
+through Fixture runner. The comparison excluded experimental proof
+data in the other checkout. No production graph, public schema,
+recommendation, withdrawal or dashboard behavior changed. The
+[roadmap](BUILD_PLAN.md#next-decisions-after-horizon) still requires
+independent transfer and performance evidence.
+
+### Lifecycle checks
+
+* The initial regression reproduced the earlier withheld route and
+  failed at the missing lifecycle evaluator. After implementation
+  `.venv/bin/pytest --no-cov -x tests/test_dependency_lifecycle.py`
+  passed 130 tests. The wider run passed 1,063 tests across 16 files.
+* `make check` passed in 24 min 43 s at `4cb6425` with the earlier
+  studies present. Ruff checked 968 files and mypy checked 144
+  source files. Pytest reported 9,793 passed, one skip, 98 warnings
+  and 92% production statement coverage. A separate run confirmed
+  that `tests/test_execution.py::test_linux_address_space_limit` skips
+  on macOS. The web build passed with the existing 565.84 kB comparison
+  chunk warning. The dashboard did not change, so the browser suite
+  was not repeated.
+* The patch including prerequisites passed `git apply --check` in the
+  worktrees at `7e1aee6` and `f753751`. The two standalone demos loaded
+  484 CodeImpact source files. The patch supplies 21. The remaining
+  463 matched both worktrees byte for byte. These checks left both
+  worktrees unchanged.
+* A local audit altered one scalar at a time, recomputing each link
+  to the original runner evidence. Verification rejected all 135
+  variants of the withheld record and 361 of the supported package
+  control. Separately, 12 authored parent scenarios on each side
+  formed 144 ordered pairs. All 16 combinations of two supported
+  parents gave the expected conditional operation. The remaining
+  128 withheld it. These are controls, with no accuracy estimate.
+* `make review-atlas`, `make review-horizon` and
+  `make verify-horizon-binding verify-prism-safety verify-meridian-safety`
+  matched the preceding outputs byte for byte. The strict Horizon
+  review again exited 1 with the same vetoes. The
+  [Horizon restriction](../datasets/horizon-v1/REVIEW.md) and
+  [Meridian timing failure](../datasets/meridian-v1/PERFORMANCE.md#aioretry_policy)
+  still apply.
+
+### Reproduce the lifecycle review
+
+```sh
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_dependency_lifecycle --trace --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_dependency_lifecycle --examples --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_dependency_lifecycle --measure
+```
+
+Only the full replay needs the saved Meridian report. Repeating all
+three commands with `PYTHONHASHSEED=73` and `--reverse` produced
+byte-identical standard output. CPU measures proposal and verification,
+including earlier fixture, external and runner checks with allocation
+tracing enabled. Peak is the largest traced peak for a single pair.
+Historical CPU covers the one eligible fixture case, excluding archive
+loading, the rest of the comparison and serialization. These figures
+do not measure cold latency or RSS.
+
+| Output | SHA-256 | CPU, forward / reverse | Peak bytes, forward / reverse |
+| --- | --- | --- | --- |
+| Trace | `f21efb26e6896ed0e971d9f886d704641f7c25af2cc92b7c3a804170b1a05c5a` | 1,119.317 / 1,101.849 ms | 1,532,959 / 1,532,895 |
+| Eight controls | `0d600d26cad7a6889be7abda4c0745fc020503bf0123f1915a4d9a5c8fffbb01` | 713.097 / 727.522 ms | 206,080 / 206,080 |
+| Historical | `043feb5d4381396a3781859dcd61164ca15d901a96d4c92cbe56df37d9cb28d8` | 1,194.649 / 1,193.118 ms | 1,508,928 / 1,508,928 |
+
+## External dependency assumptions and independent activation verification
+
+The [walkthrough](EXTERNAL_ACTIVATION.md) compares two source-only
+readings of the same fixture. The [earlier result](#fixture-activation-and-operation-evidence-verification)
+still explains how `test_topic_relays` could evaluate `input_topic`
+under five assumptions. This review checks whether the route survives
+without assuming an outside constructor preserves a mutable instance.
+
+In [Prism 157](../datasets/prism-v1/screen/prism_157.json),
+`clingwrap/launch_builder.py` imports `LaunchDescription` at line 3
+and uses it as the base of `LaunchBuilder` at line 50. On both sides,
+the initializer writes `self._action_list = self` at 55. The call
+`super().__init__()` at `56:8–26` would give that instance to an
+implementation absent from the capture. A normal return cannot establish
+how `topic_relay` will resolve at fixture line 10. The independent
+review withheld that route and left the other six tests unproved.
+It found **zero independently supported operations** in the archive.
+It did not infer that the test is unaffected.
+
+### Historical coverage and compatibility
+
+The [evaluator](../scripts/evaluate_external_activation.py) surveyed
+direct calls spelled `spec_from_file_location` in the 561 archived
+source pairs. Each site below appeared in both revisions. This syntax
+count cannot identify renamed loaders or establish execution.
+
+| Change | Site | Why it matters |
+| --- | --- | --- |
+| [dagflow_jitter](../datasets/http-dispatch-v1/screen/group-b/dagflow_jitter.json) | `src/dagflow/cli.py` L42 | A runtime path and a `sys.modules` write |
+| [sem_typescript](../datasets/semantic-flow-v1/screen/sem_typescript.json) | `pydantic2ts/cli/script.py` L36 | A generated module name, search locations and a `sys.modules` write |
+| [horizon_034](../datasets/horizon-v1/screen/horizon_034.json) | `rustimport/ipython_magic.py` L109 and `rustimport/load.py` L13 | A compiled extension loader and a caller-supplied path |
+| `prism_157` | `tests/test_static_analysis.py` L34 | The only case with [verified fixture requests](FIXTURE_IDENTITY.md) |
+
+Removing `external` reproduced the previous JSON report in full.
+The 559 ordinary pairs, 132 runner checks and the incompatible
+`horizon_082` layout were unchanged. The seven test IDs, both revision
+identities, class and constructor spans, fixture call and runner digest
+agreed with the earlier records. The inherited Decision ledger still
+matched its receipt. All 2,875 ranks across 4,365 tests agreed through
+Fixture runner. The comparison excluded experimental proof data in
+the other checkout.
+
+The `prism_157` queue remains empty. The source informed development
+and the extra loader sites provide no second positive project. This
+phase establishes neither a ranking improvement nor transfer. It
+changes no production code, schemas, historical orders or dashboard
+behavior. The [roadmap criteria](BUILD_PLAN.md#next-decisions-after-horizon)
+remain open.
+
+### Independent checks
+
+* The initial regression reproduced the conditional candidate and
+  failed at the missing external evaluator. Six further controls
+  showed that parseable source could still receive a local result
+  with unsupported encoding declarations, invalid loop control or
+  unresolved annotations. The corrected review declines all six.
+  The focused run passed 111 tests, including recomputed runner links,
+  asymmetric revisions, aliases and independent argument reconstruction.
+  The wider run passed 933 tests across 15 files.
+* The first full run was interrupted to include the startup fixes.
+  The fresh `make check` at `4cb6425` finished in 25 min 35 s.
+  Ruff checked 963 files and mypy checked 144 source files.
+  Pytest reported 9,663 passed, one skip, 98 warnings and 92%
+  production statement coverage. A separate run of
+  `tests/test_execution.py::test_linux_address_space_limit` confirmed
+  the Linux-only skip on macOS. The web build passed with the existing
+  565.84 kB comparison chunk warning. Dashboard behavior was unchanged,
+  so the browser suite was not repeated.
+* The patch with prerequisites passed `git apply --check` in the
+  worktrees at `7e1aee6` and `f753751`. The trace and examples loaded
+  480 CodeImpact source files. The patch supplies 17 of them. The
+  remaining 463 matched both worktrees byte for byte. These were
+  read-only comparisons. Neither worktree received the patch.
+* In a separate local audit, changing each scalar in the withheld
+  record and reissuing the runner links produced 133 rejections
+  (66 per revision and the shared status). All six substitutions
+  of another test and its own request failed verification. In 256
+  generated sequences with two fields, two further writes and one
+  read, the expected value at the call matched every result. There
+  were 128 exposed instances and 128 conditional scalar calls.
+* `make review-atlas`, `make review-horizon` and
+  `make verify-horizon-binding verify-prism-safety verify-meridian-safety`
+  reproduced the previous outputs byte for byte.
+  `.venv/bin/python -m scripts.review_horizon --require-safe` again
+  exited 1 with the same vetoes. The [Horizon restriction](../datasets/horizon-v1/REVIEW.md)
+  and [Meridian timing failure](../datasets/meridian-v1/PERFORMANCE.md#aioretry_policy)
+  still apply.
+
+### Reproduce the external review
+
+Only the last command requires the saved Meridian report.
+
+```sh
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_external_activation --trace --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_external_activation --examples --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_external_activation --measure
+```
+
+Repeating each command with `PYTHONHASHSEED=73` and `--reverse`
+produced byte-identical standard output. The earlier startup fixes also
+left all three outputs unchanged. CPU covers proposal and verification,
+including fixture and runner checks, with allocation tracing enabled.
+Peak is the largest traced allocation peak for one pair. The historical
+measurement covers the one pair with verified requests. It excludes
+archive loading, the loader survey, earlier studies and serialization.
+These figures do not establish cold latency or RSS compliance.
+
+| Output | SHA-256 | CPU, forward / reverse | Peak bytes, forward / reverse |
+| --- | --- | --- | --- |
+| Trace | `d7eb22f52605766075d09234e4daf45c206e4b92875b89daa57d6832a81419c7` | 678.130 / 657.072 ms | 1,498,345 / 1,498,281 |
+| Eight controls | `5b93c921252a1095a087bfff10b99cc7c4e48d0c42cd9aa7b1d2e15329aba48d` | 450.164 / 436.739 ms | 206,122 / 206,058 |
+| Historical | `fb74958288ad3be6632326962531304fbfe954f81bec40ac03d5ecee70f26c86` | 744.961 / 713.877 ms | 1,473,778 / 1,473,778 |
+
+## Fixture activation and operation evidence verification
+
+The [activation walkthrough](FIXTURE_ACTIVATION.md) follows the
+[previously verified file requests](FIXTURE_IDENTITY.md) to a changed
+dictionary value. This is offline source analysis. No target project
+was executed. The production analyzer, public schemas, dashboard and
+historical orders stayed unchanged.
+
+### Historical evidence
+
+Removing the new `activation` section reproduced the complete previous
+fixture comparison. Of 561 archived pairs, 559 remained eligible for
+ordinary review, one had verified file requests only, and the two
+`sockslib` owners still blocked `horizon_082`. All 132 prior runner
+checks remained intact. The ordinary 559-pair order map retained
+its [recorded digest](#layout-eligibility-and-module-identity-verification).
+
+In [Prism 157](../datasets/prism-v1/screen/prism_157.json), the
+conditional candidate is `tests/test_static_analysis.py::test_topic_relays`.
+The other six tests remain unproved. With the reviewed ROS startup and
+external-call assumptions, the first relay enters the container and
+evaluates the following expression inside
+`clingwrap/launch_builder.py::LaunchBuilder.topic_relay.create_node`.
+The argument is evaluated before the call to `composable_node`.
+
+| Revision | Fixture call | Nested call | First changed operand | Value read |
+| --- | --- | --- | --- | --- |
+| Base | `10:4–72` | `300:16–29` | `293:43–48` | `from_` bound to `"/input/camera"` |
+| Head | `10:4–72` | `308:16–29` | `294:35–39` | `"in"` |
+
+The runner evidence for the two commits has SHA-256
+`c67bd308a028b8bd0248c46cf20184b63c0cb9d717f1fe923268363038d4bb30`.
+The inherited Decision ledger in the other checkout still matched its
+[receipt](#layout-eligibility-and-module-identity-verification). Its
+graph records two possible calls to the closure on each side. The
+selected sites agree with the second call in each list. Both method
+and closure ranges matched the changed definitions. All 2,875 historical
+ranks across 4,365 test records agreed through Fixture runner. The
+comparison excluded experimental proof data in the other checkout.
+
+The inherited queue for this case remains empty. The conditional
+candidate coincides with the one draft affected test. The source
+informed development and the external environment is unverified.
+There is no measured ranking gain, generalization result or release
+approval. The [roadmap criteria](BUILD_PLAN.md#next-decisions-after-horizon)
+remain open.
+
+### Activation checks
+
+* The first regression reproduced unchanged fixture identities and
+  stopped at the missing activation evaluator. After implementation,
+  `.venv/bin/pytest --no-cov -x tests/test_fixture_activation.py`
+  passed 114 tests. The wider run passed 822 tests across 14 files,
+  including fixture identity, layout, call binding, field ownership,
+  observation, runner and earlier analyzer controls.
+* The first full run exposed a test isolation problem. During imports,
+  the new graph guard temporarily replaced `build_index`. Two older
+  replay tests kept an alias to the replacement and failed. The guard
+  now intercepts index construction only during the activation review.
+  Running the 114 activation tests and both affected formatter and
+  guarded typing replays in one process passed all 116 tests. The
+  analysis code and trace output were unchanged by this test fix.
+* The final `make check` passed in 12 min 49 s at `4cb6425` with the
+  preceding studies present. Ruff checked 958 files and mypy checked
+  144 source files. Pytest reported 9,552 passed, one skip, 98 warnings
+  and 92% production statement coverage. Running
+  `.venv/bin/pytest --no-cov -rs tests/test_execution.py::test_linux_address_space_limit`
+  confirmed the Linux-only skip on macOS. The web build passed with
+  the existing 565.84 kB comparison chunk warning. The dashboard
+  did not change, so the browser suite was not repeated.
+  The patch including the preceding fixture identity, layout,
+  runner and observation studies passed `git apply --check` in the
+  worktrees at `7e1aee6` and `f753751`.
+* Reissuing synthetic capture records after changing the constructor,
+  tracker, export, property branch or context manager produced no
+  activation claim. Restoring just the first operand moved the witness
+  to `output_topic` in a control. Restoring both edited operands removed
+  the claim even though surrounding code still differed.
+* A separate local audit altered each scalar in the captured claim
+  individually and issued new runner links to each altered claim.
+  All 385 variants returned `unverified` (188 per side and nine shared).
+  All six attempts to substitute another test and its own file
+  identity for the activated test also failed verification.
+* `make review-atlas`, `make review-horizon` and
+  `make verify-horizon-binding verify-prism-safety verify-meridian-safety`
+  matched their previous outputs byte for byte. The strict
+  `.venv/bin/python -m scripts.review_horizon --require-safe` again
+  exited 1 with the same vetoes. The [Horizon restriction](../datasets/horizon-v1/REVIEW.md)
+  and [Meridian timing failure](../datasets/meridian-v1/PERFORMANCE.md#aioretry_policy)
+  still apply.
+
+### Reproduce activation evidence
+
+The trace uses the sealed input. The examples use authored sources.
+Only the full historical replay needs the saved Meridian report.
+
+```sh
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_fixture_activation --trace --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_fixture_activation --examples --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_fixture_activation --measure
+```
+
+Repeating each command with `PYTHONHASHSEED=73` and `--reverse` gave
+byte-identical standard output. CPU covers activation proposal and
+verification including their path and runner checks, with allocation
+tracing enabled. Peak is the largest traced peak for one pair. The
+historical time covers the one path case. It excludes archive loading,
+the earlier layout and identity comparison, and serialization. Cold
+latency and RSS gates remain open.
+
+| Output | SHA-256 | CPU, forward / reverse | Peak bytes, forward / reverse |
+| --- | --- | --- | --- |
+| Trace | `f25c1888259a292e50b0ff4b0170507fd4679f0a5bbe5b055054c144b1770aec` | 703.684 / 690.191 ms | 2,278,746 / 2,278,682 |
+| Six controls | `aeb236ab7cc89c1a00a5bf24810a974150a35e5179883dc6ebf208e868dccfd0` | 262.127 / 257.031 ms | 195,783 / 195,759 |
+| Historical | `e6ef84709d8ec3315e073712b6ece68f3ff5ac427bb2e30241f92260eec18aad` | 864.752 / 775.221 ms | 2,256,635 / 2,256,635 |
+
+## Path-loaded files and fixture identity verification
+
+The [walkthrough](FIXTURE_IDENTITY.md) reconstructs file requests for
+the layout that the [ordinary check](LAYOUT_ELIGIBILITY.md) could not
+represent. This is a separate offline result. Analyzed sources stayed
+inert and the production graph, schemas and rankings were unchanged.
+
+| Historical source pairs | Count | What was verified |
+| --- | ---: | --- |
+| Ordinary layout | 559 | Same 2,849 Meridian entries and 132 runner checks |
+| File requests only | 1 | Seven test requests and eight file definitions on each side of `prism_157` |
+| Incompatible | 1 | Both `sockslib` owners on both sides of `horizon_082` |
+
+For [Prism 157](../datasets/prism-v1/screen/prism_157.json), both
+revision checks bound the Python sources and configuration to commits
+`2225b43eaeafad4fb26d7bc309bfd3f840233335` and
+`6312442cee698b5c790aba698fe2fafff5da0271`. The seven tests share one
+spec name and request seven distinct files. Neither revision has a
+direct request for `include_target.launch.py`. The two source maps
+remain separate even though these request targets are unchanged.
+
+The saved Meridian order for that pair was empty. It still omits the
+draft affected `test_topic_relays` and six draft unaffected tests.
+The new evidence stops at the requested entry. It leaves the operation
+inside the fixture, the historical miss and any ranking decision open.
+The original 560-pair order map and the 559 ordinary orders retain the
+[prior digests](#layout-eligibility-and-module-identity-verification).
+
+### Source controls and compatibility
+
+* The first archived regression reproduced the old rejection and
+  stopped at the missing producer. After implementation,
+  `.venv/bin/pytest --no-cov -x tests/test_fixture_identity.py` passed
+  202 tests. Adding the preceding layout study and its nine related
+  test files passed 640 tests. The controls include renamed helpers,
+  moved files, repeated load names, missing owners, import conflicts,
+  competing objects, stale receipts and resource limits.
+* `make check` passed in 28 minutes at `4cb6425` with the prior
+  studies present. Ruff checked 953 files and mypy checked 144 source
+  files. Pytest reported 9,438 passed, one skip, 120 warnings and 92%
+  production statement coverage. Running
+  `.venv/bin/pytest --no-cov -rs tests/test_execution.py::test_linux_address_space_limit`
+  confirmed the Linux-only skip on macOS. The web build passed with
+  the existing 565.84 kB comparison chunk warning. Dashboard behavior
+  stayed unchanged, so the browser suite was not repeated.
+* A separate local audit replaced each of the seven filename literals
+  with each of the eight captured leaves, one at a time in each
+  revision. The 14 self-replacements preserved the original result.
+  The other 98 rejected stale evidence and each changed exactly one
+  request after reconstruction. Altering each scalar in the two
+  fixture records individually gave 294 `unverified` results.
+* The other checkout's inherited Decision ledger matched its
+  [previously checked receipt](#layout-eligibility-and-module-identity-verification).
+  The comparison used the capture's case ID as its display label for
+  the parent input hash. Both commits, both trees, all seven test IDs,
+  14 helper call sites and eight entry definitions per side agreed.
+  All 2,875 historical ranks across 4,365 test records matched through
+  Fixture runner. Optional later proof data was excluded.
+  The patch with the preceding observation, runner and layout studies
+  passed `git apply --check` in the worktrees at `7e1aee6` and `f753751`.
+* `make review-atlas`, `make review-horizon` and
+  `make verify-horizon-binding verify-prism-safety verify-meridian-safety`
+  reproduced the preceding outputs byte for byte.
+  `.venv/bin/python -m scripts.review_horizon --require-safe` again
+  exited 1 with the same six vetoes. The [Horizon release restriction](../datasets/horizon-v1/REVIEW.md)
+  and [Meridian timing failure](../datasets/meridian-v1/PERFORMANCE.md#aioretry_policy)
+  remain in force.
+
+### Reproduction
+
+Run these commands from the project root. The third needs the saved
+Meridian report and the historical source archives.
+
+```sh
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_fixture_identity --trace --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_fixture_identity --examples --measure
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_fixture_identity --measure
+```
+
+Repeating each command with `PYTHONHASHSEED=73` and `--reverse` gave
+byte-identical standard output. CPU time covers the layout and fixture
+proposal and verification under allocation tracing. Peak is the largest
+traced peak for one pair. Both exclude the archive, provenance checks,
+comparison join and serialization. These observations do not establish
+cold latency or RSS compliance.
+
+| Output | SHA-256 | CPU, forward / reverse | Peak bytes, forward / reverse |
+| --- | --- | --- | --- |
+| Trace | `3486a6bb6cb075d5689898b9b88099b593667d6dd39bae1b01cd5c8f4c401803` | 347.102 / 348.925 ms | 1,458,080 / 1,458,016 |
+| Seven controls | `49d49e5c08b4d897c355f074bc7195c51c9d72acaa2b5d6ad751f4399405cb84` | 86.631 / 82.846 ms | 103,979 / 104,035 |
+| 561 historical pairs | `45e30bded371b825651929b7fdc1200d8718113c2266d6af4d330a629046a3ac` | 2,049.095 / 1,967.313 ms | 1,453,902 / 1,453,902 |
+
+## Layout eligibility and module identity verification
+
+The [layout study](LAYOUT_ELIGIBILITY.md) checks the source inventory
+before graph construction. It treats unavailable analysis separately
+from an eligible result with no recommendations. The historical
+comparison is read-only. No analyzed project was executed.
+
+* `make review-atlas` and `make review-horizon` reproduced the original
+  collision and six Horizon probes. Both commands exited 0.
+  `.venv/bin/python -m scripts.review_horizon --require-safe` exited 1
+  with the historical rejection. The earlier controls passed with
+  `make verify-horizon-binding verify-prism-safety verify-meridian-safety`.
+* The three first regressions confirmed that the shipped index emits
+  a resolved call through a plain parent, a package split across source
+  roots and a dotted filename. The earlier duplicate check accepted
+  each layout. All three tests stopped at the missing preflight.
+  After implementation,
+  `.venv/bin/pytest --no-cov tests/test_layout_eligibility.py -x`
+  passed 88 tests. The same file with `tests/test_analyzer.py`,
+  `tests/test_runner_evidence.py`, `tests/test_source_observation.py`,
+  `tests/test_package_safety.py`, `tests/test_horizon_receipts.py`,
+  `tests/test_prism_safety.py`, `tests/test_prism_study.py`,
+  `tests/test_meridian_receipts.py` and `tests/test_constructor_flow.py`
+  passed 438 tests.
+* `make check` passed in 38 min 35 s at `4cb6425` with the earlier
+  field, call, observation and runner work present. Ruff checked 948
+  files and mypy checked 144 source files. Pytest reported 9,236
+  passed, one skip, 120 warnings and 92% production statement coverage.
+  `.venv/bin/pytest --no-cov -rs tests/test_execution.py::test_linux_address_space_limit`
+  confirmed Linux-only address space enforcement. The web build passed
+  with the existing 565.84 kB comparison chunk warning. All four new
+  Python files matched their pre-run hashes. The dashboard was unchanged
+  and browser tests were outside this check.
+* A separate local audit compared the independent key calculation
+  to the shipped mapping for 4,820 paths. With random seed 7503 it
+  sampled 2,000 layouts of one to 23 paths, reversing insertion order
+  for the second revision. The passes agreed on 294 eligible and
+  1,706 incompatible layouts. These are synthetic controls.
+* Across 561 archived pairs, a second audit swapped a side, omitted a
+  side, removed an owner, erased a conflict or supplied a success flag,
+  and changed the source text. It applied these five changes separately
+  in each revision. All 5,610 rechecks returned `unverified` with no
+  report. Replaying the intact records reproduced every inventory hash.
+
+The two revisions together contained 7,915 file occurrences. The
+inventory recorded 6,304 module keys, 1,561 package entries, 16 root
+initializers and 34 path-only entries. These are file counts before
+eligibility. Seven admitted pairs acquired a total of 21 new module
+keys. Owner moves and deletions were exercised on authored controls.
+
+| Comparison | Supported pairs | Entries | Unavailable |
+| --- | ---: | ---: | --- |
+| Sealed Meridian combined | 560 | 2,849 | `horizon_082` |
+| Layout check over Meridian | 559 | 2,849 | `horizon_082`, `prism_157` |
+| Through Fixture runner, same 559 pairs | 559 | 2,875 | `horizon_082`, `prism_157` |
+
+The [duplicate sockslib owners](../datasets/horizon-v1/INTERRUPTION.md#denominators-and-sensitivity)
+and all 12 original labels were preserved separately. On each side of
+[prism_157](../datasets/prism-v1/screen/prism_157.json#L44), eight
+`.launch.py` fixture names would become ordinary dotted keys without
+the corresponding directories. Its earlier order was empty for seven
+unchanged tests, one draft affected and six draft unaffected. Removing
+that pair from the comparable set costs coverage. It cannot count as
+a correct rejection, recovered miss or accuracy improvement.
+
+All 132 checks from the runner study still passed. The eligible order
+map has SHA-256
+`b21be8e36bed62b554fc9a97e3f7ef098e3e1eec606d985e908f88c33d401ba6`.
+An independent compatibility check matched the Case owner, Constructor
+flow, Logging delivery and Fixture runner reports to their receipts at
+`7e1aee6`. All 26 later additions were on admitted pairs. Reconstructing
+the eligible orders after each step gave 2,849, 2,858, 2,868 and 2,875
+entries. The last eligible map has SHA-256
+`0950a3d2064203f058c44fda27a057cab7f4f37fee22b59a8c3de84a7e301c36`.
+The historical 560-pair map retained its earlier digest.
+The layout patch with the preceding source observation and runner
+studies passed `git apply --check` in both newer worktrees at
+`7e1aee6` and `f753751`.
+
+The other checkout's local Decision ledger recorded the same Fixture
+runner order. Its inherited portion matched its local receipt with
+SHA-256 `50b53914e0ecf51fb59307bdbdc0a355b051ce2b5e31baddd997055dd62addb8`.
+Reading the final rank changes across 4,365 test records reproduced
+all 2,875 ranks in the historical 560-pair map. Both lists of competing
+`sockslib` owners also matched. This check excludes the ledger's
+optional new proof data and makes no claim about ongoing experiments.
+
+The examples need only the development environment. The full replay
+also needs the saved Meridian report and source captures.
+
+```sh
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_layout_eligibility --examples --measure
+PYTHONHASHSEED=73 .venv/bin/python -m scripts.evaluate_layout_eligibility --examples --measure --reverse
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_layout_eligibility --measure
+PYTHONHASHSEED=73 .venv/bin/python -m scripts.evaluate_layout_eligibility --measure --reverse
+```
+
+Both comparisons produced byte-identical standard output. CPU is
+summed over layout proposal and verification with tracing active.
+The peak is the largest traced allocation peak for one pair. These
+measurements exclude graph construction, runner checks, archive loading
+and serialization. Full cold timing and RSS gates remain open.
+
+| Output | SHA-256 | CPU, forward / reverse | Peak traced bytes, forward / reverse |
+| --- | --- | --- | --- |
+| Seven examples | `956e29ad81ad915c8b833522551f76d664fc5aa6409eeb314b0d58acf67ff96e` | 7.346 / 10.808 ms | 7,008 / 7,128 |
+| Historical | `a73a75c258bee4021fbd7a1b8b727377eb53f9a837cc39d66fad88764c99a87e` | 2,305.062 / 1,983.484 ms | 580,556 / 580,556 |
+
+## Runner evidence and revision verification
+
+The [runner study](RUNNER_EVIDENCE.md) rechecks the original base and
+head identities for decisions that changed membership between Safe
+runner and Meridian combined. All analyzed source remained inert.
+
+* `make review-atlas` and `make review-horizon` reproduced the collision
+  and six Horizon probes. Both exited 0. The stricter
+  `.venv/bin/python -m scripts.review_horizon --require-safe` exited 1
+  with the historical rejection. The inherited checks passed with
+  `make verify-horizon-binding verify-prism-safety verify-meridian-safety`.
+* Two regressions first reproduced the inherited callable addition with
+  null records and the observation check's acceptance of a replacement
+  commit with the original tree. Both stopped at the missing evaluator.
+  After implementation,
+  `.venv/bin/pytest --no-cov tests/test_runner_evidence.py -x` passed
+  93 tests. A wider run including the five preceding studies, Prism
+  safety and effects, Horizon review, Meridian receipts, Constructor
+  flow and Case owner passed 561 tests.
+* `make check` passed in 42 min 25 s at `4cb6425` with the preceding
+  field, call and observation changes present. Ruff checked 944 files
+  and mypy checked 144 source files. Pytest reported 9,148 passed,
+  one skip, 120 warnings and 92% production statement coverage.
+  `.venv/bin/pytest --no-cov -rs tests/test_execution.py::test_linux_address_space_limit`
+  confirmed Linux-only address space enforcement. The web build passed
+  with the existing 565.84 kB comparison chunk warning. All four new
+  Python files matched their pre-run hashes. Dashboard behavior was
+  unchanged and the browser suites were outside this check.
+* The initial replay gave Atlas the comparison orders appended by
+  [its evaluation adapter](../scripts/atlas_study.py#L24). The engine
+  rejected the record. Replaying its original fields and all of its own
+  orders passed cold verification. The saved reports were unchanged.
+* All 132 surviving changes in 24 pairs kept their earlier decisions.
+  The two sides together supplied 48 commits with 56 parent entries,
+  21 opaque signature headers, 418 ordinary Python files, 10
+  `conftest.py` files, 44 configuration files and 42 other supplemental
+  files. File counts include each captured occurrence in each revision.
+  The other 536 supported orders came from the authenticated parent.
+  All 2,849 entries across 560 supported cases retained their order.
+  The duplicate layout in `horizon_082` remains unscorable.
+
+| Originating decisions | Additions | Exclusions | Source pairs |
+| --- | ---: | ---: | --- |
+| Atlas | 40 | 9 | `life_feed`, `life_fields`, `life_hashing`, `safe_encode`, `safe_register` |
+| Horizon | 28 | 16 | `atlas_freezer`, `atlas_inject`, `atlas_keys`, `atlas_limits`, `atlas_loaders`, `atlas_processor`, `atlas_template`, `tomli_io`, `tomli_load` |
+| Prism | 19 | 6 | `horizon_005`, `horizon_007`, `horizon_034`, `horizon_088`, `horizon_297`, `horizon_333` |
+| Meridian | 11 | 3 | `prism_008`, `prism_072`, `prism_145`, `prism_277` |
+
+An additional local audit independently removed each of the 132 links
+between a test and the shared evidence. Each removal affected only that
+decision. For each pair and each revision, a second audit substituted
+a null record, swapped in the opposite identity or removed a header
+event, one at a time. Across 144 damaged pairs these repeated trials
+restored 204 exclusions and withheld 588 additions. Each recovered the
+original Safe runner order and evidence categories.
+
+All 36 distinct decisions in the five earlier safety studies were
+covered. The saved Case owner, Constructor flow, Logging delivery and
+Fixture runner reports matched the receipts at `7e1aee6`. The four Case
+owner checks in `horizon_034` overlap this audit. Reconstructing the
+orders through Fixture runner preserved all 2,875 entries with SHA-256
+`5ae17272355a2f43347360d6a123e99acaaac5616b7072fb13c3694f12da6aa9`.
+
+A separate local compatibility check matched the versioned base and
+head identities of all 26 later additions against their captures.
+It then used the same inputs with the runner checker. This covered
+nine constructor calls in `meridian_346`, five logging claims each in
+`meridian_300` and `meridian_351`, and seven fixture claims in
+`meridian_271`. Each addition survived with complete evidence. Removing
+either side withheld the corresponding additions in all 52 checks.
+These results concern compatibility. They add no accuracy observation.
+The newer worktrees at `7e1aee6` and `f753751` already contained field
+ownership and call binding. A patch containing this phase and the
+preceding source observation study passed `git apply --check` in both.
+
+The examples use the development environment. The historical runs also
+need the saved Meridian report and source captures.
+
+```sh
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_runner_evidence --examples --measure
+PYTHONHASHSEED=73 .venv/bin/python -m scripts.evaluate_runner_evidence --examples --measure --reverse
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_runner_evidence --measure
+PYTHONHASHSEED=73 .venv/bin/python -m scripts.evaluate_runner_evidence --measure --reverse
+```
+
+Both pairs produced byte-identical standard output. The table sums CPU
+for preparing and checking the new evidence with allocation tracing
+active. The peak is the largest traced peak across input pairs.
+Report loading, earlier verification and serialization are excluded.
+These observations cannot settle the full cold timing or RSS gates.
+
+| Output | SHA-256 | CPU, forward / reverse | Peak traced bytes, forward / reverse |
+| --- | --- | --- | --- |
+| Six examples | `5bf788215bbb73450e43d61f30449c3912933763fcd3d32ef65cda1318c4bc95` | 32.555 / 34.654 ms | 22,581 / 22,581 |
+| Historical | `d7f7c2f3dd175097d9562723037be9face25bf997cb682f805948a556159f509` | 1,345.837 / 1,352.045 ms | 1,927,615 / 1,927,615 |
+
+## Indirect source inspection and observation tracking
+
+The [source observation study](SOURCE_OBSERVATION.md) checks whether
+the source behind a captured exception could invalidate an exclusion
+for a postponed annotation. The candidate is offline. All analyzed
+snapshots remained inert.
+
+* `make review-atlas` and `make review-horizon` reproduced the original
+  collision and six probes. Both commands exited 0. The stricter
+  `.venv/bin/python -m scripts.review_horizon --require-safe` exited 1
+  with the historical release rejection. The inherited controls passed
+  with `make verify-horizon-binding verify-prism-safety verify-meridian-safety`.
+* The first regression confirmed that Horizon, Prism, Meridian and the
+  field check still excluded the test reading the edited file. It stopped
+  at the missing evaluator. After implementation,
+  `.venv/bin/pytest --no-cov tests/test_source_observation.py -x`
+  passed 57 tests. The same file with `tests/test_call_binding.py`,
+  `tests/test_field_ownership.py`, `tests/test_private_names.py`,
+  `tests/test_package_safety.py`, `tests/test_constructor_flow.py`,
+  `tests/test_case_owner.py`, `tests/test_horizon_annotations.py`,
+  `tests/test_horizon_review.py`, `tests/test_prism_effects.py` and
+  `tests/test_meridian_ownership.py` passed 527 tests.
+* `make check` passed at `4cb6425` in 20 min 50 s with the earlier field
+  and call changes present. Ruff checked 940 files and mypy checked 144
+  source files. Pytest reported 9,055 passed, one skip, 98 warnings and
+  92% production statement coverage. Repeating the skip with
+  `.venv/bin/pytest --no-cov -rs tests/test_execution.py::test_linux_address_space_limit`
+  confirmed Linux-only address space enforcement. The web build passed
+  with the existing 565.84 kB comparison chunk warning. All four new
+  Python files matched their pre-run hashes. Dashboard behavior was
+  unchanged and the browser suites were outside this check.
+* A separate two-file local control exercised installed pytest 9.2.0
+  with an authored helper raising each supported exception. The first
+  marker also occurred in the caller's assertion. Splitting the caller's
+  literal distinguished the files. In all three cases the traceback
+  contained two frames. Indices 0 and −2 selected the caller, while 1
+  and −1 selected the helper. No analyzed repository was run.
+* An additional local audit inserted assignments to identifiers such
+  as `étape0` at every subset of seven positions in the source expression
+  and three positions in the message expression. For each exception
+  type this gave 128 variants per frame index and eight for the message.
+  Of 1,560 authored inputs, all 768 helper reads restored the test.
+  The 768 caller reads and 24 message checks kept the exclusion.
+  On both revisions the recorded byte spans selected the expected
+  identifiers, frame indices and attribute names.
+* Two historical input pairs were revalidated. All 13 parser exclusions
+  and the one writer exclusion kept their earlier decisions. Each of the 14
+  isolated replays matched the batched result. A separate local audit
+  removed a file reader, changed a message binding or removed an
+  observation site, and substituted the other commit ID. Each of the
+  three alterations was tried independently on each side of every
+  withdrawal. All 84 restored only the intended recommendation with
+  its original conservative category and relative order.
+* The other 558 supported orders passed through from the authenticated
+  Meridian report. All 2,849 entries across 560 cases retained their
+  order. The duplicate layout in `horizon_082` remains unscorable.
+  Thirteen checks overlap the field study. The four earlier safety
+  reports agreed on the original order digest.
+* The saved Case owner, Constructor flow, Logging delivery and Fixture
+  runner reports matched the receipts in the newer checkout at
+  `7e1aee6`. Their separate claims were disjoint from the 14 checks.
+  Reconstructing the order after each step gave 2,849, 2,858, 2,868
+  and 2,875 entries respectively, with no duplicates within a case.
+  The final order map had SHA-256
+  `5ae17272355a2f43347360d6a123e99acaaac5616b7072fb13c3694f12da6aa9`.
+  These are compatibility checks. The observation pass claims no
+  accuracy gain or change to those orders.
+  The isolated six-file patch passed `git apply --check` at both
+  `7e1aee6` and the Fixture runner integration commit `f753751`.
+
+The examples need only the development environment. The historical
+commands also need the saved Meridian report and source captures.
+
+```sh
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_source_observation --examples --measure
+PYTHONHASHSEED=73 .venv/bin/python -m scripts.evaluate_source_observation --examples --measure --reverse
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_source_observation --measure
+PYTHONHASHSEED=73 .venv/bin/python -m scripts.evaluate_source_observation --measure --reverse
+```
+
+The initial pair of historical runs straddled the addition of the
+`messages` evidence field. The other fields matched. Repeating both
+orders on the final code produced byte-identical standard output for
+each comparison. The historical output also matched the version that
+recomputed the same source inventory for every withdrawal.
+
+The observations below sum CPU for candidate proposal and checking
+with allocation tracing active. The peak is the largest traced
+allocation peak across input pairs. These numbers exclude parent
+validation, report loading and serialization. They cannot settle
+the full cold timing or process memory gates.
+
+| Output | SHA-256 | CPU, forward / reverse | Peak traced bytes, forward / reverse |
+| --- | --- | --- | --- |
+| Three examples | `343d634231301fdefd360e0af95e058b20f6060f0d712da735f8d64f01b1122a` | 53.539 / 59.103 ms | 143,395 / 143,342 |
+| Historical | `d2eebe9a71bc5699b9ab89bd9dcdeb1b227e533ee74745d8cae894c5287f4514` | 3,160.575 / 2,946.366 ms | 6,337,841 / 6,324,376 |
 
 ## Call binding and first rejection
 

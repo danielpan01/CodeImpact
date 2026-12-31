@@ -97,18 +97,61 @@ flowchart LR
   [Vantage v1](../datasets/vantage-v1/README.md) pins all inputs and all
   code before a prediction. It writes one journal entry for each change.
   Labels join only in the last step.
+* **Project metaclasses.** [Metaclass flow v1](../datasets/metaclass-flow-v1/README.md)
+  is asked only about a change whose syntax trees hold such a class. Its
+  [producer](../scripts/metaclass_run.py) subclasses the search above and
+  replaces only the steps that make a class, read or write its attributes and
+  call it. The metaclass runs as ordinary followed code on a copy of the
+  class namespace. The [reach](../scripts/metaclass_reach_check.py) and
+  [avoidance](../scripts/metaclass_avoid_check.py) checkers were again written
+  apart, from the [contract](../datasets/metaclass-flow-v1/CONTRACT.md). A
+  proof of the sealed method stays in use whatever the new one says, unless
+  the two contradict each other.
+* **Inherited protections.** [Protection resolution v1](../datasets/protection-resolution-v1/README.md)
+  is a separate last step after the combined order. The
+  [producer](../scripts/protection_resolution.py) reads the saved decisions of
+  the six older studies, sorts each reason into one category and goes on only
+  when every reason is a doubt about the runner configuration. It derives all
+  stops of the older policy again and needs a rule for each one. The
+  [checker](../scripts/protection_check.py) starts from the source, the
+  captured settings, the Git tree and both proof records. It gets no verdict
+  of the producer. A test leaves only when both agree. By the
+  [contract](../datasets/protection-resolution-v1/CONTRACT.md) the file of the
+  test has to be the only test module, because nothing follows what other test
+  files leave behind. No test of the history or of Vantage passes, so the arm
+  `resolved` equals the combined order. The arm `assumed` shows what would
+  leave without that condition. It is a diagnosis.
+* **Other files of the run.** [Cross-file state v1](../datasets/cross-file-state-v1/README.md)
+  checks the assumption that every avoidance proof makes about other test
+  files. The [producer](../scripts/cross_file_state.py) imports every file
+  that pytest would collect, follows the test of the proof once more and notes
+  each place it reads. Then it compares [names](../scripts/cross_file_names.py):
+  can the import, a fixture, a hook or a test of another file write one of
+  these places? If a name fits, that test is
+  [followed](../scripts/cross_file_faults.py) on every path, with a failure at
+  every point where a place is changed, and has to put the old value back.
+  [Code that hides what it does](../scripts/cross_file_refusals.py), such as
+  threads, `exec` or a runner hook, is a refusal. The
+  [checker](../scripts/cross_file_check.py) was written from the
+  [contract](../datasets/cross-file-state-v1/CONTRACT.md) without sight of the
+  producer and answers again from the raw source. Only its answer `None`
+  confirms. An older withdrawal without a confirmed record returns to its old
+  place in the arm `audited`. A protected test that milestone 99 kept for other
+  files alone may leave in the arm `isolated`.
 * **Assumptions.** Each record lists what it leans on. A reach proof may
   assume that outside calls return and that undecided assertions hold. An
   avoidance proof that runs outside code assumes that this code never
   enters the project on its own and that no installed package keeps what
   another test gave it. Both assume that other test files leave captured
-  modules as they found them.
+  modules as they found them. Only the arms `audited` and `isolated` of
+  cross-file state check that.
 * **Out of scope.** Data files, child processes and command line
   frameworks are not modeled. An unknown plugin blocks a withdrawal. Fixed
   limits end a proof, and the parent decision then stands. The
   [known limits](../datasets/operation-reach-v1/LIMITS.md) list wrong
   claims that the producer still makes and the second implementation
-  refuses, and a few reach claims that both accept. The service, the CLI
+  refuses, and the wrong claims that both accept. Six kinds of these are
+  avoidances. The extension for metaclasses does not repeat them. The service, the CLI
   and the dashboard contain none of this code.
 
 ## Fixture-returned command runners after Logging delivery

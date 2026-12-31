@@ -84,7 +84,7 @@ One minute is a design goal. No participant timing has been measured.
 | 1. Recorded walkthrough | Inspect the three cases above and the [local checks](VALIDATION.md#recorded-walkthrough). |
 | 2. Pull request review | Review the [advisory summary and offline previews](#optional-ci-step). A live fork trial requires an owner-reviewed tool commit. Keep required test jobs intact. |
 | 3–5. Safety, missed tests and false alarms | Continue from [Prism](PRISM_CASE_STUDY.md), [Meridian](MERIDIAN_CASE_STUDY.md) and the [current decision](BUILD_PLAN.md#next-decisions-after-meridian). Keep the TestCase ownership checks in place while measuring missed method edits. Require independent proof before removing a fallback. |
-| 6. Transfer | Preserve the [first result](../datasets/meridian-v1/FRESH.md). A second panel, [Vantage](../datasets/vantage-v1/README.md), has 24 new projects. Their labels were sealed before any prediction. Have people review these labels before another panel is drawn. The [release gates](../datasets/meridian-v1/RELEASE.md) still apply. |
+| 6. Transfer | Preserve the [first result](../datasets/meridian-v1/FRESH.md). A second panel, [Vantage](../datasets/vantage-v1/README.md), has 24 projects. Their labels were sealed before any prediction, and they are development data since [milestone 98](../datasets/metaclass-flow-v1/README.md). Have people review these labels before another panel is drawn. The [release gates](../datasets/meridian-v1/RELEASE.md) still apply. |
 | 7. Developer benefit | The [pilot](DEVELOPER_PILOT.md) remains deferred. A future study could compare four balanced tasks per person with 5–10 consenting developers, tracking correctness and false assurance alongside time. |
 | 8. Presentation | Record the walkthrough after review and check public claims against measured results. Hosting and publication are separate owner decisions. |
 
@@ -165,12 +165,20 @@ another hash seed and stops at the first difference.
 | `make replay-vantage` | Repeats the sealed prediction in eight process states and compares the bytes. |
 | `make compare-vantage` | Joins the labels and writes tables to `reports/vantage-v1/result`. It never replaces a result. |
 | `make why-vantage CASE= TEST=` | Explains one test of the new projects from the journal and pinned source. |
+| `make evaluate-metaclass-flow` | Follows classes that a project metaclass builds, on the history and the opened Vantage panel, compares the receipt and recounts every total. |
+| `make verify-metaclass-flow` | Runs the focused tests, then repeats that evaluation with two hash seeds and both file orders. |
+| `make metaclass-scenarios`, `make metaclass-scenarios-smoke` | Ask producer and checkers about 8,050 or 200 generated programs with a metaclass and compare the answers with a model. |
+| `make evaluate-protection-resolution` | Asks which tests nothing but an old doubt about the runner configuration keeps, withdraws those with a proof that two implementations confirm, and recounts every total. Offline, in a separate order. |
+| `make verify-protection-resolution` | Runs the focused tests, then repeats that evaluation with two hash seeds and both file orders. |
+| `make evaluate-cross-file-state` | Asks for every avoidance proof whether the other files of a pytest run leave the state alone that the proof reads, returns older withdrawals without that evidence, and recounts every total. Offline, in a separate order. |
+| `make verify-cross-file-state` | Runs the focused tests, then repeats that evaluation with two hash seeds and both file orders. |
 | `make benchmark-operation` | Times the method on the inherited workloads and keeps every sample in the folder `OUTPUT`. Use a quiet machine. |
 | `make verify-operation-resources` | Computes the times again from that folder and repeats one process for each arm. |
 
 Each study has focused tests: `make test-operation-reach`,
 `make test-path-closure`, `make test-decision-ledger`,
-`make test-scenarios`, `make test-vantage` and
+`make test-scenarios`, `make test-vantage`, `make test-metaclass-flow`,
+`make test-protection-resolution`, `make test-cross-file-state` and
 `make test-benchmark-operation`. Reports go to the ignored `reports/`
 folder and are not meant for publication. `make check` runs the tests but
 none of the evaluations.

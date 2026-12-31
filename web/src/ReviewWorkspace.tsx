@@ -68,8 +68,12 @@ export function ReviewWorkspace({
 
   // Interactive analysis has an explicit load action. A recorded page starts
   // at its heading and leaves the first Tab stop at the skip link.
+  // Each report session mounts a new workspace. Replaying its layout effect
+  // must not take focus back from someone who has already moved on.
+  const activated = useRef(false);
   useLayoutEffect(() => {
-    if (origin) {
+    if (origin && !activated.current) {
+      activated.current = true;
       explorer.current?.focus({ preventScroll: true });
       window.scrollTo({ top: 0 });
     }
