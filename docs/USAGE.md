@@ -183,6 +183,15 @@ another hash seed and stops at the first difference.
 | `make profile-compass` | Profiles five prior workloads. See the [study](../datasets/compass-v1/README.md) for limits and timing boundaries. |
 | `make benchmark-operation` | Times the method on the inherited workloads and keeps every sample in the folder `OUTPUT`. Use a quiet machine. |
 | `make verify-operation-resources` | Computes the times again from that folder and repeats one process for each arm. |
+| `make verify-relay-compatibility test-relay` | Check predecessor pins including the 3.12.16 repairs and run focused Relay tests. |
+| `make evaluate-relay verify-relay recount-relay` | Materialize 596 development cases, compare a reverse replay, recheck claims and recount every arm. |
+| `make check-relay-source` | Authenticate the source panel and admitting draft without inference. |
+| `make verify-relay-fresh recount-relay-fresh` | Replay successful first observations and independently recount both drafts. Recorded failures remain in the inventory. |
+| `make verify-relay-regressions verify-relay-runtime` | Rebuild the generated campaigns and compare operation responses across workers, file orders and seeds. |
+| `make verify-relay-resources` | Authenticate the saved diagnostic workload journal. Use `make benchmark-relay OUTPUT=reports/relay/local.jsonl` for a new exclusive diagnostic journal and `make profile-relay` for a detailed profile. |
+| `make benchmark-relay-rotation`, `make verify-relay-rotation` | On a qualifying quiet host, run the inherited full three-workload schedule and verify its journal. Supply a new `OUTPUT` directory for measurement, then the same directory for verification. |
+| `make compare-relay` | Compare authenticated development and prospective reports without changing production. |
+| `make verify-relay-release` | Run the combined [offline workflow](../datasets/relay-v1/README.md) sequentially, including the expensive replays. |
 
 Each study has focused tests: `make test-operation-reach`,
 `make test-path-closure`, `make test-decision-ledger`,

@@ -1,5 +1,147 @@
 # Validation record
 
+## Relay · milestones 105–110 · December 31, 2026
+
+Local research checkout `12f436e0dd5893917aaa4df17509599fe7fdd037`,
+CPython 3.12.0 and Node v24.2.0. See the
+[technical comparison](../datasets/relay-v1/README.md),
+[first measurements](../datasets/relay-fresh-v1/MEASUREMENTS.md) and
+[decision matrix](../datasets/relay-v1/decision.json).
+Production code, ranking, API schema and dashboard are unchanged.
+
+### Reconstruction and first results
+
+* Original recounts matched the operation-reach, path-closure, metaclass,
+  protection, cross-file, proof-obligation and Compass receipts. Both
+  Vantage and Compass source screens passed. The stricter compatibility
+  check matched ten reports, 648 Compass file pins including the three
+  explicit 3.12.16 repairs, twelve first observations and their scores.
+  The repairs were verified on 3.12.0. This run did not execute 3.12.16.
+* All four source, audit and archived resource checks from Atlas through
+  Meridian passed, along with the Horizon binding and Prism and Meridian
+  safety checks. The isolation guard passed 124 tests and both generated
+  replays for 7,440 source pairs. The 46 provenance and 54 Compass tests
+  passed. Reverse seed 73 reproduced the proof and Compass reports,
+  including 1,486 protected decisions, 840 development tables and
+  878 inventory rows. The optimized reverse Compass fresh replay and
+  its independent recount of 1,260 tables passed.
+* The successor development report covers 560 historical, 24 Vantage
+  and twelve Compass changes. Its SHA-256 is
+  `3e01aa311206f1e8a7ce46b13de0f0b3f2fc9d2e2b942720326a54d35f5c7712`.
+  A development preview preceded the final accounting and alias checks.
+  The stabilized report retained identical case records for all 596.
+  History stayed at 1,475 / 743 / 53 / 1,378 plus 417 uncertain picks,
+  Vantage at 89 / 68 / 7 / 86. Compass moved from 36 / 18 / 13 / 29
+  to 49 / 18 / 0 / 29. Thirteen conditional additions, no removals.
+  The [ambiguity audit](../datasets/relay-v1/AMBIGUITY.md) traces all
+  341 ambiguous addresses. The five Compass discrepancies and all
+  source judgments remain preserved.
+* The new [source screen](../datasets/relay-fresh-v1/SOURCE.md) covered
+  261 repositories and 7,433 pairs. It admitted 20 projects. Independent
+  source readers reproduced 40 snapshots. Both agent drafts, protocol,
+  admission ledger and transitive method pins were frozen before prediction.
+  Study freeze SHA-256
+  `f15e7e65d940b67293687f7eadc0d1dc4e9bf339261279be03635c24d1470376`.
+  All 20 cold observations completed. First receipt SHA-256
+  `34ec82d61bd61c96f3734637b0a8a253654056fe06d0143b5aeb411ff0c25842`.
+  Score SHA-256
+  `1b67a2335698071afe9d128657b82e9952782f84f5e3082d90127fb2fd6f2f92`.
+  Unchanged primary draft 45 / 49 / 45 / 92 with three unselected
+  uncertain tests. Alternate 43 / 50 / 47 / 92 with one uncertain pick.
+  Neither draft shows an improvement over 104. No human review.
+* A post-observation cross-check found a shared file-role defect in two
+  historical and two new traces. The setup phase and source sites are
+  correct. A fixture-only conftest was recorded as production. The
+  [four affected records](../datasets/relay-v1/README.md#post-observation-correction-to-the-file-role-interpretation)
+  cannot support a production attribution. First records remain unchanged.
+
+### Regression and resource results
+
+* The focused Relay suite passed 213 tests with 16 warnings, then 216
+  with the same warnings after adding three cold-rotation controls. Earlier failing
+  controls exposed phase and binding errors, unsafe registration aliases,
+  receiver depth and import alias errors, control-arm overcredit, loss
+  masking by equal counts and missing failure denominators. The regression
+  target verified both halves of three campaigns, 11,336 generated pairs
+  and 8,528 altered identity and receiver reports. The original request
+  holdout preceded the additional alias fix. Its rerun is regression
+  evidence only. A test lambda binding lint finding was corrected before
+  the prospective freeze.
+* All ten independent workload processes and both instrumented records
+  preserved output signatures. The verified [diagnostic journal](../datasets/relay-v1/diagnostic.jsonl)
+  showed aggregate CPU changes of −3.52% cold and −6.85% warm. Elapsed
+  changes were +9.80% and −16.96%. Traitlets exceeded the 12 MiB
+  additional peak allowance against ordinary. The load disqualified
+  official measurement at that stage. No legacy operation trial folder
+  was supplied in this checkout. The archived Compass diagnostic journal
+  verified.
+* A later [supplemental comparison](../datasets/relay-v1/rotation-result.json)
+  reused Compass's three-workload schedule with the frozen Relay worker.
+  The first preflight stopped on load before a reservation. After the
+  other jobs finished the host passed preflight. All 555 worker samples
+  were retained, including 16 Traitlets rows with excess load. Ordinary
+  and optimized signatures matched on every row. Reading the saved
+  phase independently reproduced its summary byte for byte. The study
+  is unqualified overall. The two uncrowded workload medians exceeded
+  shipped by 171.45% and 884.95% and their maximum peaks exceeded shipped
+  by 13.625 and 24.172 MiB. There is no official pass.
+* `make evaluate`, `make evaluate-real`, `make evaluate-real-v2`
+  and `make check-static` passed. The final static pass covered 1,255
+  formatted files and 144 files checked by mypy.
+* `make check TEST_WORKERS=8` passed on the completed code in 1,427.64
+  pytest seconds. There were **25,673 passes, one Linux-only address
+  space skip, 30 expected failures, 178 warnings and 92% coverage**.
+  Before the supplemental rotation adapter the same command had passed
+  25,670 tests with the same skip, expected failures and coverage and
+  156 warnings in 2,185.35 pytest seconds.
+  The Vite production build passed independently and in the final run,
+  with the existing large-chunk advisory. The comparison uses offline
+  files only. No dashboard behavior or shared report contract changed,
+  so the optional browser suite was outside this run.
+* The earlier six-worker run started before all tests were present.
+  It ended with 25,605 passes, one failure, one skip, 30 expected failures,
+  112 warnings and 92% coverage. Under heavy load the CPU-exhaustion
+  fixture hit its five-second wall budget first. It returned
+  `analysis_timeout` instead of `resource_limit`. Replaying the whole
+  execution module alone passed all 25 applicable tests before the
+  successful full run. No resource limit, assertion or skip changed.
+  Warnings include invalid escapes in archived text, a Starlette client
+  deprecation and pytest deprecations.
+* All individual Relay release steps passed. Seeds 11 and 73 with
+  forward and reversed source order reproduced the development report
+  with two workers and one. The independent audit rechecked 596 changes
+  and 855 tables. Both drafts for the 20-project panel rechecked on
+  reverse replay and separate recount. A second `make compare-relay`
+  produced identical output with the matrix pinned. Runtime comparison
+  with four and two workers respectively matched all 4,344 definitions,
+  SHA-256 `9328cb50a27bd54c81ad5c5e8c4ca45f1f453f8316697ee79c1c2114907bf8ce`.
+  The original Compass runtime matched all 4,248 decisions at both seeds
+  with four and one workers. All four archived comparison projections
+  from Atlas through Meridian passed. Case owner, constructor flow,
+  logging delivery and fixture runner also passed both seeds in both
+  file orders.
+* Operation reach, path closure, metaclass flow, protection resolution and
+  cross-file state each passed four verification modes with seeds 11 and
+  73 and both file orders. Their focused suites passed 4,775, 1,907,
+  2,127, 2,167 and 2,736 tests respectively. Operation reach also reported
+  30 expected failures and eight warnings. The 100 digest remained
+  `4cc9a286e3662cca45e1afae35f7954b35e86688d311f30e54d62f713834e8b2`.
+  All eight Vantage modes matched the first observation. Running
+  `make replay-vantage` and `make compare-vantage` with new
+  `REPLAYS` and `RESULT` directories reproduced the earlier comparison
+  JSON byte for byte. The adapter preserved IDs and ranks in 40 arms
+  across 560 changes, including the existing `horizon_082` refusal.
+* The 94 additional historical evaluation targets from CI passed,
+  including both v6 and v7 suites. Accuracy, semantic-flow, lifecycle
+  and safe-runner audits and the lifecycle projection checks passed.
+  Several Node comparison runs emitted the experimental type-stripping
+  warning. All 147 files retained in the local baseline copy match the
+  corresponding current report files byte for byte. All 678 files in
+  the prospective freeze still match their pins.
+* Semantic flow, lifecycle, safe runner, Atlas, Horizon, Prism and Meridian
+  each passed all eight determinism modes. These checks used the existing
+  limits and dependency pins in this checkout. Hosted CI was not invoked.
+
 ## Compass integration on merged PR #188 · December 31, 2026
 
 The integration checkout starts at `e5f32b1` with CPython 3.12.16. The

@@ -1059,3 +1059,82 @@ profile-compass:
 	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_operation profile aioretry_policy riprova_timeout traitlets init_guard scrapedo_hooks
 benchmark-compass:
 	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_compass --output "$${OUTPUT:-reports/compass/trial.jsonl}"
+
+# Relay 105–110. Only immutable replay and comparison, never a first prediction.
+.PHONY: test-relay check-relay-source verify-relay-compatibility evaluate-relay
+.PHONY: verify-relay recount-relay verify-relay-runtime verify-relay-regressions
+.PHONY: recount-relay-fresh verify-relay-fresh benchmark-relay verify-relay-resources
+.PHONY: profile-relay compare-relay verify-relay-release
+.PHONY: benchmark-relay-rotation verify-relay-rotation
+RELAY_WORKERS ?= 2
+
+test-relay:
+	@.venv/bin/python -m pytest --no-cov tests/test_relay_*.py tests/test_benchmark_relay.py
+
+check-relay-source:
+	@.venv/bin/python -m scripts.relay_fresh_screen
+
+reports/compass/fresh.json:
+	@.venv/bin/python -m scripts.compass_fresh recount
+
+verify-relay-compatibility: reports/compass/report.json reports/compass/fresh.json
+	@.venv/bin/python -m scripts.relay_compatibility
+
+evaluate-relay: reports/compass/report.json
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_relay --workers $(RELAY_WORKERS)
+
+recount-relay:
+	@.venv/bin/python -m scripts.recount_relay
+
+verify-relay:
+	@PYTHONHASHSEED=73 .venv/bin/python -m scripts.evaluate_relay --workers 1 --reverse --verify
+
+verify-relay-runtime:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.relay_equivalence --workers $(RELAY_WORKERS)
+	@PYTHONHASHSEED=73 .venv/bin/python -m scripts.relay_equivalence --workers 1 --reverse
+
+verify-relay-regressions:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.relay_campaign
+	@PYTHONHASHSEED=73 .venv/bin/python -m scripts.relay_campaign --holdout
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.relay_delivery_campaign
+	@PYTHONHASHSEED=73 .venv/bin/python -m scripts.relay_delivery_campaign --holdout
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.relay_receiver_campaign
+	@PYTHONHASHSEED=73 .venv/bin/python -m scripts.relay_receiver_campaign --holdout
+
+recount-relay-fresh:
+	@.venv/bin/python -m scripts.relay_prospective recount
+
+verify-relay-fresh:
+	@.venv/bin/python -m scripts.relay_prospective verify
+
+benchmark-relay:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_relay --diagnostic \
+		--output "$${OUTPUT:-reports/relay/trial.jsonl}"
+
+profile-relay:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_relay --diagnostic --profile \
+		--workload "$${WORKLOAD:-aioretry_policy}"
+
+verify-relay-resources:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_relay --diagnostic --verify \
+		--output datasets/relay-v1/diagnostic.jsonl
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_relay_rotation verify \
+		datasets/relay-v1/rotation | cmp datasets/relay-v1/rotation-result.json -
+
+# Optional full schedule for the operation worker only. Exclusive directory.
+benchmark-relay-rotation:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_relay_rotation run \
+		"$${OUTPUT:-reports/relay/rotation}"
+
+verify-relay-rotation:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_relay_rotation verify \
+		"$${OUTPUT:-reports/relay/rotation}"
+
+compare-relay:
+	@.venv/bin/python -m scripts.relay_release
+
+verify-relay-release:
+	$(MAKE) verify-relay-compatibility test-relay check-relay-source
+	$(MAKE) evaluate-relay verify-relay recount-relay
+	$(MAKE) verify-relay-regressions verify-relay-runtime verify-relay-resources
+	$(MAKE) verify-relay-fresh compare-relay

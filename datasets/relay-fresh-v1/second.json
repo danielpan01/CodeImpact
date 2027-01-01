@@ -1,0 +1,1489 @@
+{
+  "author": "GPT-6, separate Relay reviewer",
+  "blind_sha256": "1dfd7e5eb72ba3c9c6c3c0a3dbb03f3da7b0869df9f7ac7806a703a89cd30038",
+  "cases": {
+    "relay_008": {
+      "test/test_converters.py::ConvertersUnitTest.test_boolean": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_converters.py:105-115",
+        "rationale": "Both Boolean instances parse truth values with their own converter. Neither uses Integer._cast."
+      },
+      "test/test_converters.py::ConvertersUnitTest.test_cast_test": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "test/test_converters.py:47-52",
+        "rationale": "The malformed alphanumeric value on line 51 fails int(value). Converter.test enters the locale fallback on value.py line 26 in both revisions before catching the conversion error."
+      },
+      "test/test_converters.py::ConvertersUnitTest.test_configs": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_converters.py:54-58",
+        "rationale": "Enumerating converter instances constructs Integer but never attempts integer conversion."
+      },
+      "test/test_converters.py::ConvertersUnitTest.test_converter": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_converters.py:23-30",
+        "rationale": "The Integer instance participates in a type comparison. Neither equality nor repr calls its conversion routine."
+      },
+      "test/test_converters.py::ConvertersUnitTest.test_date": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_converters.py:117-129",
+        "rationale": "The valid date and invalid string go through Date parsing or formatting, separate from the integer fallback."
+      },
+      "test/test_converters.py::ConvertersUnitTest.test_date_utils": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_converters.py:32-39",
+        "rationale": "Both date comparisons and the two test calls use date converters alone."
+      },
+      "test/test_converters.py::ConvertersUnitTest.test_datetime": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_converters.py:131-140",
+        "rationale": "The successful ISO value and rejected banana string dispatch to DateTime._cast."
+      },
+      "test/test_converters.py::ConvertersUnitTest.test_datetime_formats": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "test/test_converters.py:142-152",
+        "rationale": "The entire DateTime and regex test is added in the head."
+      },
+      "test/test_converters.py::ConvertersUnitTest.test_decimal": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_converters.py:95-103",
+        "rationale": "Both numeric conversions and the invalid input use Decimal._cast and bypass the Integer handler."
+      },
+      "test/test_converters.py::ConvertersUnitTest.test_float": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_converters.py:85-93",
+        "rationale": "The malformed string exercises Float._cast, a distinct conversion path."
+      },
+      "test/test_converters.py::ConvertersUnitTest.test_formats_regex": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_converters.py:154-159",
+        "rationale": "The regex and the three date checks do not use Integer._cast."
+      },
+      "test/test_converters.py::ConvertersUnitTest.test_integer": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_converters.py:72-76",
+        "rationale": "The decimal digits 7842 pass int(value) on line 23 on both sides. Stringification takes a separate path."
+      },
+      "test/test_converters.py::ConvertersUnitTest.test_integer_null": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_converters.py:78-83",
+        "rationale": "The string zero passes the direct conversion, including via Converter.test. No conversion exception reaches the locale branch."
+      },
+      "test/test_converters.py::ConvertersUnitTest.test_jts_spec": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_converters.py:41-45",
+        "rationale": "The field type resolves to Date and uses the explicit date format."
+      },
+      "test/test_converters.py::ConvertersUnitTest.test_none": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_converters.py:60-64",
+        "rationale": "The String converter short-circuits null input without integer work."
+      },
+      "test/test_converters.py::ConvertersUnitTest.test_string": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_converters.py:66-70",
+        "rationale": "Only the String instance handles the fixture text."
+      },
+      "test/test_converters.py::ConvertersUnitTest.test_utils": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_converters.py:15-21",
+        "rationale": "The registered string and number routes use String and Float. The Integer fallback is never requested."
+      }
+    },
+    "relay_011": {
+      "tests/test_config.py::TestConfig.test_newconfig": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_config.py:7-9",
+        "rationale": "Construction at line 8 opens the referenced repository fixture, then starts the changed YAML load at config.py line 13 in both revisions. This assumes the local file opens. Its contents are unnecessary for entry."
+      },
+      "tests/test_formula.py::TestFormula.test_create_from_dict": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_formula.py:17-22",
+        "rationale": "The test directly constructs a Formula from an in-memory dictionary. Config is a consumer of this factory."
+      },
+      "tests/test_formula.py::TestFormula.test_is_icurrent_not_installed": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_formula.py:29-32",
+        "rationale": "The temporary directory and Formula.is_current check do not construct a configuration object."
+      },
+      "tests/test_formula.py::TestFormula.test_is_installed_not_installed": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_formula.py:24-27",
+        "rationale": "The installation check uses a local temporary directory and a Formula instance with explicit fields."
+      },
+      "tests/test_util.py::TestUtil.test_hashdir": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_util.py:28-32",
+        "rationale": "The generated temporary file is passed to util.hashdir without going through the configuration reader."
+      },
+      "tests/test_util.py::TestUtil.test_hashdir_excludes": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_util.py:34-39",
+        "rationale": "Filename filtering and hashing act on a temporary directory. Neither reads a YAML configuration."
+      },
+      "tests/test_util.py::TestUtil.test_hashfile": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_util.py:22-26",
+        "rationale": "The helper consumes a file created in the test. No Config constructor runs."
+      }
+    },
+    "relay_023": {
+      "test/test_sitemaps_from_robotstxt.py::test_50_sitemap_urls": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "test/test_sitemaps_from_robotstxt.py:532-553",
+        "rationale": "Collecting the generator at 545 encounters a decodable sitemap. The first match enters the host lookup on line 86 in both revisions."
+      },
+      "test/test_sitemaps_from_robotstxt.py::test_different_host_record": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "test/test_sitemaps_from_robotstxt.py:57-226",
+        "rationale": "The nonempty sitemap list is consumed at 223. The extractor reads the robots record host before yielding a sitemap on another host."
+      },
+      "test/test_sitemaps_from_robotstxt.py::test_host_accumulation_multi": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "test/test_sitemaps_from_robotstxt.py:266-362",
+        "rationale": "The collect action at 354 drives the partition callback and test/utils.py lines 3–5. With the recorded Spark test path, decodable responses trigger the host extraction."
+      },
+      "test/test_sitemaps_from_robotstxt.py::test_host_accumulation_same_host": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "test/test_sitemaps_from_robotstxt.py:231-263",
+        "rationale": "The local Spark collect at 254 drives the mapPartitions callback. Iteration in test/utils.py invokes process_record and encounters a valid sitemap before reduction."
+      },
+      "test/test_sitemaps_from_robotstxt.py::test_robots_txt_invalid_punycode_url": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "test/test_sitemaps_from_robotstxt.py:410-426",
+        "rationale": "The sitemap line decodes. The URI contains a syntactically usable authority, so parsing proceeds to the changed attribute read without needing IDNA conversion."
+      },
+      "test/test_sitemaps_from_robotstxt.py::test_robots_txt_invalid_url_unparseable_netloc": {
+        "confidence": "medium",
+        "label": "unaffected",
+        "range": "test/test_sitemaps_from_robotstxt.py:387-407",
+        "rationale": "The malformed bracketed host at 390 makes urlparse raise before either netloc or hostname can be read. The statement begins, but the differing attribute lookup is bypassed."
+      },
+      "test/test_sitemaps_from_robotstxt.py::test_sitemap_url_invalid_encoding_latin1": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_sitemaps_from_robotstxt.py:429-449",
+        "rationale": "The only match has an invalid UTF-8 byte. The exception handler continues at line 80 before the lazy host lookup."
+      },
+      "test/test_sitemaps_from_robotstxt.py::test_sitemap_url_invalid_encoding_mixed_bytes": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "test/test_sitemaps_from_robotstxt.py:452-479",
+        "rationale": "One bad byte sequence can skip one row. A valid match still triggers the initial robots host computation."
+      },
+      "test/test_sitemaps_from_robotstxt.py::test_sitemap_url_invalid_malformed_url": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "test/test_sitemaps_from_robotstxt.py:482-500",
+        "rationale": "The malformed sitemap value is decoded. Host extraction uses the separate robots URI before processing the sitemap link itself."
+      },
+      "test/test_sitemaps_from_robotstxt.py::test_sitemap_url_invalid_malformed_url_multi": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "test/test_sitemaps_from_robotstxt.py:503-529",
+        "rationale": "The generator is exhausted at 519 and a valid encoded match starts computation of the robots host before individual URL joins."
+      },
+      "test/test_sitemaps_from_robotstxt.py::test_well_formed_record": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "test/test_sitemaps_from_robotstxt.py:34-54",
+        "rationale": "The list at 47 drives the generator on a response with a valid UTF-8 sitemap and enters line 86 on both sides."
+      },
+      "test/test_sitemaps_from_robotstxt.py::test_wrong_encoding_utf16_record": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_sitemaps_from_robotstxt.py:365-384",
+        "rationale": "The UTF-16 payload does not match the byte-level sitemap prefix. The generator never requests the host."
+      }
+    },
+    "relay_040": {
+      "tests/test_formats.py::test_format_precision": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_formats.py:15-21",
+        "rationale": "Only format directive precision is examined. The date-value parser never runs."
+      },
+      "tests/test_formats.py::test_has_two_digit_year": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_formats.py:53-59",
+        "rationale": "This is a format string check independent of DatePrefix._parse."
+      },
+      "tests/test_formats.py::test_parse_format": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_formats.py:24-36",
+        "rationale": "Successful parsing yields datetime or DatePrefix values and rejected formats become None. These avoid both changed logging branches."
+      },
+      "tests/test_formats.py::test_parse_formats": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_formats.py:39-50",
+        "rationale": "The format loop yields empty prefixes for None and valid date objects on matches. No raw invalid non-null object or calendar exception reaches logging."
+      },
+      "tests/test_formats.py::test_two_digit_year_base": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_formats.py:62-86",
+        "rationale": "Invalid leap-year resolution is caught in formats.py and converted to DatePrefix(None). The direct resolution check separately expects ValueError. Valid rows bypass logging."
+      },
+      "tests/test_parse.py::test_normalize": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_parse.py:8-59",
+        "rationale": "The integer 201 on line 13 misses the valid year range and enters parse.py line 58. February 31 also triggers the changed ValueError log at 71."
+      },
+      "tests/test_parse.py::test_parse_parts": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_parse.py:62-65",
+        "rationale": "Parts are joined into text. Missing parts fall back to minimum components at reduced precision. A zero day becomes 1, so datetime construction succeeds without logging."
+      }
+    },
+    "relay_050": {
+      "tests/test_gpg.py::PublicKeyTests.test_key_id_ignores_packet_header_format_and_trailing_data": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_gpg.py:15-19",
+        "rationale": "Only the packet helper is called. The changed response handling function is independent."
+      },
+      "tests/test_gpg.py::PublicKeyTests.test_malformed_armor_keeps_other_results": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_gpg.py:25-39",
+        "rationale": "The mocked result exercises public-key formatting and cleanup without the changed search response guard."
+      },
+      "tests/test_gpg.py::PublicKeyTests.test_rejects_truncated_and_unrecognized_packets": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_gpg.py:21-23",
+        "rationale": "Validation uses a local helper and never invokes the edited response handling."
+      },
+      "tests/test_osgint.py::OsgintTests.test_api_error_is_recorded_in_batch_output": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_osgint.py:35-43",
+        "rationale": "The mocked error is handled by the separate batch profile function."
+      },
+      "tests/test_osgint.py::OsgintTests.test_batch_profile_keeps_repository_count": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_osgint.py:17-33",
+        "rationale": "The profile path has its own mocked response and bypasses the edited function."
+      },
+      "tests/test_osgint.py::OsgintTests.test_cli_inputs_are_mutually_exclusive": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_osgint.py:106-110",
+        "rationale": "Argument parsing exits before dispatch to any lookup."
+      },
+      "tests/test_osgint.py::OsgintTests.test_email_lookup_uses_encoded_query_parameters": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_osgint.py:71-84",
+        "rationale": "A successful mocked response still passes through the changed status check at line 209 in both revisions."
+      },
+      "tests/test_osgint.py::OsgintTests.test_empty_search_returns_not_found": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_osgint.py:65-69",
+        "rationale": "This is a new directly added test of the empty response."
+      },
+      "tests/test_osgint.py::OsgintTests.test_full_scan_does_not_depend_on_global_args": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_osgint.py:112-122",
+        "rationale": "The two patched profile helpers do not invoke the edited response path."
+      },
+      "tests/test_osgint.py::OsgintTests.test_input_file_ignores_empty_lines_and_whitespace": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_osgint.py:86-104",
+        "rationale": "Both higher-level dependencies are mocked while the file reader handles whitespace."
+      },
+      "tests/test_osgint.py::OsgintTests.test_rate_limit_is_not_a_negative_result": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_osgint.py:57-63",
+        "rationale": "The head adds this complete mocked error test."
+      },
+      "tests/test_osgint.py::OsgintTests.test_repository_lookup_uses_api_data": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_osgint.py:45-55",
+        "rationale": "The repository list helper handles its own mock response. It does not delegate to the edited function."
+      }
+    },
+    "relay_054": {
+      "tests/test_tdigest.py::TestCentroid.test_update": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_tdigest.py:162-177",
+        "rationale": "The receiver is a Centroid. Its update modifies the mean and count with no TDigest compression."
+      },
+      "tests/test_tdigest.py::TestStatisticalTests.test_ints": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_tdigest.py:149-158",
+        "rationale": "The first three-element batch explicitly ends with compress at line 135 before the median assertion."
+      },
+      "tests/test_tdigest.py::TestStatisticalTests.test_uniform": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_tdigest.py:136-147",
+        "rationale": "The uniform sample goes through batch_update and its unconditional compress call before testing any percentile."
+      },
+      "tests/test_tdigest.py::TestTDigest.test_add_centroid": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_tdigest.py:39-58",
+        "rationale": "The small tree is populated directly with _add_centroid. The compression decision in update is outside this path."
+      },
+      "tests/test_tdigest.py::TestTDigest.test_add_centroid_if_key_already_present": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_tdigest.py:60-68",
+        "rationale": "The duplicate key exercises centroid merging within _add_centroid. There is no compression call."
+      },
+      "tests/test_tdigest.py::TestTDigest.test_adding_centroid_with_exisiting_key_does_not_break_synchronicity": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_tdigest.py:126-131",
+        "rationale": "A direct merge into a prebuilt tree and key consistency checks never call compress."
+      },
+      "tests/test_tdigest.py::TestTDigest.test_compress": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_tdigest.py:100-106",
+        "rationale": "Both the initial batch update and the explicit compress call at 103 reach the changed nonempty-loop boundary."
+      },
+      "tests/test_tdigest.py::TestTDigest.test_compute_centroid_quantile": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_tdigest.py:70-77",
+        "rationale": "The test reads quantiles on four fixture centroids. No batch operation or compression runs."
+      },
+      "tests/test_tdigest.py::TestTDigest.test_data_comes_in_sorted_does_not_blow_up": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_tdigest.py:108-117",
+        "rationale": "The second sorted batch at 116 calls compress on completion regardless of any earlier threshold-triggered compression."
+      },
+      "tests/test_tdigest.py::TestTDigest.test_extreme_percentiles_return_min_and_max": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_tdigest.py:119-124",
+        "rationale": "The large numeric batch invokes compress before minimum and maximum assertions."
+      },
+      "tests/test_tdigest.py::TestTDigest.test_find_closest_centroids_works_with_positive_values": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_tdigest.py:81-89",
+        "rationale": "Only nearest-centroid queries on the positive fixture run."
+      },
+      "tests/test_tdigest.py::TestTDigest.test_get_closest_centroids_works_with_negative_values": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_tdigest.py:92-97",
+        "rationale": "The signed fixture exercises nearest-centroid searches with no compression."
+      }
+    },
+    "relay_061": {
+      "tests/test_it.py::TestIntegration_find_service_factory.test_external_factory": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_it.py:399-409",
+        "rationale": "The external factory is registered and queried on the configurator. Registry lookup at 119–128 does not create a request container."
+      },
+      "tests/test_it.py::TestIntegration_find_service_factory.test_find_service_factory": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_it.py:381-385",
+        "rationale": "The assertion compares the factory returned by config.find_service_factory. It never calls request.find_service."
+      },
+      "tests/test_it.py::TestIntegration_find_service_factory.test_find_service_factory_fail": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_it.py:387-390",
+        "rationale": "The missing factory raises from registry lookup. No WSGI request asks for a container."
+      },
+      "tests/test_it.py::TestIntegration_find_service_factory.test_find_service_factory_service": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_it.py:392-397",
+        "rationale": "The wrapper service is read directly from the configurator lookup. Including request methods alone does not run get_services."
+      },
+      "tests/test_it.py::TestIntegration_register_service.test_context_sensitive": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_it.py:20-46",
+        "rationale": "After setup includes the plugin, WebTest GET at 41 dispatches to DummyView. Under ordinary Pyramid traversal it requests a service at 461 and triggers the reified container provider at 134."
+      },
+      "tests/test_it.py::TestIntegration_register_service.test_iface": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_it.py:68-90",
+        "rationale": "The first leaf GET selects an interface-serving DummyView. Request service lookup invokes get_services before any expected failure on the later path."
+      },
+      "tests/test_it.py::TestIntegration_register_service.test_introspectable": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_it.py:92-128",
+        "rationale": "Registrations populate the configurator introspector. All assertions query its records without a request."
+      },
+      "tests/test_it.py::TestIntegration_register_service.test_name": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_it.py:48-66",
+        "rationale": "The named leaf GET at 63 uses DummyView to resolve a request service. Pyramid creates the request container lazily at this lookup."
+      },
+      "tests/test_it.py::TestIntegration_register_service_factory.test_context_does_not_affect_cache": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_it.py:334-351",
+        "rationale": "Assuming synchronous view dispatch at 350, the first find_service at 342 forces container construction before the second cache observation."
+      },
+      "tests/test_it.py::TestIntegration_register_service_factory.test_context_sensitive": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_it.py:143-181",
+        "rationale": "The root GET at 174 drives the registered view through the Pyramid application. The first service lookup requires get_services in each revision."
+      },
+      "tests/test_it.py::TestIntegration_register_service_factory.test_iface": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_it.py:203-229",
+        "rationale": "The first matching leaf GET forces request.services through the interface lookup, independently of the subsequent expected exception."
+      },
+      "tests/test_it.py::TestIntegration_register_service_factory.test_iface_as_class": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_it.py:231-266",
+        "rationale": "The first class-keyed view issues the same request-level lookup as the interface variant. Container registration precedes resolution of the class key."
+      },
+      "tests/test_it.py::TestIntegration_register_service_factory.test_introspectable": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_it.py:268-310",
+        "rationale": "Only factory registration metadata is examined. No application request consumes the lazy services property."
+      },
+      "tests/test_it.py::TestIntegration_register_service_factory.test_name": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_it.py:183-201",
+        "rationale": "WebTest sends a named leaf request at 198. With normal Pyramid view selection, the service factory requires a request container supplied by get_services."
+      },
+      "tests/test_it.py::TestIntegration_register_service_factory.test_new_container_event": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_it.py:353-370",
+        "rationale": "The subscriber body changes directly at line 360. The enclosing test definition includes this edit."
+      },
+      "tests/test_it.py::TestIntegration_register_service_factory.test_with_no_context": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_it.py:312-332",
+        "rationale": "GET at 330 drives the configured root factory. Its request.find_service at 323 obtains request.services before returning a context."
+      }
+    },
+    "relay_063": {
+      "tests/test_app.py::test_404": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_app.py:12-13",
+        "rationale": "The WebTest fixture sends a GET through Spewe.__call__. Request initialization computes headers at 88 before route lookup can fail."
+      },
+      "tests/test_app.py::test_405_method_not_allowed": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_app.py:16-17",
+        "rationale": "The POST constructs a Request before the method check. This assumes the legacy CGI helpers accept the ordinary empty WebTest body."
+      },
+      "tests/test_app.py::test_app_absent_template": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_app.py:69-72",
+        "rationale": "The request to /notemplate/ initializes headers before template loading, so template availability cannot prevent this access."
+      },
+      "tests/test_app.py::test_form_submission": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_app.py:34-43",
+        "rationale": "Under normal WebTest and CGI form parsing, the first POST builds headers before login validation. No successful authentication is needed."
+      },
+      "tests/test_app.py::test_form_submission_with_file": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_app.py:46-56",
+        "rationale": "The initial GET at 51 constructs the request and reads HTTP headers in both versions before attempting the upload."
+      },
+      "tests/test_app.py::test_json_payload": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_app.py:75-84",
+        "rationale": "The first GET to the user endpoint enters Request.__init__ at application entry. The later JSON submission is unnecessary for this judgment."
+      },
+      "tests/test_app.py::test_none_response": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_app.py:8-9",
+        "rationale": "The /none/ GET reaches header creation in the application before the view returns an empty result."
+      },
+      "tests/test_app.py::test_response_as_str": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_app.py:28-31",
+        "rationale": "The /index WebTest GET enters the changed Request header assignment before string response conversion."
+      },
+      "tests/test_app.py::test_response_default_headers": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_app.py:20-25",
+        "rationale": "The assertions concern response headers, but requesting the index first constructs the changed request headers."
+      },
+      "tests/test_app.py::test_response_redirect": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_app.py:87-94",
+        "rationale": "The fixture constructs a TestApp only. The test directly creates redirect responses without sending an application request."
+      },
+      "tests/test_app.py::test_url_argument_parsing": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_app.py:59-61",
+        "rationale": "Request construction precedes path matching for the user URL. The header assignment runs regardless of the captured route argument."
+      },
+      "tests/test_app.py::test_url_qs_parsing": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_app.py:64-66",
+        "rationale": "The index query is parsed by a Request created at application entry. With the declared CGI environment it continues to header creation."
+      },
+      "tests/test_template.py::test_condition": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_template.py:80-104",
+        "rationale": "The conditional template is rendered using a supplied context. There is no WSGI call."
+      },
+      "tests/test_template.py::test_iteration": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_template.py:64-77",
+        "rationale": "The template loop uses local rendering without constructing an HTTP request."
+      },
+      "tests/test_template.py::test_variables": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_template.py:45-61",
+        "rationale": "Template variable substitution operates on text and a context. No Request is initialized."
+      }
+    },
+    "relay_067": {
+      "tests/test_ratelimit.py::TestRatelimit.test_get_rate_limit": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_ratelimit.py:62-77",
+        "rationale": "The GET handler uses a Redis argument, so the hook takes the distinct Redis path. Even an unavailable broker cannot enter the edited in-memory check."
+      },
+      "tests/test_ratelimit.py::TestRatelimit.test_limit_ok": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_ratelimit.py:45-60",
+        "rationale": "The first local POST at 47 selects the non-Redis handler. Under the supported Falcon hook contract the callback enters _rate_db and the in-memory comparison at 76. The old unbound name can raise there."
+      }
+    },
+    "relay_101": {
+      "tests/test_owl.py::AnonymousTestCase.test_api_fetch": {
+        "confidence": "medium",
+        "label": "unaffected",
+        "range": "tests/test_owl.py:95-98",
+        "rationale": "The item route returns JSON under the requested representation. ServerEventMiddleware exits on the non-HTML content type before requesting an event session."
+      },
+      "tests/test_owl.py::AnonymousTestCase.test_custom_action": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_owl.py:62-65",
+        "rationale": "Posting the event with an edit action uses the bulk serializer. EventSerializer.from_native asks for the session at line 20 before applying the action."
+      },
+      "tests/test_owl.py::AnonymousTestCase.test_lag": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_owl.py:72-85",
+        "rationale": "The first item in the three-event POST suffices for session lookup in the legacy serializer before any lag computation."
+      },
+      "tests/test_owl.py::AnonymousTestCase.test_log_invalid_url": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_owl.py:56-60",
+        "rationale": "The invalid path is posted as event data to /owl.json. Session lookup precedes field validation in the bulk serializer."
+      },
+      "tests/test_owl.py::AnonymousTestCase.test_log_model": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_owl.py:38-46",
+        "rationale": "The inherited log method posts to the configured LogView. With ordinary legacy DRF serialization, from_native obtains the session and reaches models.py line 54."
+      },
+      "tests/test_owl.py::AnonymousTestCase.test_log_notexist": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_owl.py:48-54",
+        "rationale": "The nonexistent item is the recorded event path. The HTTP target remains the logging endpoint and its serializer requests a session."
+      },
+      "tests/test_owl.py::AnonymousTestCase.test_no_get": {
+        "confidence": "medium",
+        "label": "unaffected",
+        "range": "tests/test_owl.py:34-36",
+        "rationale": "The JSON-only logging view rejects GET without bulk deserialization. The response middleware skips non-HTML responses."
+      },
+      "tests/test_owl.py::AnonymousTestCase.test_referer": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_owl.py:67-70",
+        "rationale": "The referer is additional event data. The bulk view still obtains the request session in the serializer before model creation."
+      },
+      "tests/test_owl.py::AnonymousTestCase.test_server_view": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_owl.py:87-93",
+        "rationale": "The configured server-event middleware accepts the HTML response and calls Session.objects.get_from_request at line 8. SessionMiddleware supplies the session for line 54."
+      },
+      "tests/test_owl.py::LoggedInTestCase.test_log": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_owl.py:110-114",
+        "rationale": "With successful force authentication, the inherited POST helper reaches the serializer. The user check precedes the edited session key handling."
+      },
+      "tests/test_owl.py::LoggedInTestCase.test_session": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_owl.py:116-121",
+        "rationale": "The client key is read from the first payload row. SessionManager then performs the changed server session check in the authenticated request."
+      }
+    },
+    "relay_105": {
+      "tests/test_api.py::TestAPI.test_api_authentication_failed": {
+        "confidence": "medium",
+        "label": "unaffected",
+        "range": "tests/test_api.py:22-42",
+        "rationale": "Both missing and rejected authentication produce DRF exceptions with scalar codes. The configured handler returns them at line 81 before the new fallback."
+      },
+      "tests/test_api.py::TestAPI.test_api_method_not_allowed": {
+        "confidence": "medium",
+        "label": "unaffected",
+        "range": "tests/test_api.py:44-52",
+        "rationale": "The disallowed POST produces a method exception with a scalar code, so the altered fallback is bypassed."
+      },
+      "tests/test_api.py::TestAPI.test_api_multiple_validation_errors": {
+        "confidence": "medium",
+        "label": "unaffected",
+        "range": "tests/test_api.py:66-77",
+        "rationale": "The named serializer fields generate a dictionary of error codes. The handler returns the first field code at 88 or 89, before the new validation fallback."
+      },
+      "tests/test_api.py::TestAPI.test_api_not_found": {
+        "confidence": "medium",
+        "label": "unaffected",
+        "range": "tests/test_api.py:7-10",
+        "rationale": "DRF converts the missing detail response into a NotFound code. Scalar code handling exits early, and the unchanged not-found fixture supplies the expected result."
+      },
+      "tests/test_api.py::TestAPI.test_api_permission_denied": {
+        "confidence": "medium",
+        "label": "unaffected",
+        "range": "tests/test_api.py:12-20",
+        "rationale": "With valid test authentication, permission rejection supplies the ordinary scalar permission code to the handler. The default code path is skipped."
+      },
+      "tests/test_api.py::TestAPI.test_api_validation_error": {
+        "confidence": "medium",
+        "label": "unaffected",
+        "range": "tests/test_api.py:54-64",
+        "rationale": "The invalid age produces a dictionary keyed by age. The existing invalid-input special case returns the field code before the newly added generic validation check."
+      },
+      "tests/test_api.py::TestAPI.test_unhandled_server_error": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_api.py:79-103",
+        "rationale": "The generic exception endpoint raises Python errors without get_codes. The configured handler takes the default at base 92 and head 95. The requested res_server_error fixture also changes."
+      },
+      "tests/test_handler.py::test_not_acceptable_exception": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_handler.py:10-18",
+        "rationale": "NotAcceptable supplies a string code at 77–81. The remaining fallback never runs."
+      },
+      "tests/test_handler.py::test_not_found_exception": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_handler.py:59-68",
+        "rationale": "Django Http404 is normalized to the same DRF NotFound used by the first call. Both return scalar codes early."
+      },
+      "tests/test_handler.py::test_permission_denied_exception": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_handler.py:71-80",
+        "rationale": "The direct DRF exception and normalized Django variant both supply the ordinary permission code."
+      },
+      "tests/test_handler.py::test_protected_error": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_handler.py:83-95",
+        "rationale": "The normalized ProtectedObjectException uses ExceptionClass.get_codes and its explicit protected_error default. The scalar return bypasses the edit."
+      },
+      "tests/test_handler.py::test_python_exceptions": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_handler.py:101-123",
+        "rationale": "The first plain Python exception lacks get_codes and reaches the changed fallback. This function also asks for the changed expected response fixture."
+      },
+      "tests/test_handler.py::test_throttled_exception": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_handler.py:32-40",
+        "rationale": "The throttle exception supplies its scalar code before the generic branch."
+      },
+      "tests/test_handler.py::test_unsupported_media_type_exception": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_handler.py:21-29",
+        "rationale": "The media-type exception returns a string code. It does not reach the altered default."
+      },
+      "tests/test_handler.py::test_validation_error": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_handler.py:43-53",
+        "rationale": "The head directly adds this test for a validation error without a named field."
+      }
+    },
+    "relay_110": {
+      "test/test_demo.py::DemoTest.test_demo": {
+        "confidence": "low",
+        "label": "uncertain",
+        "range": "test/test_demo.py:56-72",
+        "rationale": "The first local GET would invoke the default key function. But module-level app.run at line 49 precedes class definition, and ordinary import may block before collection. No server behavior is assumed."
+      },
+      "test/test_extension.py::SanicLimiterTest.test_bp_combined_limit": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "test/test_extension.py:181-196",
+        "rationale": "The attached blueprint and explicit route limit both use the app's default key function. Under compatible Sanic router delivery, the first /bp1 request calls it at extension.py line 220."
+      },
+      "test/test_extension.py::SanicLimiterTest.test_bp_limit": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "test/test_extension.py:165-179",
+        "rationale": "The blueprint receives an active limit and is attached before the GET. Ordinary middleware delivery asks the default key callback for this endpoint."
+      },
+      "test/test_extension.py::SanicLimiterTest.test_combined_rate_limits": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "test/test_extension.py:76-94",
+        "rationale": "The explicitly limited first route uses the default key and /t2 has global limits. The first accepted request is sufficient under the expected router contract."
+      },
+      "test/test_extension.py::SanicLimiterTest.test_config_limiter": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_extension.py:43-51",
+        "rationale": "The test registers a key function but disables the limiter and performs no request."
+      },
+      "test/test_extension.py::SanicLimiterTest.test_dynamic_route": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "test/test_extension.py:151-163",
+        "rationale": "The concrete /t1/one path matches the registered parameterized route. With normal Sanic lookup, the middleware calls the default address helper for its limit."
+      },
+      "test/test_extension.py::SanicLimiterTest.test_exempt_routes": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "test/test_extension.py:119-135",
+        "rationale": "The GET at 132 targets the non-exempt route under an active global limit. The later exempt requests do not undo this delivery."
+      },
+      "test/test_extension.py::SanicLimiterTest.test_explicit_method_limits": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "test/test_extension.py:137-149",
+        "rationale": "The first GET matches the lowercased method list and invokes the default key. The POST requests are separate bypasses."
+      },
+      "test/test_extension.py::SanicLimiterTest.test_limiter_response": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "test/test_extension.py:53-62",
+        "rationale": "The initialized application has a global limit and a matching GET at 60. Its middleware calls get_remote_address before the response check."
+      },
+      "test/test_extension.py::SanicLimiterTest.test_limiter_response_init": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "test/test_extension.py:64-74",
+        "rationale": "The deferred initializer attaches request middleware before the first GET. The active daily limit uses the default address function."
+      },
+      "test/test_extension.py::SanicLimiterTest.test_multiple_decorators": {
+        "confidence": "medium",
+        "label": "unaffected",
+        "range": "test/test_extension.py:96-117",
+        "rationale": "Both explicit limits replace the default key with local callbacks. The registered route's requests do not use the edited helper under ordinary Sanic dispatch."
+      }
+    },
+    "relay_177": {
+      "tests/test_class_attributes_order.py::test_always_require_fixed_attributes": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_class_attributes_order.py:85-90",
+        "rationale": "The final docstring in late_docstring.py has fixed weight zero below bar. Formatting this inversion invokes _get_node_name at checker.py lines 291–292 and starts the edited assignment at 180 on both sides."
+      },
+      "tests/test_class_attributes_order.py::test_async_def_not_breaks_validator": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_class_attributes_order.py:12-13",
+        "rationale": "foo and async bar both receive ordinary method weight. The comparison at checker.py line 284 never descends, skipping both calls to the changed name helper."
+      },
+      "tests/test_class_attributes_order.py::test_child_attributes_fallback_to_parent_if_not_configured": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_class_attributes_order.py:65-74",
+        "rationale": "The second ordering puts Meta before fields by inheritance. The field immediately preceding Meta triggers formatting, hence the changed assignment at checker.py line 180 in both revisions."
+      },
+      "tests/test_class_attributes_order.py::test_configurable_order_correct_order": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_class_attributes_order.py:31-44",
+        "rationale": "Configured constant, field, Meta and method groups are nondecreasing. Both properties share a weight and __str__ ranks last. No diagnostic engages the edited helper."
+      },
+      "tests/test_class_attributes_order.py::test_configurable_order_wrong_order": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_class_attributes_order.py:47-62",
+        "rationale": "The configured field precedes constant in rank, but follows CONSTANT in the parsed class. This inversion reaches line 180 of _get_node_name via the first diagnostic in both versions."
+      },
+      "tests/test_class_attributes_order.py::test_file_with_improper_default_order": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_class_attributes_order.py:7-9",
+        "rationale": "User.fetch_info_from_crm precedes a lower-weight constant. The first name lookup for this pair enters checker.py line 180 before any suffix errors in the base revision."
+      },
+      "tests/test_class_attributes_order.py::test_ignore_base_attribute_and_subattributes_if_not_configured": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_class_attributes_order.py:77-82",
+        "rationale": "Among retained properties _egg has a higher rank than egg. The diagnostic at checker.py lines 286–294 enters the edited name helper on both sides."
+      },
+      "tests/test_class_attributes_order.py::test_ok_cases_produces_no_errors": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_class_attributes_order.py:16-17",
+        "rationale": "The non-strict weights place the private classmethod at 24 and get_tabs_info at 26. The only adjacent pair skips the branch containing _get_node_name."
+      },
+      "tests/test_class_attributes_order.py::test_save_delete": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_class_attributes_order.py:99-109",
+        "rationale": "A.foo immediately precedes the lower-ranked __new__. Already the first class reaches checker.py line 180 in both revisions, even if subsequent formatting fails."
+      },
+      "tests/test_class_attributes_order.py::test_strict_mode_improper_order": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_class_attributes_order.py:20-23",
+        "rationale": "In strict mode the private property precedes a lower-ranked public property. Formatting this pair enters the changed name computation at checker.py line 180."
+      },
+      "tests/test_class_attributes_order.py::test_strict_mode_no_errors": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_class_attributes_order.py:26-28",
+        "rationale": "strict_ok.py orders each public member before its private counterpart with increasing group weights. No descending pair invokes the edited diagnostic helper."
+      },
+      "tests/test_class_attributes_order.py::test_warning_if_both_strict_mode_and_configurable_order_defined": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_class_attributes_order.py:93-97",
+        "rationale": "The configuration warning concerns options. With the supplied method grouping, both functions in ok.py share one rank. No descending pair enters the changed helper."
+      }
+    },
+    "relay_178": {
+      "tests/test_providers.py::TestPusherProvider.test_trigger_calls_pusher_trigger": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_providers.py:14-18",
+        "rationale": "The list is valid, but example.settings does not enable the optimization. providers.py line 42 skips all edits before calling the patched client."
+      },
+      "tests/test_providers.py::TestPusherProvider.test_trigger_calls_pusher_trigger_when_channel_occupied": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_providers.py:20-27",
+        "rationale": "The setting override enables processing of my-channel. Its cached True reaches the changed guard at providers.py base 48 and head 49 before the client mock."
+      },
+      "tests/test_providers.py::TestPusherProvider.test_trigger_does_not_call_pusher_trigger_when_channel_vacated": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_providers.py:29-36",
+        "rationale": "The enabled setting and cached False start the changed occupancy checks at providers.py base 48 and head 49 even though no event is delivered."
+      },
+      "tests/test_providers.py::TestPusherProvider.test_trigger_syncs_cache_if_channel_does_not_exist_in_cache": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_providers.py:38-47",
+        "rationale": "With optimization explicitly enabled, my-channel enters the cache miss guard at providers.py base 48 and head 49. The remote channels lookup is mocked."
+      },
+      "tests/test_views.py::TestChannelExistenceWebhook.test_auth_is_successful": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_views.py:198-218",
+        "rationale": "Validating the incoming webhook uses client authentication and the cache serializer. It never calls the outgoing PusherProvider.trigger branch."
+      },
+      "tests/test_views.py::TestChannelExistenceWebhook.test_multiple_occupied_channels_stored_in_cache": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_views.py:243-266",
+        "rationale": "Both incoming events are handled in ChannelExistenceSerializer.create, writing cache entries directly. This loop does not call the edited outbound provider."
+      },
+      "tests/test_views.py::TestChannelExistenceWebhook.test_occupied_channel_stored_in_cache": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_views.py:220-241",
+        "rationale": "The incoming occupied event sets a cache key in serializers.py line 41. Reading this key in the assertion does not dispatch through providers.py."
+      },
+      "tests/test_views.py::TestChannelExistenceWebhook.test_occupied_channel_vacated_in_cache": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_views.py:268-302",
+        "rationale": "Both webhook requests authenticate and set occupancy values in serializers.py lines 35–45. Neither request triggers a model push."
+      },
+      "tests/test_views.py::TestChannelExistenceWebhook.test_vacate_channel_when_not_in_cache": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_views.py:304-325",
+        "rationale": "An absent key is written by ChannelExistenceSerializer.create for channel_vacated. The webhook uses no outgoing trigger or its edited cache guard."
+      },
+      "tests/test_views.py::TestModelPusherViewMixinPresenceChannels.test_creations_are_pushed": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_views.py:137-151",
+        "rationale": "The presence channel create path leaves the example webhook optimization disabled. Any outgoing push skips the edited body at providers.py line 42 in both versions."
+      },
+      "tests/test_views.py::TestModelPusherViewMixinPresenceChannels.test_deletions_are_pushed": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_views.py:173-189",
+        "rationale": "The presence channel destroy path leaves the example webhook optimization disabled. Any outgoing push skips the edited body at providers.py line 42 in both versions."
+      },
+      "tests/test_views.py::TestModelPusherViewMixinPresenceChannels.test_updates_are_pushed": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_views.py:153-171",
+        "rationale": "The presence channel partial update path leaves the example webhook optimization disabled. Any outgoing push skips the edited body at providers.py line 42 in both versions."
+      },
+      "tests/test_views.py::TestModelPusherViewMixinPrivateChannels.test_creations_are_pushed": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_views.py:78-92",
+        "rationale": "The private channel create path leaves the example webhook optimization disabled. Any outgoing push skips the edited body at providers.py line 42 in both versions."
+      },
+      "tests/test_views.py::TestModelPusherViewMixinPrivateChannels.test_deletions_are_pushed": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_views.py:114-130",
+        "rationale": "The private channel destroy path leaves the example webhook optimization disabled. Any outgoing push skips the edited body at providers.py line 42 in both versions."
+      },
+      "tests/test_views.py::TestModelPusherViewMixinPrivateChannels.test_updates_are_pushed": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_views.py:94-112",
+        "rationale": "The private channel partial update path leaves the example webhook optimization disabled. Any outgoing push skips the edited body at providers.py line 42 in both versions."
+      },
+      "tests/test_views.py::TestModelPusherViewMixinPublicChannels.test_creations_are_pushed": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_views.py:19-33",
+        "rationale": "The public channel create path leaves the example webhook optimization disabled. Any outgoing push skips the edited body at providers.py line 42 in both versions."
+      },
+      "tests/test_views.py::TestModelPusherViewMixinPublicChannels.test_deletions_are_pushed": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_views.py:55-71",
+        "rationale": "The public channel destroy path leaves the example webhook optimization disabled. Any outgoing push skips the edited body at providers.py line 42 in both versions."
+      },
+      "tests/test_views.py::TestModelPusherViewMixinPublicChannels.test_updates_are_pushed": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_views.py:35-53",
+        "rationale": "The public channel partial update path leaves the example webhook optimization disabled. Any outgoing push skips the edited body at providers.py line 42 in both versions."
+      }
+    },
+    "relay_184": {
+      "tests/issues/test_2.py::TestIssue2.test_related_filter_requeries": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/issues/test_2.py:14-31",
+        "rationale": "Iterating parents with included children at line 23 parses the reverse relation before later filtering. With the supported database this reaches include/query.py base 69 and head 69–74."
+      },
+      "tests/test_include.py::TestGenericForeignKey.test_reverse_gfk": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_include.py:167-175",
+        "rationale": "This newly added definition directly exercises the aliases GenericRelation and its ordered query."
+      },
+      "tests/test_include.py::TestManyToOne.test_many_to_one": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_include.py:31-34",
+        "rationale": "Including only archetype uses a forward foreign key. Archetype is unordered and parse_nested returns at line 63 before prefetch handling."
+      },
+      "tests/test_include.py::TestManyToOne.test_mixed": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_include.py:60-81",
+        "rationale": "Both query arrangements include only the forward parent field. Even a null value gives a nonempty parsed list here, and Cat has no default ordering."
+      },
+      "tests/test_include.py::TestManyToOne.test_multiple_nested": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_include.py:83-93",
+        "rationale": "archetype and parent__archetype expand only forward foreign keys. Neither model is ordered, and recursive parsing returns at lines 62–63 for every included field."
+      },
+      "tests/test_include.py::TestManyToOne.test_nullable": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_include.py:50-58",
+        "rationale": "For parent the forward path wraps the data, appends None for null and returns the cached value at line 63. No ordered query or reverse accessor is needed."
+      },
+      "tests/test_include.py::TestManyToOne.test_one_query": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_include.py:36-48",
+        "rationale": "The archetype relation uses an unordered query and the forward many-to-one cache. Neither the ordered SQL branch nor the changed reverse prefetch assignment runs."
+      },
+      "tests/test_include.py::TestOneToMany.test_many_to_one": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_include.py:99-112",
+        "rationale": "Iterating parents at line 106 materializes children through the reverse relation. Assuming routine database support this starts the changed cache assignment at base 69 and head 74."
+      },
+      "tests/test_include.py::TestOneToMany.test_nested": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_include.py:114-126",
+        "rationale": "After parsing each child’s forward archetype, materializing the reverse children field still enters include/query.py base 69 and head 69–74 with the supported database."
+      },
+      "tests/test_include.py::TestOneToMany.test_nested_same": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_include.py:128-146",
+        "rationale": "Both nested levels include reverse children. With the supported database, the inner parse reaches include/query.py base 69 and head 74 while materializing grandchildren."
+      },
+      "tests/test_include.py::TestQuerySet.test_empty": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_include.py:10-14",
+        "rationale": "include() supplies no relation names. No related SQL builder or parse_nested call is required for the plain rows or count."
+      }
+    },
+    "relay_186": {
+      "test/test_sentry_processor.py::test_breadcrumbs_with_additional_data": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_sentry_processor.py:328-341",
+        "rationale": "Both the enriched info dictionary and the subsequent error omit exc_info. Breadcrumb creation uses another helper, while the error skips line 122."
+      },
+      "test/test_sentry_processor.py::test_breadcrumbs_with_custom_exclusions": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_sentry_processor.py:344-363",
+        "rationale": "Custom exclusions change breadcrumb data. Neither the base error nor the extended info event requests an exception, so client lookup at line 122 is skipped."
+      },
+      "test/test_sentry_processor.py::test_breadcrumbs_with_no_additional_data": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_sentry_processor.py:366-382",
+        "rationale": "The two base dictionaries have no exc_info. Breadcrumb recording and the plain message event avoid the edited client expression."
+      },
+      "test/test_sentry_processor.py::test_sentry_add_logger_name": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_sentry_processor.py:159-171",
+        "rationale": "Neither the named nor the unnamed warning has exc_info. The logger field does not enable the exception branch at lines 118–122."
+      },
+      "test/test_sentry_processor.py::test_sentry_disabled": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_sentry_processor.py:78-81",
+        "rationale": "active=False stops __call__ at its line 208 condition before _handle_event or client lookup."
+      },
+      "test/test_sentry_processor.py::test_sentry_get_logger_name": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_sentry_processor.py:228-259",
+        "rationale": "Direct static helper calls exercise logger, record and fallback handling only. No processed event enters _get_event_and_hint."
+      },
+      "test/test_sentry_processor.py::test_sentry_ignore_logger": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_sentry_processor.py:262-283",
+        "rationale": "The blacklist prevents event processing for one logger. The other receives a plain message without exc_info and skips the changed branch."
+      },
+      "test/test_sentry_processor.py::test_sentry_json_respects_global_with_locals_option_no_locals": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "test/test_sentry_processor.py:286-298",
+        "rationale": "Inside the handler line 294 supplies an error and exc_info=True. The resulting exception tuple reaches the client expression at line 122 before examining local variable options."
+      },
+      "test/test_sentry_processor.py::test_sentry_json_respects_global_with_locals_option_with_locals": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "test/test_sentry_processor.py:301-313",
+        "rationale": "With the indirect locals setting, line 309 processes an active ZeroDivisionError. The event passes the level guard and starts client lookup at line 122 in both versions."
+      },
+      "test/test_sentry_processor.py::test_sentry_log": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_sentry_processor.py:96-111",
+        "rationale": "All parameter rows carry level and message only. Even a matching threshold leaves has_exc_info false at line 121."
+      },
+      "test/test_sentry_processor.py::test_sentry_log_all_as_tags": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_sentry_processor.py:193-205",
+        "rationale": "The tag extraction path handles the original event fields after the exception branch. The message has no exc_info and bypasses client lookup."
+      },
+      "test/test_sentry_processor.py::test_sentry_log_failure": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_sentry_processor.py:124-136",
+        "rationale": "Even inside except, missing exc_info makes _figure_out_exc_info return None without consulting sys.exc_info. Both levels skip line 122."
+      },
+      "test/test_sentry_processor.py::test_sentry_log_failure_exc_info_true": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "test/test_sentry_processor.py:139-153",
+        "rationale": "At line 151 the active exception and truthy exc_info yield sys.exc_info(). The configured event threshold is met and line 122 starts in both revisions."
+      },
+      "test/test_sentry_processor.py::test_sentry_log_leave_exc_info_untouched": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "test/test_sentry_processor.py:174-190",
+        "rationale": "The warning reaches the default event threshold at line 188 inside the exception handler. True selects the active exception and starts the changed line 122."
+      },
+      "test/test_sentry_processor.py::test_sentry_log_only_errors": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_sentry_processor.py:114-121",
+        "rationale": "Debug, info and warning fall below the ERROR event threshold. Any breadcrumbs are handled separately from the changed expression."
+      },
+      "test/test_sentry_processor.py::test_sentry_log_specific_keys_as_tags": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_sentry_processor.py:208-225",
+        "rationale": "Key filtering concerns tags in the plain event. None of these rows supplies exc_info, so the client expression is bypassed."
+      },
+      "test/test_sentry_processor.py::test_sentry_sent": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_sentry_processor.py:90-93",
+        "rationale": "An error-level event reaches _get_event_and_hint but carries no exc_info. Line 121 directs it to the empty event branch."
+      },
+      "test/test_sentry_processor.py::test_sentry_skip": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_sentry_processor.py:84-87",
+        "rationale": "The explicit sentry_skip flag stops the line 208 condition before either event or breadcrumb dispatch."
+      }
+    },
+    "relay_205": {
+      "test/test_voting.py::test_gaussian_blur": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_voting.py:159-162",
+        "rationale": "Only the blurring utility is exercised. It does not dispatch to any of the three changed vote-weight normalizations."
+      },
+      "test/test_voting.py::test_priority_vote": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "test/test_voting.py:69-156",
+        "rationale": "The priority method and its weight calculation use the separate priority implementation. Neither calls the normal, distance or variance softmax calculations."
+      },
+      "test/test_voting.py::test_vote_with_distances": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "test/test_voting.py:35-66",
+        "rationale": "The first four-dimensional field has two vectors and subset size one. The distance method avoids the singleton return and reaches voting.py base 256–259 and head 249."
+      },
+      "test/test_voting.py::test_vote_with_variances": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "test/test_voting.py:21-32",
+        "rationale": "Two fields and subset size one bypass both quick returns in the variance method. Its separate normalization edit at voting.py base 360–363 and head 348 is reached before the first assertion."
+      }
+    },
+    "relay_221": {
+      "tests/test_lmdbdict.py::test_basic_functions": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_lmdbdict.py:31-47",
+        "rationale": "With the lmdbdict parameter, line 35 opens a fresh writable database. Empty keys select the changed line 35 in lmdbdict.py before any random values are used."
+      },
+      "tests/test_lmdbdict.py::test_dumps_loads": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_lmdbdict.py:80-104",
+        "rationale": "The first parameter row creates a new database at line 94. The no-keys assignment at lmdbdict.py line 35 precedes encoding and the subsequent changed key write."
+      },
+      "tests/test_lmdbdict.py::test_dumpsloads_from_nonempty_error": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_lmdbdict.py:64-77",
+        "rationale": "The initial constructor at line 72 is on a fresh temporary path, so initialization reaches line 35 on both sides before any reopening error."
+      },
+      "tests/test_lmdbdict.py::test_error": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_lmdbdict.py:50-61",
+        "rationale": "A row with unequal key serializers enters line 59. The fresh database selects line 35 in the constructor before serializer validation can fail."
+      },
+      "tests/test_lmdbdict.py::test_lambda_funcs_as_dumps_loads_input": {
+        "confidence": "low",
+        "label": "uncertain",
+        "range": "tests/test_lmdbdict.py:148-166",
+        "rationale": "Line 154 would reach the empty-key initialization on a fresh path. The skip condition requires cloudpickle, whose availability is not established by the captured CI installation."
+      },
+      "tests/test_lmdbdict.py::test_method": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_lmdbdict.py:107-129",
+        "rationale": "At line 119, even the default method row opens the empty database and reaches the edited initialization at lmdbdict.py line 35 before processing inputs."
+      },
+      "tests/test_lmdbdict.py::test_method_dumps_loads_conflict": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_lmdbdict.py:132-145",
+        "rationale": "The conflict assertion in _init_dumps_loads comes after the constructor initializes empty keys. Line 145 reaches the changed assignment in both versions."
+      },
+      "tests/test_lmdbdict.py::test_unsafe": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_lmdbdict.py:170-186",
+        "rationale": "The initial write-mode call at line 174 on the fresh fixture reaches line 35 regardless of later unsafe reads."
+      },
+      "tests/test_picklable_wrapper.py::test_no_cloudpickle_when_receive": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_picklable_wrapper.py:30-49",
+        "rationale": "Even when enabled, this exercise of wrapper loading and patched availability does not construct a database, write entries or enumerate keys."
+      },
+      "tests/test_picklable_wrapper.py::test_picklable_wrapper": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_picklable_wrapper.py:21-24",
+        "rationale": "The utility wraps an integer. No database instance or edited key-handling path is involved."
+      },
+      "tests/test_picklable_wrapper.py::test_picklablewrapper": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_picklable_wrapper.py:13-18",
+        "rationale": "If cloudpickle is available this tests callable wrapping directly. The wrapper does not open a database or perform any edited key operations."
+      }
+    },
+    "relay_256": {
+      "tests/test_asyncio_gor.py::TestAsyncioGor.test_init": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_asyncio_gor.py:38-52",
+        "rationale": "AsyncioGor is constructed but messages are parsed and emitted directly. The counter callback never runs the asynchronous reader setup."
+      },
+      "tests/test_asyncio_gor.py::TestAsyncioGor.test_run": {
+        "confidence": "medium",
+        "label": "affected",
+        "range": "tests/test_asyncio_gor.py:61-72",
+        "rationale": "The helper at line 59 calls AsyncioGor.run, scheduling _run and entering run_forever. On an ordinary supported main-thread event loop the coroutine starts line 48 before any reader input is consumed."
+      },
+      "tests/test_gor.py::TestCommon.test_delete_http_cookie": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_gor.py:134-137",
+        "rationale": "The fixture at test_gor.py line 12 constructs base Gor. Its delete_http_cookie exercise uses synchronous payload helpers without starting AsyncioGor._run."
+      },
+      "tests/test_gor.py::TestCommon.test_delete_http_header": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_gor.py:96-101",
+        "rationale": "The fixture at test_gor.py line 12 constructs base Gor. Its delete_http_header exercise uses synchronous payload helpers without starting AsyncioGor._run."
+      },
+      "tests/test_gor.py::TestCommon.test_http_body": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_gor.py:103-110",
+        "rationale": "The fixture at test_gor.py line 12 constructs base Gor. Its http_body exercise uses synchronous payload helpers without starting AsyncioGor._run."
+      },
+      "tests/test_gor.py::TestCommon.test_http_cookie": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_gor.py:118-125",
+        "rationale": "The fixture at test_gor.py line 12 constructs base Gor. Its http_cookie exercise uses synchronous payload helpers without starting AsyncioGor._run."
+      },
+      "tests/test_gor.py::TestCommon.test_http_header": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_gor.py:68-78",
+        "rationale": "The fixture at test_gor.py line 12 constructs base Gor. Its http_header exercise uses synchronous payload helpers without starting AsyncioGor._run."
+      },
+      "tests/test_gor.py::TestCommon.test_http_headers": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_gor.py:57-66",
+        "rationale": "The fixture at test_gor.py line 12 constructs base Gor. Its http_headers exercise uses synchronous payload helpers without starting AsyncioGor._run."
+      },
+      "tests/test_gor.py::TestCommon.test_http_method": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_gor.py:29-32",
+        "rationale": "The fixture at test_gor.py line 12 constructs base Gor. Its http_method exercise uses synchronous payload helpers without starting AsyncioGor._run."
+      },
+      "tests/test_gor.py::TestCommon.test_http_path": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_gor.py:34-43",
+        "rationale": "The fixture at test_gor.py line 12 constructs base Gor. Its http_path exercise uses synchronous payload helpers without starting AsyncioGor._run."
+      },
+      "tests/test_gor.py::TestCommon.test_http_path_param": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_gor.py:45-55",
+        "rationale": "The fixture at test_gor.py line 12 constructs base Gor. Its http_path_param exercise uses synchronous payload helpers without starting AsyncioGor._run."
+      },
+      "tests/test_gor.py::TestCommon.test_parse_message": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_gor.py:17-27",
+        "rationale": "The fixture at test_gor.py line 12 constructs base Gor. Its parse_message exercise uses synchronous payload helpers without starting AsyncioGor._run."
+      },
+      "tests/test_gor.py::TestCommon.test_set_http_body": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_gor.py:112-116",
+        "rationale": "The fixture at test_gor.py line 12 constructs base Gor. Its set_http_body exercise uses synchronous payload helpers without starting AsyncioGor._run."
+      },
+      "tests/test_gor.py::TestCommon.test_set_http_cookie": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_gor.py:127-132",
+        "rationale": "The fixture at test_gor.py line 12 constructs base Gor. Its set_http_cookie exercise uses synchronous payload helpers without starting AsyncioGor._run."
+      },
+      "tests/test_gor.py::TestCommon.test_set_http_header": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_gor.py:80-94",
+        "rationale": "The fixture at test_gor.py line 12 constructs base Gor. Its set_http_header exercise uses synchronous payload helpers without starting AsyncioGor._run."
+      },
+      "tests/test_multiprocess_gor.py::TestMultiProcessGor.test_run": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_multiprocess_gor.py:44-55",
+        "rationale": "The helper invokes MultiProcessGor.run, a separate implementation. Callback registration and counting do not enter the edited asyncio runner."
+      }
+    },
+    "relay_258": {
+      "tests/test_middleware.py::TestIgnorePaths.test_ignore_path_config": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_middleware.py:53-57",
+        "rationale": "The patched regex matches /foo/. The line 27 path exemption returns before either modified redirect."
+      },
+      "tests/test_middleware.py::TestIgnorePaths.test_ignore_path_nonexistent": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_middleware.py:59-63",
+        "rationale": "The configured regex exempts the nonexistent URL before middleware resolution. The later Django 404 does not engage the changed line 33 redirect."
+      },
+      "tests/test_middleware.py::TestIgnoreViewByName.test_ignore_url_names_another_name_config": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_middleware.py:79-83",
+        "rationale": "The anonymous request resolves to foo while only bar is exempt. It starts the changed redirect at middleware.py line 47 in both revisions."
+      },
+      "tests/test_middleware.py::TestIgnoreViewByName.test_ignore_url_names_config": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_middleware.py:67-71",
+        "rationale": "The /bar/ route resolves with the exempt name bar. The line 44 check returns before the final redirect and resolution succeeds."
+      },
+      "tests/test_middleware.py::TestIgnoreViewByName.test_ignore_url_names_invalid_path_call_config": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_middleware.py:85-89",
+        "rationale": "The requested /bar/ exists but its name is absent from the patched foo list. The anonymous request falls through to line 47 on both sides."
+      },
+      "tests/test_middleware.py::TestIgnoreViewByName.test_ignore_url_names_with_namespace_config": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_middleware.py:73-77",
+        "rationale": "The included /foo2/ route resolves as app:foo, matching the namespace exemption at line 44. Neither redirect starts."
+      },
+      "tests/test_middleware.py::TestLoginRequiredAttr.test_login_view_with_attr_login_required": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_middleware.py:101-112",
+        "rationale": "All parameter rows inspect view class attributes directly. Application setup may supply the attributes, but no request reaches either redirect."
+      },
+      "tests/test_middleware.py::TestLoginRequiredAttr.test_with_decorator": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_middleware.py:93-95",
+        "rationale": "The sample1 decorator sets login_required to False. Successful resolution and the line 37 return avoid both edits."
+      },
+      "tests/test_middleware.py::TestLoginRequiredAttr.test_with_mixin": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_middleware.py:97-99",
+        "rationale": "The resolved sample2 view exposes SampleView, whose mixin sets login_required to False. The class exemption at line 41 prevents redirection."
+      },
+      "tests/test_middleware.py::TestMiddleware.test_normal_redirect_authenticated": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_middleware.py:40-44",
+        "rationale": "After force_login the authentication condition at line 23 returns before URL resolution or either changed redirect."
+      },
+      "tests/test_middleware.py::TestMiddleware.test_redirect_404": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_middleware.py:46-49",
+        "rationale": "Anonymous access to the absent route raises a resolution 404. Its handler starts the companion redirect edit at middleware.py line 33 on both sides."
+      },
+      "tests/test_middleware.py::TestMiddleware.test_redirect_to_login": {
+        "confidence": "high",
+        "label": "affected",
+        "range": "tests/test_middleware.py:36-38",
+        "rationale": "The anonymous /foo/ request resolves normally with no exemptions in tests/settings.py. It starts the edited redirect at middleware.py line 47."
+      },
+      "tests/test_middleware.py::TestMiddleware.test_user_required": {
+        "confidence": "high",
+        "label": "unaffected",
+        "range": "tests/test_middleware.py:26-34",
+        "rationale": "Deleting request.user makes the first attribute access fail at line 23, before either redirect can start."
+      }
+    }
+  },
+  "human_review": "pending",
+  "status": "draft",
+  "version": 1
+}
