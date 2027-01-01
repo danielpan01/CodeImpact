@@ -1,5 +1,21 @@
 # Validation record
 
+## Combined Relay and product studies · December 31, 2026
+
+The release checkout at base `82842eb` combines the two studies on
+CPython 3.12.16. All 678 Relay file pins and 106 product method pins
+matched. The reverse patch in [the delivery archive](../datasets/relay-v1/DELIVERY.md)
+reconstructed the documented first-version files, including the tests.
+Its blank context lines retain the unified diff marker required for
+the archived byte hash.
+
+All 297 focused tests passed with 16 warnings. Static checks and the
+authored, real and real-v2 baseline evaluations passed. The [24-project
+recount](PRODUCT_TRANSFER.md) matched the original receipt, including
+the 17 misses and the unchanged Relay order. Use this checkout as the
+engine for [cold verification](../datasets/product-transfer-v1/README.md).
+The individual development runs below predate this integration.
+
 ## Relay · milestones 105–110 · December 31, 2026
 
 Local research checkout `12f436e0dd5893917aaa4df17509599fe7fdd037`,
@@ -835,6 +851,298 @@ analyzer selection and report schemas are unchanged by this work.
 No live GitHub call, fork workflow, trusted tool fetch or hosted runner
 was tested. The workflow needs an owner-verified tool commit containing
 these files. It remains outside `.github/workflows`.
+
+## Product milestone 6
+
+December 31, 2026 at `4cb6425`. [Transfer decision](PRODUCT_TRANSFER.md)
+and [source inventory](../datasets/product-transfer-v1/README.md). This
+offline comparison leaves shipped analysis, the API, GitHub advice, the
+dashboard and required tests unchanged.
+
+* The [plan](../datasets/product-transfer-v1/PROTOCOL.md) preceded search.
+  The ordered frame preceded source capture. Local bare Git stores supplied
+  the objects. No analyzed repository was checked out, executed, imported
+  or installed. Capture and a second source check used the parallel
+  CodeImpact checkout at `12f436e` with its local Relay files. The
+  independent inventory calculation reproduced the digest for 203,234
+  prior keys and the stored intersection after format filtering. The
+  earlier 187,469 commit IDs and 230 operation pairs had no matches.
+  The Relay source verifier rechecked all 24 pairs, including the owners,
+  coordinates, runner texts, labels, receipts and discovery inventories.
+  These mechanical checks do not constitute a second labeling review.
+* The [freeze](../datasets/product-transfer-v1/freeze.json) covers 29
+  study inputs, 106 local method and lock files, Python 3.12.0, package
+  versions, arm order and cutoffs. Its SHA-256 is
+  `020174aede4b7521ee70a9a12e1f94c22e432e98a68d5bf9d47c4e4f8ca444eb`.
+  The [adapter](../scripts/transfer_worker.py) requires the separate
+  678-file Relay manifest with SHA-256
+  `f15e7e65d940b67293687f7eadc0d1dc4e9bf339261279be03635c24d1470376`.
+  It passes file maps and capture evidence without review labels to
+  Relay, which compares both operation implementations. It checks
+  returned evidence before recording decisions.
+* [All 24 first observations](../datasets/product-transfer-v1/first/)
+  completed, with a separate exclusive reservation for each. The
+  [receipt](../datasets/product-transfer-v1/receipt.json) seals all
+  48 files and the canonical score digest
+  `80e6c134ef6daba0724099c1b24dc148d7ba6a50bcf74e45769ffb7788ae1737`.
+  [Recount](../scripts/evaluate_product_transfer.py) rebuilds discovery,
+  validates every shipped report and verifies the shipped order before
+  comparing the research orders. The separate Compass counter matched
+  all 270 combinations of three groups, three pools, five budgets and
+  six orders, including selected and unselected uncertainty.
+* The seed 73 cold replay reversed both project and input order. All 24
+  observations matched the seed 11 originals after excluding only volatile
+  timing and peak counters. The formatted JSON was identical across the
+  local recount, cold verification and temporary combined checkout.
+  Its SHA-256 is
+  `873f5d9c92e772a7b4b5a144ca64ce1c705477fe649bf4d30c9c18580d6b6172`.
+* The 144 unchanged tests include 54 affected, 85 unaffected and five
+  uncertain. Shipped selects 37 affected, 33 unaffected and two uncertain.
+  Every experimental order selects the same 37 affected and two uncertain
+  with 24 unaffected. The seven direct edits remain selected throughout
+  the full orders. All differences from shipped occur on
+  [transfer_125](../datasets/product-transfer-v1/first/transfer_125.json).
+  Its two affected tests already lead the earlier combined operation
+  order. Omitting that project gives identical 35 TP, 24 FP, 17 FN,
+  52 TN and two uncertain selections for every complete unchanged order.
+  Across single-project omissions experimental precision ranges from
+  58.18% to 65.45% and recall from 65.31% to 84.09%.
+* No case matches the Milestone 4 package, supplies an eligible Milestone
+  5 depth stop or matches an audited pair. Neither extension changes an
+  order. No protected pick is lost relative to Relay at any budget.
+  Two projects with different histories share an owner and an unchanged
+  helper. The related-project filter missed this. The separate
+  [post-freeze check](../scripts/transfer_families.py) flags both, with no
+  replacements or revisions to the primary results. The 22 remaining
+  projects have 33 TP, 18 FP, 17 FN, 54 TN and two uncertain picks for
+  Relay and the product orders. This sensitivity result does not meet a
+  24-independent-project requirement.
+* All 18 focused tests passed. They exercise the [historical positives,
+  order protection and failure handling](../tests/test_product_transfer.py)
+  and [related source checks](../tests/test_transfer_families.py).
+  Two temporary integration runs omitted earlier receipts or test source
+  required by Relay. Both stopped at the historical source check. With the
+  complete inputs and no change to verification, all 284 tests across the
+  four product suites and seven Relay suites passed in an isolated copy.
+  Static checks passed on the final 1,018 files and mypy checked 144
+  source files. The ordinary demo emits Python syntax warnings for old
+  regular expression escapes in the archived RDF source.
+* `TEST_WORKERS=6 make check` passed with 10,501 tests, one Linux-only
+  address-space skip, 100 warnings and 92% reported coverage. The web
+  build passed with the existing chunk-size advisory. The two family
+  tests were added after collection and passed in the focused and
+  combined runs above. No dashboard behavior changed.
+* A local review patch preserves the parallel checkout’s Vantage and
+  human-review notes. It passed `git apply --check --whitespace=error`
+  with the Milestone 3–5 prerequisites in one stream against the
+  concurrent Relay checkout. No files were applied there.
+
+The panel remains a single admitting draft. The product comparison cannot
+support deployment, a claim of replicated benefit or a claim about time
+saved. The [release requirements](../datasets/meridian-v1/RELEASE.md)
+including independent evidence, stability and workload timing still apply.
+
+## Product milestone 5
+
+December 31, 2026 at `4cb6425`. The [false-positive review](FALSE_POSITIVES.md)
+is a retrospective source comparison. The analyzer, report schema, GitHub
+integration, dashboard and CI jobs are unchanged.
+
+* [Saved inputs](../datasets/depth-review-v1/orders.json) cover all ten
+  conservative top-level test functions stopped at the call depth limit
+  in the 584-case Compass order at `12f436e`. Four cases qualify. The
+  replay rebuilds their shipped orders from the archived file maps.
+  They match the corresponding Operation reach and Compass orders.
+  No analyzed project was executed or installed.
+* The [review](../scripts/depth_review.py) and [checker](../scripts/depth_review_check.py)
+  agree on five conditional withdrawals. Of the ten candidates, the
+  original drafts mark six unaffected, three affected and one uncertain.
+  Five stay selected, including every affected or uncertain candidate.
+  The second Memori draft also marks all four path withdrawals unaffected.
+  There is no independent human adjudication here.
+* The [replay](../scripts/evaluate_false_positives.py) with
+  `--parents ../CodeImpact-accuracy-105/reports --json` and the same
+  command with `--reverse` produced identical bytes with SHA-256
+  `4581bf3a9a31c66ba5273c71fa79b5a1257b3636c2664d8ab5f89b0559f9c90f`.
+  This full check requires the three original ignored reports pinned
+  by the script. The ordinary demo needs only the local dataset files.
+* On the 560 historical cases, classified unchanged picks move from
+  1,475 TP and 743 FP to 1,475 TP and 738 FP. Both have 53 FN and 417
+  uncertain selections. TN goes from 1,378 to 1,383. No protected pick
+  was lost at 1, 3, 5, 10 or all in whole, unchanged or edited pools.
+  Three earlier direct omissions in `atlas_learn`, `life_tokens` and
+  `prism_257` remain absent in both orders. The JSON lists their IDs.
+* The parallel Compass counter matched all 30 before and after totals.
+  A separate local check compared the same cases, pools and budgets
+  with both [Milestone 4](MISSED_TESTS.md) extensions, for 33,600
+  case, pool, budget and order combinations in total. The studies
+  touch disjoint cases. With the two literal additions the primary
+  draft counts 1,477 TP, 738 FP and 51 FN. Including two generated
+  examples gives 1,479 TP, 738 FP and 49 FN. These combined figures
+  retain the earlier library assumptions and draft disagreement.
+* During development, the first pass rejected an unrelated getter and
+  setter with a shared name. The review now stops on a reachable
+  ambiguity. The initial scope query assumed every prior addition
+  had a shipped evidence kind. It now admits only explicit conservative
+  picks. The first historical comparison assumed all direct edits were
+  selected. The corrected check reports the three existing omissions
+  separately and forbids losing any selected direct test.
+* All 34 [focused tests](../tests/test_false_positives.py) passed.
+  They include alternative routes through a module, property or test
+  on either revision, rebinding, setup changes, deleted symbols and
+  missing proof fields. Separately, changing every scalar in each
+  withdrawal record one at a time caused **518 of 518** rejections
+  (444 Memori and 74 olutils).
+* A joint run of the Milestone 4 and 5 tests, Compass decisions, flow
+  and freeze, and Relay study and identity tests passed all 136 checks.
+  Expanding the run to delivery and receiver tests initially produced
+  78 missing-file errors in the primary working directory. From the
+  parallel checkout, which has both required Compass fixtures, the
+  expanded run passed **288 tests**.
+* We rechecked the 596-case Relay development report after it changed.
+  The final receipt has SHA-256
+  `3e01aa311206f1e8a7ce46b13de0f0b3f2fc9d2e2b942720326a54d35f5c7712`
+  in the parallel checkout. None of the five withdrawals intersected
+  its delivery, identity, avoidance or receiver evidence. All ten
+  Pyramid and three Django additions remained in their original orders.
+  Across 8,400 historical case, pool and budget combinations, no
+  affected, uncertain, verified or conditional pick was lost. Uncapped
+  unchanged counts retained 682 indexed operations and 997 supported
+  picks, including 64 conditional picks. The initial comparison used an
+  unrecognized order name that disabled Relay indexing. Both runs now
+  use its combined scoring rules, varying only the list of tests.
+* `TEST_WORKERS=6 make check` passed Ruff, formatting (1,011 files)
+  and mypy (144 source files). With concurrent suites on the machine,
+  pytest reported 10,483 passed, one Linux-only skip and two worker
+  timeouts in 5,001.59 s. Statement coverage was 92%. The cachetools
+  worker exceeded its wall budget. The CPU fixture reached the wall
+  limit before reporting its CPU limit. The command exited before
+  the web build.
+* `COVERAGE_CORE=sysmon .venv/bin/pytest -n 0 --cov-append --durations=6 -rs tests/test_execution.py`
+  passed all 25 applicable tests in 37.30 s, with the Linux-only skip.
+  The two tests above took 14.86 s and 2.73 s with unchanged limits.
+  All 10,485 applicable tests passed across the runs. There was no
+  second full parallel run. The separate `cd web && npm run build`
+  passed with the existing 565.84 kB comparison chunk advisory.
+  Dashboard behavior did not change, so browser tests were not repeated.
+* A local dry run against the concurrent edits at `12f436e` passed
+  using the Milestone 3–4 patch followed by the eight-file Milestone 5
+  patch in one input stream. Checking them as separate files had tried
+  the documentation hunks against the original roadmap. No patch was
+  applied to the parallel checkout.
+
+## Product milestones 3 and 4
+
+December 31, 2026. Local work at `4cb6425` with the preceding safety
+studies present. [Roadmap](USAGE.md#product-roadmap-alongside-analyzer-development)
+· [Safety decision](MILESTONE_3_REVIEW.md) · [Four-project demo](MISSED_TESTS.md)
+
+### Safety closeout
+
+* `make verify-horizon-binding verify-prism-safety verify-meridian-safety`
+  passed. The [package example](PACKAGE_SAFETY.md#try-the-pair)
+  retained the deferred import and withheld the eager one. The four
+  strict commands below each returned 1 with the expected vetoes.
+  They reproduced the Atlas collision, six Horizon problems, five Prism
+  counterexamples and two Meridian launcher collisions. None was waived.
+* The reversed TestCase replay reproduced
+  `6ae14877c3663700ae4344f9179873d93b33f2b0c44e8dca5d8da8e2471956be`.
+  The [container replay](#container-held-aliases-mutation-visibility-and-state-restoration-verification)
+  reproduced `c3130604a28f8bc3144435911133ae80744bc9b34a0b02b6d377126c3737a286`.
+  It retained 2,849 historical entries, 559 ordinary pairs and one
+  path-loaded pair with seven withheld requests. Horizon 082 remains
+  unavailable. A recount from the [membership boundary](../scripts/evaluate_runner_evidence.py)
+  found 98 additions, 25 removals and nine isolation exclusions, matching
+  the [132 recorded changes](#runner-evidence-and-revision-verification).
+* All four release audits reproduced the recorded decisions. Atlas
+  checked 483 cases and Horizon 508. Prism matched 1,777 historical
+  files, 508 development and 28 later cases, and 69 obligations.
+  Meridian checked 536 development and 24 later pairs and 92 claims.
+  Its original performance failure remains active. No new resource
+  trial was conducted.
+
+With the earlier local reports materialized, run the checks separately.
+Each `--require-safe` invocation must reject the corresponding frozen
+candidate. An unexpected exception also needs investigation.
+
+```sh
+make verify-horizon-binding verify-prism-safety verify-meridian-safety
+.venv/bin/python -m scripts.review_atlas --require-safe
+.venv/bin/python -m scripts.review_horizon --require-safe
+.venv/bin/python -m scripts.review_prism --require-safe
+.venv/bin/python -m scripts.review_meridian --require-safe
+PYTHONHASHSEED=73 .venv/bin/python -m scripts.evaluate_case_owner --verify --reverse
+PYTHONHASHSEED=73 .venv/bin/python -m scripts.evaluate_container_alias --reverse
+PYTHONHASHSEED=73 .venv/bin/python -m scripts.verify_atlas
+PYTHONHASHSEED=73 .venv/bin/python -m scripts.verify_horizon
+PYTHONHASHSEED=73 .venv/bin/python -m scripts.verify_prism
+.venv/bin/python -m scripts.verify_meridian
+```
+
+### Missed-test comparison
+
+* The unchanged production analyzer reproduced the archived shipped
+  order on all four pairs, including the one direct test edit. The
+  [compact reference](../datasets/missed-tests-v1/orders.json) matched
+  the full Prism report here and the Compass report in the parallel
+  clone at `ae6751d`. The latter includes the two earlier Operation
+  reach additions. Its recorded SHA-256 is
+  `287c5427210299489b5428d02e8d240590545621b67834b6ffd925940fef0d42`.
+  All 144 Python source files and 36 Horizon screen JSON files agreed
+  between checkouts at comparison time.
+* The [evaluator](../scripts/evaluate_missed_tests.py) excludes direct
+  edits before each cutoff. Of 51 unchanged definitions, the primary
+  draft places 25 in the affected group. Compass already selected 21.
+  Two literal paths raise that to 23 and two possible generated inputs
+  to 25. The other draft counts 24 affected picks, one extra and one
+  miss with all assumptions. All four additional paths are in Pandance.
+  These are historical source judgments, with no independent human
+  review, observed executions or evidence of generalization.
+* All 29 [focused tests](../tests/test_missed_tests.py) passed. The
+  Cartesian branch agreed with pairwise comparison for 6,400 combinations
+  of relation and column contents. A forward run checking both full
+  parents and a reversed run with the compact reference produced identical
+  JSON, SHA-256 `73539d4f582bded9eeaf9719d1fea31f45e0a3ee41a314bf6c424c5defc055c4`.
+* The parallel clone's Compass metric implementation reproduced all
+  50 combinations of draft, order and cutoff. The Operation reach
+  report matched the digest in the Compass receipt. None of the four
+  additions intersected its ineligible tests or prior withdrawals.
+  The independent [archive checker](../scripts/join_reach_check.py)
+  rejected each of 210 one-at-a-time changes to scalar values in the
+  four claims. This checks the recorded fields on one pair.
+* A combined invocation passed 166 tests across the new file,
+  `test_container_alias.py` and the other clone's
+  `test_compass_decisions.py`, `test_compass_flow.py` and
+  `test_compass_freeze.py`. Only the primary checkout ran the full
+  suite. The nine-file incremental patch and the earlier seven-file
+  container patch passed a joint `git apply --check` against the
+  working copy at `ae6751d`. No files were applied there.
+* The parallel development checkout advanced to `12f436e` during
+  verification. That checkout already contains the container work.
+  Its full Prism and Compass reports reproduced the identical comparison
+  in reverse order. The 29 new tests here and three Compass test files
+  from that checkout passed together in a 70-test run from the primary root.
+  The nine-file patch alone passed a dry run against that checkout.
+* `TEST_WORKERS=6 make check` passed at `4cb6425` on macOS with
+  Python 3.12.0 and Node 24.2.0. Ruff checked 1,007 files and mypy
+  checked 144. Pytest passed 10,451 tests with one skip, 100 warnings
+  and 92% production statement coverage. A targeted rerun confirmed
+  the Linux-only address-space check skips on macOS. The web build
+  passed with the existing 565.84 kB comparison chunk warning.
+  Dashboard behavior did not change, so browser tests were not rerun.
+
+```sh
+.venv/bin/pytest --no-cov tests/test_missed_tests.py
+.venv/bin/python -m scripts.evaluate_missed_tests
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_missed_tests --json
+PYTHONHASHSEED=73 .venv/bin/python -m scripts.evaluate_missed_tests --json --reverse
+```
+
+The default comparison uses checked-in data only. Optional
+`--prism PATH` and `--compass PATH` verify complete local parent
+reports by digest and compare their recorded orders. A different
+parent aborts the comparison. Production selection, schema, dashboard
+and CI behavior are unchanged.
 
 ## Recorded walkthrough
 
