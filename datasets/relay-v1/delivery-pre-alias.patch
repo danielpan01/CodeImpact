@@ -1,0 +1,158 @@
+--- a/scripts/relay_delivery_check.py
++++ b/scripts/relay_delivery_check.py
+@@ -54,33 +54,6 @@
+     return unique(n for phase, _, n in sites if phase == key)
+ 
+ 
+-def distinct(fn, statements, captured=()):
+-    """Prefix values must still denote their original allocations at use."""
+-    names = [a.arg for a in fn.args.args]
+-    names.extend(a.arg for a in (fn.args.vararg, fn.args.kwarg) if a)
+-    names.extend(captured)
+-    for stmt in statements:
+-        for node in ast.walk(stmt):
+-            if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+-                names.append(node.id)
+-            elif isinstance(node, ast.alias):
+-                names.append(node.asname or node.name)
+-    need(len(names) == len(set(names)))
+-
+-
+-def within(index, sites, event_name):
+-    owner = unique(owner for label, owner, _ in sites if label == event_name)
+-    path, qual = owner.split("::")
+-    node = index.by_path[path]
+-    for part in qual.split("."):
+-        node = unique(
+-            n
+-            for n in node.body
+-            if isinstance(n, (ast.ClassDef, ast.FunctionDef)) and n.name == part
+-        )
+-    return node
+-
+-
+ def pyramid(sites):
+     fn = event(sites, "test")
+     request = event(sites, "request")
+@@ -134,7 +107,6 @@
+         for i, n in enumerate(callback.body)
+         if n is op or isinstance(n, ast.Expr) and n.value is op
+     )
+-    distinct(callback, callback.body[:start])
+     for stmt in callback.body[:start]:
+         if isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Constant):
+             continue
+@@ -145,20 +117,6 @@
+ 
+ 
+ def django(index, sites):
+-    auth = within(index, sites, "invoke handler")
+-    distinct(auth, body(auth)[:2])
+-    reader = within(index, sites, "header read")
+-    distinct(reader, body(reader)[:1])
+-    loader = within(index, sites, "import callback")
+-    distinct(loader, body(loader)[0].body)
+-    handler = within(index, sites, "decode operation")
+-    distinct(handler, body(handler))
+-    config_path = next(owner.partition("::")[0] for key, owner, _ in sites if key == "default")
+-    config = index.by_path[config_path]
+-    fields = {stmt.targets[0].id for stmt in body(config) if isinstance(stmt, ast.Assign)}
+-    for node in ast.walk(handler):
+-        if isinstance(node, ast.Attribute) and node is not event(sites, "decode operation").func:
+-            need(node.attr in fields)
+     caller = event(sites, "test")
+     request = event(sites, "request")
+     setup = event(sites, "client")
+--- a/scripts/relay_delivery_django.py
++++ b/scripts/relay_delivery_django.py
+@@ -310,7 +310,6 @@
+     need(name(get.args[0]) == req)
+     header_source(index, trace, scope[name(get.func)])
+     prefix = name(put(scheme))
+-    need(len({*params(method, 2), auth, prefix}) == 4)
+     call(scheme.value)
+     need(scheme.value.func.attr == "lower")
+     field = scheme.value.func.value
+@@ -400,7 +399,6 @@
+     a, b = put(unpack).elts
+     need(ast.unparse(unpack.value) == f"('.'.join({names}[:-1]), {names}[-1])")
+     loaded = name(put(download))
+-    need(len({value, names, name(a), name(b), loaded}) == 5)
+     call(download.value, "importlib.import_module", 1)
+     need(imports(utilities)["importlib"] == "importlib" and name(download.value.args[0]) == name(a))
+     need(isinstance(ret, ast.Return) and ast.unparse(ret.value) == f"getattr({loaded}, {name(b)})")
+--- a/scripts/relay_delivery_pyramid.py
++++ b/scripts/relay_delivery_pyramid.py
+@@ -253,7 +253,6 @@
+     if isinstance(statements[0], ast.FunctionDef):
+         install, action = statements
+         params(install, 0)
+-        need(install.name not in {config, settings})
+         deferred = sent(action)
+         opts = call(deferred, config + ".action", 2, {"order"})
+         need(literal(deferred.args[0]) is None and name(deferred.args[1]) == install.name)
+@@ -340,7 +339,7 @@
+         call(ctx.value, router + ".request_context", 1)
+         need(name(ctx.value.args[0]) == env)
+         call(begin.value, key + ".begin")
+-        need(len({env, router, key, name(put(begin))}) == 4)
++        name(put(begin))
+         trace.at("context", owner, ctx.value)
+         trace.at("begin", owner, begin.value)
+     start = statements[0]
+--- a/scripts/relay_delivery_syntax.py
++++ b/scripts/relay_delivery_syntax.py
+@@ -8,7 +8,7 @@
+ from scripts.operation_record import digest
+ from scripts.runner_settings import RUNNER, compare, inventory
+ 
+-VERSION = "request-delivery-v2"
++VERSION = "request-delivery-v1"
+ SHARED = [
+     "exact captured modules installed with compatible external dependencies",
+     "direct pytest invocation in isolation, successful collection and setup",
+--- a/tests/test_relay_delivery.py
++++ b/tests/test_relay_delivery.py
+@@ -293,42 +293,3 @@
+         provider.action(None, install, order=PHASE1_CONFIG)""",
+         )
+     assert not study(b, h, [sid], settings=dict(base=capture(b), head=capture(h)))
+-
+-
+-@pytest.mark.parametrize(
+-    "path,before,after",
+-    [
+-        (MIXIN, "auth_header_prefix", "auth"),
+-        (MIXIN, "auth_header_prefix", "request"),
+-        ("jwt_auth/utils.py", "module_path, class_name", "module_path, module_path"),
+-        (
+-            "jwt_auth/utils.py",
+-            "module = importlib.import_module(module_path)\n"
+-            "        return getattr(module, class_name)",
+-            "class_name = importlib.import_module(module_path)\n"
+-            "        return getattr(class_name, class_name)",
+-        ),
+-        ("jwt_auth/utils.py", "settings.JWT_VERIFY,", "settings.MISSING,"),
+-    ],
+-)
+-def test_configuration_locals_are_distinct(path, before, after):
+-    b, h, _, _ = source("076")
+-    for f in (b, h):
+-        assert before in f[path]
+-        f[path] = f[path].replace(before, after)
+-    assert not study(b, h, [DJANGO], settings=dict(base=capture(b), head=capture(h)))
+-
+-
+-@pytest.mark.parametrize(
+-    "before,after",
+-    [
+-        ("request_ctx", "router"),
+-        ("request_ctx", "environ"),
+-        ("request = request_ctx.begin()", "router = request_ctx.begin()"),
+-    ],
+-)
+-def test_policy_receiver_and_context_identity(before, after):
+-    b, h, _, _ = source("032")
+-    for f in (b, h):
+-        f[PACKAGE] = f[PACKAGE].replace(before, after)
+-    assert not study(b, h, [PYRAMID], settings=dict(base=capture(b), head=capture(h)))

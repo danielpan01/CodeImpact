@@ -83,8 +83,10 @@ One minute is a design goal. No participant timing has been measured.
 | --- | --- |
 | 1. Recorded walkthrough | Inspect the three cases above and the [local checks](VALIDATION.md#recorded-walkthrough). |
 | 2. Pull request review | Review the [advisory summary and offline previews](#optional-ci-step). A live fork trial requires an owner-reviewed tool commit. Keep required test jobs intact. |
-| 3–5. Safety, missed tests and false alarms | Continue from [Prism](PRISM_CASE_STUDY.md), [Meridian](MERIDIAN_CASE_STUDY.md) and the [current decision](BUILD_PLAN.md#next-decisions-after-meridian). Keep the TestCase ownership checks in place while measuring missed method edits. Require independent proof before removing a fallback. |
-| 6. Transfer | Preserve the [first result](../datasets/meridian-v1/FRESH.md). A second panel, [Vantage](../datasets/vantage-v1/README.md), has 24 projects. Their labels were sealed before any prediction, and they are development data since [milestone 98](../datasets/metaclass-flow-v1/README.md). Have people review these labels before another panel is drawn. The [release gates](../datasets/meridian-v1/RELEASE.md) still apply. |
+| 3. Safety | [Review closed](MILESTONE_3_REVIEW.md). Keep the ownership checks, original fallbacks and release vetoes in place. |
+| 4. Missed tests | [Four-project review complete](MISSED_TESTS.md). Run `.venv/bin/python -m scripts.evaluate_missed_tests` to compare the two drafts and inspect all four new conditional paths. |
+| 5. False alarms | [Review complete](FALSE_POSITIVES.md). Run `.venv/bin/python -m scripts.evaluate_false_positives` to see five historical extras set aside and five possible paths retained. Shipped selection stays unchanged. |
+| 6. Transfer | [Review the 24-project comparison](PRODUCT_TRANSFER.md) or run `.venv/bin/python -m scripts.evaluate_product_transfer`. Two repositories share a helper. Keep the [first Meridian result](../datasets/meridian-v1/FRESH.md) separate. A second panel, [Vantage](../datasets/vantage-v1/README.md), has 24 projects. Their labels were sealed before any prediction, and they are development data since [milestone 98](../datasets/metaclass-flow-v1/README.md). Have people review these labels before another panel is drawn. The [release gates](../datasets/meridian-v1/RELEASE.md) still apply. |
 | 7. Developer benefit | The [pilot](DEVELOPER_PILOT.md) remains deferred. A future study could compare four balanced tasks per person with 5–10 consenting developers, tracking correctness and false assurance alongside time. |
 | 8. Presentation | Record the walkthrough after review and check public claims against measured results. Hosting and publication are separate owner decisions. |
 
@@ -183,6 +185,15 @@ another hash seed and stops at the first difference.
 | `make profile-compass` | Profiles five prior workloads. See the [study](../datasets/compass-v1/README.md) for limits and timing boundaries. |
 | `make benchmark-operation` | Times the method on the inherited workloads and keeps every sample in the folder `OUTPUT`. Use a quiet machine. |
 | `make verify-operation-resources` | Computes the times again from that folder and repeats one process for each arm. |
+| `make verify-relay-compatibility test-relay` | Check predecessor pins including the 3.12.16 repairs and run focused Relay tests. |
+| `make evaluate-relay verify-relay recount-relay` | Materialize 596 development cases, compare a reverse replay, recheck claims and recount every arm. |
+| `make check-relay-source` | Authenticate the source panel and admitting draft without inference. |
+| `make verify-relay-fresh recount-relay-fresh` | Replay successful first observations and independently recount both drafts. Recorded failures remain in the inventory. |
+| `make verify-relay-regressions verify-relay-runtime` | Rebuild the generated campaigns and compare operation responses across workers, file orders and seeds. |
+| `make verify-relay-resources` | Authenticate the saved diagnostic workload journal. Use `make benchmark-relay OUTPUT=reports/relay/local.jsonl` for a new exclusive diagnostic journal and `make profile-relay` for a detailed profile. |
+| `make benchmark-relay-rotation`, `make verify-relay-rotation` | On a qualifying quiet host, run the inherited full three-workload schedule and verify its journal. Supply a new `OUTPUT` directory for measurement, then the same directory for verification. |
+| `make compare-relay` | Compare authenticated development and prospective reports without changing production. |
+| `make verify-relay-release` | Run the combined [offline workflow](../datasets/relay-v1/README.md) sequentially, including the expensive replays. |
 
 Each study has focused tests: `make test-operation-reach`,
 `make test-path-closure`, `make test-decision-ledger`,

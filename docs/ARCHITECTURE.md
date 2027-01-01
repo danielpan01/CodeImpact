@@ -150,6 +150,28 @@ flowchart LR
   [The runtime](../scripts/compass_runtime.py) reuses an early collection
   refusal inside one request. The ordinary search remains available for
   independent replay. None of these modules runs in the shipped analyzer.
+* **Operation identity.** [Relay](../datasets/relay-v1/README.md)
+  joins a checked trace to a bilateral edit by kind, owner and exact
+  half-open byte spans. The producer records revision digests, AST routes,
+  syntax, lexical scope and evaluation phase. A separate checker rebuilds
+  the syntax and calls, including both alignments for repeated edits.
+  Without a separately nominated operation the label comparison remains
+  insufficient. A related arrival cannot justify a withdrawal.
+* **Request and receiver evidence.** The offline
+  [decision layer](../scripts/relay_decisions.py) only appends eligible
+  unchanged callers with independently checked, conditional request paths
+  in both revisions. Earlier orders, withdrawals and vetoes have priority.
+  Property slices and local allocation traces have no selection authority.
+  The [operation worker](../scripts/relay_runtime.py) scopes a refused
+  collection to a single world, module and mode in one request. It charges
+  the original steps and never shares a live interpreter heap across tests.
+* **Offline comparison.** A cold [source worker](../scripts/relay_live.py)
+  receives only two source maps and capture metadata. It checks canonical
+  equality of both operation searches before settlement. The parent
+  [journal](../scripts/relay_prospective.py) authenticates inputs and
+  reservations, checks proofs, then joins draft labels. Independent recounts
+  precede the final receipt. Only replay and recount are Make targets.
+  These versioned research records do not extend the API report schema.
 * **Assumptions.** Each record lists what it leans on. A reach proof may
   assume that outside calls return and that undecided assertions hold. An
   avoidance proof that runs outside code assumes that this code never

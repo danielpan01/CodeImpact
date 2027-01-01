@@ -197,6 +197,26 @@ On that sample the shipped and experimental orders agreed, finding 36 of
 49 draft affected unchanged tests with 18 extra picks. All four milestones
 remain offline.
 
+[Relay, milestones 105–110](datasets/relay-v1/README.md), distinguishes
+arrivals at the intended edit from other edits and checks synchronous
+request delivery. On Compass, now development data, it conditionally
+recovers all thirteen misses and keeps all eighteen extra picks. Historical
+precision, recall and F1 remain 66.50%, 96.53% and 78.75%.
+
+The [new source-only study](datasets/relay-fresh-v1/MEASUREMENTS.md)
+qualified 20 projects from 261 candidates. On 234 unchanged definitions,
+Relay and Compass both selected 45 of 90 draft affected tests and 49
+unaffected tests. The general group found all 17 draft positives. The
+web group found 10 of 40. No new mechanism demonstrated transfer, and
+the [resource study](datasets/relay-v1/PERFORMANCE.md) remains diagnostic.
+Human review is pending. Production recommendations are unchanged.
+
+The [separate 24-project study](docs/PRODUCT_TRANSFER.md) found that the
+missed-test and false-positive rules left every Relay order unchanged.
+An earlier rule removed nine extra picks compared with shipped, all in
+one project. The experimental order still missed 17 of 54 draft affected
+unchanged tests. Keep running the full suite.
+
 [Try the comparison](docs/DASHBOARD_REVIEW.md#meridian-comparisons) · [Reproduce the study](datasets/meridian-v1/README.md) · [Prism](docs/PRISM_CASE_STUDY.md) · [Earlier research](docs/RESEARCH_HISTORY.md)
 
 [Operation reach](datasets/operation-reach-v1/README.md) · [Path closure](datasets/path-closure-v1/README.md) · [Decision ledger](datasets/decision-ledger-v1/README.md) · [Vantage](datasets/vantage-v1/README.md) · [Metaclass flow](datasets/metaclass-flow-v1/README.md) · [Protection resolution](datasets/protection-resolution-v1/README.md) · [Cross-file state](datasets/cross-file-state-v1/README.md) · [Horizon study](docs/HORIZON_CASE_STUDY.md) · [Lifecycle study](datasets/lifecycle-flow-v1/README.md) · [Safe Runner](datasets/safe-runner-v1/README.md) · [Atlas](datasets/atlas-v1/README.md) · [Dashboard guide](docs/DASHBOARD_REVIEW.md) · [Roadmap](docs/BUILD_PLAN.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

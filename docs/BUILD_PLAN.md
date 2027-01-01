@@ -617,19 +617,24 @@ for the two strata. All primary orders agreed on 36/49 draft affected
 unchanged picks and 18 extra recommendations. No fresh gain or passing
 resource trial. The shipped order remains unchanged.
 
-**105 · Identify which edit a proof actually reached.** On the first
-Compass panel five inherited confirmations reach a different operation from
-the draft target. Separate support for a changed test-module binding from
-support for the production operation. Start with SQLow and TorchCRF. Pin
-operation identity, source ranges and dispatch phase in each revision. Keep
-all independent evidence and the frozen judgments. A different operation
-is no proof of avoidance. Review these mismatches with a human before
-trying further cuts.
+**105–110 · [Relay](../datasets/relay-v1/README.md), offline.** The
+[operation review](../datasets/relay-v1/REVIEW.md) separates two earlier
+TorchCRF edits and three SQLow setup arrivals from the nominated operations.
+Ask an independent human to review the paths and companion edits. Preserve
+the source drafts. The Pyramid and Django adapters conditionally recover
+ten and three Compass misses respectively. The property experiment separates
+the relevant class in EMA but leaves all eleven extra picks protected.
+The isolated runtime reuses actual collection refusals and immutable facts.
+Keep the production path unchanged pending replicated transfer, independent
+judgment and passing resource trials.
 
-**Then** prioritize delivery from an explicit application registration to
-a synchronous request. Pyramid Retry and Django JWT Auth account for all
-13 prospective misses. Require evidence beyond registration, negative
-controls for rejected requests and a different transfer panel.
+**Next decisions.** Use the [new panel](../datasets/relay-fresh-v1/README.md)
+as development evidence only after its first observation. Study how to
+confine callback effects to a known receiver and prove the same boundary
+across runner setup, sibling imports and both revisions. Measure residual
+open obligations separately from recommendation changes. Freeze any new
+rule before testing on further independent projects. Include negative
+controls for callback escape and rebinding.
 
 **Separate safety backlog.** Investigate whether the state read by a suspended
 generator can be proved disjoint from the edited operation. Start with
