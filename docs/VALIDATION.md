@@ -1,5 +1,21 @@
 # Validation record
 
+## Relay rotation on clean checkouts · January 1, 2027
+
+The original integrated `make check TEST_WORKERS=4` passed locally
+(25,754 passed, one skip, 30 expected failures and 122 warnings).
+Both GitHub workflows failed the rotation test at `dc1523b`. A clean
+source export reproduced the failure because the ignored milestone 94
+report `reports/fixture-runner-v1.json` was absent.
+
+The timing tests now use the pinned resource history and two fixed
+queue digests, comparing these references with the complete study
+when present. A full schedule with one crowded sample must fail even
+if all other samples have a quiet host. All 298 focused tests passed
+with and without generated reports (16 warnings each). Static checks,
+Relay resource verification and the Relay comparison passed. The
+production verifier, recorded samples and release criteria are unchanged.
+
 ## Combined Relay and product studies · December 31, 2026
 
 The release checkout at base `82842eb` combines the two studies on

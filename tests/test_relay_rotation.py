@@ -19,7 +19,35 @@ def test_refuse_crowded_host_before_reservation(monkeypatch, tmp_path):
     assert not list(tmp_path.iterdir())
 
 
-def test_verified_schedule_cannot_hide_crowding():
+@pytest.fixture
+def rotation_references(monkeypatch):
+    """Keep the timing reader runnable before the ignored milestone 94 report is built."""
+    bench = rotation.bench
+    history = json.loads(bench.checked(bench.ROOT, bench.HISTORY, bench.PINS[bench.HISTORY]))[
+        "cases"
+    ]
+    # Only these queue hashes come from the generated study. Check them against
+    # the full pinned report when available. Traitlets was outside that study.
+    queues = {
+        "aioretry_policy": "87ce2033c76d697a79e800af562ba975d5e9dca130d8d2b4bdb7e733ed8cf0df",
+        "riprova_timeout": "fc0b6aec696fea26aa9338205d3f408d22f5857291009183225c2fdaf82cc139",
+        "traitlets": None,
+    }
+    references = {
+        cid: dict(
+            input_sha256=history[cid]["input_sha256"],
+            shipped=history[cid]["hashes"]["shipped"],
+            meridian=history[cid]["hashes"]["combined"],
+            queue=queues[cid],
+        )
+        for cid in bench.LIMITS
+    }
+    if (bench.ROOT / bench.STUDY).exists():
+        assert bench.expected() == references
+    monkeypatch.setattr(bench, "expected", lambda: references)
+
+
+def test_verified_schedule_cannot_hide_crowding(rotation_references):
     # Use the old short schedule solely to exercise the timing reader.
     records = [
         json.loads(row)
@@ -35,6 +63,18 @@ def test_verified_schedule_cannot_hide_crowding():
     records[0]["hash"] = "0" * 64
     with pytest.raises(ValueError):
         rotation.assess(records, diagnostic=True)
+
+
+def test_full_schedule_rejects_one_crowded_sample(rotation_references):
+    path = rotation.bench.ROOT / "datasets/relay-v1/rotation/attempt-1.jsonl"
+    rows = [r for line in path.read_bytes().splitlines() for r in json.loads(line)["payload"]]
+    # Vary only load in memory to distinguish eligibility from speed and RSS.
+    quiet = [r | {"load": [0, 0]} for r in rows]
+    assert rotation.assess(quiet)["qualified"]
+    quiet[-1]["load"][1] = quiet[-1]["processors"]
+    result = rotation.assess(quiet)
+    assert not result["qualified"]
+    assert not result["passed"]
 
 
 def test_rotation_binds_implementation_and_schedule():
