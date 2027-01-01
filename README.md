@@ -203,13 +203,19 @@ request delivery. On Compass, now development data, it conditionally
 recovers all thirteen misses and keeps all eighteen extra picks. Historical
 precision, recall and F1 remain 66.50%, 96.53% and 78.75%.
 
-The [new source-only study](datasets/relay-fresh-v1/MEASUREMENTS.md)
+The [Relay source-only study](datasets/relay-fresh-v1/MEASUREMENTS.md)
 qualified 20 projects from 261 candidates. On 234 unchanged definitions,
 Relay and Compass both selected 45 of 90 draft affected tests and 49
 unaffected tests. The general group found all 17 draft positives. The
 web group found 10 of 40. No new mechanism demonstrated transfer, and
 the [resource study](datasets/relay-v1/PERFORMANCE.md) remains diagnostic.
 Human review is pending. Production recommendations are unchanged.
+
+[Milestone 111](datasets/wsgi-delivery-v1/README.md) revisits those 20
+projects as development data. Tracing a specific WebTest application to
+request construction adds ten draft affected callers in Spewe and keeps
+all prior picks. Recall reaches 55/90 with 49 extra picks. This remains
+an offline experiment with evidence of improvement in just one project.
 
 The [separate 24-project study](docs/PRODUCT_TRANSFER.md) found that the
 missed-test and false-positive rules left every Relay order unchanged.
