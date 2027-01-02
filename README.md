@@ -1,32 +1,38 @@
 # CodeImpact
 
-**Which Python tests deserve a closer look after this change?**
+**Find the Python tests worth reviewing after a change.** CodeImpact compares
+two revisions, ranks tests and shows how each recommendation connects to
+the edit. It runs locally without importing or executing the project.
 
-A test can depend on the line you changed through several helpers, a fixture
-or a function that just disappeared. CodeImpact compares two revisions,
-ranks tests for review and shows the source behind each recommendation.
-It runs locally. The analyzed project stays inert.
+**[Try the interactive demo](https://danielpan01.github.io/CodeImpact/)** · [Watch the 60-second demo](docs/media/codeimpact/demo.mp4) · [Read the walkthrough](docs/SHOWCASE.md) · [One-page brief](docs/media/codeimpact/CodeImpact.pdf) · [Try it locally](#quick-start)
 
-[Recorded walkthrough](docs/USAGE.md#preview-the-recorded-walkthrough) · [Quick start](#quick-start) · [Usage](docs/USAGE.md) · [Architecture](docs/ARCHITECTURE.md) · [Validation](docs/VALIDATION.md) · [Portfolio walkthrough](docs/HORIZON_PORTFOLIO.md) · [Case study](docs/MERIDIAN_CASE_STUDY.md)
+[![Watch the one-minute demo. The API test calls create_order, then checkout, then the edited discount function.](docs/media/codeimpact/poster.png)](docs/media/codeimpact/demo.mp4)
 
-![A Python change, its recommended tests and the supporting dependency path](docs/screenshots/horizon/03-demo.png)
+In the [checkout example](src/codeimpact/demo.py), a discount rises from
+10% to 15%. The API test still expects a total of 90 on an order of 100.
+Follow the three calls, compare the source and [see the exported follow-up](docs/media/codeimpact/review-plan.md).
+
+**Keep the full suite.** In a [24-project evaluation](docs/PRODUCT_TRANSFER.md#what-transferred),
+the shipped analyzer recommended 37 of 54 unchanged tests labeled affected
+and missed 17. The labels are draft source judgments. No upstream tests ran.
 
 ## Quick start
 
-**Try a recorded review.** Why does changing a discount affect an API
-test three calls away? Follow the path, inspect a real RSS change and
-see how dynamic lookup can hide a dependency. The built walkthrough
-needs only a browser and a static file server.
+Open [Checkout](https://danielpan01.github.io/CodeImpact/?case=checkout), [RSS filter](https://danielpan01.github.io/CodeImpact/?case=feed)
+or [Static limit](https://danielpan01.github.io/CodeImpact/?case=lookup) in your browser. The walkthrough
+uses three saved reports. No setup or GitHub account is required.
+To analyze your own code, [run the full app locally](#analyze-your-own-change).
 
-To build and preview locally, use Python 3.12, Node.js 24, npm, Git and Make.
-Run `make setup` once from the CodeImpact root, then run
+Use Python 3.12, Node.js 24, npm, Git and Make. Check that
+`python3 --version` reports 3.12 in this shell before running
+`make setup` once from the CodeImpact root. Then run
 
 ```sh
 make preview-demo
 ```
 
 Open [Checkout](http://127.0.0.1:4173/CodeImpact/?case=checkout) and
-choose **Map this path**. [Examples, verification and recording guide](docs/USAGE.md#preview-the-recorded-walkthrough)
+choose **Map this path**. [Examples and verification](docs/USAGE.md#preview-the-recorded-walkthrough)
 
 ### Analyze your own change
 
@@ -40,6 +46,8 @@ Open [the dashboard](http://127.0.0.1:5173). The [API reference](http://127.0.0.
 is local too. Ctrl-C stops both processes.
 
 ### Five-minute demo
+
+[Open the illustrated walkthrough](docs/HORIZON_PORTFOLIO.md) or use these steps in the full local app.
 
 1. **Load demo**. A discount changes from 10% to 15%. Three of four tests
    appear in the review queue.
@@ -86,6 +94,8 @@ path may never have existed in a single revision. Scores prioritize review.
 <details>
 <summary>Explore the interface on desktop and mobile</summary>
 
+![A Python change, its recommended tests and the supporting dependency path](docs/screenshots/horizon/03-demo.png)
+
 | Production review | Offline research |
 | --- | --- |
 | ![Start an analysis](docs/screenshots/horizon/01-entry.png) | ![Investigate package collisions](docs/screenshots/horizon/13-collision.png) |
@@ -102,6 +112,8 @@ path may never have existed in a single revision. Scores prioritize review.
 
 ## Engineering and validation
 
+[Architecture](docs/ARCHITECTURE.md) · [Usage](docs/USAGE.md) · [Validation record](docs/VALIDATION.md) · [Technical case study](docs/MERIDIAN_CASE_STUDY.md)
+
 ```mermaid
 flowchart LR
     A[Two Python snapshots] --> B[Bounded static analyzer]
@@ -116,8 +128,8 @@ Python ASTs, scoped bindings and caller-to-dependency edges connect test
 definitions to changed operations. A FastAPI service and a local CLI share
 the analyzer. The TypeScript workspace links each path to the available
 source. Dynamic dispatch, framework callbacks and external state can
-produce misses and extra recommendations. Private GitHub authorization
-and live hosting are outside the current scope.
+produce misses and extra recommendations. GitHub Pages serves the recorded
+examples. The analysis service runs locally and supports public GitHub PRs.
 
 The [original 25 authored cases](docs/CORPUS.md) and
 [historical evaluations](docs/RESEARCH_HISTORY.md) are reproducible offline.
@@ -130,6 +142,16 @@ make check
 make evaluate
 cd web && npm run test:e2e
 ```
+
+### Does the ranking help?
+
+In a [simulated review of 24 changes](docs/DEVELOPER_BENEFIT.md#what-we-can-measure-now),
+both strategies inspected 69 unchanged tests, up to three per change.
+Reading in file order reached 22 of 54 tests labeled affected. Starting with
+CodeImpact and filling unused slots in file order reached 36. The
+[four-task study](docs/DEVELOPER_BENEFIT.md#run-the-local-study) will
+measure how developers decide and how long they take. No one has
+participated yet.
 
 ### Offline research
 

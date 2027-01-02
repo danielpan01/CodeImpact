@@ -1,5 +1,10 @@
 # Developer walkthrough
 
+For the separate four-task timed study, see
+[Product Milestone 7](DEVELOPER_BENEFIT.md). Its local materials are ready.
+No participant results have been collected. The walkthrough below uses
+older dashboard tasks and has its own status.
+
 **Status: deferred by the owner on November 14, 2026.** No developer participant,
 completion time, feedback, satisfaction score or independent usability evidence
 has been recorded. The automated browser checks exercise the tasks below; they
