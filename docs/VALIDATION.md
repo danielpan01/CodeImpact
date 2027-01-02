@@ -963,6 +963,183 @@ No live GitHub call, fork workflow, trusted tool fetch or hosted runner
 was tested. The workflow needs an owner-verified tool commit containing
 these files. It remains outside `.github/workflows`.
 
+## Product milestone 8
+
+### Public demo verification
+
+January 1, 2027. [GitHub Pages](https://danielpan01.github.io/CodeImpact/)
+serves the [reviewed static build](https://github.com/danielpan01/CodeImpact/tree/8e103d8791e991e8a63c2fa07c7335d09e792e56).
+The [deployment](https://github.com/danielpan01/CodeImpact/actions/runs/53233780963)
+used the dedicated `gh-pages` branch. The site contains three saved
+examples, the entry page, three assets and the RSS notice. The analysis
+service and developer study run separately.
+
+* On `a10c0a2` the reports replayed, 197 focused tests passed and all
+  18 desktop and mobile walkthrough checks passed locally. All eight
+  files matched the public HTTPS responses byte for byte.
+* Chromium, Firefox and WebKit opened all three public examples directly
+  and exported the same [flagged review plan](media/codeimpact/review-plan.md).
+  No page errors, failed requests or external requests occurred in
+  those sessions. A separate attempt to run the local browser suite
+  against the public URL encountered connection errors and timeouts.
+  Keep local fixture checks separate from end-to-end hosting checks.
+* Publication supplies no human results, time savings or new evidence
+  for changing test selection.
+
+### Recording and portfolio checks
+
+January 1, 2027. The [one-minute demo](SHOWCASE.md), [project brief](media/codeimpact/CodeImpact.pdf)
+and [review plan](media/codeimpact/review-plan.md) use the existing recorded
+walkthrough. This presentation update changes documentation and media only.
+It makes no deployment, activation, adoption or time-saving claim.
+
+* `make verify-demo-static` replayed the recorded reports on the primary
+  checkout at `4cb6425`. All 18 desktop and phone browser checks passed.
+  The automated accessibility output still lists manual contrast checks
+  for checkout and RSS. No accessibility certification is implied.
+* Chromium captured the local checkout, map, source comparison, RSS, empty
+  queue and review plan with requests limited to the loopback demo. The
+  exported Markdown identified one follow-up, two pending tests and the
+  full-suite gate. The [RSS notice](media/codeimpact/NOTICE.txt) matches
+  the build. A separate temporary build used release sources at `09fc8e0`
+  from [PR 190](https://github.com/danielpan01/CodeImpact/pull/190),
+  merged as `8ee7355`. All three reports replayed on the release analyzer.
+  Repeating the same actions produced byte-identical images at both
+  resolutions for ten states and the same Markdown export.
+* The [MP4](media/codeimpact/demo.mp4) is a silent, edited screen walkthrough
+  with on-screen captions, pointer cues and close-ups. Its SHA-256 is
+  `76ce16f4c14e993f63505fa45d8c4049ce415e82a7f34559ff8f474272f9c405`.
+  Decoding verified a single 1920 by 1080 H.264 video track, 1,440 frames
+  in timestamp order at 24 fps and exactly 60 seconds. Review included
+  rendered frames, the 13 [caption intervals](media/codeimpact/demo.vtt),
+  and the single PDF page with four links. The optional local portfolio
+  viewer started playback in Chromium and WebKit. Its map expanded by
+  keyboard and the layout fit a 360-pixel viewport in both browsers.
+* The [24-project panel](PRODUCT_TRANSFER.md#what-transferred) includes
+  144 unchanged definitions. With up to three recommendations per project,
+  the shipped queue reached 29 of 54 draft affected tests in 45 picks.
+  Uncapped it reached 37 in 72 picks, with 33 labeled unaffected, two
+  uncertain and 17 affected tests missed. Recounting the sealed orders
+  reproduced these numbers. The labels concern source reach. No analyzed
+  project ran. Experimental removals are separate from shipped behavior.
+* 111 focused tests passed with one existing Starlette deprecation warning.
+  The checked paths cover the static demo, advisory PR summary, developer
+  study, product transfer and repository family checks. The app, workflows
+  and study materials did not change. To recheck the shipped examples and
+  source judgments with the existing development environment, run
+
+```sh
+make demo-static
+make verify-demo-static
+.venv/bin/python -m scripts.evaluate_product_transfer
+```
+
+## Product milestone 7
+
+December 31, 2026 to January 1, 2027 at `4cb6425`. The owner requested
+[local study preparation](DEVELOPER_BENEFIT.md) with no participant data.
+The scorer reported zero observations, eight missing assignments and no
+decision or estimates. No outreach or collection took place. This pilot
+has no effect on analyzer selection, report schemas, the dashboard, CI
+or the full-suite gate.
+
+* [Version 1](../studies/developer-benefit-v1/PROTOCOL.md) balances four
+  original changes over eight assignments. The [manifest](../studies/developer-benefit-v1/manifest.json)
+  binds the materials to study ID
+  `218ff977ef81f12ac67b32258f9a2278d8d45ed216c7122cc249d166b4c8ec56`
+  (SHA-256 over compact sorted JSON without the final newline). Each path
+  comes from a validated analysis of source strings. No example or
+  upstream code ran. The two practice pages export no valid consent or
+  participant slot. The local facilitator ZIP was checked byte for byte
+  against its 13 intended files.
+* [Review budgets](../studies/developer-benefit-v1/budget.json) reuse
+  Milestone 6 and its draft labels. With up to three unchanged tests per
+  change and backfill, suggestion-first and file order used 69 places
+  each and reached 36 and 22 affected tests respectively. Without backfill
+  the queue used 45 places and reached 29, with 17.4117 expected for
+  uniform selection across those same project budgets. A separate count
+  from the sealed observations enumerated every possible subset per
+  project at each observed size. It matched all six summaries, including
+  the 22-project sensitivity check. These counts measure ranking only.
+* `TEST_WORKERS=6 make check` passed with 10,535 tests, one skip, 92%
+  coverage and a production web build with a bundle size warning. After
+  adding the frozen scoring check and file-order comparison, all 34
+  focused tests passed separately, as did `make check-static` and
+  Prettier on the HTML and browser check. Cases cover version drift,
+  balanced order, duplicate and incomplete records, consent, timeouts,
+  interruptions, unsafe skips and quicker but worse answers.
+* A temporary combined copy at `dc1523b` initially lacked the older
+  generated fixture-runner report needed by a Relay rotation test. With
+  its pinned file present, 321 tests passed. After the parallel fix at
+  `09fc8e0`, a fresh copy **without generated reports** passed 322 tests
+  across Relay and product milestones 4–7. All 678 Relay file hashes and
+  106 product method hashes matched. Both copies generated identical
+  session files, manifest, empty result and budget report. No changes
+  were applied to the release checkout.
+* [Browser rehearsal](../studies/developer-benefit-v1/browser-check.mjs)
+  used only previews. The initial third-task assertion expected an empty
+  queue in the wrong assignment. Both complementary orders now exercise
+  the broad and empty queues. Chromium and Firefox passed with pointer
+  input and WebKit passed with keyboard input. Checks include consent,
+  required fields, a 360-pixel viewport, no external requests, voluntary
+  pass, expiry, practice download and withdrawal. Chromium axe checks
+  reported no violations in the sampled views under the selected WCAG
+  2.0 and 2.1 A/AA tags. This is partial automated coverage. Headless
+  WebKit reported the HTML root intercepting pointer input at the consent
+  control, including in isolation. Pointer use there remains unverified.
+  Use the following command with the installed project browsers after
+  preparing the local study. Set `WEBKIT_POINTER=1` to repeat that check.
+
+```sh
+PLAYWRIGHT_BROWSERS_PATH=0 node studies/developer-benefit-v1/browser-check.mjs
+```
+
+## Release checks for product milestones 7 and 8
+
+January 1, 2027. Integrated the [developer study](DEVELOPER_BENEFIT.md)
+and [walkthrough](SHOWCASE.md) in a separate checkout of `8ee7355`.
+Updating to `27edc5a` changed only the daily health report. All 22 product
+files retained their contents across the update. The product changes
+leave the analyzer, report schema, dashboard and CI workflows unchanged.
+
+* **Testing.** `TEST_WORKERS=6 make check` passed on Python 3.12 with
+  25,759 passes, 31 skips, 30 expected failures, 128 warnings and 92% coverage.
+  Ruff checked formatting on 1,274 files and mypy checked 144. The web build
+  passed with the existing chunk-size warning. Web formatting, the
+  [local pilot check](../scripts/verify_pilot.py) and all 18 static demo
+  browser tests passed.
+* **Dashboard.** All 586 cases passed together on a fresh run of
+  `cd web && npm run test:e2e -- --workers=2` after the Python run
+  finished. The first pass during concurrent tests had two desktop
+  timeouts (preview limits and Meridian review). Five of six immediate
+  retries passed. With the Python run finished, each case passed three
+  successive runs before the full rerun. No dashboard code, test
+  assertions or timeouts were changed.
+* **Parallel work.** Applied the product changes alongside the 21 offline
+  WSGI changes from [PR #191](https://github.com/danielpan01/CodeImpact/pull/191)
+  in a temporary copy. Both application orders produced identical shared
+  documentation. With the historical reports present, 652 focused tests
+  and nine scenario receipt tests passed, covering the 30 report-dependent
+  skips. The address-space limit test requires Linux. The WSGI comparison
+  reproduced all 616 cases and both sets of 544 generated controls matched.
+  These checks preserve the other study's evidence. They add no observations
+  to the [24-project sample](PRODUCT_TRANSFER.md).
+* **Study rehearsal.** The 11 generated files, equal-budget comparison
+  and sealed project recount matched their original bytes. The scorer
+  returned zero participants and no estimates. Chromium's headless shell
+  stalled during the first accessibility scan. The [rehearsal script](../studies/developer-benefit-v1/browser-check.mjs)
+  now uses the same full Chromium build as the demo and bounds each scan
+  at 30 seconds on the host clock. Both rehearsals passed, including the
+  original accessibility assertions and WebKit keyboard and pointer
+  interaction. This resolves the earlier unverified pointer check on this
+  machine. The study manifest, assignments and scoring are unchanged.
+* **Public materials.** Chromium and WebKit both played the 60-second
+  recording, expanded the map by keyboard at 360 pixels and produced the
+  exact [review plan](media/codeimpact/review-plan.md) from the static
+  build. The 13 caption intervals covered the full video. The static
+  bundle contained only the entry page, three assets, three reports and
+  the [RSS notice](media/codeimpact/NOTICE.txt).
+
 ## Product milestone 6
 
 December 31, 2026 at `4cb6425`. [Transfer decision](PRODUCT_TRANSFER.md)

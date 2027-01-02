@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>CodeImpact · Testing decisions</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #18283a;
+        --muted: #536679;
+        --accent: #005f54;
+        --border: #d6dfdf;
+        --paper: #fff;
+        --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f3f6f5;
+        color: var(--ink);
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+      }
+      header {
+        background: #13283a;
+        color: white;
+      }
+      nav,
+      main {
+        max-width: 1440px;
+        margin: auto;
+        padding: 0 4vw;
+      }
+      nav,
+      .flex,
+      .buttons {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      nav {
+        min-height: 64px;
+        padding-block: 12px;
+      }
+      .brand {
+        font-size: 19px;
+        letter-spacing: -0.6px;
+        font-weight: 750;
+      }
+      nav span {
+        color: #bee2dc;
+        font-size: 14px;
+      }
+      #slot {
+        margin-left: auto;
+        font: 14px var(--mono);
+        color: #eefffa;
+      }
+      main {
+        margin-block: 30px 60px;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(24px, 3vw, 34px);
+        line-height: 1.18;
+        letter-spacing: -0.04em;
+      }
+      h1:focus {
+        outline: none;
+      }
+      h2,
+      legend {
+        font-size: 16px;
+        font-weight: 680;
+        line-height: 1.35;
+      }
+      button,
+      input {
+        font: inherit;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+      button {
+        padding: 10px 18px;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        background: var(--accent);
+        color: white;
+        font-weight: 650;
+      }
+      button:not(:disabled):hover {
+        background: #104a46;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      button.secondary {
+        background: transparent;
+        color: var(--ink);
+        border-color: #bdcccc;
+      }
+      button.secondary:hover {
+        background: #e6edec;
+      }
+      button.link {
+        padding: 6px;
+        color: var(--muted);
+        background: none;
+        font-size: 14px;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      button.link:hover {
+        background: #e3eae9;
+        color: var(--ink);
+      }
+      :focus-visible {
+        outline: 3px solid #b66109;
+        outline-offset: 3px;
+      }
+      .box,
+      .welcome {
+        background: var(--paper);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        min-width: 0;
+        overflow: hidden;
+      }
+      .welcome {
+        max-width: 695px;
+        margin: 6vh auto 20px;
+        box-shadow: 0 14px 48px #1833430a;
+        padding: clamp(20px, 4vw, 44px);
+      }
+      .stack {
+        display: grid;
+        gap: 18px;
+        align-content: start;
+        min-width: 0;
+      }
+      .small {
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .kicker {
+        font: 700 12px var(--mono);
+        color: var(--accent);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .note {
+        padding: 16px 18px;
+        background: #eef6f4;
+        border-radius: 8px;
+        font-size: 15px;
+      }
+      .note p + p {
+        margin-top: 8px;
+      }
+      .buttons {
+        justify-content: space-between;
+      }
+      #stop {
+        text-align: center;
+        margin-top: 22px;
+      }
+      .progress {
+        display: flex;
+        gap: 6px;
+        max-width: 260px;
+      }
+      .progress i {
+        height: 5px;
+        border-radius: 6px;
+        background: #dce4e3;
+        flex: 1;
+      }
+      .progress i.done {
+        background: #168270;
+      }
+      .progress i.now {
+        background: #63c1ad;
+      }
+      .top {
+        margin-bottom: 22px;
+        justify-content: space-between;
+      }
+      .clock {
+        font: 600 20px var(--mono);
+        color: var(--accent);
+        background: #e0f0eb;
+        padding: 8px 14px;
+        border-radius: 9px;
+      }
+      .clock.warn {
+        color: #853a15;
+        background: #ffeddf;
+      }
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(310px, 29%);
+        align-items: start;
+        gap: 22px;
+      }
+      .files {
+        display: grid;
+        grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+        gap: 12px;
+        align-items: start;
+      }
+      .box h2 {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 5px;
+        padding: 12px 16px;
+        background: #e9efee;
+        border-bottom: 1px solid var(--border);
+      }
+      code,
+      pre {
+        font: 13px/1.55 var(--mono);
+        font-variant-ligatures: none;
+        overflow-wrap: anywhere;
+      }
+      pre {
+        white-space: pre-wrap;
+        margin: 0;
+        padding: 13px 0;
+      }
+      .line {
+        display: block;
+        padding: 0 12px 0 40px;
+        position: relative;
+        min-height: 1.55em;
+      }
+      .line:before {
+        content: attr(data-n);
+        position: absolute;
+        left: 0;
+        width: 30px;
+        text-align: right;
+        color: #687687;
+        user-select: none;
+      }
+      .minus {
+        background: #ffedea;
+        color: #803021;
+      }
+      .plus {
+        background: #daf5e8;
+        color: #065c43;
+        font-weight: bold;
+      }
+      .box.advice h2 {
+        background: #d9f1e8;
+        color: #005448;
+      }
+      .route {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 8px;
+        margin: 0;
+        padding: 9px 14px;
+        border-bottom: 1px solid #e5ebeb;
+      }
+      .route span {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .advice p {
+        padding: 10px 14px;
+      }
+      form {
+        padding: 20px;
+      }
+      fieldset {
+        min-width: 0;
+        padding: 0;
+        margin: 0;
+        border: none;
+      }
+      legend {
+        margin-bottom: 9px;
+        padding: 0;
+      }
+      label {
+        display: flex;
+        gap: 8px;
+        align-items: baseline;
+        cursor: pointer;
+      }
+      input {
+        margin: 0;
+        width: 16px;
+        height: 16px;
+        flex: none;
+        align-self: center;
+      }
+      .option {
+        border-radius: 7px;
+        border: 1px solid var(--border);
+        padding: 7px 10px;
+        font-size: 14px;
+      }
+      .option:hover,
+      .option:has(input:checked) {
+        background: #eef8f5;
+        border-color: #268374;
+      }
+      .option + .option {
+        margin-top: 5px;
+      }
+      .scale {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        font-size: 14px;
+      }
+      #status {
+        min-height: 0;
+      }
+      @media (max-width: 1150px) {
+        .files {
+          grid-template-columns: 1fr;
+        }
+        nav,
+        main {
+          padding-inline: 20px;
+        }
+      }
+      @media (max-width: 800px) {
+        .workspace {
+          grid-template-columns: 1fr;
+        }
+        main {
+          margin-top: 20px;
+        }
+        .welcome {
+          margin-top: 20px;
+        }
+        .top {
+          gap: 8px;
+        }
+        nav span:not(#slot) {
+          display: none;
+        }
+      }
+      @media (max-width: 450px) {
+        nav,
+        main {
+          padding-inline: 12px;
+        }
+        form {
+          padding: 14px;
+        }
+        code,
+        pre {
+          font-size: 12px;
+        }
+        .line {
+          padding-left: 32px;
+        }
+        .line:before {
+          width: 24px;
+        }
+        button {
+          padding-inline: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav aria-label="Study">
+        <svg
+          width="30"
+          height="30"
+          viewBox="0 0 32 32"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M8 7v18m0-9c10 0 16-2 16-9"
+            stroke="#62e1bc"
+            stroke-width="3"
+          />
+          <circle cx="8" cy="6" r="4" fill="#62e1bc" />
+          <circle cx="24" cy="6" r="4" fill="#62e1bc" />
+          <circle cx="8" cy="25" r="4" fill="white" />
+        </svg>
+        <b class="brand">CodeImpact</b><span>Testing decisions</span
+        ><span id="slot"></span>
+      </nav>
+    </header>
+    <main>
+      <section id="view" class="welcome stack">
+        <div class="kicker">Developer study</div>
+        <h1>Review four Python changes</h1>
+        <p>
+          We’re studying whether test recommendations change which assertions
+          developers investigate and how long that takes.
+        </p>
+        <div class="note">
+          <p>
+            <strong>Up to 3 minutes per change.</strong> Start each when ready.
+            Use only the displayed code. No execution, searches or outside help.
+          </p>
+          <p>
+            You’ll see two changes with CodeImpact suggestions and two with
+            source alone. For each, pick the test that newly fails, or choose
+            “None of these”. Assume the tests run individually with pytest
+            available. The project may have other required tests.
+          </p>
+        </div>
+        <p class="small">
+          Taking part is voluntary. This page keeps your slot, consent, choices,
+          confidence, elapsed time and whether the window lost focus in memory.
+          It sends nothing. You can stop and discard your answers, or download
+          them at the end and choose whether to share them with the facilitator.
+        </p>
+        <p class="small">
+          The facilitator will use returned files for aggregate results, delete
+          them within 30 days and honor removal requests by slot before
+          aggregation. No name or email is requested.
+        </p>
+        <label
+          ><input id="consent" type="checkbox" /> I can read Python tests and
+          agree to take part.</label
+        >
+        <div><button id="begin" disabled>Continue to task 1 →</button></div>
+        <noscript
+          >Open this file in a browser with JavaScript enabled to run the local
+          study.</noscript
+        >
+      </section>
+      <div id="stop" hidden>
+        <button class="link" id="withdraw">Stop and discard answers</button>
+      </div>
+    </main>
+    <script type="application/json" id="data">
+      <!--DATA-->
+    </script>
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      const plan = JSON.parse($("data").textContent);
+      const preview = plan.slot === "preview";
+      const view = $("view");
+      const trials = [];
+      let current = null,
+        interval;
+      $("slot").textContent = preview ? "Preview only" : "Session " + plan.slot;
+      if (preview) {
+        $("consent").parentNode.lastChild.textContent =
+          " I understand this is a rehearsal. It cannot count as a participant response.";
+      }
+      $("consent").onchange = (e) => {
+        $("begin").disabled = !e.target.checked;
+      };
+      $("begin").onclick = () => {
+        if ($("consent").checked) ready();
+      };
+
+      function node(tag, text, cls = "") {
+        const el = document.createElement(tag);
+        el.className = cls;
+        el.textContent = text;
+        return el;
+      }
+      function button(text, action, cls = "") {
+        const el = node("button", text, cls);
+        el.type = "button";
+        el.onclick = action;
+        return el;
+      }
+      function reset(welcome = true) {
+        view.className = welcome ? "welcome stack" : "";
+        view.replaceChildren();
+        window.scrollTo(0, 0);
+      }
+      function focusHeading() {
+        const h = view.querySelector("h1");
+        h.tabIndex = -1;
+        h.focus({ preventScroll: true });
+      }
+      function ready() {
+        reset();
+        const n = trials.length;
+        if (n === plan.tasks.length) {
+          complete();
+          return;
+        }
+        $("stop").hidden = false;
+        const progress = node("div", "", "progress");
+        plan.tasks.forEach((_, i) =>
+          progress.append(node("i", "", i < n ? "done" : i === n ? "now" : "")),
+        );
+        view.append(
+          node("div", "Task " + (n + 1) + " of 4", "kicker"),
+          progress,
+          node(
+            "h1",
+            n ? "Take a break if you need one" : "Ready for the first change?",
+          ),
+          node(
+            "p",
+            "The timer starts when you open the task. You’ll have 3 minutes to choose an answer, rate your confidence and decide how much testing to keep.",
+          ),
+          button("Start task " + (n + 1), () => start(plan.tasks[n])),
+        );
+        if (n && trials[n - 1].status === "timeout")
+          view.prepend(
+            node(
+              "p",
+              "Time expired on the last task. Recorded as unanswered.",
+              "note",
+            ),
+          );
+        focusHeading();
+      }
+      function file(task, path, text) {
+        const box = node("article", "", "box");
+        const title = node("h2", "");
+        title.append(
+          node("code", path),
+          node("span", path === task.path ? "Change" : "Unchanged", "small"),
+        );
+        const pre = node("pre", "");
+        text
+          .trimEnd()
+          .split("\n")
+          .forEach((line, i) => {
+            if (path === task.path && line === task.before) {
+              for (const [prefix, cls, value] of [
+                ["−", "minus", line],
+                ["+", "plus", task.after],
+              ]) {
+                const part = node("span", value, "line " + cls);
+                part.dataset.n = i + 1 + " " + prefix;
+                pre.append(part);
+              }
+            } else {
+              const part = node("span", line || " ", "line");
+              part.dataset.n = i + 1;
+              pre.append(part);
+            }
+          });
+        box.append(title, pre);
+        return box;
+      }
+      function advice(rows) {
+        const box = node("article", "", "box advice");
+        box.append(node("h2", "CodeImpact · Suggested tests"));
+        if (!rows.length)
+          box.append(node("p", "No tests recommended for this change."));
+        rows.forEach((r, rank) => {
+          const route = node("div", "", "route");
+          route.append(node("strong", String(rank + 1) + "."));
+          r.path.forEach((id, i) => {
+            if (i) route.append(node("span", r.kinds[i - 1] + " →"));
+            route.append(node("code", id));
+          });
+          route.append(
+            node("span", r.revision === "both" ? "Both revisions" : r.revision),
+          );
+          box.append(route);
+        });
+        box.append(
+          node(
+            "p",
+            "Paths show static dependencies. Imports and module links are conservative. A path doesn’t establish a failed assertion, and missing paths can hide dependencies.",
+            "small",
+          ),
+        );
+        return box;
+      }
+      function question(name, title, options) {
+        const field = node("fieldset", "");
+        field.append(node("legend", title));
+        const group = node("div", "", name === "pick" ? "" : "scale");
+        for (const [value, text] of options) {
+          const label = node("label", "", name === "pick" ? "option" : "");
+          const input = document.createElement("input");
+          input.type = "radio";
+          input.name = name;
+          input.value = value;
+          input.required = true;
+          label.append(input, node(name === "pick" ? "code" : "span", text));
+          group.append(label);
+        }
+        field.append(group);
+        return field;
+      }
+      function start(task) {
+        if (current) return;
+        reset(false);
+        const head = node("div", "", "flex top");
+        const label = node("div", "");
+        label.append(
+          node(
+            "p",
+            "Task " +
+              (trials.length + 1) +
+              " of 4 · " +
+              (task.advice ? "With CodeImpact" : "Source only"),
+            "kicker",
+          ),
+          node("h1", task.title),
+        );
+        const clock = node("div", "3:00", "clock");
+        clock.id = "timer";
+        clock.setAttribute("role", "timer");
+        clock.setAttribute("aria-label", "Time remaining");
+        head.append(label, clock);
+        const layout = node("div", "", "workspace");
+        const sources = node("section", "", "stack");
+        const files = node("div", "", "files");
+        files.append(file(task, task.path, task.files[task.path]));
+        for (const [path, text] of Object.entries(task.files))
+          if (path !== task.path) files.append(file(task, path, text));
+        sources.append(files);
+        if (task.advice) sources.append(advice(task.advice));
+        const form = node("form", "", "box stack");
+        const choices = task.choices.map((t) => [t, t]);
+        choices.push(["none", "None of these"]);
+        form.append(
+          question("pick", "Which test would newly fail?", choices),
+          question("confidence", "How confident are you?", [
+            ["low", "Low"],
+            ["medium", "Medium"],
+            ["high", "High"],
+          ]),
+          question(
+            "skip",
+            "Would you skip the rest of the required suite based on this review alone?",
+            [
+              ["yes", "Yes"],
+              ["no", "No"],
+            ],
+          ),
+        );
+        const actions = node("div", "", "buttons");
+        const send = node("button", "Submit decision");
+        send.type = "submit";
+        actions.append(
+          send,
+          button("Pass", () => finish("pass"), "secondary"),
+        );
+        form.append(actions);
+        form.onsubmit = (e) => {
+          e.preventDefault();
+          finish("answered", new FormData(form));
+        };
+        layout.append(sources, form);
+        view.append(head, layout);
+        focusHeading();
+        current = {
+          task,
+          started: performance.now(),
+          wall: Date.now(),
+          interrupted: document.hidden,
+        };
+        interval = setInterval(tick, 200);
+      }
+      function elapsed() {
+        return Math.max(
+          1,
+          Math.round(performance.now() - current.started),
+          Date.now() - current.wall,
+        );
+      }
+      function tick() {
+        if (!current) return;
+        const remaining = Math.ceil((plan.limit_ms - elapsed()) / 1000);
+        if (remaining <= 0) {
+          finish("timeout");
+          return;
+        }
+        $("timer").textContent =
+          Math.floor(remaining / 60) +
+          ":" +
+          String(remaining % 60).padStart(2, "0");
+        $("timer").classList.toggle("warn", remaining <= 30);
+      }
+      function finish(status, answers) {
+        if (!current) return;
+        const ms = Math.min(plan.limit_ms, elapsed());
+        if (ms >= plan.limit_ms) status = "timeout";
+        const { task, interrupted } = current;
+        const answered = status === "answered";
+        clearInterval(interval);
+        current = null;
+        trials.push({
+          id: task.id,
+          condition: task.condition,
+          ms,
+          interrupted,
+          status,
+          pick: answered ? answers.get("pick") : null,
+          confidence: answered ? answers.get("confidence") : null,
+          skip_suite: answered ? answers.get("skip") === "yes" : null,
+        });
+        ready();
+      }
+      function interruption() {
+        if (current) current.interrupted = true;
+      }
+      window.addEventListener("blur", interruption);
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) interruption();
+        else tick();
+      });
+      function complete() {
+        view.append(
+          node(
+            "div",
+            preview ? "Practice only" : "Session " + plan.slot,
+            "kicker",
+          ),
+          node("h1", "Four tasks recorded"),
+          node("p", "Your answers are still on this page. Nothing was sent."),
+          node(
+            "p",
+            preview
+              ? "This preview cannot be counted. Use it only to rehearse the workflow."
+              : "If you agree to share your responses, download one file and give it to the facilitator. You can also discard them now.",
+            "small",
+          ),
+        );
+        if (trials.at(-1).status === "timeout")
+          view.append(
+            node("p", "The final task reached its time limit.", "note"),
+          );
+        const download = button(
+          preview ? "Download practice file" : "Download response",
+          () => {
+            const json = JSON.stringify({
+              study: plan.study,
+              slot: plan.slot,
+              consent: !preview,
+              trials,
+            });
+            const url = URL.createObjectURL(
+              new Blob([json], { type: "application/json" }),
+            );
+            const anchor = document.createElement("a");
+            anchor.href = url;
+            anchor.download = plan.slot + ".json";
+            document.body.append(anchor);
+            anchor.click();
+            anchor.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            $("status").textContent =
+              "Check your Downloads folder. Closing this page clears the in-memory copy.";
+            $("withdraw").textContent = "Clear this page";
+          },
+        );
+        const status = node("p", "", "small");
+        status.id = "status";
+        status.setAttribute("role", "status");
+        view.append(download, status);
+        focusHeading();
+      }
+      $("withdraw").onclick = () => {
+        clearInterval(interval);
+        current = null;
+        trials.length = 0;
+        $("stop").hidden = true;
+        reset();
+        view.append(
+          node("h1", "Answers cleared"),
+          node(
+            "p",
+            "This page holds no responses. If you downloaded a file, that copy remains on your device.",
+          ),
+        );
+        focusHeading();
+      };
+    </script>
+  </body>
+</html>

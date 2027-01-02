@@ -6,18 +6,22 @@ Detailed local setup, demo walkthroughs, GitHub PR analysis, and CLI examples.
 
 ## Preview the recorded walkthrough
 
-After [setup](../README.md#quick-start), run `make preview-demo` from the
+[Open the interactive demo](https://danielpan01.github.io/CodeImpact/) to explore the three saved reports.
+The public site has no analysis backend or upload form. Review choices
+stay in your browser.
+
+For a local preview after [setup](../README.md#quick-start), run `make preview-demo` from the
 repository root. Open [the walkthrough](http://127.0.0.1:4173/CodeImpact/).
 Ctrl-C stops the loopback server. Each example opens a report from the
 shipped analyzer. Use `make dev` for live analysis, uploads and PRs.
 
-1. **[Checkout](http://127.0.0.1:4173/CodeImpact/?case=checkout)** is the
+1. **[Checkout](https://danielpan01.github.io/CodeImpact/?case=checkout)** is the
    authored [checkout service](../src/codeimpact/demo.py). Select
    `test_create_order` in the path. Its original rank is 3. Choose
    **Open changed code** to compare the discount, then **Back to test**
    and **Map this path**. Follow the arrows from the test to `create_order`,
    `checkout` and `discount`. No path was detected for `test_health`.
-2. **[RSS filter](http://127.0.0.1:4173/CodeImpact/?case=feed)** uses a
+2. **[RSS filter](https://danielpan01.github.io/CodeImpact/?case=feed)** uses a
    [pinned source pair](../datasets/horizon-v1/screen/horizon_133.json)
    from [loopwerk/django-rss-filter](https://github.com/loopwerk/django-rss-filter/commit/e57fbb7a47815c474c393624d8f67f0951efd137).
    The new `test_entry_without_link` ranks first. The unchanged
@@ -26,7 +30,7 @@ shipped analyzer. Use `make dev` for live analysis, uploads and PRs.
    with the earlier call at line 92. A call alone cannot establish branch
    coverage. **Revisions & MIT notice** lists both commits and the full
    Loopwerk notice.
-3. **[Static limit](http://127.0.0.1:4173/CodeImpact/?case=lookup)** is an
+3. **[Static limit](https://danielpan01.github.io/CodeImpact/?case=lookup)** is an
    [illustrative fixture](../scripts/static_demo.py). Discovery found one
    unchanged test. The analyzer could not resolve the function loaded via
    `import_module` and `getattr`. Check the name and selected attribute in
@@ -56,26 +60,38 @@ and checks the [catalog](../web/walkthrough/catalog.ts) fingerprint before
 showing the explanation. If a report changes, review the inputs, evidence,
 excerpt lines and copy together before updating a fingerprint.
 
-**Optional hosting by the owner.** After verification, inspect
-`web/demo-dist/CodeImpact/`. Copy only its contents to an HTTPS static
-directory, preserving `assets/`, the three JSON reports and `NOTICE.txt`
-beside `index.html`. Use the directory URL with a trailing slash and serve
-the files directly with their usual MIME types. Test each case on reload
-and check that requests stay under that directory. The service, repository
-and research datasets stay local. There is no publishing workflow.
+### Update the public demo
 
-### One-minute recording outline
+GitHub Pages serves the root of the [dedicated branch](https://github.com/danielpan01/CodeImpact/tree/gh-pages).
+The site is a snapshot. A change to the analyzer on `main` does not
+update the published examples automatically.
 
-| Time | On screen | Narration |
+For a new release, build and verify as above. Review the files in
+`web/demo-dist/CodeImpact/` and publish only that directory's contents
+to the site branch, keeping `.nojekyll` at the root. Include the three
+reports, `NOTICE.txt`, `index.html` and the referenced assets. Remove
+obsolete build assets when the filenames change. Keep participant files,
+local reports and service configuration out of the site. After deployment,
+check all three example links on reload and compare the served files
+with the verified build.
+
+### One-minute demo
+
+[Play or download the MP4](media/codeimpact/demo.mp4) · [Text version](SHOWCASE.md) · [Captions](media/codeimpact/demo.vtt) · [Project brief](media/codeimpact/CodeImpact.pdf)
+
+The video needs no setup. If your repository viewer shows a file instead
+of a player, download it and open it locally. The silent recording uses
+cropped views of the static walkthrough with captions and pointer cues.
+
+| Time | Question | Evidence to check |
 | --- | --- | --- |
-| 0–10 s | Checkout diff | I changed one line of pricing code. Which tests should I review? |
-| 10–23 s | Select the API test, then open the map | The unchanged API test ranks third. Its order goes through checkout to the discount calculation. |
-| 23–32 s | See full change | With a 15% discount, should an order of 100 still total 90? |
-| 32–44 s | RSS filter | The first test is new. The next one already called the edited function. I still need to check the inputs. |
-| 44–52 s | Static limit | A dynamic lookup hid the dependency. An empty queue can miss a test. |
-| 52–60 s | Checkout → Review plan → Download Markdown | I can flag the API test for review and still run the full suite. |
+| 0:00–0:18 | Why inspect an unchanged API test? | Rank 3 and a call path in both revisions |
+| 0:18–0:30 | Should the order still total 90? | The map and the 10% to 15% source diff |
+| 0:30–0:41 | Does the existing RSS test reach the new guard? | Compare the test inputs with the [pinned edit](media/codeimpact/NOTICE.txt) |
+| 0:41–0:49 | What can an empty queue hide? | One discovered test uses a dynamic lookup |
+| 0:49–1:00 | What does the reviewer hand off? | [One flagged test and two pending tests](media/codeimpact/review-plan.md) |
 
-One minute is a design goal. No participant timing has been measured.
+The minute measures video duration. Developer review time remains unmeasured.
 
 ### Product roadmap alongside analyzer development
 
@@ -87,8 +103,8 @@ One minute is a design goal. No participant timing has been measured.
 | 4. Missed tests | [Four-project review complete](MISSED_TESTS.md). Run `.venv/bin/python -m scripts.evaluate_missed_tests` to compare the two drafts and inspect all four new conditional paths. |
 | 5. False alarms | [Review complete](FALSE_POSITIVES.md). Run `.venv/bin/python -m scripts.evaluate_false_positives` to see five historical extras set aside and five possible paths retained. Shipped selection stays unchanged. |
 | 6. Transfer | [Review the 24-project comparison](PRODUCT_TRANSFER.md) or run `.venv/bin/python -m scripts.evaluate_product_transfer`. Two repositories share a helper. Keep the [first Meridian result](../datasets/meridian-v1/FRESH.md) separate. A second panel, [Vantage](../datasets/vantage-v1/README.md), has 24 projects. Their labels were sealed before any prediction, and they are development data since [milestone 98](../datasets/metaclass-flow-v1/README.md). Have people review these labels before another panel is drawn. The [release gates](../datasets/meridian-v1/RELEASE.md) still apply. |
-| 7. Developer benefit | The [pilot](DEVELOPER_PILOT.md) remains deferred. A future study could compare four balanced tasks per person with 5–10 consenting developers, tracking correctness and false assurance alongside time. |
-| 8. Presentation | Record the walkthrough after review and check public claims against measured results. Hosting and publication are separate owner decisions. |
+| 7. Developer benefit | The [offline study](DEVELOPER_BENEFIT.md) is ready for eight developers. Four timed decisions per person compare source alone with CodeImpact assistance. No participant results or time savings have been measured. |
+| 8. Presentation | [Watch the demo and inspect the evidence](SHOWCASE.md). See the [recording checks](VALIDATION.md#product-milestone-8) and [integrated release checks](VALIDATION.md#release-checks-for-product-milestones-7-and-8). [Open the interactive demo](https://danielpan01.github.io/CodeImpact/). |
 
 ## Inspect a Meridian decision
 
@@ -371,8 +387,8 @@ Busy/rate-limited requests should be retried after the server's delay. A time or
 memory limit needs a smaller snapshot. Interrupted analyses are cancelled; there
 is no saved job or report URL. The default service allows two active analyses and
 30 requests per minute, with explicit worker budgets. `make verify-pilot` checks
-the built service on loopback. Live hosting is deferred; these instructions do not
-create a phone-accessible website.
+the built service on loopback. This service is separate from the
+[public walkthrough](#preview-the-recorded-walkthrough).
 
 ## Try the demo
 
