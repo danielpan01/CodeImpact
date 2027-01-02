@@ -1,5 +1,100 @@
 # Validation record
 
+## Milestone 111 · January 1, 2027
+
+[WSGI delivery](../datasets/wsgi-delivery-v1/README.md) ·
+[All panel decisions](../datasets/wsgi-delivery-v1/PANEL.md) ·
+[Timing samples](../datasets/wsgi-delivery-v1/timing.json)
+
+A clean detached checkout started at verified remote main
+`8ee73551e13c8b02c85ca0951ce3b826b9cd0796` (PR #190).
+Only CodeImpact dependencies were installed. Selected ignored parent
+reports came from the local history archive with receipt checks, and
+Make reconstructed historical prerequisites. Both original working
+directories and the parallel developer-benefit work were left alone.
+All analyzed source remained data.
+
+**Baseline.** `make evaluate` matched the 25 authored cases (25 TP,
+0 FP, 0 FN, 32 TN and two unclassified picks). `make evaluate-real`
+and `make evaluate-real-v2` matched the recorded discrepancies with
+56/201 and 327/581 selected. `make test-relay` passed 217 tests
+with 16 warnings. The following passed locally.
+
+```sh
+make check-relay-source
+make verify-relay-compatibility
+make recount-relay
+make recount-relay-fresh
+make verify-relay
+make verify-relay-fresh
+make verify-relay-resources
+```
+
+The last command verifies the original failed resource decision. All
+20 Relay first responses replayed, excluding the original volatile
+timings. The 596-change report remains
+`3e01aa311206f1e8a7ce46b13de0f0b3f2fc9d2e2b942720326a54d35f5c7712`.
+The prospective receipt remains
+`34ec82d61bd61c96f3734637b0a8a253654056fe06d0143b5aeb411ff0c25842`.
+
+**Experiment.** `make test-wsgi` passed 104 focused tests and all
+544 development controls. The [654-file freeze](../datasets/wsgi-delivery-v1/freeze.json)
+preceded the [first reserved observation](../datasets/wsgi-delivery-v1/reserved.json).
+Both generated products had 48 expected paths and 496 expected refusals,
+zero mismatches. The reserved digest replayed with reversed inputs.
+The products are authored examples. They give no estimate of transfer
+on new projects.
+
+```sh
+make evaluate-wsgi
+make verify-wsgi
+PYTHONHASHSEED=73 .venv/bin/python -m scripts.evaluate_wsgi --verify
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_wsgi --verify --reverse
+.venv/bin/python -m scripts.evaluate_wsgi --case relay_063
+```
+
+The forward and reversed source orders under both 11 and 73 gave
+identical bytes, SHA-256
+`f4a670d4c88256f644bebd1d7bc3f5b283063a4af0b7ad93bbd0bda11a508991`.
+The independent source walk agreed on all ten bilateral paths.
+A separate count from IDs and labels matched 12,850 pooled and project
+metric rows across four development groups, two pools, five budgets
+and five engines. The 596 older orders matched Relay exactly.
+
+Across the 20 projects, unchanged and uncapped, Relay had 45 TP, 49 FP,
+45 FN and 92 TN. The successor had 55 TP, 49 FP, 35 FN and 92 TN.
+Neither selected any of the three uncertain definitions. The gain is
+confined to Spewe, with no protected losses or new false positives.
+Source judgments remain drafts without human adjudication. Keep this
+mechanism offline.
+
+**Integrated checks.** `make check TEST_WORKERS=4` passed with
+25,847 passed, six skipped, 30 expected failures, 122 warnings and
+92% statement coverage of `src/codeimpact`. The web build completed
+with a chunk-size warning. No dashboard behavior changed. This long
+run started before the last focused controls and request-local reuse
+were finalized. On the final files, `make check-static` passed (Ruff
+checks, formatting and mypy on 144 sources). After verifying the ignored
+ledger, policy table and scenario report from the archive, the following
+follow-up passed 550 tests. Only the Linux-specific address-space test
+skipped on macOS. Counts overlap with the integrated suite.
+
+```sh
+.venv/bin/pytest -rs --no-cov tests/test_wsgi_delivery.py tests/test_decision_ledger.py \
+  tests/test_scenario_receipt.py tests/test_development_audit.py tests/test_evidence_corruption.py \
+  tests/test_review_metrics.py tests/test_policy_study.py tests/test_benchmark_operation.py \
+  tests/test_execution.py
+```
+
+**Cost.** `make benchmark-wsgi` ran after tests and replay stopped.
+The median decision stage across 20 changes moved from 580.941 to
+704.198 ms (+21.22%, maximum RSS +1.047 MiB). On Spewe alone it
+moved from 24.595 to 148.849 ms (+505.20%, +2.391 MiB). These
+are diagnostic windows with no full-chain release verdict. The
+[original resource failures](../datasets/relay-v1/PERFORMANCE.md)
+remain in force. No production code, public contracts or historical
+study files changed.
+
 ## Relay rotation on clean checkouts · January 1, 2027
 
 The original integrated `make check TEST_WORKERS=4` passed locally

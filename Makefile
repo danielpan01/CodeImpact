@@ -1138,3 +1138,25 @@ verify-relay-release:
 	$(MAKE) evaluate-relay verify-relay recount-relay
 	$(MAKE) verify-relay-regressions verify-relay-runtime verify-relay-resources
 	$(MAKE) verify-relay-fresh compare-relay
+
+# Milestone 111. The measured Relay parents remain immutable inputs.
+.PHONY: test-wsgi evaluate-wsgi verify-wsgi benchmark-wsgi
+reports/relay/report.json:
+	$(MAKE) evaluate-relay
+
+test-wsgi:
+	@.venv/bin/python -m pytest --no-cov tests/test_wsgi_delivery.py
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.wsgi_campaign development
+
+evaluate-wsgi: reports/relay/report.json
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_wsgi
+
+reports/wsgi-delivery-v1/report.json:
+	$(MAKE) evaluate-wsgi
+
+verify-wsgi: reports/wsgi-delivery-v1/report.json
+	@PYTHONHASHSEED=73 .venv/bin/python -m scripts.evaluate_wsgi --verify --reverse
+	@PYTHONHASHSEED=73 .venv/bin/python -m scripts.wsgi_campaign verify --reverse
+
+benchmark-wsgi: reports/wsgi-delivery-v1/report.json
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_wsgi

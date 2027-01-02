@@ -165,6 +165,16 @@ flowchart LR
   The [operation worker](../scripts/relay_runtime.py) scopes a refused
   collection to a single world, module and mode in one request. It charges
   the original steps and never shares a live interpreter heap across tests.
+* **Instance-aware WSGI delivery.** [Milestone 111](../datasets/wsgi-delivery-v1/README.md)
+  is an offline append-only successor. A revision-local syntax index
+  validates bindings, fixture visibility, startup effects and allocations.
+  The producer follows the client, exact receiver and synchronous invocation
+  through a bounded prefix to a changed constructor assignment. The checker
+  starts again from the source pair, isolates the structural difference,
+  resolves the first request independently and compares complete certificates.
+  Shared effect rules define the supported primitives. Syntax digests and
+  initialization facts live only within one walk of one revision. Neither
+  labels nor project IDs enter delivery. Earlier vetoes and orders survive.
 * **Offline comparison.** A cold [source worker](../scripts/relay_live.py)
   receives only two source maps and capture metadata. It checks canonical
   equality of both operation searches before settlement. The parent

@@ -1,6 +1,6 @@
 # Build plan and portfolio strategy
 
-## Active roadmap — updated December 30, 2026
+## Active roadmap — updated January 1, 2027
 
 **Recommendation accuracy is the current priority.** Milestones 1–6 match their
 implemented technical scope, including local deployment preparation. Live hosting
@@ -628,13 +628,23 @@ The isolated runtime reuses actual collection refusals and immutable facts.
 Keep the production path unchanged pending replicated transfer, independent
 judgment and passing resource trials.
 
-**Next decisions.** Use the [new panel](../datasets/relay-fresh-v1/README.md)
-as development evidence only after its first observation. Study how to
-confine callback effects to a known receiver and prove the same boundary
-across runner setup, sibling imports and both revisions. Measure residual
-open obligations separately from recommendation changes. Freeze any new
-rule before testing on further independent projects. Include negative
-controls for callback escape and rebinding.
+**111 · [Instance-aware WSGI delivery](../datasets/wsgi-delivery-v1/README.md),
+offline.** On the Relay panel, now development data, ten unchanged Spewe
+tests reach the edited request constructor before routing. All 94 earlier
+picks retain their positions. Precision rises from 47.87% to 52.88% and
+recall from 50.00% to 61.11% against the primary draft. All four Spewe
+fallbacks remain. The empty POST still lacks evidence. The 596 earlier
+changes have identical orders. Authored reserved controls passed.
+One project cannot establish transfer.
+
+**112 · Prove first access to a registered request service.** Start with
+the nine misses in [Pyramid Services](../datasets/relay-fresh-v1/WEB.md).
+Trace a specific request and its configuration to the registered getter
+and its first invocation. Distinguish registration from access, cached
+reads, unrelated requests and overridden providers. Require bilateral
+evidence and a second independent project before generalizing. Keep
+the same protected queues and timing limits. Freeze before any new
+prospective measurement.
 
 **Separate safety backlog.** Investigate whether the state read by a suspended
 generator can be proved disjoint from the edited operation. Start with
