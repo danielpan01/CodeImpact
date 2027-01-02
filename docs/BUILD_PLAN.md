@@ -637,14 +637,24 @@ fallbacks remain. The empty POST still lacks evidence. The 596 earlier
 changes have identical orders. Authored reserved controls passed.
 One project cannot establish transfer.
 
-**112 · Prove first access to a registered request service.** Start with
-the nine misses in [Pyramid Services](../datasets/relay-fresh-v1/WEB.md).
-Trace a specific request and its configuration to the registered getter
-and its first invocation. Distinguish registration from access, cached
-reads, unrelated requests and overridden providers. Require bilateral
-evidence and a second independent project before generalizing. Keep
-the same protected queues and timing limits. Freeze before any new
-prospective measurement.
+**112 · [First access to a registered request service](../datasets/request-service-v1/README.md),
+offline.** Instance-specific first reads add the nine Pyramid Services
+callers on both drafts. The primary panel now has 64 TP, 49 FP, 26 FN,
+92 TN and three unselected uncertain tests. All 104 earlier picks stay
+in place. The six unaffected controls stay out. The 596 older changes
+keep their full queues. Both authored products passed, but only one real
+project exercised the new proof. Require independent transfer, source
+review and passing resource gates before proposing any adoption.
+
+**113 · Bound session lookup through a concrete Django request.** Start
+with the [nine remaining misses in offline-website-logger](../datasets/relay-fresh-v1/WEB.md).
+Link the actual test client and URL include to a bulk-create view and
+serializer for eight nonempty event submissions. Separately prove when
+HTML response middleware invokes session lookup for the GET. Distinguish
+JSON responses, missing inputs and unrelated sessions. Require the
+specific edited guard, bilateral evidence, independent reconstruction,
+preserved queues and a second application before claiming transfer.
+Keep the existing resource limits and freeze before prospective use.
 
 **Separate safety backlog.** Investigate whether the state read by a suspended
 generator can be proved disjoint from the edited operation. Start with

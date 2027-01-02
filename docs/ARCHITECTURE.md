@@ -175,6 +175,18 @@ flowchart LR
   Shared effect rules define the supported primitives. Syntax digests and
   initialization facts live only within one walk of one revision. Neither
   labels nor project IDs enter delivery. Earlier vetoes and orders survive.
+* **First request service access.** [Milestone 112](../datasets/request-service-v1/README.md)
+  examines only eligible omissions from the sealed WSGI queues. A bounded
+  timeline relates setup or fixture, configuration, application, client,
+  GET, root traversal and view selection. It keeps the act of registering
+  a request method separate from invoking it. A fresh receiver must read
+  the reified property before any competing cache effect. Utility identity
+  and a new container lead to the exact edited call. A separate checker
+  starts at the GET, reconstructs allocations backwards on fresh trees and
+  checks both complete paths. It shares syntax and primitive effect rules.
+  Reuse is confined to one pass on one revision. Only verified additions
+  can follow the prior queue. No scoring, public schema or production
+  analyzer depends on these scripts.
 * **Offline comparison.** A cold [source worker](../scripts/relay_live.py)
   receives only two source maps and capture metadata. It checks canonical
   equality of both operation searches before settlement. The parent

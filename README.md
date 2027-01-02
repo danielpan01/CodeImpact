@@ -217,6 +217,13 @@ request construction adds ten draft affected callers in Spewe and keeps
 all prior picks. Recall reaches 55/90 with 49 extra picks. This remains
 an offline experiment with evidence of improvement in just one project.
 
+[Milestone 112](datasets/request-service-v1/README.md) follows the first
+read of a registered property on a specific Pyramid request. It adds nine
+draft affected tests in Pyramid Services and keeps all earlier picks.
+On the same development panel that gives 64/90 affected tests, 49 extra
+picks and 56.64% precision. [Inspect the IDs and budgets](datasets/request-service-v1/PANEL.md).
+The rule remains offline pending independent transfer and review.
+
 The [separate 24-project study](docs/PRODUCT_TRANSFER.md) found that the
 missed-test and false-positive rules left every Relay order unchanged.
 An earlier rule removed nine extra picks compared with shipped, all in

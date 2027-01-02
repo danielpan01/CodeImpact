@@ -1160,3 +1160,21 @@ verify-wsgi: reports/wsgi-delivery-v1/report.json
 
 benchmark-wsgi: reports/wsgi-delivery-v1/report.json
 	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_wsgi
+
+.PHONY: test-request-service evaluate-request-service verify-request-service benchmark-request-service
+test-request-service:
+	@.venv/bin/python -m pytest --no-cov tests/test_request_service.py
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.request_service_campaign development
+
+evaluate-request-service: reports/wsgi-delivery-v1/report.json
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_request_service
+
+reports/request-service-v1/report.json:
+	$(MAKE) evaluate-request-service
+
+verify-request-service: reports/request-service-v1/report.json
+	@PYTHONHASHSEED=73 .venv/bin/python -m scripts.evaluate_request_service --verify --reverse
+	@PYTHONHASHSEED=73 .venv/bin/python -m scripts.request_service_campaign verify --reverse
+
+benchmark-request-service: reports/request-service-v1/report.json
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_request_service

@@ -1,5 +1,99 @@
 # Validation record
 
+## Milestone 112 · January 1, 2027
+
+[First request service access](../datasets/request-service-v1/README.md) ·
+[Panel and budgets](../datasets/request-service-v1/PANEL.md) ·
+[Decision pin](../datasets/request-service-v1/receipt.json) ·
+[Performance samples](../datasets/request-service-v1/timing.json)
+
+[PR #191](https://github.com/danielpan01/CodeImpact/pull/191) was open
+when work began, with the expected reviewed head. A new detached checkout
+started at `3716a15958da58f1300b843c075e7cfe42958c42`. CodeImpact's
+locked dependencies only. Ignored historical report inputs came from
+the local archive under receipt checks. The primary checkout, accuracy 111
+and product integration were left alone. Target repositories stayed inert.
+
+**Baseline and preservation.** The pre-implementation WSGI comparison
+reproduced 55 TP, 49 FP, 35 FN, 92 TN and three unselected uncertain
+definitions. SHA-256
+`f4a670d4c88256f644bebd1d7bc3f5b283063a4af0b7ad93bbd0bda11a508991`.
+The Relay report and prospective receipt still match the hashes recorded
+under milestone 111. Local commands that passed include
+
+```sh
+make evaluate
+make evaluate-real
+make evaluate-real-v2
+make test-relay
+make check-relay-source
+make verify-relay-compatibility
+make recount-relay
+make recount-relay-fresh
+make verify-relay
+make verify-relay-fresh
+make verify-relay-resources
+make test-wsgi
+make evaluate-wsgi
+make verify-wsgi
+```
+
+The authored run counts 25 TP, 32 TN, zero FP and FN and two
+unclassified picks. Real pilots matched the recorded discrepancies at
+56/201 and 327/581 selected. Relay passed 217 tests with 16 warnings,
+WSGI passed 104 tests and 544 development controls. Resource replay
+verifies the earlier failed release decision.
+
+**New study.** 141 focused tests passed. The development and reserved
+products each matched 32 paths and 352 refusals. The
+[662-file implementation freeze](../datasets/request-service-v1/freeze.json)
+preceded the [first reserved observation](../datasets/request-service-v1/reserved.json).
+No reserved case was replaced. The reproducible commands are
+
+```sh
+make check-static
+make test-request-service
+make evaluate-request-service
+make verify-request-service
+PYTHONHASHSEED=73 .venv/bin/python -m scripts.evaluate_request_service --verify
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_request_service --verify --reverse
+.venv/bin/python -m scripts.evaluate_request_service --case relay_061
+```
+
+The four seed and order combinations reproduced SHA-256
+`0728260813250724db143d8a9a802af7803a60e2330674b8f5ef81c7e4ff5537`.
+Source parsing emits historical invalid-escape SyntaxWarnings. A separate
+recount from IDs and labels reconciled 46,710 project and pooled rows,
+including overlapping groups. A separate AST check located all 704 path
+events for 18 distinct side-specific requests and confirmed the first
+read, terminal expressions and ordering. Every prior queue remained a
+prefix. All 596 historical orders matched exactly.
+
+Across the 20 development projects, 112 adds nine affected unchanged
+definitions in Pyramid Services alone, reaching 64 TP, 49 FP, 26 FN and
+92 TN. Precision is 56.64%, recall 71.11%, F1 63.05%. No extra draft
+false positive or protected loss under either panel reading. The six
+direct edits remain separate. No second eligible project or independent
+review. No production change.
+
+**Integrated checks.** `make check TEST_WORKERS=4` passed locally
+with 25,993 passed, one skipped, 30 expected failures, 122 warnings and
+92% statement coverage of `src/codeimpact`. The web build passed with
+the existing chunk-size warning. This long run began before the final
+seven controls and their guards. On the final code, Ruff and formatting
+passed across 1,287 files, mypy passed on 144 sources, and the 141
+focused tests and generated products passed. The follow-up
+`.venv/bin/pytest -q -rs --no-cov tests/test_execution.py tests/test_request_service.py`
+confirmed the Linux-only address-space limit skip on macOS. These
+overlapping runs are not summed. No dashboard changes.
+
+**Performance.** After verification stopped, `make benchmark-request-service`
+validated all 28 fresh-process outputs. The complete panel median moved
+from 773.908 to 895.360 ms (+15.69%, peak RSS +3.672 MiB). The active
+case moved from 7.915 to 92.916 ms (+85.001 ms, peak RSS +6.266 MiB).
+Panel timings varied substantially. These diagnostics do not establish
+compliance with the original release limits.
+
 ## Milestone 111 · January 1, 2027
 
 [WSGI delivery](../datasets/wsgi-delivery-v1/README.md) ·
